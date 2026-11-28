@@ -1901,6 +1901,8 @@ def _projector_data(service):
     for kind, row in _ordered_service_rows(service):
         start = len(screens)
         baits = []
+        key = f'{kind}-{row.pk}'
+        version = row.version
         if kind == 'legacy':
             if row.item_type == tatib_models.TataIbadahItemType.END_OF_SECTION:
                 group = [_blank_screen()]
@@ -1954,9 +1956,10 @@ def _projector_data(service):
                     pairs = _line_pairs(verse.lyric)
                     for split, lines in enumerate(pairs, 1):
                         group.append({'blank': False, 'header': '', 'lines': lines,
-                                      'bait': verse.number, 'split': split,
-                                      'split_total': len(pairs)})
-                    group.append({**_blank_screen(), 'bait': verse.number, 'bait_rest': True})
+                                      'bait': verse.number, 'verse': verse.pk,
+                                      'split': split, 'split_total': len(pairs)})
+                    group.append({**_blank_screen(), 'bait': verse.number,
+                                  'verse': verse.pk, 'bait_rest': True})
                     baits.append({'number': verse.number, 'start': bait_start,
                                   'end': start + len(group) - 1})
             entry_type, untitled = 'song', False
@@ -1976,11 +1979,29 @@ def _projector_data(service):
 
         for position, screen in enumerate(group):
             screen['entry_index'] = len(entries)
+            screen['entry_key'] = key
             if entry_type == 'text' and not screen['blank']:
                 screen['split'] = position + 1
                 screen['split_total'] = len(group) - 1
             screens.append(screen)
-        entries.append({'type': entry_type, 'label': label, 'untitled': untitled,
+        if kind == 'legacy':
+            title, content = row.title or '', row.text or ''
+        elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
+            title, content = row.title or '', ''
+        elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
+            title, content = row.title or '', str(row.media_id or '')
+        elif row.kind == tatib_models.ServiceEntryKind.SCRIPTURE:
+            title = row.citation()
+            content = f'{row.chapter}:{row.verse_start or 1}-{row.verse_end or row.verse_start or 1}'
+        elif row.kind == tatib_models.ServiceEntryKind.SONG:
+            title = label
+            content = json.dumps(list(row.song.verse_set.filter(
+                pk__in=row.verses or [], is_deleted=False).order_by('number')
+                .values_list('pk', 'number', 'lyric')), ensure_ascii=False)
+        else:
+            title, content = row.title or '', row.text or ''
+        entries.append({'key': key, 'version': version, 'title': title, 'content': content,
+                        'type': entry_type, 'label': label, 'untitled': untitled,
                         'start': start, 'end': len(screens) - 1, 'baits': baits,
                         'translation': (row.book_translation.version.abbreviation.upper()
                                         if entry_type == 'passage' and row.book_translation_id
@@ -2026,6 +2047,7 @@ def service_projector(request):
         'service': service,
         'service_id': service.pk if service else 0,
         'adopt_service': service.pk if service else '',
+        'page_version': service.version if service else 0,
         'screens': projector['screens'],
         'projector_screens_data': projector['screens'],
         'projector_entries': projector['entries'],

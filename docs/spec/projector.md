@@ -2,7 +2,7 @@
 
 **capability**: `projector`
 **last folded**: 2026-11-27
-**slices**: `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**slices**: `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -523,3 +523,43 @@ centre alignment and the translation flip are unchanged. (spec 229)
 #### Scenario: another kind of cue
 - WHEN a song, text, break or media screen is showing
 - THEN the cue has no verse counter at all
+
+
+### R17 — A service change keeps the live place unless the live content changed
+
+Every projector payload entry carries a stable key independent of list position, the entry's
+version, and separate title and content fields; screens carry their entry key, and passage and song
+screens carry their verse identity. The projector SHALL notice a behind service version by a 10 s
+poll or the existing same-browser `update` message, then re-read the data island in place. The
+surface SHALL have at most one refresh in flight and SHALL let the latest fresh data win. A failed
+poll SHALL change nothing and the next poll SHALL retry. An active Go To detour SHALL NOT be
+interrupted. (spec 259)
+
+#### Scenario: an add or a reorder
+- WHEN the current entry still exists after the fresh payload arrives
+- THEN the projector stays on that entry and the same screen, and the next step uses the new order
+
+#### Scenario: a title-only edit
+- WHEN the entry's title changes while its content does not
+- THEN the screen position is kept
+
+#### Scenario: changed content
+- WHEN a text or media entry's content changes
+- THEN that entry restarts at its first screen
+
+#### Scenario: a passage
+- WHEN the displayed verse is still inside the new passage range
+- THEN its screen is kept; otherwise the passage starts at its beginning
+
+#### Scenario: a song
+- WHEN the current verse survives with unchanged lyric
+- THEN the screen is kept; if its lyric changed, that verse starts again; if it was removed, the
+  previous surviving verse is shown, or the first when no previous one remains
+
+#### Scenario: a missing entry
+- WHEN the current entry was deleted or removed
+- THEN the previous projectable entry starts at its first screen, skipping dividers and unfilled slots
+
+#### Scenario: no entries
+- WHEN the fresh service has no projectable entries
+- THEN the projector goes idle with an empty list

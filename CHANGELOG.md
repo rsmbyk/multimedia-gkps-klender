@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.16] - 2026-11-28
+
+### Added
+- The projector and OBS dock follow a changed service within 10 s, keeping the live entry and screen unless the live content actually changed.
+
+### Changed
+- Passage, song and fallback transitions now use one shared decision function on both surfaces.
+
+
 ## [1.37.15] - 2026-11-28
 
 ### Added
