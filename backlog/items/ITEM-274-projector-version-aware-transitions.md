@@ -1,6 +1,6 @@
 ---
 id: ITEM-274
-status: implementing
+status: in review
 title: 'Projector follows service changes without losing the live place'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-11-28
 updated: 2026-11-28
 spec: specs/259-live-display-transitions/spec.md
 branch: feat/259-live-display-transitions
-pr:
+pr: 664
 issue:
 closed_at:
 closed_reason:
