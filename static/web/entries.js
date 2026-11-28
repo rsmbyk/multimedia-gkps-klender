@@ -268,17 +268,19 @@
     openSlotForm: function (kind, tatib, entryPk, validateUrl) {
       slotTarget = entryPk;
       slotValidateUrl = validateUrl;
-      return load(newUrl(kind, tatib), kind === 'choice' ? 'Add choice' : 'Add fill-in');
+      return load(newUrl(kind, tatib, '', '', entryPk),
+                  kind === 'choice' ? 'Add choice' : 'Add fill-in');
     }
   };
 
   modal.addEventListener('close', function () { slotTarget = null; });
 
-  function newUrl(kind, tatib, after, parent) {
+  function newUrl(kind, tatib, after, parent, slot) {
     var url = (modal.dataset.entryNewUrl || '/editor/entry/new/')
       + '?kind=' + encodeURIComponent(kind) + '&tatib=' + encodeURIComponent(tatib);
     if (after) url += '&after=' + encodeURIComponent(after);
     if (parent) url += '&parent=' + encodeURIComponent(parent);
+    if (slot) url += '&slot=' + encodeURIComponent(slot);
     return url;
   }
 

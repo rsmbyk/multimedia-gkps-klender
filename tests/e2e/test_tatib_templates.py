@@ -847,7 +847,9 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         # the fill-in: its kind's own modal, validated, never saved
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % self.fill_in.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
-        self.page.fill('#editorContent input[name="title"]', 'Doa Syafaat')
+        title = self.page.locator('#editorContent input[name="title"]')
+        self.assertEqual(title.input_value(), self.fill_in.title)
+        self.assertTrue(title.evaluate('el => el.readOnly'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_in.pk)) \
