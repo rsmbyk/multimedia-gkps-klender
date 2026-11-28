@@ -2944,6 +2944,31 @@ class ServiceProjectorTests(TestCase):
         self.assertTrue(screens[3]['bait_rest'])
         self.assertEqual(entries[1]['type'], 'break')
 
+    def test_payload_has_stable_keys_versions_and_comparison_fields(self):
+        legacy = tatib.TataIbadahItem.objects.create(
+            tatib=self.tatib, item_type=tatib.TataIbadahItemType.TEXT,
+            title='Legacy', text='old words', order_number=1)
+        modern = self.make(2, kind=tatib.ServiceEntryKind.TEXT,
+                           title='Modern', text='new words')
+        self.make(3, kind=tatib.ServiceEntryKind.SONG, song=self.song,
+                  verses=[self.song.verse_set.get(number=n).pk for n in [1, 2]])
+        response = self.client.get(self.projector_url())
+        entries = {entry['key']: entry for entry in response.context['projector_entries']}
+        screens = response.context['projector_screens_data']
+        self.assertIn(f'legacy-{legacy.pk}', entries)
+        self.assertIn(f'entry-{modern.pk}', entries)
+        self.assertEqual(entries[f'legacy-{legacy.pk}']['version'], legacy.version)
+        self.assertEqual(entries[f'entry-{modern.pk}']['version'], modern.version)
+        self.assertEqual(entries[f'legacy-{legacy.pk}']['title'], 'Legacy')
+        self.assertEqual(entries[f'legacy-{legacy.pk}']['content'], 'old words')
+        self.assertEqual(entries[f'entry-{modern.pk}']['title'], 'Modern')
+        self.assertEqual(entries[f'entry-{modern.pk}']['content'], 'new words')
+        self.assertTrue(all('title' in entry and 'content' in entry for entry in entries.values()))
+        self.assertTrue(all(screen.get('entry_key') for screen in screens))
+        self.assertEqual([screen.get('verse') for screen in screens
+                          if screen.get('bait') == 1][:2],
+                         [self.song.verse_set.get(number=1).pk] * 2)
+
     def test_passage_metadata_has_its_other_translation_without_changing_entry(self):
         sim_version = bible.Version.objects.create(
             lang=self.matius.version.lang, name='Simalungun', abbreviation='SIM')
