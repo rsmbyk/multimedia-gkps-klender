@@ -34,7 +34,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-280](./items/ITEM-280-slot-entry-titles.md) | Generated entries carry the slot title | Use the fill-in/choice's title for the generated entry; prefill and lock the Title field in text/media Set modals | fix | P2 | S | [260](../specs/260-slot-entry-titles/spec.md) | 2026-11-29 |
 
 ## Ready
 
@@ -51,6 +50,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-280](./items/ITEM-280-slot-entry-titles.md) | Generated entries carry the slot title | Use the fill-in/choice's title for the generated entry; prefill and lock the Title field in text/media Set modals | fix | P2 | S | [260](../specs/260-slot-entry-titles/spec.md) | [#663](https://github.com/rsmbyk/multimedia-gkps-klender/pull/663) | 2026-11-29 |
 
 ## Done
 

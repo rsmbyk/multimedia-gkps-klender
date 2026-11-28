@@ -1,6 +1,6 @@
 ---
 id: ITEM-280
-status: speccing
+status: in-review
 title: 'Generated entries carry the slot title'
 type: fix
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-11-29
 updated: 2026-11-29
 spec: specs/260-slot-entry-titles/spec.md
 branch: feat/260-slot-entry-titles
-pr:
-issue:
+pr: 663
+issue: 662
 closed_at:
 closed_reason:
 bump: patch
