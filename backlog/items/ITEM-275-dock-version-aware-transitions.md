@@ -1,6 +1,6 @@
 ---
 id: ITEM-275
-status: in review
+status: done
 title: 'OBS dock follows service changes with the same rules'
 type: feat
 priority: P1
@@ -11,8 +11,8 @@ spec: specs/259-live-display-transitions/spec.md
 branch: feat/259-live-display-transitions
 pr: 664
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-11-28
+closed_reason: merged into develop (PR #664)
 bump:
 release_version:
 ---

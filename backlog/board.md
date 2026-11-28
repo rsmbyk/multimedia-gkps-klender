@@ -48,13 +48,13 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
-| [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | develop via [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
+| [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | develop via [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
 | [ITEM-272](./items/ITEM-272-stale-page-invalidation.md) | Invalidate a stale service or song page and offer reload | A 10 s version poll closes dialogs, disables actions and shows a top-centre reload badge when the server is ahead | feat | P1 | L | [258](../specs/258-live-reading-freshness/spec.md) | develop via [#661](https://github.com/rsmbyk/multimedia-gkps-klender/pull/661) | 2026-11-28 |
 | [ITEM-273](./items/ITEM-273-sidebar-live-sync.md) | Sidebars sync external changes without losing order or filter | A list-version poll updates changed rows and animates new rows into the current sort | feat | P1 | L | [258](../specs/258-live-reading-freshness/spec.md) | develop via [#661](https://github.com/rsmbyk/multimedia-gkps-klender/pull/661) | 2026-11-28 |
 | [ITEM-278](./items/ITEM-278-enter-delete-confirm.md) | Enter accepts a delete confirmation | One Enter press activates the destructive control of any open delete confirmation, wherever focus sits; non-destructive confirmations are untouched | feat | P1 | S | [256](../specs/256-enter-confirms-delete/spec.md) | develop via [#656](https://github.com/rsmbyk/multimedia-gkps-klender/pull/656) | 2026-11-29 |
