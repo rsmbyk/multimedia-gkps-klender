@@ -1,19 +1,19 @@
 ---
 id: ITEM-274
-status: backlog
+status: done
 title: 'Projector follows service changes without losing the live place'
 type: feat
 priority: P1
 effort: L
 created: 2026-11-28
 updated: 2026-11-28
-spec:
-branch:
-pr:
+spec: specs/259-live-display-transitions/spec.md
+branch: feat/259-live-display-transitions
+pr: 664
 issue:
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-11-28
+closed_reason: merged into develop (PR #664)
+bump: patch
 release_version:
 ---
 

@@ -20,6 +20,7 @@ that browser's tabs over the display channel (web/projector.js, web/display.js).
 </head>
 <body class="projector" data-display-channel="gkps-service-display"
       data-service="{{ service_id }}" data-adopt="{{ adopt_service }}"
+      data-page-version="{{ page_version }}"
       data-current-screen="0" data-showing="false">
 
 <div class="mouse-zones" aria-hidden="true">
@@ -35,6 +36,7 @@ that browser's tabs over the display channel (web/projector.js, web/display.js).
              data-bait="{{ screen.bait|default_if_none:'' }}" data-split="{{ screen.split|default_if_none:'' }}"
              data-split-total="{{ screen.split_total|default_if_none:'' }}"
              data-bait-rest="{% if screen.bait_rest %}true{% endif %}"
+             data-entry-key="{{ screen.entry_key }}" data-verse="{{ screen.verse|default_if_none:'' }}"
              {% if screen.single %} data-fit="single"{% endif %}
              aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}">
       {% if screen.header %}<h1 class="screen__head">{{ screen.header }}</h1>{% endif %}
@@ -79,6 +81,7 @@ that browser's tabs over the display channel (web/projector.js, web/display.js).
 <script src="{% static 'web/media-video.js' %}"></script>
 <script src="{% static 'web/media-pdf.js' %}" data-pdfjs-source="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}"></script>
 <script src="{% static 'web/display-session.js' %}"></script>
+<script src="{% static 'web/display-transitions.js' %}"></script>
 <script src="{% static 'web/projector.js' %}"></script>
 </body>
 </html>

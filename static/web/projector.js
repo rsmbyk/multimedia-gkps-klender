@@ -54,6 +54,8 @@
   var entries = JSON.parse(document.getElementById('projectorEntryData').textContent) || [];
   var screenData = JSON.parse(document.getElementById('projectorScreenData').textContent) || [];
   var KEY = 'gkps-display';
+  var pageVersion = Number(body.dataset.pageVersion || 0);
+  var refreshPending = false;
 
   var channel = null;
   try { channel = new BroadcastChannel(channelName); } catch (e) { channel = null; }
@@ -2022,13 +2024,36 @@
       } else if (message.type === 'goto') {
         applyGoto();
       } else if (message.type === 'update') {
-        reflow();
+        refreshWithData();
       }
     });
   }
 
   /* Update: re-read the page (a song's lyrics may have changed) and keep the place. */
-  function reflow() {
+  function refreshWithData() {
+    if (refreshPending) return;
+    refreshPending = true;
+    reflow(function () { refreshPending = false; });
+  }
+
+  /* Spec 259: a change made in another tab or another computer is noticed by the
+     version poll; the same-browser `update` message covers the immediate case. */
+  function pollFreshness() {
+    if (!service || refreshPending) return;
+    fetch('/freshness/page/?kind=service&id=' + encodeURIComponent(service),
+          {credentials: 'same-origin', cache: 'no-store'})
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (data && data.version != null && data.version !== pageVersion) {
+          pageVersion = data.version;
+          refreshWithData();
+        }
+      })
+      .catch(function () { /* keep showing what we have; the next poll retries */ });
+  }
+  setInterval(pollFreshness, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
+
+  function reflow(done) {
     /* A saved change reads back at once; no-store keeps a cached page from being served
        for the read that follows close behind it. */
     fetch(window.location.href, {credentials: 'same-origin', cache: 'no-store'})
@@ -2038,17 +2063,31 @@
         var parsed = new DOMParser().parseFromString(html, 'text/html');
         var fresh = parsed.getElementById('projectorScreens');
         if (!fresh) return;
-        stage.innerHTML = fresh.innerHTML;
-        stage.appendChild(detourNode);
         var freshEntries = parsed.getElementById('projectorEntryData');
         var freshScreens = parsed.getElementById('projectorScreenData');
-        if (freshEntries && freshScreens) {
-          entries = JSON.parse(freshEntries.textContent);
-          screenData = JSON.parse(freshScreens.textContent);
+        if (!freshEntries || !freshScreens) return;
+        if (parsed.body.dataset.pageVersion) {
+          pageVersion = Number(parsed.body.dataset.pageVersion);
         }
+        var nextEntries = JSON.parse(freshEntries.textContent) || [];
+        var nextScreens = JSON.parse(freshScreens.textContent) || [];
+        var next = window.GKPSDisplayTransitions.decide(
+          {entries: entries, screens: screenData},
+          {entries: nextEntries, screens: nextScreens}, current);
+        stage.innerHTML = fresh.innerHTML;
+        stage.appendChild(detourNode);
+        entries = nextEntries;
+        screenData = nextScreens;
+        document.getElementById('projectorEntryData').textContent = JSON.stringify(entries);
+        document.getElementById('projectorScreenData').textContent = JSON.stringify(screenData);
+        body.dataset.pageVersion = String(pageVersion);
+        current = Math.max(0, Number(next) || 0);
+        previousIndex = current;
+        syncEmptyNotice();
         render(true);
       })
-      .catch(function () { /* keep showing what we have */ });
+      .catch(function () { /* keep showing what we have */ })
+      .then(function () { if (done) done(); });
     if (window.GKPSProjectorLibrary && window.GKPSProjectorLibrary.refresh) {
       window.GKPSProjectorLibrary.refresh().catch(function () { /* the panel keeps its state */ });
     }

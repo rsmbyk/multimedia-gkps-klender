@@ -2,8 +2,9 @@
 
 **Spec**: `specs/260-slot-entry-titles/spec.md` — Accepted at gate 1, 2026-11-29.
 **Branch**: `feat/260-slot-entry-titles` (cut from `origin/develop` at `335e82dd`)
-**Bump**: `patch` — declared here, shown at gate 2, stamped in the slice commit (1.37.15 → 1.37.16)
-and re-read against `origin/develop` immediately before the merge.
+**Bump**: `patch` — declared here, shown at gate 2, first stamped 1.37.15 → 1.37.16 and, because
+sibling 259 merged with that same number, renumbered to **1.37.17** in the pre-merge merge commit
+before the merge.
 `origin/develop` still reads `1.37.15` at Plan; re-check before the stamp.
 **Preview**: live at `http://127.0.0.1:8780/tatib/324/` against `http://127.0.0.1:8781/tatib/324/`;
 values frozen in the spec's `## UI/UX` before gate 1.

@@ -2,7 +2,7 @@
 
 **capability**: `dock`
 **last folded**: 2026-11-28
-**slices**: `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
+**slices**: `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
 
 The OBS dock — the operator's surface for running a Tata Ibadah from inside OBS. Its earlier
 behaviour (spec 119's runner and picker, spec 132's buckets, spec 164's fluid width) is recorded in
@@ -598,3 +598,26 @@ is hidden, the mark SHALL remain at the trailing edge in the live ink. (spec 250
 - WHEN an entry is projected and its chevron is hidden
 - THEN its kind mark stays at the row's trailing edge in `--ink`, and both pinned copies carry
   the same mark as their source header
+
+
+### R21 — The dock follows the same service transitions as the projector
+
+The dock SHALL use the projector's data islands and the same pure decision function as the
+projector. On a behind service version it SHALL drop its cached payload, re-read the islands and
+move its live row to the screen the projector would choose. Its 10 s poll SHALL use the same
+cadence as the projector; the same-browser `update` message SHALL refresh it immediately. Only
+rows that changed SHALL be repainted, and the dock's current view and browsing position SHALL be
+kept. (spec 259)
+
+#### Scenario: an add elsewhere
+- WHEN a new entry is added while a row is live
+- THEN the new row appears in its ordered place and the live row and screen stay put
+
+#### Scenario: a title-only edit
+- WHEN only the live entry's title changes
+- THEN the dock repaints that row and keeps the current screen
+
+#### Scenario: a content edit or deletion
+- WHEN the live entry's content changes or the entry disappears
+- THEN the dock starts that entry at its first screen or falls back to the previous projectable
+  entry, exactly as the projector does

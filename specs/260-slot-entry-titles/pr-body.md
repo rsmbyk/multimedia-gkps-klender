@@ -17,7 +17,8 @@ Owner report: `specs/260-slot-entry-titles/spec.md`; card `ITEM-280`.
 - **Verification**: 11 test · 6 inspection · 1 manual
 - **Convergence**: Converged in 2 passes · accepted gaps: none
 - **Folded**: `docs/spec/reading.md` — `R36` modified (title source for generated entries; Set-field prefill and lock; ordinary modal paths unchanged) with three new scenarios
-- **Board**: `ITEM-280` → In review
+- **Board**: `ITEM-280` → In review, then Done before the merge
+- **Version**: renumbered `1.37.16` → **1.37.17** in the pre-merge merge commit, because sibling 259 (PR #664) merged into `develop` with 1.37.16 first; `develop` is otherwise untouched by this slice
 - **Refs** #662
 
 Measured before/after, base `335e82dd` vs this branch:

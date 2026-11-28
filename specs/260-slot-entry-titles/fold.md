@@ -28,7 +28,7 @@ Header: `last folded` moved to 2026-11-29 and `260-slot-entry-titles` was prepen
 2. `ITEM-280` was reserved in `Speccing`; gate 1 accepted the pack with the card in that column and
    a timed-out Clarify question recorded as assumption 8.
 3. `reading/R36` was modified, not duplicated. No new R number was taken.
-4. `patch` was declared in Plan and is stamped in this first commit — `VERSION` moved 1.37.15 → **1.37.16** and the changelog line sits under `## [Unreleased]` → `### Fixed`. It is re-read against `origin/develop` immediately before the merge, as C-SDD-VER requires.
+4. `patch` was declared in Plan and is stamped in this first commit; the merge that renumbered it is recorded here: the slice shipped `VERSION` **1.37.16** and, after sibling 259 landed on `develop` with the same number, was renumbered to **1.37.17** in the pre-merge merge commit — the changelog line moved with it under `## [Unreleased]` → `### Fixed`, and nothing else changed.
 5. Convergence completed in two passes; the two `partial` findings were fixed and recorded as T032
    and T033. No accepted gaps.
 6. Nothing is pushed; this is the first commit and the branch remains local.

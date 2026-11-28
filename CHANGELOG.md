@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Generated entries now carry the template slot's title.** A text or media entry created from a fill-in or choice is named after that fill-in or choice instead of the title typed into **Set** or the chosen option's title, and the text/media **Set** modal opens with the slot's title prefilled and locked — after a field error too, while ordinary Add/Edit and a choice's `+ Add option` stay editable (ITEM-280, spec 260).
 
+## [1.37.16] - 2026-11-28
+
+### Added
+- The projector and OBS dock follow a changed service within 10 s, keeping the live entry and screen unless the live content actually changed.
+
+### Changed
+- Passage, song and fallback transitions now use one shared decision function on both surfaces.
+
+
 ## [1.37.15] - 2026-11-28
 
 ### Added
