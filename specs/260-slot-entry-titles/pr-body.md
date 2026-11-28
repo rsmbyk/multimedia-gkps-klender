@@ -32,9 +32,16 @@ Measured before/after, base `335e82dd` vs this branch:
 
 Seven new Django tests fail by name on unmodified `335e82dd` and all nine pass here;
 `multimedia.web.test_tatib_templates` is 50/50 green on a throwaway database; the new E2E module
-passes as a targeted run. The wider browser suite runs at the push step per the owner's standing
-preference. Three existing E2E helpers that typed into the now-locked Title were updated to assert
-the prefill and `readOnly` instead (Convergence pass 1, tasks T032/T033).
+passes as a targeted run.
+
+Push-step browser suite (the four affected modules, 70 tests): 4 errors — `test_a_fill_in_and_a_choice_settle_then_create`,
+`test_copy_as_template_asks_and_copies`, `test_a_successful_create_clears_that_templates_progress` and
+`test_the_mark_is_gone_after_create` — each reproduced with the same
+`playwright._impl._errors.TimeoutError: Timeout 30000ms exceeded` on the detached base worktree
+`335e82dd` with the same command and a throwaway database, so they are pre-existing navigation
+timeouts on this loaded machine, not this slice. Three existing E2E helpers that typed into the
+now-locked Title were updated to assert the prefill and `readOnly` instead (Convergence pass 1,
+tasks T032/T033).
 
 ## Risk
 

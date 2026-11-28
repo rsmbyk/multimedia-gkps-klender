@@ -43,6 +43,7 @@ runs the declared browser suite and reports the result.
 | Check | Evidence on the target branch |
 | --- | --- |
 | `verify-board-card.py` "Backlog sorted by priority then id" reports `ITEM-184` above `ITEM-156` | Reproduced from `origin/develop`'s own `backlog/board.md` (`git show origin/develop:backlog/board.md`, lines 19–20); the slice's board diff adds one `Speccing` row and moves nothing. Carded as board hygiene, not a spec-260 change |
+| Push-step browser suite: 70 tests, 4 errors — `test_a_fill_in_and_a_choice_settle_then_create` and `test_copy_as_template_asks_and_copies` (`tests.e2e.test_tatib_templates`), `test_a_successful_create_clears_that_templates_progress` (`tests.e2e.test_use_template_progress`), `test_the_mark_is_gone_after_create` (`tests.e2e.test_use_template_progress_persist`) | All four re-run on the detached base worktree `335e82dd` with the same command and a throwaway database (`gkps260base`): the same four fail with the same `playwright._impl._errors.TimeoutError: Timeout 30000ms exceeded`. Four separate runs on the base reproduce them one-for-one, so they are pre-existing navigation timeouts on this loaded machine, not this slice. The new `tests.e2e.test_slot_title_field` passes. |
 
 ## Cap reached
 
