@@ -49,6 +49,11 @@ polls are paused until the live-follow path is reworked.
 - A save in the same browser still repaints both surfaces at once.
 - No `/freshness/page/` request originates from the dock or the overlay.
 
+## Retraction (1.37.20)
+
+The pause is retracted. No freeze was reproduced in either surface; the reported symptom was the
+projector's empty stage (ITEM-281/283). Both polls are live again.
+
 ## Links
 
 - Related items: [ITEM-275](ITEM-275-dock-version-aware-transitions.md), [ITEM-281](ITEM-281-projector-refresh-blank.md).
