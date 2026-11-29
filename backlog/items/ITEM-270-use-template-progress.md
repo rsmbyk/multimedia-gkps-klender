@@ -14,7 +14,7 @@ issue: 650
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #651)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-270: Use template progress survives a close

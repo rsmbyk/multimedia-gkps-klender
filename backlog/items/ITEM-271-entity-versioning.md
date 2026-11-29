@@ -14,7 +14,7 @@ issue: 652
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #659)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-271: Entity versions and safe concurrent edits

@@ -14,7 +14,7 @@ issue:
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #664)
 bump:
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-275: OBS dock follows service changes with the same rules
