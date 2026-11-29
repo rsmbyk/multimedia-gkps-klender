@@ -68,6 +68,7 @@
   var root = document.documentElement;
 
   var cache = {};                 /* service id -> {entries, screens} */
+  var knownVersions = {};          /* service id -> last observed version (spec 259) */
   /* The 10 s re-read must not rebuild an unchanged list under the operator's
      pointer — that drops hover and repaints the whole dock (spec 195). */
   var lastLoad = {id: null, json: null};
@@ -378,6 +379,7 @@
     dock.entries.forEach(function (entry, index) {
       var item = el('li', 'entryli');
       item.dataset.index = String(index);
+      item.dataset.entryKey = entry.key || '';
       item.appendChild(entryRowContent(entry, index));
       var inner = buildInner(entry, index);
       var kindIcon = entryKindIcon(entry);
@@ -536,10 +538,26 @@
      loads again. The editing browser cannot reach this one -- OBS is its own browser
      -- so a channel message covers the same-browser case and a timer discovers the
      rest, the same islands the projector re-reads. */
+  function applyFreshData(id, data) {
+    if (!data) return;
+    var state = gkpsDisplay.read();
+    if (state.service !== id) return;
+    var next = window.GKPSDisplayTransitions.decide(
+      {entries: dock.entries, screens: dock.screens}, data, state.screen);
+    dock.entries = data.entries;
+    dock.screens = data.screens;
+    lastLoad = {id: id, json: JSON.stringify(data)};
+    buildStops();
+    renderList();
+    var freshState = Object.assign({}, state, {screen: Math.max(0, Number(next) || 0)});
+    sync(freshState);
+    if (state.screen !== freshState.screen) gkpsDisplay.screen(freshState.screen);
+  }
+
   function refreshService() {
     if (dock.service == null) return;
     delete cache[dock.service];
-    loadServiceData(dock.service, true);
+    fetchService(dock.service).then(function (data) { applyFreshData(dock.service, data); });
   }
 
   /* ---------- projection (the state's verbs) -------------------------------- */
@@ -2222,9 +2240,20 @@
     }
     window.setInterval(function () {
       if (document.hidden || dock.service == null) return;
-      delete cache[dock.service];
-      loadServiceData(dock.service, true);
-    }, 10000);
+      var id = dock.service;
+      fetch('/freshness/page/?kind=service&id=' + encodeURIComponent(id),
+            {credentials: 'same-origin', cache: 'no-store'})
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (!data || data.version == null) return;
+          if (knownVersions[id] == null) { knownVersions[id] = data.version; return; }
+          if (data.version === knownVersions[id]) return;
+          knownVersions[id] = data.version;
+          delete cache[id];
+          fetchService(id).then(function (fresh) { applyFreshData(id, fresh); });
+        })
+        .catch(function () { /* the next poll retries */ });
+    }, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
   })();
 
   /* A refresh lands where the operator already is (FR-016): the service on air opens

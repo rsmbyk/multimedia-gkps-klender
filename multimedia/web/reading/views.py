@@ -47,6 +47,8 @@ from multimedia.web.reading.formatting import format_verses
 from multimedia.web.reading import legacy_items
 from multimedia.web.reading import search as search_lib
 from multimedia.web.reading import voices
+from multimedia.web.reading import freshness
+from multimedia.web.reading import versions as version_guard
 
 TESTAMENT_LABELS = {
     'old': {'tb': 'Perjanjian Lama', 'sim': 'Padan na Basaia'},
@@ -136,6 +138,44 @@ def _empty_stage_context(empty):
     return {'read_name': '', 'read_hint': 'Choose a song or service from the list.'} if empty else {}
 
 
+# ---------- freshness polls (spec 258) ----------
+
+def freshness_page(request):
+    """The current version of the service or song an open page is showing."""
+    kind = request.GET.get('kind')
+    pk = request.GET.get('id')
+    if kind == 'service':
+        row = tatib_models.TataIbadah.objects.filter(
+            pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.SERVICE).first()
+    elif kind == 'song':
+        row = song_models.Song.objects.active().filter(pk=pk, book__is_deleted=False).first()
+    else:
+        row = None
+    if row is None:
+        raise Http404('Unknown freshness target.')
+    return JsonResponse({'version': row.version})
+
+
+def freshness_songbooks(request):
+    rows = song_models.Book.objects.active().order_by('-is_hymn_book', 'name')
+    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+
+
+def freshness_songs(request):
+    book = get_object_or_404(song_models.Book.objects.active(), pk=request.GET.get('book'))
+    rows = song_models.Song.objects.active().filter(book=book).order_by(
+        'number', 'sub_number', 'title')
+    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+
+
+def freshness_services(request):
+    mode = request.GET.get('mode') or 'service'
+    kind = (tatib_models.TataIbadahKind.TEMPLATE if mode == 'template'
+            else tatib_models.TataIbadahKind.SERVICE)
+    rows = tatib_models.TataIbadah.objects.filter(is_active=True, kind=kind).order_by('pk')
+    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+
+
 # ---------- sidebar editors (spec 005) ----------
 # GET renders the modal's form (empty, or prefilled when editing); POST validates
 # and saves, answering JSON on success and the re-rendered form on error. Both are
@@ -164,6 +204,7 @@ def _editor_fragment_context(kind, form, pk, target=None):
         'title': editors.form_title(kind, pk, target),
         'save_url': reverse('web-editor-save' if pk else 'web-editor-save-new', kwargs=kwargs),
         'target_id': pk or '',
+        'expected_version': form.instance.version if pk else '',
         'book_id': target.pk if kind == 'song' and not pk and target else '',
         'is_template': getattr(form, 'is_template', False),
         'hide_date_clear': getattr(form, 'hide_date_clear', False),
@@ -174,16 +215,9 @@ def _editor_fragment_context(kind, form, pk, target=None):
                       if kind == 'tatib' and pk else ''),
     }
     if kind == 'verse' and pk and target is not None:
-        verse = target
-        referenced = 0
-        song = getattr(verse, 'song', None)
-        if song is not None:
-            for entry in tatib_models.ServiceEntry.objects.filter(
-                    kind=tatib_models.ServiceEntryKind.SONG, song=song):
-                if verse.pk in (entry.verses or []):
-                    referenced += 1
-        ctx['verse_referenced'] = bool(referenced)
-        ctx['named_service_count'] = referenced
+        referenced = bool(version_guard.referencing_service_count(target))
+        ctx['verse_referenced'] = referenced
+        ctx['named_service_count'] = version_guard.referencing_service_count(target)
     return ctx
 
 
@@ -208,7 +242,21 @@ def editor_save(request, kind, pk=None):
     if not form.is_valid():
         return render(request, 'reading/_editor_form.html',
                       _editor_fragment_context(kind, form, pk, target), status=400)
-    saved = editors.save_form(kind, form, target)
+    wanted = version_guard.expected(request)
+    try:
+        with transaction.atomic():
+            current = None
+            if pk is not None:
+                current = version_guard.locked(type(form.instance), pk, wanted)
+                form.instance.version = current.version
+            changed = pk is None or version_guard.form_changed(form, current)
+            if changed:
+                form.instance.version += 1
+            saved = editors.save_form(kind, form, target)
+            if changed and kind == 'song':
+                version_guard.bump_referencing_services(saved)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     data = {'ok': True, 'id': saved.pk, 'kind': kind, 'created': pk is None}
     if kind == 'tatib':
         data['record_kind'] = int(saved.kind)
@@ -257,13 +305,17 @@ def editor_delete_confirm(request, kind, pk):
     record = _deletable_record(kind, pk)
     if record is None:
         raise Http404('Not deletable.')
-    return render(request, 'reading/_editor_delete_confirm.html', {
+    context = {
         'kind': kind,
         'noun': DELETE_NOUNS[kind],
         'record_name': _delete_record_name(record),
         'target_id': record.pk,
+        'expected_version': record.version,
         'delete_url': reverse('web-editor-delete', args=[kind, record.pk]),
-    })
+    }
+    if kind in ('song', 'songbook'):
+        context['reference_count'] = version_guard.referencing_service_count(record)
+    return render(request, 'reading/_editor_delete_confirm.html', context)
 
 
 def editor_delete(request, kind, pk):
@@ -277,11 +329,24 @@ def editor_delete(request, kind, pk):
     record = _deletable_record(kind, pk)
     if record is None:
         raise Http404('Not deletable.')
-    if kind in ('tatib', 'template'):
-        record.is_active = False
-        record.save(update_fields=['is_active'])
-    else:
-        record.delete()
+    try:
+        with transaction.atomic():
+            record = version_guard.locked(
+                type(record), record.pk, version_guard.expected(request))
+            if kind in ('song', 'songbook'):
+                count = version_guard.referencing_service_count(record)
+                if count:
+                    return JsonResponse({
+                        'error': 'delete unavailable',
+                        'message': f'Used in {count} Tata Ibadah — delete unavailable',
+                        'count': count}, status=400)
+            if kind in ('tatib', 'template'):
+                record.is_active = False
+                record.save(update_fields=['is_active'])
+            else:
+                record.delete()
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': record.pk, 'kind': kind})
 
 
@@ -295,6 +360,7 @@ def old_item_form(request, pk):
     kind = legacy_items.kind_name(item)
     return render(request, 'reading/_old_item_form.html', {
         'form': form,
+        'item': item,
         'kind': kind,
         'title': 'Edit note' if kind == 'end_of_section' else 'Edit text',
         'save_url': reverse('web-old-item-save', args=[item.pk]),
@@ -311,13 +377,29 @@ def old_item_save(request, pk):
     kind = legacy_items.kind_name(item)
     context = {
         'form': form,
+        'item': item,
         'kind': kind,
         'title': 'Edit note' if kind == 'end_of_section' else 'Edit text',
         'save_url': reverse('web-old-item-save', args=[item.pk]),
     }
     if not form.is_valid():
         return render(request, 'reading/_old_item_form.html', context, status=400)
-    saved = form.save()
+    try:
+        with transaction.atomic():
+            current = version_guard.locked(
+                type(item), pk, version_guard.expected(request))
+            parent = version_guard.locked(
+                tatib_models.TataIbadah, item.tatib_id,
+                version_guard.expected(request, 'expected_parent_version'))
+            form.instance.version = current.version
+            changed = version_guard.form_changed(form, current)
+            if changed:
+                form.instance.version += 1
+            saved = form.save()
+            if changed:
+                version_guard.bump_service(parent)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'old-item'})
 
 
@@ -328,9 +410,18 @@ def old_item_delete(request, pk):
         return HttpResponseNotAllowed(['POST'])
     item = get_object_or_404(tatib_models.TataIbadahItem, pk=pk)
     service = item.tatib
-    with transaction.atomic():
-        item.delete()
-        _compact_service_order(service)
+    try:
+        with transaction.atomic():
+            current = version_guard.locked(
+                type(item), pk, version_guard.expected(request))
+            parent = version_guard.locked(
+                tatib_models.TataIbadah, service.pk,
+                version_guard.expected(request, 'expected_parent_version'))
+            current.delete()
+            _compact_service_order(service)
+            version_guard.bump_service(parent)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
 
 
@@ -424,6 +515,20 @@ def _entry_parent(request, tatib):
         pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.CHOICE).first() or None
 
 
+def _locked_slot_title(request, tatib, kind):
+    """The fill-in whose Set form is open, for the kinds that carry a Title field (spec 260).
+
+    The New form names the slot in `slot`; the validate endpoint rewrites its action with
+    `entry`. Either way the slot must be a fill-in on this same Tata Ibadah — an option's
+    Add form and an ordinary Add never match, so their titles stay editable.
+    """
+    raw = request.GET.get('slot') or request.GET.get('entry') or request.POST.get('entry')
+    if not raw or kind not in ('text', 'media'):
+        return None
+    return (tatib_models.ServiceEntry.objects
+            .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN).first())
+
+
 def entry_form(request, kind=None, pk=None):
     """The modal's form fragment: one per kind, or the existing entry's own."""
     if not editors.editors_allowed(request):
@@ -454,6 +559,10 @@ def entry_form(request, kind=None, pk=None):
             'save_url': reverse('web-entry-save-new') + f'?tatib={tatib.pk}',
         })
     books, book_edition = _entry_book_options(form, kind)
+    locked_slot = (_locked_slot_title(request, tatib, kind)
+                   if pk is None and parent is None else None)
+    if locked_slot is not None:
+        form.initial['title'] = locked_slot.title
     return render(request, 'reading/_entry_form.html', {
         'form': form, 'kind': kind, 'entry': None if pk is None else entry,
         'title': entry_forms.entry_title(kind, None if pk is None else entry),
@@ -461,6 +570,8 @@ def entry_form(request, kind=None, pk=None):
         'song': getattr(form, 'song', None),
         'song_label': _entry_song_option_label(getattr(form, 'song', None)),
         'after': request.GET.get('after') if pk is None else None,
+        'slot_title_locked': locked_slot is not None,
+        'slot_title': locked_slot.title if locked_slot is not None else '',
         'save_url': reverse('web-entry-save' if pk else 'web-entry-save-new',
                             kwargs={'pk': pk} if pk else {})
                     + ('' if pk else f'?tatib={tatib.pk}'
@@ -659,47 +770,60 @@ def entry_save(request, pk=None):
                                 kwargs={'pk': pk} if pk else {})
                         + ('' if pk else f'?tatib={form.tatib.pk}'),
         }, status=400)
-    if entry is None:
-        after = request.POST.get('after', '')
+    wanted = version_guard.expected(request)
+    parent_wanted = version_guard.expected(request, 'expected_parent_version')
+    try:
         with transaction.atomic():
-            # Normalize legacy API reorderings before honoring a saved insertion point.
-            _compact_service_order(form.tatib)
-            marker = None
-            if after.startswith('e') and after[1:].isdigit():
-                marker = tatib_models.ServiceEntry.objects.filter(
-                    pk=int(after[1:]), tatib=form.tatib).first()
-            elif after.startswith('l') and after[1:].isdigit():
-                marker = tatib_models.TataIbadahItem.objects.filter(
-                    pk=int(after[1:]), tatib=form.tatib).first()
-            if after == 'start':
-                # Insert at the beginning: shift every row up one and take order 1.
-                for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
-                    model.objects.filter(tatib=form.tatib).update(
-                        order_number=F('order_number') + 1)
-                form.instance.order_number = 1
-            elif parent is not None:
-                # An option sits under its choice, after the last one it already has.
-                anchor_row = parent.options.order_by('-order_number').first() or parent
-                for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
-                    model.objects.filter(tatib=form.tatib,
-                                         order_number__gt=anchor_row.order_number).update(
-                                             order_number=F('order_number') + 1)
-                form.instance.parent = parent
-                form.instance.order_number = anchor_row.order_number + 1
-            elif marker is not None:
-                # Insert AFTER the clicked element, never before it, shifting both tables.
-                for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
-                    model.objects.filter(tatib=form.tatib,
-                                         order_number__gt=marker.order_number).update(
-                                             order_number=F('order_number') + 1)
-                form.instance.order_number = marker.order_number + 1
+            if entry is not None:
+                current = version_guard.locked(type(entry), entry.pk, wanted)
+                form.instance.version = current.version
+            parent_service = version_guard.locked(tatib_models.TataIbadah, form.tatib.pk,
+                                                  parent_wanted)
+            form.tatib.version = parent_service.version
+            changed = entry is None or version_guard.form_changed(form, current if entry is not None else None)
+            if changed:
+                form.instance.version += 1
+            if entry is None:
+                after = request.POST.get('after', '')
+                # Normalize legacy API reorderings before honoring a saved insertion point.
+                _compact_service_order(form.tatib)
+                marker = None
+                if after.startswith('e') and after[1:].isdigit():
+                    marker = tatib_models.ServiceEntry.objects.filter(
+                        pk=int(after[1:]), tatib=form.tatib).first()
+                elif after.startswith('l') and after[1:].isdigit():
+                    marker = tatib_models.TataIbadahItem.objects.filter(
+                        pk=int(after[1:]), tatib=form.tatib).first()
+                if after == 'start':
+                    for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
+                        model.objects.filter(tatib=form.tatib).update(
+                            order_number=F('order_number') + 1)
+                    form.instance.order_number = 1
+                elif parent is not None:
+                    anchor_row = parent.options.order_by('-order_number').first() or parent
+                    for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
+                        model.objects.filter(tatib=form.tatib,
+                                             order_number__gt=anchor_row.order_number).update(
+                                                 order_number=F('order_number') + 1)
+                    form.instance.parent = parent
+                    form.instance.order_number = anchor_row.order_number + 1
+                elif marker is not None:
+                    for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
+                        model.objects.filter(tatib=form.tatib,
+                                             order_number__gt=marker.order_number).update(
+                                                 order_number=F('order_number') + 1)
+                    form.instance.order_number = marker.order_number + 1
+                else:
+                    form.instance.order_number = entry_forms.next_order_number(form.tatib)
+                form.instance.kind = entry_forms.KINDS[kind]  # the URL decides, not the post
+                saved = form.save()
             else:
-                form.instance.order_number = entry_forms.next_order_number(form.tatib)
-            form.instance.kind = entry_forms.KINDS[kind]  # the URL decides, not the post
-            saved = form.save()
-    else:
-        form.instance.kind = entry_forms.KINDS[kind]
-        saved = form.save()
+                form.instance.kind = entry_forms.KINDS[kind]
+                saved = form.save()
+            if changed:
+                version_guard.bump_service(form.tatib)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'entry'})
 
 
@@ -718,6 +842,10 @@ def entry_screen_breaks(request, pk):
     with transaction.atomic():
         entry = get_object_or_404(tatib_models.ServiceEntry.objects.select_for_update(), pk=pk,
                                   kind=tatib_models.ServiceEntryKind.TEXT)
+        try:
+            version_guard.guard(entry, payload.get('expected_version'))
+        except version_guard.VersionConflict as exc:
+            return version_guard.conflict_response(exc)
         if (payload.get('text_signature') != _text_signature(entry.text)
                 or payload.get('screen_state_signature') != _screen_state_signature(entry)):
             return JsonResponse({'error': 'The text or screen mode changed. Reopen Preview.'},
@@ -732,11 +860,17 @@ def entry_screen_breaks(request, pk):
             return JsonResponse({'error': 'Breaks must fall between written lines.'}, status=400)
         if mode != entry.default_screen_mode and breaks is not None:
             return JsonResponse({'error': 'Changing default mode clears custom breaks.'}, status=400)
+        changed = (entry.default_screen_mode != mode or entry.screen_breaks != breaks)
         entry.default_screen_mode = mode
         entry.screen_breaks = breaks
         entry.screen_breaks_reset = False
+        if changed:
+            entry.version += 1
         entry.full_clean()
-        entry.save(update_fields=['default_screen_mode', 'screen_breaks', 'screen_breaks_reset'])
+        entry.save(update_fields=['default_screen_mode', 'screen_breaks',
+                                  'screen_breaks_reset', 'version'])
+        if changed:
+            version_guard.bump_service(entry.tatib)
         return JsonResponse({'ok': True, 'breaks': breaks, 'default_screen_mode': mode,
                              'screen_state_signature': _screen_state_signature(entry)})
 
@@ -748,9 +882,17 @@ def entry_delete(request, pk):
         return HttpResponseNotAllowed(['POST'])
     entry = get_object_or_404(tatib_models.ServiceEntry, pk=pk)
     service = entry.tatib
-    with transaction.atomic():
-        entry.delete()
-        _compact_service_order(service)
+    try:
+        with transaction.atomic():
+            current = version_guard.locked(type(entry), pk, version_guard.expected(request))
+            parent = version_guard.locked(
+                tatib_models.TataIbadah, service.pk,
+                version_guard.expected(request, 'expected_parent_version'))
+            current.delete()
+            _compact_service_order(service)
+            version_guard.bump_service(parent)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
 
 
@@ -810,11 +952,14 @@ def _slot_value(slot, entry):
     return {'label': label, 'title': slot.title, 'line': entry.citation(), 'meta': meta}
 
 
-def _copy_entry(source, service, order):
-    """One ordinary entry, copied field for field into another Tata Ibadah."""
+def _copy_entry(source, service, order, title=None):
+    """One ordinary entry, copied field for field into another Tata Ibadah.
+
+    A generated slot may carry the slot's own title instead of its source's (spec 260).
+    """
     return tatib_models.ServiceEntry.objects.create(
         tatib=service, kind=source.kind, order_number=order,
-        title=source.title, text=source.text,
+        title=source.title if title is None else title, text=source.text,
         default_screen_mode=source.default_screen_mode,
         screen_breaks=source.screen_breaks, screen_breaks_reset=source.screen_breaks_reset,
         book_translation=source.book_translation, chapter=source.chapter,
@@ -851,6 +996,7 @@ def entry_validate(request):
         # The same fragment the save endpoint answers on error: the modal swaps it in,
         # so a slot's field errors read exactly like an ordinary entry's.
         books, book_edition = _entry_book_options(form, kind)
+        locked_slot = _locked_slot_title(request, slot.tatib, kind)
         return render(request, 'reading/_entry_form.html', {
             'form': form, 'kind': kind, 'entry': None,
             'title': entry_forms.entry_title(kind), 'tatib': slot.tatib,
@@ -858,6 +1004,8 @@ def entry_validate(request):
             'song': getattr(form, 'song', None),
             'song_label': _entry_song_option_label(getattr(form, 'song', None)),
             'after': None,
+            'slot_title_locked': locked_slot is not None,
+            'slot_title': locked_slot.title if locked_slot is not None else '',
             'save_url': (reverse('web-entry-validate') + f'?entry={slot.pk}'),
         }, status=400)
     entry = form.save(commit=False)
@@ -877,6 +1025,11 @@ def tatib_generate(request, service_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
     template = get_object_or_404(tatib_models.TataIbadah, pk=service_id)
+    try:
+        template = version_guard.locked(type(template), template.pk,
+                                        version_guard.expected(request))
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     if template.kind != tatib_models.TataIbadahKind.TEMPLATE:
         return JsonResponse({'error': 'Only a template generates a Tata Ibadah.'}, status=400)
     try:
@@ -924,7 +1077,12 @@ def tatib_generate(request, service_id):
                         if option is None:
                             raise _GenerateError(
                                 f'“{row.title or row.get_kind_display()}” has no chosen option.')
-                        _copy_entry(option, service, order)
+                        # A text/media generated entry names the choice, not the option
+                        # that carried its content; other kinds keep the source's title.
+                        title = (row.title if option.kind in (tatib_models.ServiceEntryKind.TEXT,
+                                                              tatib_models.ServiceEntryKind.MEDIA)
+                                 else None)
+                        _copy_entry(option, service, order, title=title)
                     else:
                         kind_name = entry_forms.kind_name(row.fill_kind)
                         form = entry_forms.build_entry_form(
@@ -935,6 +1093,11 @@ def tatib_generate(request, service_id):
                         entry = form.save(commit=False)
                         entry.tatib = service
                         entry.kind = row.fill_kind
+                        # Same rule as a choice: the slot's title wins over the one typed
+                        # into the Set form, for the kinds that carry a Title field.
+                        if row.fill_kind in (tatib_models.ServiceEntryKind.TEXT,
+                                             tatib_models.ServiceEntryKind.MEDIA):
+                            entry.title = row.title
                         entry.fill_kind = None
                         entry.parent = None
                         entry.order_number = order
@@ -994,6 +1157,11 @@ def tatib_copy_as_template(request, service_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
     source = get_object_or_404(tatib_models.TataIbadah, pk=service_id)
+    try:
+        source = version_guard.locked(type(source), source.pk,
+                                      version_guard.expected(request))
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     name, refusal = _copy_name_from(request, source)
     if refusal:
         return JsonResponse({'ok': False, 'error': refusal}, status=400)
@@ -1067,15 +1235,26 @@ def entry_reorder(request):
         seen.add(entry.pk)
         moved.append(entry)
 
-    with transaction.atomic():
-        _compact_service_order(service)
-        current_entries = list(service.service_entries.order_by('order_number', 'pk'))
-        positions = [entry.order_number for entry in current_entries]
-        order = _order_with_slot_blocks(moved, current_entries, seen)
-        for entry, position in zip(order, positions):
-            entry.order_number = position
-        if order:
-            tatib_models.ServiceEntry.objects.bulk_update(order, ['order_number'])
+    try:
+        with transaction.atomic():
+            locked_service = version_guard.locked(
+                tatib_models.TataIbadah, service.pk,
+                version_guard.expected(request, 'expected_parent_version'))
+            before = [entry.pk for entry in service.service_entries.order_by('order_number', 'pk')]
+            _compact_service_order(service)
+            current_entries = list(service.service_entries.order_by('order_number', 'pk'))
+            positions = [entry.order_number for entry in current_entries]
+            order = _order_with_slot_blocks(moved, current_entries, seen)
+            for entry, position in zip(order, positions):
+                entry.order_number = position
+            if order:
+                tatib_models.ServiceEntry.objects.bulk_update(order, ['order_number'])
+            if before != [entry.pk for entry in current_entries]:
+                for entry in moved:
+                    version_guard.bump(entry)
+                version_guard.bump_service(locked_service)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({
         'ok': True,
         'entries': [{'entry': entry.pk, 'order_number': entry.order_number}
@@ -1271,10 +1450,12 @@ def _tatib_groups(mode, selected_service=None):
         # case- and diacritic-folded, with the '|' separator ignored.
         templates = sorted(services.filter(kind=tatib_models.TataIbadahKind.TEMPLATE),
                            key=lambda service: search_lib.normalize(service.name).replace('|', ''))
-        rows = [{'id': service.pk, 'name': service.name, 'date_display': '',
-                 'kind': 'template', 'current': service.pk == selected_id}
-                for service in templates]
-        groups = [{'label': 'Templates', 'key': '', 'services': rows}]
+        groups = []
+        if templates:
+            rows = [{'id': service.pk, 'name': service.name, 'date_display': '',
+                     'kind': 'template', 'current': service.pk == selected_id}
+                    for service in templates]
+            groups = [{'label': 'Templates', 'key': '', 'services': rows}]
     else:
         # The dated list reads as a schedule, not a calendar: the four age buckets of
         # spec 132, in their fixed order, each drawn only while it holds rows.
@@ -1756,6 +1937,8 @@ def _projector_data(service):
     for kind, row in _ordered_service_rows(service):
         start = len(screens)
         baits = []
+        key = f'{kind}-{row.pk}'
+        version = row.version
         if kind == 'legacy':
             if row.item_type == tatib_models.TataIbadahItemType.END_OF_SECTION:
                 group = [_blank_screen()]
@@ -1809,9 +1992,10 @@ def _projector_data(service):
                     pairs = _line_pairs(verse.lyric)
                     for split, lines in enumerate(pairs, 1):
                         group.append({'blank': False, 'header': '', 'lines': lines,
-                                      'bait': verse.number, 'split': split,
-                                      'split_total': len(pairs)})
-                    group.append({**_blank_screen(), 'bait': verse.number, 'bait_rest': True})
+                                      'bait': verse.number, 'verse': verse.pk,
+                                      'split': split, 'split_total': len(pairs)})
+                    group.append({**_blank_screen(), 'bait': verse.number,
+                                  'verse': verse.pk, 'bait_rest': True})
                     baits.append({'number': verse.number, 'start': bait_start,
                                   'end': start + len(group) - 1})
             entry_type, untitled = 'song', False
@@ -1831,11 +2015,29 @@ def _projector_data(service):
 
         for position, screen in enumerate(group):
             screen['entry_index'] = len(entries)
+            screen['entry_key'] = key
             if entry_type == 'text' and not screen['blank']:
                 screen['split'] = position + 1
                 screen['split_total'] = len(group) - 1
             screens.append(screen)
-        entries.append({'type': entry_type, 'label': label, 'untitled': untitled,
+        if kind == 'legacy':
+            title, content = row.title or '', row.text or ''
+        elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
+            title, content = row.title or '', ''
+        elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
+            title, content = row.title or '', str(row.media_id or '')
+        elif row.kind == tatib_models.ServiceEntryKind.SCRIPTURE:
+            title = row.citation()
+            content = f'{row.chapter}:{row.verse_start or 1}-{row.verse_end or row.verse_start or 1}'
+        elif row.kind == tatib_models.ServiceEntryKind.SONG:
+            title = label
+            content = json.dumps(list(row.song.verse_set.filter(
+                pk__in=row.verses or [], is_deleted=False).order_by('number')
+                .values_list('pk', 'number', 'lyric')), ensure_ascii=False)
+        else:
+            title, content = row.title or '', row.text or ''
+        entries.append({'key': key, 'version': version, 'title': title, 'content': content,
+                        'type': entry_type, 'label': label, 'untitled': untitled,
                         'start': start, 'end': len(screens) - 1, 'baits': baits,
                         'translation': (row.book_translation.version.abbreviation.upper()
                                         if entry_type == 'passage' and row.book_translation_id
@@ -1881,6 +2083,7 @@ def service_projector(request):
         'service': service,
         'service_id': service.pk if service else 0,
         'adopt_service': service.pk if service else '',
+        'page_version': service.version if service else 0,
         'screens': projector['screens'],
         'projector_screens_data': projector['screens'],
         'projector_entries': projector['entries'],
@@ -2453,6 +2656,8 @@ class SongDetailView(TemplateView):
             'named_service_count': named_count,
             'is_hymn_book': book.is_hymn_book,
             'read_kind': 'song',
+            'read_page_id': song.pk,
+            'read_page_version': song.version,
             'read_eyebrow': citation,
             'read_name': song.title or citation,
             'read_no': '',
@@ -2520,6 +2725,8 @@ class TatibView(TemplateView):
             'items': items,
             'has_entries': any(block.get('entry') for block in items),
             'read_kind': 'tatib' if service else '',
+            'read_page_id': service.pk if service else '',
+            'read_page_version': service.version if service else '',
             'read_name': service.name if service else '',
             'read_no': '',
         })

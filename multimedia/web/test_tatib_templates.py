@@ -6,6 +6,7 @@ with each slot replaced, and generating leaves the template byte-identical.
 """
 
 import json
+import re
 from datetime import date, timedelta
 from unittest.mock import patch
 
@@ -531,3 +532,175 @@ class MediaRuleTests(TestCase):
         status_for.return_value = {media.pk: '2030-01-01T00:00:00+00:00'}
         payload = self.client.get(reverse('web-media-manifest')).json()
         self.assertEqual(payload['files'], [])
+
+
+class SlotTitleGenerationTests(TestCase):
+    """Spec 260 FR-001, FR-002, SC-001, SC-002: the slot names its generated entry."""
+
+    def _template(self, fill_kind=SlotKind.TEXT, choice_kind=SlotKind.TEXT):
+        template = make_template(name='Slot titles')
+        fill = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=fill_kind,
+            title='Doa Pembuka', order_number=1)
+        choice = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.CHOICE, fill_kind=choice_kind,
+            title='Penutup', order_number=2)
+        return template, fill, choice
+
+    def _generate(self, template, slots):
+        return self.client.post(
+            reverse('web-tatib-generate', args=[template.pk]),
+            data=json.dumps({'name': 'Ibadah Minggu', 'date': '2026-11-01', 'slots': slots}),
+            content_type='application/json')
+
+    def _text_data(self, title='HACKED'):
+        return {'kind': str(int(ServiceEntryKind.TEXT)), 'title': title, 'text': 'Doa dari slot.'}
+
+    def test_fill_in_generated_entry_uses_slot_title(self):
+        template, fill, choice = self._template()
+        option = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.TEXT, parent=choice,
+            title='Ops A', text='Terima kasih.', order_number=3)
+        response = self._generate(template, [
+            {'entry': fill.pk, 'data': self._text_data()},
+            {'entry': choice.pk, 'option': option.pk}])
+
+        self.assertEqual(response.status_code, 201)
+        service = TataIbadah.objects.get(pk=response.json()['id'])
+        rows = list(service.service_entries.order_by('order_number'))
+        self.assertEqual([row.title for row in rows], ['Doa Pembuka', 'Penutup'])
+        self.assertEqual(rows[0].text, 'Doa dari slot.')
+        self.assertEqual(rows[1].text, 'Terima kasih.')
+
+    def test_text_choice_generated_entry_uses_choice_title(self):
+        template, fill, choice = self._template()
+        option = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.TEXT, parent=choice,
+            title='Ops A', text='Terima kasih.', order_number=3)
+        response = self._generate(template, [
+            {'entry': fill.pk, 'data': self._text_data()},
+            {'entry': choice.pk, 'option': option.pk}])
+
+        self.assertEqual(response.status_code, 201)
+        service = TataIbadah.objects.get(pk=response.json()['id'])
+        chosen = service.service_entries.get(order_number=2)
+        self.assertEqual(chosen.title, 'Penutup')
+        self.assertEqual(chosen.text, 'Terima kasih.')
+        self.assertEqual(choice.title, 'Penutup')       # the template is untouched
+        self.assertEqual(option.title, 'Ops A')
+
+    def test_media_choice_generated_entry_uses_choice_title(self):
+        media = MediaIdentity.objects.create(sha256='e' * 64, byte_count=2048, family='image',
+                                             display_filename='spec260.png')
+        template, fill, choice = self._template(choice_kind=SlotKind.MEDIA)
+        option = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.MEDIA, parent=choice,
+            title='Gambar Opsi', media=media, media_filename='spec260.png', order_number=3)
+        response = self._generate(template, [
+            {'entry': fill.pk, 'data': self._text_data()},
+            {'entry': choice.pk, 'option': option.pk}])
+
+        self.assertEqual(response.status_code, 201)
+        service = TataIbadah.objects.get(pk=response.json()['id'])
+        chosen = service.service_entries.get(order_number=2)
+        self.assertEqual(chosen.title, 'Penutup')
+        self.assertEqual(chosen.media_id, media.pk)
+        self.assertEqual(chosen.media_filename, 'spec260.png')
+
+
+class SlotTitleFormTests(TestCase):
+    """Spec 260 FR-003–FR-005: the lock belongs to a fill-in's Set path only."""
+
+    def _template(self):
+        return make_template(name='Slot title forms')
+
+    def _title_tag(self, response):
+        match = re.search(r'<input\b[^>]*name="title"[^>]*>', response.content.decode())
+        self.assertIsNotNone(match, 'the form must carry a Title input')
+        return match.group(0)
+
+    def _fill(self, template, kind, title, order=1):
+        return ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=kind,
+            title=title, order_number=order)
+
+    def _new_form(self, template, kind, slot=None, parent=None, title=None):
+        params = {'kind': kind, 'tatib': template.pk}
+        if slot is not None:
+            params['slot'] = slot.pk
+        if parent is not None:
+            params['parent'] = parent.pk
+        if title is not None:
+            params['title'] = title
+        return self.client.get(reverse('web-entry-new'), params)
+
+    def test_text_set_form_prefills_and_locks_title(self):
+        template = self._template()
+        fill = self._fill(template, SlotKind.TEXT, 'Doa Pembuka')
+
+        tag = self._title_tag(self._new_form(template, 'text', slot=fill))
+
+        self.assertIn('value="Doa Pembuka"', tag)
+        self.assertIn('readonly', tag)
+        self.assertNotIn('disabled', tag)
+
+    def test_media_set_form_prefills_and_locks_title(self):
+        template = self._template()
+        fill = self._fill(template, SlotKind.MEDIA, 'Liturgi')
+
+        tag = self._title_tag(self._new_form(template, 'media', slot=fill))
+
+        self.assertIn('value="Liturgi"', tag)
+        self.assertIn('readonly', tag)
+
+    def test_validation_error_keeps_slot_title_and_readonly(self):
+        template = self._template()
+        fill = self._fill(template, SlotKind.MEDIA, 'Liturgi')
+        response = self.client.post(reverse('web-entry-validate'), {
+            'entry': str(fill.pk), 'kind': str(int(ServiceEntryKind.MEDIA)),
+            'title': 'HACKED', 'media': '', 'media_filename': ''})
+
+        self.assertEqual(response.status_code, 400)
+        tag = self._title_tag(response)
+        self.assertIn('value="Liturgi"', tag)
+        self.assertIn('readonly', tag)
+
+    def test_ordinary_forms_leave_title_editable(self):
+        template = self._template()
+        own = add_text(template, title='Own title', order=2)
+
+        for response in (self._new_form(template, 'text'),
+                         self._new_form(template, 'media'),
+                         self.client.get(reverse('web-entry-edit', args=[own.pk]))):
+            tag = self._title_tag(response)
+            self.assertNotIn('readonly', tag)
+        self.assertIn('value="Own title"', self._title_tag(
+            self.client.get(reverse('web-entry-edit', args=[own.pk]))))
+
+    def test_add_option_form_leaves_title_editable(self):
+        template = self._template()
+        choice = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.CHOICE, fill_kind=SlotKind.TEXT,
+            title='Penutup', order_number=1)
+
+        tag = self._title_tag(self._new_form(template, 'text', parent=choice))
+
+        self.assertNotIn('readonly', tag)
+        self.assertIn('value=""', tag)
+
+    def test_empty_slot_title_stays_empty(self):
+        template = self._template()
+        fill = self._fill(template, SlotKind.TEXT, '')
+        tag = self._title_tag(self._new_form(template, 'text', slot=fill))
+        self.assertIn('value=""', tag)
+        self.assertIn('readonly', tag)
+
+        response = self.client.post(
+            reverse('web-tatib-generate', args=[template.pk]),
+            data=json.dumps({'name': 'Ibadah Minggu', 'date': '2026-11-01', 'slots': [
+                {'entry': fill.pk, 'data': {'kind': str(int(ServiceEntryKind.TEXT)),
+                                            'title': 'Typed', 'text': 'Doa'}}]}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 201)
+        service = TataIbadah.objects.get(pk=response.json()['id'])
+        self.assertEqual(service.service_entries.get().title, '')

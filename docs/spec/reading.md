@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-11-27
-**slices**: `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-11-29
+**slices**: `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1223,7 +1223,13 @@ the name prefilled and the date at the nearest Sunday; **Create** SHALL ask for 
 the service in one transaction, copying the template's order with each slot replaced in place and each
 legacy row copied as a legacy row. Generating or abandoning SHALL leave the template byte-identical. The
 date picker SHALL initialise whichever way the dialog arrived — a full page load or the sidebar's in-place
-stage swap alike. (spec 167; swap-path binding added by spec 195)
+stage swap alike. A text or media entry created from a fill-in SHALL carry that fill-in's title, and a
+text or media entry created from a choice SHALL carry that choice's title rather than the chosen option's
+title; the content copied into the entry is unchanged. For a text or media fill-in, **Set** SHALL open
+the kind's New modal with its Title field prefilled from the fill-in's title and non-editable, including
+after a validation-error re-render, while every ordinary Add/Edit and a choice's `+ Add option` SHALL
+keep that field blank or their own and editable. (spec 167; swap-path binding added by spec 195;
+slot-title rules added by spec 260)
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
@@ -1236,6 +1242,18 @@ stage swap alike. (spec 167; swap-path binding added by spec 195)
 #### Scenario: a choice with no options
 - WHEN a choice has no options
 - THEN its control is disabled and labelled `No options`, and **Next** stays disabled
+
+#### Scenario: a settled slot names its generated entry
+- WHEN a text or media fill-in titled `Doa Pembuka` is settled with a different form title and the service is created
+- THEN the generated entry's title is `Doa Pembuka` and the template's own row is unchanged
+
+#### Scenario: a choice names its generated entry
+- WHEN a text or media choice titled `Penutup` has an option titled `Ops A` and the service is created
+- THEN the generated entry's title is `Penutup` while the option still supplies the content
+
+#### Scenario: the Set title is fixed
+- WHEN **Set** opens a text or media fill-in's modal, or that form is re-rendered with a field error
+- THEN the Title input holds the fill-in's title and is non-editable, while ordinary Add/Edit and a choice's `+ Add option` stay editable
 
 ### R37 — Any Tata Ibadah copies as a template
 
@@ -1351,8 +1369,9 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 #### Scenario: referenced verse cannot be deleted
 - WHEN the edit modal opens for a verse a service names
 - THEN delete is disabled with a neutral fill and the action row begins with a one-line note reading
-  `Used in <count> Tata Ibadah — delete unavailable`, where `<count>` is the number of song-kind service
-  entries whose verse list names this verse; the note is the disabled button's `aria-describedby`
+  `Used in <count> Tata Ibadah — delete unavailable`, where `<count>` is the number of distinct active
+  Tata Ibadah records, dated services and templates, whose song-kind entries name this verse; the note
+  is the disabled button's `aria-describedby`
 - WHEN the dialog is 650px wide or less
 - THEN the note takes its own full-width line above the buttons, which keep one right-aligned row
 
@@ -2092,3 +2111,219 @@ CSS or JavaScript behaviour changes. (spec 246)
 #### Scenario: a section's own tile
 - WHEN a reading section's rail tile is clicked while that section is on stage
 - THEN the panel toggles without a fetch
+
+### R64 — A group leaves when its last row is deleted
+
+Every deletable grouped sidebar SHALL retire its own `<section class="group">` when the last `.book` row
+is removed in place: the Tata Ibadah date buckets, the `Templates` group and the unheaded songbook groups
+all follow this one rule. While a filter hides every surviving row of a group, the section SHALL be
+hidden instead of removed, so clearing the filter restores it. A fresh render SHALL NOT emit an empty
+date bucket or an empty `Templates` group; the other renderers already skip empty groups. (spec 252)
+
+#### Scenario: the last service of a date bucket
+- WHEN both services in `Last 30 days` are deleted through their row delete buttons
+- THEN the `last-30-days` section and its heading are absent, and the other buckets remain
+
+#### Scenario: the last template
+- WHEN the last template is deleted in template mode and the page reloads
+- THEN no `Templates` group is rendered on screen or after the reload
+
+#### Scenario: the last ordinary songbook
+- WHEN the last ordinary songbook is deleted
+- THEN only the hymn section remains, with no leftover separator
+
+#### Scenario: a filtered group
+- WHEN the only visible row of a bucket is deleted while the sidebar filter is on
+- THEN the bucket is hidden until the filter is cleared
+
+### R65 — A template's Use template progress survives a close
+
+The Use template modal SHALL keep work in the browser session, keyed by template id so two templates
+never share it. Every settled slot, choice pick, step, name and date change SHALL be written
+immediately; a reload or any close therefore keeps it. Reopening that template's Use template SHALL
+restore the settled rows, step, name and date automatically, ignoring slot ids that no longer exist.
+Closing a modal with saved work by Cancel, backdrop or Escape SHALL first show a confirmation saying
+the progress is saved in this browser session and can be resumed later, with **Stay** keeping the
+modal open and **Leave** closing it without discarding anything. A clean modal SHALL close silently.
+A successful Create SHALL clear that template's saved progress; a failed one SHALL keep it. Saving,
+restoring and abandoning SHALL leave the template byte-identical, as R36 requires. (spec 253)
+
+#### Scenario: work kept per template
+- WHEN a slot is settled in one template and another template's **Use template** is opened
+- THEN the second template starts with no settled rows, and the first one resumes when reopened
+
+#### Scenario: a dirty close says so
+- WHEN Cancel, the backdrop or Escape is used with saved progress
+- THEN a confirmation says the progress is saved in this browser session and can be resumed later
+
+#### Scenario: resume after a reload
+- WHEN the page is reloaded and the same template's **Use template** is opened
+- THEN the settled rows, step, name and date are back as they were
+
+#### Scenario: Create consumes the progress
+- WHEN **Create** succeeds
+- THEN that template's saved progress is cleared and its next open starts empty
+
+### R66 — An open modal keeps the scroll to itself
+
+While any native dialog is open, the document SHALL NOT scroll from wheel input over the dialog —
+including when the dialog's own view has no range and when the wheel lands on its chrome. Each modal
+scrollport — editor content and date popover, picker options, media library panel, Preview body,
+Transfers and service-media lists, Generate body and chooser list — SHALL keep its own scrolling and
+SHALL NOT chain to a parent scrollport at its end. This SHALL NOT change any inner range, layout,
+focus behaviour or opening offset; closing the last dialog SHALL restore document scrolling at the
+offset it had when the dialog opened, with no measured layout shift. (spec 257)
+
+#### Scenario: the end of a view
+- WHEN the wheel passes the end of the editor content or the Preview body
+- THEN that view stays at its maximum and the document keeps its opening offset
+
+#### Scenario: nothing to scroll
+- WHEN the wheel lands over a modal with no scrollable range, or over its header
+- THEN neither the document nor the modal behind the pointer scrolls
+
+#### Scenario: nested picker
+- WHEN the picker options reach their end inside an editor
+- THEN the options stop there and the editor content behind them stays at zero
+
+#### Scenario: the dialog closes
+- WHEN the last open dialog is closed
+- THEN the document scrolls normally again from the same offset, with no layout shift
+
+### R67 — A template's Use template progress persists for seven days
+
+The Use template modal SHALL keep a template's work in this browser's local storage, keyed by template
+id, as a versioned record carrying a `savedAt` timestamp. Every settled slot, choice pick, step, name
+and date change SHALL rewrite that timestamp, so the record lasts seven days (168 hours) from the last
+change; an older record SHALL be treated as absent and removed. Reopening the template SHALL restore a
+live record as R64 did, dropping slot ids that no longer exist, and a successful Create SHALL clear
+it. A template page with a live record SHALL mark its **Use template** button with a 7 × 7 px corner
+dot inset 4px from the button's top-right border box; the label and width SHALL not change, and the
+button's accessible name SHALL state that a draft is saved, so the mark is never colour-only. The
+leave confirmation SHALL say the progress is saved on this browser for seven days. Saving, restoring,
+expiring and abandoning SHALL leave the template byte-identical, as R36 requires. (spec 255)
+
+#### Scenario: a new browser session resumes the work
+- WHEN the browser is closed and reopened within seven days and the template's **Use template** is opened
+- THEN the settled rows, step, name and date return
+
+#### Scenario: the seven-day boundary
+- WHEN the record is older than 168 hours
+- THEN it is ignored and removed, and the template starts empty
+
+#### Scenario: the button marks a draft
+- WHEN a template has a live saved record
+- THEN its Use template button shows the corner dot and names “Use template, draft saved”
+
+#### Scenario: Create consumes the draft
+- WHEN **Create** succeeds
+- THEN the record is cleared and the button loses its mark
+
+### R68 — Enter accepts an open delete confirmation
+
+When a destructive confirmation is open, pressing `Enter` SHALL activate that confirmation's
+destructive control regardless of which element holds focus — the sidebar record, stage entry, stage
+old row, verse and Media Library removal confirmations. A repeated keydown, a Shift/Ctrl/Alt/Meta
+chord, an already-default-prevented event, a hidden layer, a closed dialog and a disabled control
+SHALL NOT activate it. One press SHALL produce exactly one activation through the control's existing
+handler; non-destructive confirmations and Escape/Cancel/scrim dismissal SHALL keep their current
+behaviour. (spec 256)
+
+#### Scenario: focus away from the control
+- WHEN an open delete confirmation has focus on its body or Cancel button and Enter is pressed once
+- THEN exactly one delete request or removal click is produced and the confirmation closes where it did before
+
+#### Scenario: a guard refuses the key
+- WHEN the key repeats, carries a modifier, or the visible destructive control is disabled
+- THEN no activation occurs
+
+#### Scenario: a non-destructive confirmation
+- WHEN Enter is pressed in the copy, Use template, leave-with-changes or screen-mode confirmation
+- THEN that confirmation's Enter behaviour is unchanged
+
+
+### R69 — A service moves when anything it displays changes
+
+The owning `TataIbadah` SHALL carry an integer version that advances by one on every accepted change to
+the service or to anything it displays: its own fields, an entry or legacy item inside it created,
+edited, deleted or reordered, and any change to a song or verse that an entry names. A service with no
+change SHALL keep its version.
+
+#### Scenario: a child write moves the service
+- WHEN an entry in a service is edited, added, deleted or reordered
+- THEN that service's version increases by exactly one
+
+#### Scenario: no-op save
+- WHEN a form is saved with identical values
+- THEN neither the form's row nor the service version changes
+
+### R70 — A referenced song or songbook cannot be deleted
+
+A song SHALL NOT be soft-deleted when any of its live verses is named by a song-kind entry of an active
+Tata Ibadah, and a songbook SHALL NOT be soft-deleted when any of its songs is in that state. The server
+refusal is authoritative; the UI is presentation only.
+
+#### Scenario: a song with a used verse
+- WHEN song delete is requested
+- THEN the row stays live and the refusal names the distinct-service count
+
+#### Scenario: an unused song
+- WHEN no service names a live verse of the song
+- THEN the existing delete behaviour proceeds
+
+### R71 — The delete refusal names distinct services
+
+The song and songbook delete confirmation dialogs SHALL open at `min(560px, calc(100vw - 32px))` and,
+when the count is non-zero, SHALL begin with the note `Used in <count> Tata Ibadah — delete unavailable`
+with `<count>` from the distinct-service count, and SHALL disable Delete with the note as its
+`aria-describedby`.
+
+#### Scenario: two entries in one service and one template
+- WHEN the song's delete confirmation opens
+- THEN the note reads `Used in 2 Tata Ibadah — delete unavailable`
+
+#### Scenario: unreferenced song
+- WHEN the song's delete confirmation opens
+- THEN no note renders and Delete is enabled
+
+
+### R72 — An open page notices a stale version
+
+Service and song pages SHALL poll the page-version endpoint every 10 s while visible. When the server's
+version differs from the version the page loaded, the page SHALL close its dialogs and disable, in place,
+all add, edit, delete, reorder and Project controls on that page. A failed poll SHALL change nothing and
+a later poll SHALL recover.
+
+#### Scenario: a second client writes
+- WHEN the server version moves ahead while the page is open
+- THEN the page becomes stale within 10 s and no control remains actionable
+
+#### Scenario: no change
+- WHEN the polled version still matches
+- THEN the page and its controls are untouched
+
+### R73 — Sidebars follow external list changes
+
+The songbook, song and service sidebars SHALL poll their scoped fingerprint endpoints every 10 s and,
+on a change, fetch the fresh fragment and reconcile rows by id: update changed rows, remove deleted rows
+and insert new rows at the position dictated by the current filter and sort with an animation. Filter
+text, sort choice, scroll offset and panel state SHALL survive reconciliation. A template added while
+dated services are shown SHALL NOT appear in that list.
+
+#### Scenario: a row edited elsewhere
+- WHEN the fingerprint changes because one row changed
+- THEN only that row updates and neighbouring row nodes are preserved
+
+#### Scenario: a new song in alphabetical order
+- WHEN a song starting with G is added while the songs sidebar is sorted alphabetically
+- THEN the new row is inserted at its alphabetical position, not at the top
+
+### R74 — The stale badge reloads only the page
+
+A stale page SHALL show a top-centre badge saying the page was edited elsewhere, with a Reload button
+that re-fetches the current URL and swaps the page content in place without a browser reload. The badge
+SHALL stay until that reload completes.
+
+#### Scenario: Reload
+- WHEN the operator presses Reload
+- THEN the page content is current, the badge is gone and the document was not reloaded
