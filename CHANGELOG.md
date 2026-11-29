@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.20] - 2026-11-29
+
+### Fixed
+
+- **The projector no longer keeps refreshing itself when its window has no service in its address.**
+  The service page's "Open projector window" control opens the bare `/projector`, so the page's own
+  version was 0 while the service's was not: the 10 s check read that as a change on every tick and
+  re-read the address, which named no service, wiping the stage to the empty notice. Adoption now
+  records the adopted service's version, and the refresh reads that service's page.
+
+### Changed
+
+- **The dock's and the caption overlay's 10 s checks are back.** They were paused in 1.37.19 on
+  suspicion of freezing the words; the freeze was the projector's empty stage, and no defect was
+  reproduced in either surface. See ITEM-282 and ITEM-283.
+
 ## [1.37.19] - 2026-11-29
 
 ### Fixed
