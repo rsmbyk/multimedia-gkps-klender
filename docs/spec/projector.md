@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-11-27
-**slices**: `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-11-29
+**slices**: `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -563,3 +563,20 @@ interrupted. (spec 259)
 #### Scenario: no entries
 - WHEN the fresh service has no projectable entries
 - THEN the projector goes idle with an empty list
+
+### R18 — The refresh re-reads the service on air, never the address alone
+
+The projector's refresh SHALL read the page of the service that is on air, whatever its own address
+says: a projector window carries no service in its URL (an OBS source loads the bare `/projector`, a
+page that names no service by design), and a window opened with an older service in its URL SHALL NOT
+re-read that one either. A refresh SHALL therefore leave a stage that has words painted with words, and
+the display SHALL follow a newly adopted service's own content. A projector showing no service at all
+SHALL still refresh itself. (hotfix 1.37.18, card ITEM-281)
+
+#### Scenario: a refresh of an OBS source
+- WHEN the projector at the bare `/projector` refreshes, by a same-browser save or by the version poll
+- THEN the service on air is re-read and its screens are painted, and the empty notice does not appear
+
+#### Scenario: a refresh after adopting another service
+- WHEN the operator switches the dock to another Tata Ibadah and the projector follows in place
+- THEN a later refresh paints the new service's words at every screen, not the previous service's
