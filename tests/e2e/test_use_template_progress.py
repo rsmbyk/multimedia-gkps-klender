@@ -95,13 +95,18 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.page.click('[data-generate-open]')
         expect(self.page.locator('#generateModal')).to_be_visible()
 
-    def settle_fill(self, fill, title='Doa Syafaat'):
+    def settle_fill(self, fill):
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % fill.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
-        self.page.fill('#editorContent input[name="title"]', title)
+        # Spec 260: the fill-in's own title is prefilled and locked, so settling a
+        # slot no longer renames it in the modal.
+        title = self.page.locator('#editorContent input[name="title"]')
+        self.assertEqual(title.input_value(), fill.title)
+        self.assertTrue(title.evaluate('el => el.readOnly'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
-        expect(self.page.locator('[data-slot-row="%d"] .g-value' % fill.pk)).to_contain_text(title)
+        expect(self.page.locator('[data-slot-row="%d"] .g-value' % fill.pk)) \
+            .to_contain_text(fill.title)
 
     def settle_choice(self):
         self.page.click('[data-choice-open]')
@@ -201,7 +206,7 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.page.reload()
         self.page.click('[data-generate-open]')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_a.pk)) \
-            .to_contain_text('Doa Syafaat')
+            .to_contain_text(self.fill_a.title)
 
     def test_two_templates_hold_separate_progress(self):
         self.open(self.template_a)
@@ -279,7 +284,7 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.assertIsNotNone(self.record(self.template_a))
         self.open(self.template_a)
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_a.pk)) \
-            .to_contain_text('Doa Syafaat')
+            .to_contain_text(self.fill_a.title)
 
     # ------------------------------------------------- Create consumes it
 

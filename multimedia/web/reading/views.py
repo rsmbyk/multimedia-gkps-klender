@@ -515,6 +515,20 @@ def _entry_parent(request, tatib):
         pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.CHOICE).first() or None
 
 
+def _locked_slot_title(request, tatib, kind):
+    """The fill-in whose Set form is open, for the kinds that carry a Title field (spec 260).
+
+    The New form names the slot in `slot`; the validate endpoint rewrites its action with
+    `entry`. Either way the slot must be a fill-in on this same Tata Ibadah — an option's
+    Add form and an ordinary Add never match, so their titles stay editable.
+    """
+    raw = request.GET.get('slot') or request.GET.get('entry') or request.POST.get('entry')
+    if not raw or kind not in ('text', 'media'):
+        return None
+    return (tatib_models.ServiceEntry.objects
+            .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN).first())
+
+
 def entry_form(request, kind=None, pk=None):
     """The modal's form fragment: one per kind, or the existing entry's own."""
     if not editors.editors_allowed(request):
@@ -545,6 +559,10 @@ def entry_form(request, kind=None, pk=None):
             'save_url': reverse('web-entry-save-new') + f'?tatib={tatib.pk}',
         })
     books, book_edition = _entry_book_options(form, kind)
+    locked_slot = (_locked_slot_title(request, tatib, kind)
+                   if pk is None and parent is None else None)
+    if locked_slot is not None:
+        form.initial['title'] = locked_slot.title
     return render(request, 'reading/_entry_form.html', {
         'form': form, 'kind': kind, 'entry': None if pk is None else entry,
         'title': entry_forms.entry_title(kind, None if pk is None else entry),
@@ -552,6 +570,8 @@ def entry_form(request, kind=None, pk=None):
         'song': getattr(form, 'song', None),
         'song_label': _entry_song_option_label(getattr(form, 'song', None)),
         'after': request.GET.get('after') if pk is None else None,
+        'slot_title_locked': locked_slot is not None,
+        'slot_title': locked_slot.title if locked_slot is not None else '',
         'save_url': reverse('web-entry-save' if pk else 'web-entry-save-new',
                             kwargs={'pk': pk} if pk else {})
                     + ('' if pk else f'?tatib={tatib.pk}'
@@ -932,11 +952,14 @@ def _slot_value(slot, entry):
     return {'label': label, 'title': slot.title, 'line': entry.citation(), 'meta': meta}
 
 
-def _copy_entry(source, service, order):
-    """One ordinary entry, copied field for field into another Tata Ibadah."""
+def _copy_entry(source, service, order, title=None):
+    """One ordinary entry, copied field for field into another Tata Ibadah.
+
+    A generated slot may carry the slot's own title instead of its source's (spec 260).
+    """
     return tatib_models.ServiceEntry.objects.create(
         tatib=service, kind=source.kind, order_number=order,
-        title=source.title, text=source.text,
+        title=source.title if title is None else title, text=source.text,
         default_screen_mode=source.default_screen_mode,
         screen_breaks=source.screen_breaks, screen_breaks_reset=source.screen_breaks_reset,
         book_translation=source.book_translation, chapter=source.chapter,
@@ -973,6 +996,7 @@ def entry_validate(request):
         # The same fragment the save endpoint answers on error: the modal swaps it in,
         # so a slot's field errors read exactly like an ordinary entry's.
         books, book_edition = _entry_book_options(form, kind)
+        locked_slot = _locked_slot_title(request, slot.tatib, kind)
         return render(request, 'reading/_entry_form.html', {
             'form': form, 'kind': kind, 'entry': None,
             'title': entry_forms.entry_title(kind), 'tatib': slot.tatib,
@@ -980,6 +1004,8 @@ def entry_validate(request):
             'song': getattr(form, 'song', None),
             'song_label': _entry_song_option_label(getattr(form, 'song', None)),
             'after': None,
+            'slot_title_locked': locked_slot is not None,
+            'slot_title': locked_slot.title if locked_slot is not None else '',
             'save_url': (reverse('web-entry-validate') + f'?entry={slot.pk}'),
         }, status=400)
     entry = form.save(commit=False)
@@ -1051,7 +1077,12 @@ def tatib_generate(request, service_id):
                         if option is None:
                             raise _GenerateError(
                                 f'“{row.title or row.get_kind_display()}” has no chosen option.')
-                        _copy_entry(option, service, order)
+                        # A text/media generated entry names the choice, not the option
+                        # that carried its content; other kinds keep the source's title.
+                        title = (row.title if option.kind in (tatib_models.ServiceEntryKind.TEXT,
+                                                              tatib_models.ServiceEntryKind.MEDIA)
+                                 else None)
+                        _copy_entry(option, service, order, title=title)
                     else:
                         kind_name = entry_forms.kind_name(row.fill_kind)
                         form = entry_forms.build_entry_form(
@@ -1062,6 +1093,11 @@ def tatib_generate(request, service_id):
                         entry = form.save(commit=False)
                         entry.tatib = service
                         entry.kind = row.fill_kind
+                        # Same rule as a choice: the slot's title wins over the one typed
+                        # into the Set form, for the kinds that carry a Title field.
+                        if row.fill_kind in (tatib_models.ServiceEntryKind.TEXT,
+                                             tatib_models.ServiceEntryKind.MEDIA):
+                            entry.title = row.title
                         entry.fill_kind = None
                         entry.parent = None
                         entry.order_number = order

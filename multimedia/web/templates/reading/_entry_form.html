@@ -45,7 +45,7 @@
   <input type="hidden" name="media_filename" value="{{ form.media_filename.value|default:'' }}">
   {% for error in form.media.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
   {% for error in form.media_filename.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
-  <div class="editor__field{% if form.title.errors %} is-invalid{% endif %}"><label for="id_title">Entry title <span class="editor__hint">(optional)</span></label><input type="text" name="title" id="id_title" maxlength="64" placeholder="If blank, the file name is shown" value="{{ form.title.value|default:'' }}">{% for error in form.title.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}</div>
+  <div class="editor__field{% if form.title.errors %} is-invalid{% endif %}"><label for="id_title">Entry title <span class="editor__hint">(optional)</span></label><input type="text" name="title" id="id_title" maxlength="64" placeholder="If blank, the file name is shown" value="{% if slot_title_locked %}{{ slot_title }}{% else %}{{ form.title.value|default:'' }}{% endif %}"{% if slot_title_locked %} readonly{% endif %}>{% for error in form.title.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}</div>
 
   {% elif kind == 'scripture' %}
   <div class="editor__field{% if form.book_translation.errors %} is-invalid{% endif %}">
@@ -224,8 +224,9 @@
   {% else %}
   <div class="editor__field{% if form.title.errors %} is-invalid{% endif %}">
     <label for="id_title">Title <span class="editor__hint">(optional)</span></label>
-    <input type="text" name="title" id="id_title" maxlength="64" value="{{ form.title.value|default:'' }}"
-           {% if form.title.errors %}aria-invalid="true"{% endif %}>
+    <input type="text" name="title" id="id_title" maxlength="64"
+           value="{% if slot_title_locked %}{{ slot_title }}{% else %}{{ form.title.value|default:'' }}{% endif %}"
+           {% if form.title.errors %}aria-invalid="true"{% endif %}{% if slot_title_locked %} readonly{% endif %}>
     {% for error in form.title.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
   </div>
   {% if kind == 'text' %}
