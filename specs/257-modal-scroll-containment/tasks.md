@@ -53,4 +53,4 @@ Implement re-assesses it against these tasks; it does not re-type it or commit b
 - [X] T019 [Polish] `inspection` — re-run both probes after the final selector edit and confirm the frozen `UI/UX` numbers still match.
 - [ ] T020 [Polish] `manual` — after deployment, open an editor on a scrollable page and wheel past its end; the page behind stays put.
 - [X] T021 [Polish] Fold — only at Converged: first commit carrying spec pack, code, card row and the `reading/R66` capability delta.
-- [ ] T022 [Polish] Delivery — after a separate owner word: tracker anchor, PR, version/changelog line, card moves and report.
+- [X] T022 [Polish] Delivery — after a separate owner word: tracker anchor, PR, version/changelog line, card moves and report.

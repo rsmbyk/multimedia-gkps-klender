@@ -51,4 +51,4 @@ re-assesses those edits against the tasks below; it does not re-type them or com
 - [X] T022 [Polish] `inspection` — UI/UX: re-read both JSONL probes and confirm the spec table still matches the frozen numbers.
 - [ ] T023 [Polish] `manual` — after deployment, delete the last service of a bucket in the live Tata Ibadah sidebar and confirm the heading goes with it.
 - [X] T024 [Polish] Fold — only at Converged: first commit carrying spec pack, code, board row and `reading/R64` delta, with the suite green.
-- [ ] T025 [Polish] Delivery — after a separate owner word: tracker anchor, PR, version/changelog line, card moves and report.
+- [X] T025 [Polish] Delivery — after a separate owner word: tracker anchor, PR, version/changelog line, card moves and report.
