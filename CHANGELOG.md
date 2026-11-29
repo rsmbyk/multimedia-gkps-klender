@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.19] - 2026-11-29
+
+### Fixed
+
+- **The dock and the caption overlay no longer freeze on one screen while the position moves.**
+  Both surfaces ran a 10 s poll: the dock re-fetched the service and repainted the runner from its
+  change decision — which could write the display back mid-step — and the overlay dropped its cached
+  screens and waited on a full page fetch, freezing the words for the length of that fetch. Both polls
+  are paused; every step and every same-browser save still repaints at once.
+
 ## [1.37.18] - 2026-11-29
 
 ### Fixed

@@ -428,18 +428,11 @@
   });
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('focus', sync);
-  /* OBS is its own browser, separate from the one editing the service (spec 195
-     US6): no channel message or storage event can arrive here, so the surface
-     discovers changes itself. While a service is on air and the page is visible
-     it re-reads the service's data -- the same islands the projector re-reads --
-     every 10 s. paint's signature keeps a same-content answer from repainting. */
-  window.setInterval(function () {
-    if (document.hidden) return;
-    var state = readState();
-    if (state.on !== true || !state.service || state.goto) return;
-    delete cache[state.service];
-    sync();
-  }, 10000);
+  /* PAUSED (hotfix 1.37.19, card ITEM-282): the 10 s re-read of the service is off.
+     While it ran it dropped the cached screens and waited on a full page fetch, so
+     the words froze for the length of that fetch -- one screen stuck while the
+     position advanced. The channel and storage listeners above still repaint on
+     every step and every save made in this browser. */
   window.addEventListener('resize', function () {
     var current = stage.querySelector('.obs-overlay__plate');
     if (current) applySpeakerColumn(current);

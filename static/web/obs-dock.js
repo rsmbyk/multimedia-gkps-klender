@@ -2238,22 +2238,12 @@
         refreshService();
       });
     }
-    window.setInterval(function () {
-      if (document.hidden || dock.service == null) return;
-      var id = dock.service;
-      fetch('/freshness/page/?kind=service&id=' + encodeURIComponent(id),
-            {credentials: 'same-origin', cache: 'no-store'})
-        .then(function (response) { return response.ok ? response.json() : null; })
-        .then(function (data) {
-          if (!data || data.version == null) return;
-          if (knownVersions[id] == null) { knownVersions[id] = data.version; return; }
-          if (data.version === knownVersions[id]) return;
-          knownVersions[id] = data.version;
-          delete cache[id];
-          fetchService(id).then(function (fresh) { applyFreshData(id, fresh); });
-        })
-        .catch(function () { /* the next poll retries */ });
-    }, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
+    /* PAUSED (hotfix 1.37.19, card ITEM-282): the 10 s service-version poll is off.
+       While it ran, a version change repainted the runner from decide() and could
+       write the display back mid-step, which the operator saw as the words stuck on
+       one screen while the pointer kept moving. The same-browser `update` message
+       above still re-reads on a save; a change made in another browser reaches the
+       dock on its next open until the poll returns (spec 259, card ITEM-275). */
   })();
 
   /* A refresh lands where the operator already is (FR-016): the service on air opens
