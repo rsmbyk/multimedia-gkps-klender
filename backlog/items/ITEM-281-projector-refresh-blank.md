@@ -1,6 +1,6 @@
 ---
 id: ITEM-281
-status: in-progress
+status: in-review
 title: 'A refresh blanks the projector and freezes its words'
 type: fix
 priority: P0
@@ -9,7 +9,7 @@ created: 2026-11-29
 updated: 2026-11-29
 spec:
 branch: hotfix/1.37.18
-pr:
+pr: 669
 issue: 668
 closed_at:
 closed_reason:
