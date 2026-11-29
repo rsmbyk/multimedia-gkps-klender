@@ -42,7 +42,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-283](./items/ITEM-283-adoption-version.md) | A bare projector is current from adoption, not from its address | Adoption records the service version so the 10 s check stops calling it stale; the dock and overlay polls return | fix | P0 | S | — | 2026-11-29 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
 
@@ -313,6 +312,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-026](./items/ITEM-026-square-date-cells.md) | Make Tata Ibadah calendar date cells square | Equal-width/height date cells while preserving Sunday accents and popover behavior | chore | P2 | S | [024](../specs/024-square-date-cells/spec.md) | develop via [#275](https://github.com/rsmbyk/multimedia-gkps-klender/pull/275) | 2026-10-08 |
 | [ITEM-027](./items/ITEM-027-quiet-modal-focus.md) | Avoid automatic row outlines after modal close | Quiet automatic restoration across modals without removing deliberate keyboard focus | fix | P1 | M | [025](../specs/025-quiet-modal-focus/spec.md) | develop via [#275](https://github.com/rsmbyk/multimedia-gkps-klender/pull/275) | 2026-10-08 |
 | [ITEM-028](./items/ITEM-028-live-projection-editing.md) | Keep editing while projecting, and follow every change | Allow add/edit/delete/reorder during projection; reorder persists on drop; the display follows every change | feat | P1 | M | [026](../specs/026-live-projection-editing/spec.md) | develop via [#275](https://github.com/rsmbyk/multimedia-gkps-klender/pull/275) | 2026-10-08 |
+| [ITEM-283](./items/ITEM-283-adoption-version.md) | A bare projector is current from adoption, not from its address | Adoption records the service version so the poll stops calling a bare window stale; the dock and overlay 10 s checks are restored | fix | P0 | S | — | main via [#674](https://github.com/rsmbyk/multimedia-gkps-klender/pull/674) | 2026-11-29 |
 | [ITEM-281](./items/ITEM-281-projector-refresh-blank.md) | A refresh blanks the projector and freezes its words | The refresh re-read the address bar, which for an OBS source names no service, so the stage was replaced by the empty page and later steps moved a position with nothing to paint | fix | P0 | S | — | main via [#669](https://github.com/rsmbyk/multimedia-gkps-klender/pull/669) | 2026-11-29 |
 
 ## Archive
