@@ -64,6 +64,6 @@ preview. Implement re-assesses them against these tasks; it does not re-type the
 - [X] T028 [Polish] `inspection` — `git diff --name-only 335e82dd` names only `views.py`, `_entry_form.html` and `entries.js` as behaviour files.
 - [ ] T029 [Polish] `manual` — after deployment: from `/`, open a template, **Use template** → **Set**, read the locked title, **Create**, read the generated row's title.
 - [X] T030 [Polish] Fold — only at Converged: first commit with spec pack, code, card row and the `reading/R36` replacement block; suite green first.
-- [ ] T031 [Delivery] After a separate owner word: verify card ID and patch number again, create the tracker anchor if needed, PR, version/changelog line, card moves and report. No push before that word.
+- [X] T031 [Delivery] After a separate owner word: verify card ID and patch number again, create the tracker anchor if needed, PR, version/changelog line, card moves and report. No push before that word.
 - [X] T032 [Polish] `partial` finding from Convergence pass 1 — replace the Title-fill pins in the three E2E helpers with prefill/`readOnly` assertions against the slot's own title; new E2E module passes as a targeted run.
 - [X] T033 [Polish] `partial` finding from Convergence pass 1 — scope row records the behaviour files plus their test pins; `git diff --name-only 335e82dd` confirms no other product file changed.
