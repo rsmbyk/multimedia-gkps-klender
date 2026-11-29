@@ -2128,6 +2128,12 @@
         detour = null;
         service = targetId;
         body.dataset.service = String(service);
+        /* The adopted service's version is the current one from this moment on, even
+           when this window's own address names no service (card ITEM-283). Without it
+           the poll compares the server's version with the shell's 0, calls itself
+           stale every tick, and re-reads a page with no screens. */
+        pageVersion = Number(parsed.body.dataset.pageVersion || 0);
+        body.dataset.pageVersion = String(pageVersion);
         stage.innerHTML = fresh.innerHTML;
         stage.appendChild(detourNode);
         entries = JSON.parse(freshEntries.textContent) || [];

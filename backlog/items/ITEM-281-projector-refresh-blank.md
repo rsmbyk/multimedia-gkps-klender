@@ -51,6 +51,11 @@ service's words the same way.
 - A version change made elsewhere arrives by the poll without blanking the stage or losing the place.
 - A projector following a newly adopted service paints the new service's words at every position.
 
+## Retraction note (1.37.20)
+
+The address fix stays, but it was not the whole cause: adoption also has to record the service's
+version, otherwise the poll keeps calling a bare window stale. See ITEM-283.
+
 ## Links
 
 - Related items: [ITEM-274](ITEM-274-projector-version-aware-transitions.md), [ITEM-275](ITEM-275-dock-version-aware-transitions.md) (the refresh path this lands in).

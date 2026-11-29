@@ -42,6 +42,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-283](./items/ITEM-283-adoption-version.md) | A bare projector is current from adoption, not from its address | Adoption records the service version so the 10 s check stops calling it stale; the dock and overlay polls return | fix | P0 | S | — | 2026-11-29 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
 

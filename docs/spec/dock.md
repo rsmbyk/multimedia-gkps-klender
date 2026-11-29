@@ -609,11 +609,8 @@ cadence as the projector; the same-browser `update` message SHALL refresh it imm
 rows that changed SHALL be repainted, and the dock's current view and browsing position SHALL be
 kept. (spec 259)
 
-**PAUSED (hotfix 1.37.19, card ITEM-282):** the 10 s poll is off on the dock and on the caption
-overlay until the live-follow path is reworked — a version change repainted the runner from the
-decision and could write the display back mid-step. The same-browser `update` message still refreshes
-both surfaces at once; a change made in another browser is picked up on the next open. The poll's
-scenarios below stay as the requirement it must satisfy when it returns.
+The 10 s poll was paused briefly in 1.37.19 and restored in 1.37.20 (ITEM-282 retracted): the
+reported freeze came from the projector's empty stage, not from either surface.
 
 #### Scenario: an add elsewhere
 - WHEN a new entry is added while a row is live

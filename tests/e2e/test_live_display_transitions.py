@@ -77,6 +77,25 @@ class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
         self.assertGreater(page.locator('#projectorScreens section[data-screen]').count(), before)
         page.close()
 
+    def test_a_bare_projector_does_not_refetch_without_a_change(self):
+        """An adopted service is current from adoption, even at a bare address."""
+        page = self._page(reverse('web-projector'))
+        page.evaluate(
+            "id => {const s = window.GKPSDisplaySession.stamp();"
+            "localStorage.setItem('gkps-display', JSON.stringify({"
+            "service: id, screen: 0, on: true, translation: null, at: Date.now(),"
+            " goto: null, session: s}));}", self.service.pk)
+        page.reload()
+        page.wait_for_function(
+            "document.querySelectorAll('#projectorScreens section[data-screen]').length === 2")
+        self.assertEqual(page.locator('body').get_attribute('data-page-version'), '5')
+        refetches = []
+        page.on('request', lambda request: refetches.append(request.url)
+                if '/projector?service=' in request.url else None)
+        page.wait_for_timeout(1500)
+        self.assertEqual(refetches, [])
+        self.assertEqual(page.locator('#projectorScreens section[data-screen]').count(), 2)
+
     def test_a_failed_poll_keeps_what_is_on_screen(self):
         offline = ("const realFetch = window.fetch.bind(window);"
                    "window.__displayPolls = 0;"
