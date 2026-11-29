@@ -2053,10 +2053,20 @@
   }
   setInterval(pollFreshness, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
 
+  /* The address to re-read: the ADOPTED service's own page, never the address bar. An
+     OBS source loads the bare `/projector`, and that page names no service — its islands
+     are empty by design — so re-reading the address bar replaced the stage with an empty
+     one: the words vanished behind the empty notice and every later step moved a position
+     with nothing to paint. A page with no service at all still re-reads itself. */
+  function reflowUrl() {
+    return service ? '/projector?service=' + encodeURIComponent(service)
+                   : window.location.href;
+  }
+
   function reflow(done) {
     /* A saved change reads back at once; no-store keeps a cached page from being served
        for the read that follows close behind it. */
-    fetch(window.location.href, {credentials: 'same-origin', cache: 'no-store'})
+    fetch(reflowUrl(), {credentials: 'same-origin', cache: 'no-store'})
       .then(function (response) { return response.ok ? response.text() : ''; })
       .then(function (html) {
         if (!html) return;
