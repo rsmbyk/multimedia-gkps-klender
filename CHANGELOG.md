@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.18] - 2026-11-29
+
+### Fixed
+
+- **The projector no longer loses its words when the service is refreshed.** A save in the same
+  browser, or a change made anywhere else that the 10 s version poll noticed, re-read the page's own
+  address — and an OBS source loads the bare `/projector`, which names no service — so the stage was
+  replaced with the empty page: *Nothing to show yet: this Tata Ibadah has no items.*, with every
+  later step moving the position and nothing left to paint. The refresh now re-reads the service that
+  is on air.
+
 ## [1.37.17] - 2026-11-29
 
 ### Added

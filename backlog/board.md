@@ -42,6 +42,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-281](./items/ITEM-281-projector-refresh-blank.md) | A refresh blanks the projector and freezes its words | The refresh re-read the address bar, which for an OBS source names no service, so the stage was replaced by the empty page and later steps moved a position with nothing to paint | fix | P0 | S | — | 2026-11-29 |
 
 
 ## In review
