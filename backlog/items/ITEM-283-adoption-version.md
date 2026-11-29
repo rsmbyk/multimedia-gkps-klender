@@ -1,6 +1,6 @@
 ---
 id: ITEM-283
-status: in-progress
+status: done
 title: 'A bare projector is current from adoption, not from its address'
 type: fix
 priority: P0
@@ -11,8 +11,8 @@ spec:
 branch: hotfix/1.37.20
 pr:
 issue: 673
-closed_at:
-closed_reason:
+closed_at: 2026-11-29
+closed_reason: merged into main (PR #674)
 bump: patch
 release_version: 1.37.20
 ---
