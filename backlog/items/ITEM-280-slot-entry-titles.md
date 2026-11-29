@@ -14,7 +14,7 @@ issue: 662
 closed_at: 2026-11-29
 closed_reason: merged into develop (PR #663)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-280: Generated entries carry the slot title

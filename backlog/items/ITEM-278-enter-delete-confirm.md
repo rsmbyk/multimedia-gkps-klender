@@ -14,7 +14,7 @@ pr: 656
 closed_at: 2026-11-29
 closed_reason: merged into develop (PR #656)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-278: Enter accepts a delete confirmation

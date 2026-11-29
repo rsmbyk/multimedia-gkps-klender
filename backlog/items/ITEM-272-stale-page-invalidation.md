@@ -14,7 +14,7 @@ issue:
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #661)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-272: Invalidate a stale service or song page and offer reload

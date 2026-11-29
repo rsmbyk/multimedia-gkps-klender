@@ -14,7 +14,7 @@ issue: 657
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #658)
 bump: patch
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-276: Use template progress persists for seven days

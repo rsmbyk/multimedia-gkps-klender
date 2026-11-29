@@ -14,7 +14,7 @@ issue:
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #661)
 bump:
-release_version:
+release_version: 1.37.17
 ---
 
 # ITEM-273: Sidebars sync external changes without losing order or filter
