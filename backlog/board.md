@@ -22,7 +22,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-215](./items/ITEM-215-dock-follow-known-red.md) | Two dock-follow "must not centre" E2E tests are red on develop | Exact `scrollTop == start` assertions fail when a re-read or the Next band hiding clamps the scroll down ~one row; identical on `85319b73`, the behaviour is correct | fix | P1 | S | — | 2026-11-19 |
 | [ITEM-217](./items/ITEM-217-unit-lane-known-red.md) | Eight unit-lane tests are red on develop | The legacy tatib payload, image/video projection contracts, rendered voices, three slot endpoints and the shortcuts sheet fail identically on `4b25e796` with the slice's change reverted; 543 tests, 8 failures after collectstatic | fix | P1 | M | — | 2026-11-19 |
 | [ITEM-261](./items/ITEM-261-scripture-fragment-filter-placeholder-red.md) | Scripture fragment test still expects the old book filter placeholder | `assertContains` still looks for `placeholder="Filter books..."`; identical on develop | fix | P1 | S | — | 2026-11-26 |
-| [ITEM-284](./items/ITEM-284-pending-row-date-overlap.md) | Pending sidebar row paints edit/delete over the date | The spec 243 lock reveals the controls while the hover-only rule lets the date and Today badge back; pointer off the row mid-fetch | fix | P1 | S | 262-pending-row-date-overlap | 2026-11-29 |
 | [ITEM-175](./items/ITEM-175-section-break-divider-box.md) | The section-break divider measures 8px where its test expects 0px | `test_the_divider_takes_the_same_box_as_the_entries` reads `['8px', '8px']` against `['0px', '0px']`; identical on `3e005688^` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-185](./items/ITEM-185-preview-viewport-e2e.md) | Three preview E2E tests cannot hover their entry after the viewport shrinks to 900×380 | At 900×380 the chapter drawer covers the pane, so `item.hover()` retries 62 times and times out; identical on unmodified develop at `24a6d6d2` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
@@ -50,6 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-284](./items/ITEM-284-pending-row-date-overlap.md) | Pending sidebar row paints edit/delete over the date | The pending lock now hides every locked sidebar control while the row keeps its date, badge, name, number and title | fix | P1 | S | [262](../specs/262-pending-row-date-overlap/spec.md) | [#678](https://github.com/rsmbyk/multimedia-gkps-klender/pull/678) | 2026-11-30 |
 
 ## Done
 
