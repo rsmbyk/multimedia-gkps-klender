@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-11-29
-**slices**: `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-11-30
+**slices**: `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1392,10 +1392,13 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 Where editing is allowed, a non-hymn songbook row, a song of a non-hymn songbook, and every Tata Ibadah
 service and template row SHALL carry a delete control beside the edit control — the same 26px box,
 hidden at rest, revealed while the row is hovered or while its own edit/delete control takes
-`:focus-visible`, drawn outright on touch screens. A dated service row SHALL hide its displayed date
-while the row is hovered or one of those controls is focus-visible for that reveal, so the controls never
-cover it; the row's accessible label keeps the date. Focusing the row's own link — for example by clicking
-it — SHALL NOT hide the date or the Today badge (spec 201). Clicking delete SHALL open the
+`:focus-visible`, drawn outright on touch screens. While a sidebar row is locked by a pending fetch,
+it SHALL hide those controls instead: no edit, delete, add or other locked control paints in any
+sidebar list, while the row's date, Today badge, name, number and title stay painted. The row keeps
+its pending dim, and the hover/focus reveal SHALL return when the fetch settles (spec 262). A dated
+service row SHALL hide its displayed date while the row is hovered or one of those controls is
+focus-visible for that reveal, so the controls never cover it; the row's accessible label keeps the date.
+Focusing the row's own link — for example by clicking it — SHALL NOT hide the date or the Today badge (spec 201). Clicking delete SHALL open the
 shared editor modal on a confirm state fetched from the server — naming the record and its kind's noun
 (`song`, `songbook`, `Tata Ibadah`, `template`) — and only the confirmed submit SHALL POST to the
 record's delete endpoint with the CSRF token. Hymn songbooks, their songs, a song of an already-deleted
@@ -1415,6 +1418,12 @@ that was not on stage SHALL leave the stage and its URL untouched (spec 221).
 - THEN the trash control is drawn beside the pencil, and a dated service row's date is hidden for that reveal
 - WHEN the row's link is clicked and the pointer leaves
 - THEN the date is painted again while the row keeps its highlight
+
+#### Scenario: a locked sidebar row
+- WHEN a row's fetch is pending in either sidebar, with the pointer on it or away from it
+- THEN no edit, delete, add or other locked control paints, and the row's date, Today badge, name, number or title stays painted
+- WHEN the fetch settles
+- THEN hover and focus reveal the controls again as at rest
 
 #### Scenario: confirming the delete
 - WHEN the trash control is clicked

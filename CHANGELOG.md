@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.21] - 2026-11-30
+
+### Fixed
+
+- **A sidebar row's edit and delete buttons no longer paint over its date while a fetch is pending.**
+  The pending lock was forcing the row's controls up at 0.45 opacity, while the rule that clears the
+  date and Today badge only fired on hover or focus: moving the pointer away mid-fetch brought the
+  marks back under the buttons. Every sidebar row now hides its locked controls while the fetch runs
+  and keeps its date, badge, name, number and title; the dim, bars and hover/focus reveal are unchanged.
+  See ITEM-284.
+
 ## [1.37.20] - 2026-11-29
 
 ### Fixed
