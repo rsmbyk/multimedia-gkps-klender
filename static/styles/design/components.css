@@ -3577,7 +3577,10 @@ li.gkps-pending-row .entry__ctrl,
 li.gkps-pending-row .entry__add-btn,
 li.gkps-pending-row [data-editor-open],
 li.gkps-pending-row [data-editor-delete] {
-  opacity: .45 !important; pointer-events: none !important;
+  /* spec 262 — the lock hides the controls instead of revealing them dimmed:
+     whatever the row shows underneath (date, Today badge, number, label) stays
+     painted. Applies to every sidebar row, first and second level. */
+  opacity: 0 !important; pointer-events: none !important;
 }
 .rail__btn.gkps-pending-item > svg { opacity: .45; }
 .book.gkps-pending-item, .songrow.gkps-pending-item,
