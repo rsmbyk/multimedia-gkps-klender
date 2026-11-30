@@ -379,16 +379,19 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue > .cue-separator, .cue > .cue-progress { padding-top: 2px; }
   .cue-separator { color: var(--whisper); }
   .cue .on { color: var(--on); }
-  .cue-service {
+  .cue-service, .cue-find {
     appearance: none; display: inline-flex; align-items: center; justify-content: center;
     flex: 0 0 24px; width: 24px; height: 24px; margin: 0; padding: 0;
     border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer;
     transition: color 120ms ease, background-color 120ms ease;
   }
-  .cue-service svg { display: block; width: 19px; height: 19px; }
-  .cue-service:hover { color: #817d74; background: #2a2722; }
-  .cue-service[aria-expanded="true"], .cue-service:active { color: var(--on); background: #2a2722; }
-  .cue-service:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
+  .cue-service svg, .cue-find svg { display: block; width: 19px; height: 19px; }
+  .cue-service:hover, .cue-find:hover { color: #817d74; background: #2a2722; }
+  .cue-service[aria-expanded="true"], .cue-service:active,
+  .cue-find[aria-expanded="true"], .cue-find:active { color: var(--on); background: #2a2722; }
+  .cue-service:focus-visible, .cue-find:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
+  .cue-find { margin-left: 2px; }
+  .cue-find[hidden] { display: none; }
   .cue-separator { margin: 0 .42em 0 .32em; }
   .entry-list-dismiss {
     position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%;
