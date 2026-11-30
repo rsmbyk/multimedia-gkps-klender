@@ -1,6 +1,6 @@
 ---
 id: ITEM-285
-status: backlog
+status: in_review
 title: 'Projector corner cue has no pointer path to passage or song search'
 type: feat
 priority: P1
@@ -9,8 +9,8 @@ created: 2026-11-30
 updated: 2026-11-30
 spec: 263-cue-search-button
 branch: feat/263-cue-search-button
-pr:
-issue:
+pr: 680
+issue: 679
 closed_at:
 closed_reason:
 bump: patch

@@ -58,11 +58,11 @@ real code path. Their green tasks below confirm that accepted edit rather than r
 
 ## Phase 6 — Delivery (each step waits for its own owner word)
 
-- [ ] T029 Create `ITEM-285` in `Ready` with the spec/branch fields and declared patch before the first push; verify the tracker anchor number if one is opened.
+- [X] T029 Create `ITEM-285` in `Ready` with the spec/branch fields and declared patch before the first push; verify the tracker anchor number if one is opened.
 - [X] T030 Run the targeted module with a throwaway database: `eval "$(python specs/263-cue-search-button/preview/db_url.py gkps263)"` then `manage.py test tests.e2e.test_cue_search_button --keepdb --noinput`; report the result. Full suite waits for the push step.
 - [X] T031 Converge against the traceability table and Fold `projector/R19`; write `converge.md` and `fold.md`, make the first commit only when green.
 - [ ] T032 Pre-merge delivery commit: re-read `origin/develop:VERSION`, stamp `1.37.22` (retake if taken), add the `CHANGELOG.md` line, close the card `Done` and move its board row.
-- [ ] T033 On the `push` word: open the PR as a draft and move the card to `In review` in its own commit with the verified anchor and PR number.
+- [X] T033 On the `push` word: open the PR as a draft and move the card to `In review` in its own commit with the verified anchor and PR number.
 - [ ] T034 On the `merge` word: update the PR body to the card's `Done` state and squash-merge with the explicit body.
 - [ ] T035 After the merge, stop the preview and base servers by PID, name the freed ports, and report converged/folded state, verification split and PR body.
 
