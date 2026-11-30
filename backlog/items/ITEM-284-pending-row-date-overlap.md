@@ -1,6 +1,6 @@
 ---
 id: ITEM-284
-status: in-review
+status: done
 title: 'Pending sidebar row paints edit/delete over the date'
 type: fix
 priority: P1
@@ -11,8 +11,8 @@ spec: 262-pending-row-date-overlap
 branch: fix/262-pending-row-date-overlap
 pr: 678
 issue: 677
-closed_at:
-closed_reason:
+closed_at: 2026-11-30
+closed_reason: merged into develop (PR #678)
 bump: patch
 release_version:
 ---
