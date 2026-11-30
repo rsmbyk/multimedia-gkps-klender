@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.22] - 2026-11-30
+
+### Added
+
+- **The projector corner cue now opens passage or song Go To with a pointer.** A magnifier beside
+  the service-list button calls the same Go To panel as the `G` key: the field focuses, the panel's
+  overlay owns the click that closes it, and `aria-expanded` follows both pointer and keyboard
+  openings. The button is present on an empty stage, hidden with the cue by `C`, and inert while a
+  recording plays or another corner layer owns the pointer; the following cue controls shift 26px and
+  the shortcuts button stays put. See ITEM-285.
+
 ## [1.37.21] - 2026-11-30
 
 ### Fixed
