@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from multimedia.songs import models as songs
@@ -704,3 +704,24 @@ class SlotTitleFormTests(TestCase):
         self.assertEqual(response.status_code, 201)
         service = TataIbadah.objects.get(pk=response.json()['id'])
         self.assertEqual(service.service_entries.get().title, '')
+
+
+class CopyTemplateTransactionTests(TransactionTestCase):
+    """The copy endpoint must work in a normal request (no wrapping transaction).
+
+    Regression: version_guard.locked() uses select_for_update(), which fails when
+    called outside transaction.atomic(). TestCase hides this because it wraps every
+    test in a transaction.
+    """
+
+    def test_copy_works_without_an_outer_transaction(self):
+        service = make_service()
+        add_text(service)
+        response = self.client.post(reverse('web-tatib-copy', args=[service.pk]),
+                                    data=json.dumps({'name': 'Copy'}),
+                                    content_type='application/json')
+        self.assertEqual(response.status_code, 201)
+        copy = TataIbadah.objects.get(pk=response.json()['id'])
+        self.assertEqual(copy.name, 'Copy')
+        self.assertEqual(copy.service_entries.count(), 1)
+
