@@ -8,13 +8,13 @@ effort: S
 created: 2026-12-04
 updated: 2026-12-04
 spec: 264-copy-as-template
-branch: fix/264-copy-as-template
-pr: 682
+branch: hotfix/1.37.23
+pr: 683
 issue: 681
 closed_at: 2026-12-04
-closed_reason: merged into develop (PR #682)
+closed_reason: merged into main (PR #683)
 bump: patch
-release_version:
+release_version: 1.37.23
 ---
 
 # ITEM-286: Copy as template fails when its confirmation is accepted
