@@ -49,6 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-286](./items/ITEM-286-copy-as-template-fix.md) | Copy as template fails when its confirmation is accepted | The version guard locked the source outside the copy transaction, so real requests raised a transaction error and the accept step looked dead | fix | P1 | S | [264](../specs/264-copy-as-template/spec.md) | [#682](https://github.com/rsmbyk/multimedia-gkps-klender/pull/682) | 2026-12-04 |
 
 ## Done
 

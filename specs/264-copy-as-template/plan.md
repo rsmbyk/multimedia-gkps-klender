@@ -3,6 +3,7 @@
 **Spec**: `specs/264-copy-as-template/spec.md`
 **Branch**: `fix/264-copy-as-template`
 **Date**: 2026-12-04
+**bump**: patch (a fix; declared late — see analysis F-003)
 
 ## Technical Context
 

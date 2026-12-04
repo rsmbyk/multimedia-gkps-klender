@@ -20,6 +20,7 @@
 |---|---|---|---|
 | F-001 | MEDIUM | Process deviation: the code+regression test were committed (`e35654c4`) before this SDD spec pack/gate 2 existed and before the slice was named per SDD. The fix is correct and green, but the order violated GIT-06/SDD-19/SDD-20 (commits start at Fold; gates precede implementation). | Reported. Kept as honest record; no history rewrite. Owner may accept the deviation for this hotfix or ask to repackage. |
 | F-002 | LOW | FR-003's stale-version refusal is covered by inspection (unchanged conflict branch) rather than a direct copy-endpoint stale-version test. Other guarded endpoints cover the pattern, and the code path is unchanged. | Accepted risk / reported. A direct stale-version copy test would harden it but is not required to prove the defect fix. |
+| F-003 | MEDIUM | `bump: patch` was not declared in the plan at gate 2 (the closing report wrongly said no bump). VER-03/VER-10 require a fix to be patch. | Correction at delivery: declaration added to `plan.md`; applied in the pre-merge delivery commit (VERSION + changelog + card close). Disclosed to owner. |
 
 ## Coverage
 
