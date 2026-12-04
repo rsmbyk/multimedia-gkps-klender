@@ -1,7 +1,8 @@
 # Feature Specification: Copy as template works again
 
 **Slice**: `specs/264-copy-as-template`
-**Branch**: `fix/264-copy-as-template`
+**Branch**: `fix/264-copy-as-template` (fix), `hotfix/1.37.23` (delivery)
+**Delivered**: `main` via [#683](https://github.com/rsmbyk/multimedia-gkps-klender/pull/683) as `9269deb4`; tag `v1.37.23`; back-merged to `develop` via [#684](https://github.com/rsmbyk/multimedia-gkps-klender/pull/684)
 **Created**: 2026-12-04
 **Status**: Accepted (Gate 2, 2026-12-04)
 **Input**: "i want you to do a hotfix that the copy as template button (and its sequence) is not working" / "hotfix still go through the SDD process" (owner, 2026-12-04)

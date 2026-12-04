@@ -17,4 +17,5 @@
 
 - [x] T005 Record analysis, converge, fold, and this slice's docs.
 - [x] T006 Present gate-2 report to owner (spec, plan, traceability, checklist, tasks, analysis) and wait for Accept. (Accepted 2026-12-04)
-- [x] T007 On Accept: confirm commit(s) carry green suite; do not push without owner's word. (green; not pushed)
+- [x] T007 On Accept: confirm commit(s) carry green suite; push only on owner's word. (green; pushed on word)
+- [x] T008 Deliver as a **hotfix**: `hotfix/1.37.23` cut from `main`, merge commit into `main` (#683, `9269deb4`), signed tag `v1.37.23`, back-merge `main` into `develop` (#684, `46d4f6a2`).

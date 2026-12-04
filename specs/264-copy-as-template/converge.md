@@ -17,3 +17,7 @@
 **Findings**: none (no missing/partial/contradicts/unrequested against R37). One process deviation recorded in analysis (F-001).
 
 **Outcome**: Converged (code matches accepted R37; defect fixed). Manual spot check in a running app remains advisable but not a spec gap.
+
+## Delivery
+
+First delivered as a normal slice (PR #682, squash `73f130ae` on `develop`); corrected on the owner's word to the hotfix path: `hotfix/1.37.23` cut from `main` → merge commit `9269deb4` on `main` (#683) → signed tag `v1.37.23` → back-merge `46d4f6a2` on `develop` (#684). Conflict resolutions: keep develop's 1.37.22/21 changelog sections, insert main's 1.37.23 section, keep develop's board rows with ITEM-286 as `main via #683`, take main's closed card with `release_version: 1.37.23`.
