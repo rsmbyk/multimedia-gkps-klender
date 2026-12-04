@@ -1157,37 +1157,37 @@ def tatib_copy_as_template(request, service_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
     source = get_object_or_404(tatib_models.TataIbadah, pk=service_id)
-    try:
-        source = version_guard.locked(type(source), source.pk,
-                                      version_guard.expected(request))
-    except version_guard.VersionConflict as exc:
-        return version_guard.conflict_response(exc)
     name, refusal = _copy_name_from(request, source)
     if refusal:
         return JsonResponse({'ok': False, 'error': refusal}, status=400)
-    with transaction.atomic():
-        copy = tatib_models.TataIbadah.objects.create(name=name)
-        order = 0
-        for row_kind, row in _ordered_service_rows(source):
-            if row_kind != 'legacy' and row.parent_id:
-                continue                # an option is copied under its choice
-            order += 1
-            if row_kind == 'legacy':
-                tatib_models.TataIbadahItem.objects.create(
-                    tatib=copy, item_type=row.item_type, title=row.title,
-                    text=row.text, order_number=order)
-                continue
-            if row.kind in (tatib_models.ServiceEntryKind.FILL_IN,
-                            tatib_models.ServiceEntryKind.CHOICE):
-                new = _copy_slot(row, copy, order)
-                if row.kind == tatib_models.ServiceEntryKind.CHOICE:
-                    for option in row.options.order_by('order_number', 'pk'):
-                        order += 1
-                        child = _copy_entry(option, copy, order)
-                        child.parent = new
-                        child.save(update_fields=['parent'])
-                continue
-            _copy_entry(row, copy, order)
+    try:
+        with transaction.atomic():
+            source = version_guard.locked(type(source), source.pk,
+                                          version_guard.expected(request))
+            copy = tatib_models.TataIbadah.objects.create(name=name)
+            order = 0
+            for row_kind, row in _ordered_service_rows(source):
+                if row_kind != 'legacy' and row.parent_id:
+                    continue                # an option is copied under its choice
+                order += 1
+                if row_kind == 'legacy':
+                    tatib_models.TataIbadahItem.objects.create(
+                        tatib=copy, item_type=row.item_type, title=row.title,
+                        text=row.text, order_number=order)
+                    continue
+                if row.kind in (tatib_models.ServiceEntryKind.FILL_IN,
+                                tatib_models.ServiceEntryKind.CHOICE):
+                    new = _copy_slot(row, copy, order)
+                    if row.kind == tatib_models.ServiceEntryKind.CHOICE:
+                        for option in row.options.order_by('order_number', 'pk'):
+                            order += 1
+                            child = _copy_entry(option, copy, order)
+                            child.parent = new
+                            child.save(update_fields=['parent'])
+                    continue
+                _copy_entry(row, copy, order)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     return JsonResponse({'id': copy.pk,
                          'url': reverse('web-tatib-service', args=[copy.pk]) + '?mode=template'},
                         status=201)
