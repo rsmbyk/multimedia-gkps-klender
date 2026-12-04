@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.23] - 2026-12-04
+
+### Fixed
+
+- **Copying a Tata Ibadah as a template works again.** Accepting the copy confirmation no longer
+  fails with a transaction error: the version guard now runs inside the copy's transaction, so the
+  named template is created and opened as before. See ITEM-286.
+
 ## [1.37.20] - 2026-11-29
 
 ### Fixed
