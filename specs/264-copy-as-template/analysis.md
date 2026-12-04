@@ -1,0 +1,34 @@
+# Analysis: Copy as template works again
+
+**Date**: 2026-12-04
+**Artifacts read**: `specs/264-copy-as-template/spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `contracts/README.md`, `quickstart.md`, `research.md`, `checklists/requirements.md`; `docs/spec/reading.md` (R37); code `multimedia/web/reading/views.py`, `multimedia/web/reading/versions.py`; tests `multimedia/web/test_tatib_templates.py`.
+
+## Metrics
+
+- Requirements (FR/SC): 7 (4 FR + 3 SC)
+- Requirements with a plan row: 7/7
+- Requirements with verification: 7/7 (5 test, 2 inspection)
+- Tasks: 7 (5 done, 2 pending gate/owner action)
+- CRITICAL: 0
+- HIGH: 0
+- MEDIUM: 1
+- LOW: 1
+
+## Findings
+
+| ID | Severity | Finding | Disposition |
+|---|---|---|---|
+| F-001 | MEDIUM | Process deviation: the code+regression test were committed (`e35654c4`) before this SDD spec pack/gate 2 existed and before the slice was named per SDD. The fix is correct and green, but the order violated GIT-06/SDD-19/SDD-20 (commits start at Fold; gates precede implementation). | Reported. Kept as honest record; no history rewrite. Owner may accept the deviation for this hotfix or ask to repackage. |
+| F-002 | LOW | FR-003's stale-version refusal is covered by inspection (unchanged conflict branch) rather than a direct copy-endpoint stale-version test. Other guarded endpoints cover the pattern, and the code path is unchanged. | Accepted risk / reported. A direct stale-version copy test would harden it but is not required to prove the defect fix. |
+
+## Coverage
+
+All FR-001..FR-004 and SC-001..SC-003 map to plan rows and tasks. No uncovered requirement. No `[NEEDS CLARIFICATION]` markers.
+
+## Gate 2 readiness
+
+No CRITICAL findings. 100% requirement coverage. Gate 2 may open with F-001/F-002 disclosed.
+
+## History
+
+- 2026-12-04 — initial analysis; 0 CRITICAL, 0 HIGH, 1 MEDIUM (process-order deviation), 1 LOW.
