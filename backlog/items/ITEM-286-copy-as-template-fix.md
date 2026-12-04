@@ -1,6 +1,6 @@
 ---
 id: ITEM-286
-status: in-review
+status: done
 title: 'Copy as template fails when its confirmation is accepted'
 type: fix
 priority: P1
@@ -11,8 +11,8 @@ spec: 264-copy-as-template
 branch: fix/264-copy-as-template
 pr: 682
 issue: 681
-closed_at:
-closed_reason:
+closed_at: 2026-12-04
+closed_reason: merged into develop (PR #682)
 bump: patch
 release_version:
 ---
