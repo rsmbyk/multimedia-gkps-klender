@@ -37,6 +37,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-287](./items/ITEM-287-emf-table-cell-backgrounds.md) | Slide tables lose their cell backgrounds in the converted PDF | LibreOffice's EMF import drops the deck's text-background cell fills under a TRANSPARENT bkmode; a contract-checked byte-patch restores them (103 → 1453 white fill ops) | fix | P1 | L | 265-emf-cell-backgrounds | 2026-12-05 |
 
 ## In progress
 

@@ -12,6 +12,7 @@ import shutil
 import secrets
 import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ import threading
 import time
 import urllib.request
 import zipfile
+import zlib
 from xml.etree import ElementTree
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -36,7 +38,7 @@ REFUSAL_MESSAGE = ('Origin is not allowed. Record this computer\'s origins on '
 # Bumped when the converter's command or its export filter changes, so a derivative made by the old
 # one is not mistaken for this one's. The renderer's own identity — its version and its fonts — is
 # read at run time (see converter_identity).
-CONVERTER_REVISION = '1'
+CONVERTER_REVISION = '2'
 
 
 def font_inventory():
@@ -523,6 +525,12 @@ class LocalLibrary:
                 output_path = temporary / 'presentation.pdf'
                 shutil.copyfile(source, input_path)
                 try:
+                    patch_deck_inputs(input_path)
+                except Exception:
+                    # FR-002: a broken patch never fails the conversion. Restore the
+                    # pristine copy so the converter sees the original bytes.
+                    shutil.copyfile(source, input_path)
+                try:
                     convert(input_path, output_path)
                     if not _valid_display_pdf(output_path):
                         raise InvalidMedia('PowerPoint conversion did not produce a PDF.')
@@ -561,6 +569,477 @@ def _valid_display_pdf(path):
         return len(reader.pages) > 0
     except Exception:
         return False
+
+
+# --- EMF cell-fill patch (spec 265) -----------------------------------------
+# The reported defect: EMF pictures carrying table cells paint their text under
+# an effective TRANSPARENT background mode and no ETO_OPAQUE flag, so
+# LibreOffice's EMF import drops the cell fills. PowerPoint and Google Slides
+# paint them. The patch flips qualifying TRANSPARENT SETBKMODE records to OPAQUE
+# on the temp copy only; everything else is byte-identical.
+
+EMR_HEADER = 0x00000001
+EMR_EOF = 0x0000000E
+EMR_SETBKMODE = 0x00000012
+EMR_SETBKCOLOR = 0x00000019
+EMR_SAVEDC = 0x00000021
+EMR_RESTOREDC = 0x00000022
+EMR_EXTTEXTOUTA = 0x00000053
+EMR_EXTTEXTOUTW = 0x00000054
+BK_TRANSPARENT = 2
+ETO_OPAQUE = 0x0002
+
+
+def _walk_emr(data):
+    """Return offsets of TRANSPARENT SETBKMODE values to flip, or None.
+
+    Qualification (FR-001): chain parses cleanly to EMR_EOF; >= 1 ExtTextOut;
+    every ExtTextOut runs under effective TRANSPARENT bkmode with no ETO_OPAQUE
+    and rcl == (0, 0, -1, -1); one uniform background colour across all texts.
+    A non-qualifying or unparseable stream returns None (the caller leaves it
+    byte-identical).
+    """
+    if len(data) < 8:
+        return None
+    off = 0
+    bkmode = None
+    bkcolor = None
+    dc_stack = []
+    transparent_setbkmode_offsets = []
+    text_bkcolors = []
+    text_count = 0
+    saw_eof = False
+    while off + 8 <= len(data):
+        rec_type, rec_size = struct.unpack_from('<II', data, off)
+        if rec_size < 8 or rec_size % 4 != 0 or off + rec_size > len(data):
+            return None
+        if rec_type == EMR_EOF:
+            # EOF must be the terminal record and consume the file exactly.
+            if off + rec_size != len(data):
+                return None
+            saw_eof = True
+            off += rec_size
+            break
+        if rec_type == EMR_SETBKMODE:
+            if rec_size < 12:
+                return None
+            bkmode = struct.unpack_from('<I', data, off + 8)[0]
+            if bkmode == BK_TRANSPARENT:
+                transparent_setbkmode_offsets.append(off + 8)
+        elif rec_type == EMR_SETBKCOLOR:
+            if rec_size < 12:
+                return None
+            bkcolor = struct.unpack_from('<I', data, off + 8)[0]
+        elif rec_type == EMR_SAVEDC:
+            dc_stack.append((bkmode, bkcolor))
+        elif rec_type == EMR_RESTOREDC:
+            if rec_size < 12:
+                return None
+            saved = struct.unpack_from('<i', data, off + 8)[0]
+            if saved < 0:
+                # relative restore: pop |saved| states (or all)
+                count = min(-saved, len(dc_stack))
+                for _ in range(count):
+                    bkmode, bkcolor = dc_stack.pop()
+            elif saved == 0:
+                # no-op in practice; ignore
+                pass
+            else:
+                # absolute restore (1-based saved index); best-effort: restore
+                # to that entry if present, else fail-safe.
+                idx = saved - 1
+                if idx < len(dc_stack):
+                    bkmode, bkcolor = dc_stack[idx]
+                    del dc_stack[idx + 1:]
+                else:
+                    return None
+        elif rec_type in (EMR_EXTTEXTOUTA, EMR_EXTTEXTOUTW):
+            # EMR header (8) + rclBounds (16) + iGraphicsMode (4) + exScale (4)
+            # + eyScale (4) = 36, then EMRTEXT: ptlReference(8) + nChars(4) +
+            # offString(4) + fOptions(4) + rcl(16) + offDx(4).
+            if rec_size < 76:
+                return None
+            f_options = struct.unpack_from('<I', data, off + 52)[0]
+            rcl = struct.unpack_from('<iiii', data, off + 56)
+            if bkmode != BK_TRANSPARENT:
+                return None
+            if f_options & ETO_OPAQUE:
+                return None
+            if rcl != (0, 0, -1, -1):
+                return None
+            text_bkcolors.append(bkcolor)
+            text_count += 1
+        off += rec_size
+    if not saw_eof or off != len(data):
+        return None
+    if text_count < 1:
+        return None
+    # Uniform background colour across all text runs.
+    first = text_bkcolors[0]
+    if any(color != first for color in text_bkcolors):
+        return None
+    # Nothing to flip is still a qualifying "no-op" (byte-identical) — return an
+    # empty list so the caller can distinguish "qualifies" from "refuse".
+    return transparent_setbkmode_offsets
+
+
+def _patch_emf_bytes(data):
+    """Return (patched_bytes, changed) for one EMF payload."""
+    offsets = _walk_emr(data)
+    if offsets is None or not offsets:
+        return data, False
+    patched = bytearray(data)
+    for value_off in offsets:
+        struct.pack_into('<I', patched, value_off, 1)  # BK_OPAQUE
+    return bytes(patched), True
+
+
+def _zip_patch_emf_entries(input_path):
+    """Patch qualifying ppt/media/*.emf entries in place (raw-deflate zip)."""
+    raw = bytearray(input_path.read_bytes())
+    if len(raw) < 22:
+        return False
+    # Locate end of central directory record.
+    eocd = raw.rfind(b'PK\x05\x06')
+    if eocd < 0 or eocd + 22 > len(raw):
+        return False
+    cd_size = struct.unpack_from('<I', raw, eocd + 12)[0]
+    cd_off = struct.unpack_from('<I', raw, eocd + 16)[0]
+    if cd_off + cd_size > len(raw):
+        return False
+    changed_any = False
+    pos = cd_off
+    while pos < cd_off + cd_size:
+        if raw[pos:pos + 4] != b'PK\x01\x02':
+            return changed_any
+        if pos + 46 > len(raw):
+            return changed_any
+        (flags, method, _time, _date, crc, csize, usize,
+         name_len, extra_len, comment_len, _disk, _iattr, _eattr,
+         local_off) = struct.unpack_from('<HHHHIIIHHHHHII', raw, pos + 8)
+        name = bytes(raw[pos + 46:pos + 46 + name_len]).decode('utf-8', 'surrogateescape')
+        if (name.startswith('ppt/media/') and name.lower().endswith('.emf')
+                and method in (0, 8) and (flags & 0x08) == 0):
+            changed_any |= _patch_one_zip_emf(raw, local_off, pos, flags, method, csize, usize, crc)
+        pos += 46 + name_len + extra_len + comment_len
+    if changed_any:
+        input_path.write_bytes(raw)
+    return changed_any
+
+
+def _patch_one_zip_emf(raw, local_off, cd_pos, flags, method, csize, usize, crc):
+    if raw[local_off:local_off + 4] != b'PK\x03\x04':
+        return False
+    if local_off + 30 > len(raw):
+        return False
+    (_ver, _lf, _lm, _lt, _ld, lcrc, lcsize, lusize,
+     lname_len, lextra_len) = struct.unpack_from('<HHHHHIIIHH', raw, local_off + 4)
+    data_off = local_off + 30 + lname_len + lextra_len
+    if data_off + csize > len(raw):
+        return False
+    payload = bytes(raw[data_off:data_off + csize])
+    if method == 8:
+        try:
+            emf = zlib.decompress(payload, -15)
+        except Exception:
+            return False
+    elif method == 0:
+        emf = payload
+    else:
+        return False
+    new_emf, changed = _patch_emf_bytes(emf)
+    if not changed:
+        return False
+    if method == 8:
+        new_payload = None
+        for level in range(1, 10):
+            compressor = zlib.compressobj(level, zlib.DEFLATED, -15)
+            candidate = compressor.compress(new_emf) + compressor.flush()
+            if len(candidate) <= csize:
+                new_payload = candidate
+                break
+        if new_payload is None:
+            return False
+        # pad to original compressed size so no other byte moves
+        new_payload = new_payload + (b'\x00' * (csize - len(new_payload)))
+    else:
+        # stored: must stay the same length
+        if len(new_emf) != csize:
+            return False
+        new_payload = new_emf
+    new_crc = zlib.crc32(new_emf) & 0xFFFFFFFF
+    raw[data_off:data_off + csize] = new_payload
+    # local header CRC (usize/csize unchanged)
+    struct.pack_into('<I', raw, local_off + 14, new_crc)
+    # central directory CRC
+    struct.pack_into('<I', raw, cd_pos + 16, new_crc)
+    return True
+
+
+def _iter_cfb_stream(data, name):
+    """Yield (offset, chunk_len) ranges for a named CFB stream, or None."""
+    if len(data) < 512:
+        return None
+    magic = data[:8]
+    if magic != b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1':
+        return None
+    (minor, major, _bom, _reserved, sector_shift, mini_shift,
+     _r1, _n_dir, _n_fat, dir_start, _sig, mini_cutoff,
+     mini_fat_start, _n_mini_fat, difat_start, _n_difat) = struct.unpack_from('<HHHHHHIIIIIIIIII', data, 24)
+    if major not in (3, 4) or sector_shift < 7 or mini_shift < 6:
+        return None
+    sector_size = 1 << sector_shift
+    mini_size = 1 << mini_shift
+
+    def read_sector(sid):
+        start = (sid + 1) * sector_size
+        end = start + sector_size
+        if start < 0 or end > len(data):
+            return None
+        return data[start:end]
+
+    # Build FAT sector id list from DIFAT (109 in header + chained DIFAT sectors).
+    fat_sids = []
+    for i in range(109):
+        sid = struct.unpack_from('<I', data, 76 + i * 4)[0]
+        if sid >= 0xFFFFFFFC:
+            break
+        fat_sids.append(sid)
+    sid = difat_start
+    seen_difat = set()
+    while sid < 0xFFFFFFFC and sid not in seen_difat:
+        seen_difat.add(sid)
+        sec = read_sector(sid)
+        if sec is None:
+            return None
+        count = (sector_size // 4) - 1
+        for i in range(count):
+            v = struct.unpack_from('<I', sec, i * 4)[0]
+            if v >= 0xFFFFFFFC:
+                sid = 0xFFFFFFFE
+                break
+            fat_sids.append(v)
+        else:
+            sid = struct.unpack_from('<I', sec, count * 4)[0]
+
+    fat = []
+    for fsid in fat_sids:
+        sec = read_sector(fsid)
+        if sec is None:
+            return None
+        for i in range(0, len(sec), 4):
+            fat.append(struct.unpack_from('<I', sec, i)[0])
+
+    def chain(start_sid, table):
+        out = []
+        sid = start_sid
+        seen = set()
+        while sid < 0xFFFFFFFC:
+            if sid in seen or sid >= len(table):
+                return None
+            seen.add(sid)
+            out.append(sid)
+            sid = table[sid]
+        return out
+
+    # Read directory entries.
+    dir_sids = chain(dir_start, fat)
+    if dir_sids is None:
+        return None
+    dir_bytes = b''.join(read_sector(s) or b'' for s in dir_sids)
+    target = None
+    for i in range(0, len(dir_bytes) - 127, 128):
+        entry = dir_bytes[i:i + 128]
+        name_len = struct.unpack_from('<H', entry, 64)[0]
+        raw_name = entry[:max(0, name_len - 2)].decode('utf-16le', 'ignore')
+        if raw_name != name:
+            continue
+        entry_type = entry[66]
+        start_sid = struct.unpack_from('<I', entry, 116)[0]
+        stream_size = struct.unpack_from('<Q', entry, 120)[0]
+        target = (entry_type, start_sid, stream_size)
+        break
+    if target is None:
+        return None
+    _entry_type, start_sid, stream_size = target
+    if stream_size == 0:
+        return []
+
+    if stream_size < mini_cutoff:
+        # Mini stream lives in the miniFAT, backed by the root entry's stream.
+        # Find root entry (index 0).
+        root = dir_bytes[:128]
+        root_start = struct.unpack_from('<I', root, 116)[0]
+        root_chain = chain(root_start, fat)
+        if root_chain is None:
+            return None
+        ministream = b''.join(read_sector(s) or b'' for s in root_chain)
+        mini_fat_sids = chain(mini_fat_start, fat)
+        if mini_fat_sids is None:
+            return None
+        mini_fat_bytes = b''.join(read_sector(s) or b'' for s in mini_fat_sids)
+        mini_fat = [struct.unpack_from('<I', mini_fat_bytes, i)[0]
+                    for i in range(0, len(mini_fat_bytes), 4)]
+        mini_chain = chain(start_sid, mini_fat)
+        if mini_chain is None:
+            return None
+        ranges = []
+        remaining = stream_size
+        # Mini sectors are stored contiguously inside the ministream.
+        for msid in mini_chain:
+            if remaining <= 0:
+                break
+            off_in_mini = msid * mini_size
+            chunk = min(mini_size, remaining)
+            if off_in_mini + chunk > len(ministream):
+                return None
+            # Map ministream offset back to actual file sectors.
+            # The ministream is assembled from root_chain sectors in order.
+            mini_pos = off_in_mini
+            while chunk > 0 and mini_pos < off_in_mini + min(mini_size, remaining):
+                sec_index = mini_pos // sector_size
+                sec_off = mini_pos % sector_size
+                if sec_index >= len(root_chain):
+                    return None
+                file_off = (root_chain[sec_index] + 1) * sector_size + sec_off
+                take = min(chunk, sector_size - sec_off)
+                ranges.append((file_off, take))
+                mini_pos += take
+                chunk -= take
+            remaining -= min(mini_size, remaining)
+        return ranges
+    else:
+        sectors = chain(start_sid, fat)
+        if sectors is None:
+            return None
+        ranges = []
+        remaining = stream_size
+        for s in sectors:
+            if remaining <= 0:
+                break
+            take = min(sector_size, remaining)
+            start = (s + 1) * sector_size
+            if start + take > len(data):
+                return None
+            ranges.append((start, take))
+            remaining -= take
+        return ranges
+
+
+def _read_cfb_stream(data, name):
+    ranges = _iter_cfb_stream(data, name)
+    if ranges is None:
+        return None
+    out = bytearray()
+    for off, length in ranges:
+        out.extend(data[off:off + length])
+    return bytes(out)
+
+
+def _write_cfb_stream(data, name, new_stream):
+    """Write new_stream bytes back over the same CFB stream ranges."""
+    ranges = _iter_cfb_stream(data, name)
+    if ranges is None:
+        return None
+    out = bytearray(data)
+    pos = 0
+    for off, length in ranges:
+        out[off:off + length] = new_stream[pos:pos + length]
+        pos += length
+    if pos != len(new_stream):
+        return None
+    return bytes(out)
+
+
+def _patch_ppt_emf_blips(input_path):
+    """Patch EMF blips inside a .ppt Pictures stream (CFB)."""
+    raw = input_path.read_bytes()
+    stream = _read_cfb_stream(raw, 'Pictures')
+    if stream is None:
+        return False
+    changed = False
+    stream = bytearray(stream)
+    off = 0
+    while off + 8 <= len(stream):
+        verinst, rec_type, rec_len = struct.unpack_from('<HHI', stream, off)
+        if rec_len < 0 or off + 8 + rec_len > len(stream):
+            break
+        if rec_type == 0xF01A and rec_len > 66:  # BlipEMF
+            body = bytes(stream[off + 8:off + 8 + rec_len])
+            # 16-byte UID (or 16+16 for secondary) + 34-byte metafile header
+            # then the compressed EMF. Locate zlib signature or raw EMF.
+            patched_body = _patch_emf_blip_body(body)
+            if patched_body is not None and patched_body != body and len(patched_body) == len(body):
+                stream[off + 8:off + 8 + rec_len] = patched_body
+                changed = True
+        off += 8 + rec_len
+    if not changed:
+        return False
+    new_raw = _write_cfb_stream(raw, 'Pictures', bytes(stream))
+    if new_raw is None:
+        return False
+    input_path.write_bytes(new_raw)
+    return True
+
+
+def _patch_emf_blip_body(body):
+    """Return a patched blip body (same length) or None."""
+    # body starts with UID (16 bytes). The 34-byte metafile header follows;
+    # its first u32 is the uncompressed EMF size. The compressed data follows
+    # at 16+34 = 50. Some blips may carry a second UID (16 more bytes).
+    for uid_size in (16, 32):
+        hdr_off = uid_size
+        z_off = uid_size + 34
+        if z_off >= len(body) or hdr_off + 4 > len(body):
+            continue
+        # Try zlib at z_off
+        if z_off + 2 <= len(body) and body[z_off] == 0x78:
+            comp = body[z_off:]
+            try:
+                emf = zlib.decompress(comp)
+            except Exception:
+                continue
+            new_emf, changed = _patch_emf_bytes(emf)
+            if not changed:
+                return body  # qualifying no-op or not qualifying -> unchanged
+            # recompress to fit same budget
+            budget = len(comp)
+            new_comp = None
+            for level in range(1, 10):
+                candidate = zlib.compress(new_emf, level)
+                if len(candidate) <= budget:
+                    new_comp = candidate
+                    break
+            if new_comp is None:
+                return None
+            new_comp = new_comp + (b'\x00' * (budget - len(new_comp)))
+            return body[:z_off] + new_comp
+        # Raw EMF (starts with EMR_HEADER record type 1, size 108 typical)
+        if len(body) >= z_off + 8:
+            rec_type, rec_size = struct.unpack_from('<II', body, z_off)
+            if rec_type == EMR_HEADER and 40 <= rec_size <= len(body) - z_off:
+                emf = body[z_off:]
+                new_emf, changed = _patch_emf_bytes(emf)
+                if not changed:
+                    return body
+                if len(new_emf) != len(emf):
+                    return None
+                return body[:z_off] + new_emf
+    return None
+
+
+def patch_deck_inputs(input_path):
+    """Patch qualifying EMF pictures in a temp deck copy, in place.
+
+    Never raises into the conversion: callers catch and restore the pristine
+    copy. This function itself is best-effort and returns True if any bytes
+    changed.
+    """
+    with input_path.open('rb') as stream:
+        magic = stream.read(4)
+    if magic == b'PK\x03\x04':
+        return _zip_patch_emf_entries(input_path)
+    return _patch_ppt_emf_blips(input_path)
 
 
 def convert_slides(input_path, output_path):
