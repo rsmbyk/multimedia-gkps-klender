@@ -11,7 +11,7 @@
   'use strict';
 
   var root = document.documentElement;
-  var HOVER_DELAY = 600;                 /* ms before a rail tooltip appears */
+  var HOVER_DELAY = 150;                 /* ms before a rail tooltip appears */
   var SECTION_NAMES = { alkitab: 'Alkitab', kidung: 'Kidung', tatib: 'Tata Ibadah' };
   var mqNarrow = window.matchMedia('(max-width: 720px)');
   var mqSongNarrow = window.matchMedia('(max-width: 1272px)');

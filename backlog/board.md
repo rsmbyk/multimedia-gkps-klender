@@ -27,6 +27,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
 | [ITEM-224](./items/ITEM-224-token-only-line.md) | A speaker token alone on its line is not read as a speaker | `Paragenda:` / `P:` / `Bapa:` on one line is treated as ordinary text, so the line and its words lose the voice; 23 lines in the local snapshot use this shape | fix | P2 | S | — | 2026-11-21 |
 | [ITEM-262](./items/ITEM-262-hymn-song-order-e2e-red.md) | Hymn song-order E2E expects a different row order | Rendered order puts Legacy first and 12A/12B before 10; identical on develop | fix | P2 | S | — | 2026-11-26 |
+| [ITEM-289](./items/ITEM-289-rail-tooltip-delay.md) | Reduce the rail tooltip hover delay to 150 ms | The 600 ms hover delay feels sluggish; the shared constant drops to 150 ms for rail and mini book tips | fix | P2 | S | [268](../specs/268-rail-tooltip-delay/spec.md) | 2026-12-06 |
 
 ## Speccing
 

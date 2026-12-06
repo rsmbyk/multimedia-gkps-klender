@@ -1260,6 +1260,53 @@ class ReadingE2ETests(StaticLiveServerTestCase):
             'Padan na Basaia')
         page.close()
 
+    def test_rail_tooltip_opens_at_150ms_and_not_at_75ms(self):
+        """A rail label opens after the shared 150 ms delay, not the old 600 ms."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-index'))
+        button = page.locator('.rail [data-panel="alkitab"]')
+        expect(button).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('.rail [data-panel="alkitab"]');
+            window.__tipStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tipStart = performance.now(); }, {once: true});
+        }""")
+        button.hover()
+        page.wait_for_timeout(75)
+        self.assertIsNone(button.get_attribute('data-tip-open'))
+        page.wait_for_function(
+            "document.querySelector('.rail [data-panel=\\\"alkitab\\\"]')"
+            ".getAttribute('data-tip-open') === 'true'", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tipStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
+        page.close()
+
+    def test_mini_book_tip_opens_at_150ms(self):
+        """The mini book tile uses the same 150 ms delay as the rail."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-bible'))
+        page.locator('#panelCollapse').click()
+        page.wait_for_function("document.documentElement.dataset.nav === 'mini'")
+        tile = page.locator('#panelBody .book').first
+        expect(tile).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('#panelBody .book');
+            window.__tileStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tileStart = performance.now(); }, {once: true});
+        }""")
+        tile.hover()
+        page.wait_for_function(
+            "document.getElementById('ftip').classList.contains('show')", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tileStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
+        page.close()
+
     def test_bible_edition_survives_menu_switches_and_history(self):
         """Keep sidebar choice and chapter availability while the stage is non-Bible."""
         page = self._page()
