@@ -1,32 +1,21 @@
 {% load static %}
 <!doctype html>
-<html lang="en" data-theme="light" data-theme-mode="system"
+<html lang="en" data-theme="light" data-theme-mode="daynight"
       data-nav="{{ nav_state|default:'closed' }}"
       data-ch="{{ ch_state|default:'closed' }}"
       data-read="{{ read_state|default:'off' }}"
       data-home="{{ home_state|default:'landing' }}"
       data-section="{{ section|default:'alkitab' }}"
       {% if bible_edition %}data-bible-edition="{{ bible_edition }}"{% endif %}
-      data-ch-mode="{{ ch_mode|default:'chapter' }}">
+      data-ch-mode="{{ ch_mode|default:'chapter' }}"
+      {% if ip_position %}data-ip-lat="{{ ip_position.lat }}" data-ip-lon="{{ ip_position.lon }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ page_title|default:'Multimedia GKPS Klender' }}{% endblock %}</title>
 
-<!-- Resolve the saved mode before first paint. -->
-<script>
-(function () {
-  var mode = 'system';
-  try {
-    var saved = localStorage.getItem('gkps-theme');
-    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved;
-  } catch (e) {}
-  document.documentElement.dataset.themeMode = mode;
-  document.documentElement.dataset.theme = mode === 'system'
-    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    : mode;
-})();
-</script>
+<!-- Resolve the saved mode before first paint (spec 267). -->
+<script src="{% static 'web/theme.js' %}"></script>
 
 <link rel="shortcut icon" type="image/png" href="{% static 'assets/gkps.png' %}">
 <link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
@@ -137,7 +126,7 @@
   <div class="rail__foot">
     <button class="rail__btn media-transfer-rail" type="button" id="mediaTransferRail" data-tip="Transfer progress" aria-label="Transfer progress" hidden><span id="mediaTransferRailIcon" aria-hidden="true">⇄</span><span class="media-transfer-rail__dot" id="mediaTransferRailDot" data-state="active"></span></button>
     <button class="rail__btn rail__theme" type="button" id="themeBtn"
-            data-tip="System mode" aria-label="System mode">
+            data-tip="Day/night mode" aria-label="Day/night mode">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
            stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="4"/>
@@ -151,6 +140,13 @@
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4" width="18" height="13" rx="2"/>
         <path d="M8 21h8M12 17v4"/>
+      </svg>
+      <!-- Sun over horizon, same 24 × 24 box as the other glyphs (spec 267). -->
+      <svg class="daynight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="10.8" r="3.6"/>
+        <path d="M12 4.2v1.6M7.3 6.1l1.2 1.2M16.7 6.1l-1.2 1.2M5.4 10.8h1.6M17 10.8h1.6"/>
+        <path d="M3 17.5h18"/>
       </svg>
     </button>
   </div>

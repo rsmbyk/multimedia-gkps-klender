@@ -77,6 +77,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'multimedia.web.reading.middleware.PrivateHtmlCacheMiddleware',
 ]
 
 ROOT_URLCONF = 'multimedia.urls'
@@ -93,6 +94,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'multimedia.web.reading.context_processors.sidebar_editors',
+                'multimedia.web.reading.context_processors.reading_position',
             ],
         },
     },

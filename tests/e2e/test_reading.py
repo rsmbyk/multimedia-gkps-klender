@@ -724,15 +724,21 @@ class ReadingE2ETests(StaticLiveServerTestCase):
     def test_dark_mode_toggles_and_persists(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        # Default is now Day/night (spec 267); cycle to Dark and confirm it persists.
+        page.locator('#themeBtn').click()  # daynight -> light
+        page.locator('#themeBtn').click()  # light -> dark
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.reload()
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_system_theme_is_default_and_follows_os_changes(self):
+    def test_system_theme_follows_os_changes_when_selected(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.goto(self.live_server_url + reverse('web-index'))
+        # Default is Day/night (spec 267); select System explicitly.
+        for _ in range(3):  # daynight -> light -> dark -> system
+            page.locator('#themeBtn').click()
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         # The rail's foot holds the theme button alone since the offline control left
@@ -749,11 +755,17 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        for mode, icon in [('dark', 'moon'), ('light', 'sun'), ('system', 'system')]:
+        # Default is Day/night (spec 267): daynight -> light -> dark -> system.
+        for mode, icon, label in [
+            ('light', 'sun', 'Light mode'),
+            ('dark', 'moon', 'Dark mode'),
+            ('system', 'system', 'System mode'),
+            ('daynight', 'daynight', 'Day/night mode'),
+        ]:
             page.locator('#themeBtn').click()
             expect(page.locator('html')).to_have_attribute('data-theme-mode', mode)
-            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', f'{mode.title()} mode')
-            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', f'{mode.title()} mode')
+            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', label)
+            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', label)
             expect(page.locator(f'#themeBtn .{icon}')).to_have_css('opacity', '1')
 
     def test_theme_button_keeps_original_rail_style(self):
@@ -770,14 +782,13 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # daynight -> light
+        page.locator('#themeBtn').click()  # light -> dark
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.emulate_media(color_scheme='dark')
         page.emulate_media(color_scheme='light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # dark -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
         page.reload()
@@ -785,22 +796,22 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.emulate_media(color_scheme='dark')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_invalid_theme_storage_defaults_to_system(self):
+    def test_invalid_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
         page.evaluate("localStorage.setItem('gkps-theme', 'unknown')")
         page.reload()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
 
-    def test_unavailable_theme_storage_defaults_to_system(self):
+    def test_unavailable_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.add_init_script("Object.defineProperty(window, 'localStorage', {get: () => {throw new Error('blocked')}})")
         page.goto(self.live_server_url + reverse('web-index'))
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
-        expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        page.locator('#themeBtn').click()
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
+        # Clicking still moves the in-memory mode (spec 267 FR-013).
+        page.locator('#themeBtn').click()  # daynight -> light
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
 
     def test_stage_entry_links_read_as_ink_until_hovered(self):
