@@ -19,7 +19,6 @@
      uses to turn the columns into drawers over the page. */
   var mqOverlay = window.matchMedia('(max-width: 1272px)');
 
-  var themeBtn = document.getElementById('themeBtn');
   var panel = document.getElementById('panel');
   var panelCollapse = document.getElementById('panelCollapse');
   var panelExpand = document.getElementById('panelExpand');
@@ -436,24 +435,7 @@
   bindPanelTips();
   bindFloatTip(panelExpand);
 
-  /* ---------- theme ---------- */
-  var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-  function applyTheme(mode, persist) {
-    root.dataset.themeMode = mode;
-    root.dataset.theme = mode === 'system'
-      ? (systemTheme.matches ? 'dark' : 'light') : mode;
-    var label = mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode';
-    themeBtn.setAttribute('aria-label', label);
-    themeBtn.setAttribute('data-tip', label);
-    if (persist) { try { localStorage.setItem('gkps-theme', mode); } catch (e) {} }
-  }
-  themeBtn.addEventListener('click', function () {
-    var mode = root.dataset.themeMode;
-    applyTheme(mode === 'system' ? 'dark' : mode === 'dark' ? 'light' : 'system', true);
-  });
-  systemTheme.addEventListener('change', function () {
-    if (root.dataset.themeMode === 'system') applyTheme('system', false);
-  });
+  /* Theme is owned by static/web/theme.js (spec 267). */
 
   /* ---------- reading edition (TB / SIM) ---------- */
   var editionBlocks = [];
@@ -2528,7 +2510,6 @@
   retireOfflineLibrary();
 
   /* ---------- init ---------- */
-  applyTheme(root.dataset.themeMode || 'system', false);
   syncState();
   scheduleIdleCollapse();
   decorateChapters();
