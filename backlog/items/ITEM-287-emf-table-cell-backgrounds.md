@@ -14,7 +14,7 @@ issue: 686
 closed_at: '2026-12-06'
 closed_reason: 'merged into develop (PR #689)'
 bump: patch
-release_version: '1.37.24'
+release_version: '1.38.1'
 ---
 
 # ITEM-287: Slide tables lose their cell backgrounds in the converted PDF

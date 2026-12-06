@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" data-theme-mode="daynight" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Day/night theme mode</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/fonts.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Candidate rule for this slice: the fourth glyph, selected by the mode. */
+  :root[data-theme-mode="daynight"] .rail__theme .daynight {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Candidate rule: the theme button gets the same ring as the rail menu tiles.
+     Today only .rail__menu .rail__btn:focus-visible carries it. */
+  .rail__theme:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* Candidate rule: in the phone toolbar the button sits at the right edge, so
+     the rail tooltip must flip to its left instead of overflowing the viewport. */
+  @media (max-width: 720px) {
+    .rail__foot .rail__btn::after {
+      left: auto;
+      right: calc(100% + 10px);
+      transform: translate(6px, -50%) scale(.94);
+      transform-origin: right center;
+    }
+    .rail__foot .rail__btn[data-tip-open="true"]::after {
+      transform: translate(0, -50%) scale(1);
+    }
+  }
+
+  /* Preview-only chrome. These classes are not part of the product. */
+  .preview-tray {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 60;
+    width: min(680px, calc(100vw - 32px));
+    padding: 10px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--canvas);
+    box-shadow: 0 10px 28px -16px rgba(20, 20, 18, .6);
+    color: var(--ink);
+    font: 500 12px/1.3 ui-sans-serif, system-ui, sans-serif;
+  }
+  .preview-tray__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .preview-tray__row + .preview-tray__row { margin-top: 6px; }
+  .preview-tray__label {
+    margin-right: 2px;
+    color: var(--head-ink);
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .preview-tray button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .preview-tray button[aria-pressed="true"] {
+    border-color: var(--active-bg);
+    background: var(--active-bg);
+    color: var(--active-ink);
+  }
+  .preview-tray button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .preview-tray button:disabled {
+    opacity: .45;
+    cursor: default;
+  }
+  .preview-tray__status {
+    margin: 7px 0 0;
+    color: var(--head-ink);
+    font: 400 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (max-width: 560px) {
+    .preview-tray { right: 8px; bottom: 8px; width: calc(100vw - 16px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- The phone's toolbar, as in the product; the rail's foot is positioned into
+     its right end at 720px and below. -->
+<header class="topbar" aria-label="Toolbar">
+  <button class="topbar__control" id="drawerControl" type="button" data-glyph="menu"
+          aria-controls="rail" aria-expanded="false" aria-label="Open the menu">
+    <svg class="topbar__icon topbar__icon--menu" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </svg>
+    <svg class="topbar__icon topbar__icon--close" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </svg>
+  </button>
+  <a class="topbar__logo" href="#" aria-label="GKPS Klender — home">
+    <img src="../../../static/assets/gkps.png" alt="" width="30" height="30">
+  </a>
+</header>
+
+<!-- The rail, copied from reading/base.html. Links are inert in the preview. -->
+<aside class="rail" aria-label="Main navigation">
+  <a class="rail__logo" href="#" aria-label="GKPS Klender — home">
+    <img src="../../../static/assets/gkps.png" alt="" width="40" height="40">
+  </a>
+
+  <ul class="rail__menu">
+    <li>
+      <a class="rail__btn" href="#" data-tip="Search" aria-label="Search" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+        </svg>
+        <span class="rail__name">Search</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" href="#" data-tip="Alkitab" aria-label="Alkitab" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/>
+          <path d="M12 9.6v10.4"/>
+          <path d="M12 2.6v4.6M10.1 4.5h3.8"/>
+        </svg>
+        <span class="rail__name">Alkitab</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" href="#" data-tip="Kidung" aria-label="Kidung" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17.4V5.6l10.2-2v11.6"/>
+          <circle cx="6.7" cy="17.4" r="2.4"/>
+          <circle cx="16.9" cy="15.2" r="2.4"/>
+        </svg>
+        <span class="rail__name">Kidung</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" href="#" data-tip="Tata Ibadah" aria-label="Tata Ibadah" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/>
+          <rect x="8.6" y="1.9" width="6.8" height="3.4" rx="1.4"/>
+          <path d="M8.2 9.6h7.6M8.2 13h7.6M8.2 16.4h4.8"/>
+        </svg>
+        <span class="rail__name">Tata Ibadah</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" href="#" data-tip="Media Library" aria-label="Media Library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 7V5.8c0-1 .8-1.8 1.8-1.8h5.1l2 2h6.3c1 0 1.8.8 1.8 1.8v1.3"/>
+          <path d="M3.5 9.1h17l-1.5 10.1c-.1.6-.7 1.1-1.3 1.1H6.3c-.6 0-1.2-.5-1.3-1.1L3.5 9.1Z"/>
+          <path d="M8 13h8M8.7 16h6.6"/>
+        </svg>
+        <span class="rail__name">Media Library</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="rail__foot">
+    <button class="rail__btn media-transfer-rail" type="button" hidden
+            data-tip="Transfer progress" aria-label="Transfer progress">
+      <span aria-hidden="true">⇄</span>
+    </button>
+    <button class="rail__btn rail__theme" type="button" id="themeBtn"
+            data-tip="Day/night mode" aria-label="Day/night mode">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.6 14.9A8.7 8.7 0 019.1 3.4a8.7 8.7 0 1011.5 11.5z"/>
+      </svg>
+      <svg class="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="13" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+      <!-- Candidate glyph: a sun over a horizon, in the same 24 × 24 box. -->
+      <svg class="daynight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="10.8" r="3.6"/>
+        <path d="M12 4.2v1.6M7.3 6.1l1.2 1.2M16.7 6.1l-1.2 1.2M5.4 10.8h1.6M17 10.8h1.6"/>
+        <path d="M3 17.5h18"/>
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<!-- The product's landing screen, from reading/base.html; the form is inert. -->
+<main class="stage">
+  <section class="search-home" id="searchHome" aria-labelledby="searchHeading">
+    <div class="search-home__inner">
+      <h1 class="sr" id="searchHeading">Search GKPS Klender</h1>
+      <img class="search-home__logo" src="../../../static/assets/gkps.png"
+           alt="GKPS Klender" width="96" height="96">
+      <form class="search-home__form" role="search" onsubmit="return false">
+        <label class="sr" for="searchQuery">Search Alkitab, Kidung, and Tata Ibadah</label>
+        <input class="search-home__input" id="searchQuery" type="search" name="q"
+               placeholder="Search Alkitab, Kidung, Tata Ibadah..." autocomplete="off"
+               spellcheck="false">
+        <button class="search-home__submit" type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- Preview-only controls: the product derives these from the clock and the OS. -->
+<div class="preview-tray" role="region" aria-label="Preview controls">
+  <div class="preview-tray__row">
+    <span class="preview-tray__label">Mode</span>
+    <button type="button" data-mode="daynight" aria-pressed="true">Day/night</button>
+    <button type="button" data-mode="light" aria-pressed="false">Light</button>
+    <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+    <button type="button" data-mode="system" aria-pressed="false">System</button>
+    <button type="button" data-next>Next mode</button>
+  </div>
+  <div class="preview-tray__row">
+    <span class="preview-tray__label">Sun</span>
+    <button type="button" data-sun="day" aria-pressed="true">Day</button>
+    <button type="button" data-sun="night" aria-pressed="false">Night</button>
+    <span class="preview-tray__label">OS</span>
+    <button type="button" data-os="dark" aria-pressed="false">Dark scheme</button>
+  </div>
+  <p class="preview-tray__status" id="previewStatus" role="status"></p>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  var status = document.getElementById('previewStatus');
+  var order = ['daynight', 'light', 'dark', 'system'];
+  var labels = {
+    daynight: 'Day/night mode',
+    light: 'Light mode',
+    dark: 'Dark mode',
+    system: 'System mode'
+  };
+  var sun = 'day';
+  var osDark = false;
+  var tipTimer = null;
+
+  function resolved(mode) {
+    if (mode === 'system') return osDark ? 'dark' : 'light';
+    if (mode === 'daynight') return sun === 'day' ? 'light' : 'dark';
+    return mode;
+  }
+
+  function showTip() {
+    btn.setAttribute('data-tip-open', 'true');
+  }
+  function hideTip() {
+    btn.removeAttribute('data-tip-open');
+    window.clearTimeout(tipTimer);
+  }
+
+  function render() {
+    var mode = root.dataset.themeMode;
+    var label = labels[mode];
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('data-tip', label);
+
+    document.querySelectorAll('[data-mode]').forEach(function (el) {
+      el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
+    });
+    document.querySelectorAll('[data-sun]').forEach(function (el) {
+      el.setAttribute('aria-pressed', String(el.dataset.sun === sun));
+      el.disabled = mode !== 'daynight';
+    });
+    var os = document.querySelector('[data-os]');
+    os.setAttribute('aria-pressed', String(osDark));
+    os.disabled = mode !== 'system';
+
+    status.textContent =
+      'data-theme-mode="' + mode + '" · data-theme="' + root.dataset.theme +
+      '" · aria-label="' + label + '"';
+  }
+
+  function apply(mode) {
+    root.dataset.themeMode = mode;
+    root.dataset.theme = resolved(mode);
+    render();
+  }
+
+  btn.addEventListener('click', function () {
+    hideTip();
+    var index = order.indexOf(root.dataset.themeMode);
+    apply(order[(index + 1) % order.length]);
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(function (el) {
+    el.addEventListener('click', function () { hideTip(); apply(el.dataset.mode); });
+  });
+  document.querySelector('[data-next]').addEventListener('click', function () {
+    hideTip();
+    var index = order.indexOf(root.dataset.themeMode);
+    apply(order[(index + 1) % order.length]);
+  });
+  document.querySelectorAll('[data-sun]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      sun = el.dataset.sun;
+      apply(root.dataset.themeMode);
+    });
+  });
+  document.querySelector('[data-os]').addEventListener('click', function () {
+    osDark = !osDark;
+    apply(root.dataset.themeMode);
+  });
+
+  /* The product's tooltip: 600 ms on hover, immediate on keyboard focus. */
+  btn.addEventListener('pointerenter', function (event) {
+    if (event.pointerType === 'touch') return;
+    window.clearTimeout(tipTimer);
+    tipTimer = window.setTimeout(showTip, 600);
+  });
+  btn.addEventListener('pointerleave', hideTip);
+  btn.addEventListener('focus', function () {
+    if (btn.matches(':focus-visible')) showTip();
+  });
+  btn.addEventListener('blur', hideTip);
+  btn.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') hideTip();
+  });
+
+  apply(root.dataset.themeMode);
+})();
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.37.24] - 2026-12-06
+## [1.38.1] - 2026-12-06
 
 ### Fixed
 
@@ -16,6 +16,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   temp copy before LibreOffice conversion, so table cell fills (e.g. the Tata Ibadah schedule)
   render as in PowerPoint/Google Slides. The stored deck and its SHA are unchanged; cached
   derivatives regenerate once. See ITEM-287.
+
+## [1.38.0] - 2026-12-06
+
+### Added
+
+- Public reading theme gains a **Day/night** mode (default) that resolves light/dark
+  from the sun at the reader's position (cached geolocation fix, embedded IP
+  coordinates, or timezone baseline), cycles Day/night → Light → Dark → System,
+  and resets to Day/night once per local week. Dock/projector keep their own
+  three-mode cycle.
+
+## [1.37.24] - 2026-12-06
+
+### Fixed
+
+- **Creating a Tata Ibadah from a template works again.** Accepting the generate modal's
+  confirmation no longer fails with a transaction error: the version guard now runs inside the
+  create's transaction, so the dated service is created and the app lands on it. See ITEM-288.
 
 ## [1.37.23] - 2026-12-04
 
