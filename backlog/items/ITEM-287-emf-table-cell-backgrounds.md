@@ -1,6 +1,6 @@
 ---
 id: ITEM-287
-status: ready
+status: in-review
 title: 'Slide tables lose their cell backgrounds in the converted PDF'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-05
 updated: 2026-12-06
 spec: 265-emf-cell-backgrounds
 branch: fix/265-emf-cell-backgrounds
-pr:
+pr: 689
 issue: 686
 closed_at:
 closed_reason:
