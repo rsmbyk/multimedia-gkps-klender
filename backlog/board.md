@@ -49,12 +49,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-289](./items/ITEM-289-rail-tooltip-delay.md) | Reduce the rail tooltip hover delay to 150 ms | The 600 ms hover delay feels sluggish; the shared constant drops to 150 ms for rail and mini book tips | fix | P2 | S | [268](../specs/268-rail-tooltip-delay/spec.md) | [#692](https://github.com/rsmbyk/multimedia-gkps-klender/pull/692) | 2026-12-06 |
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-289](./items/ITEM-289-rail-tooltip-delay.md) | Reduce the rail tooltip hover delay to 150 ms | The 600 ms hover delay feels sluggish; the shared constant drops to 150 ms for rail and mini book tips | fix | P2 | S | [268](../specs/268-rail-tooltip-delay/spec.md) | develop via [#692](https://github.com/rsmbyk/multimedia-gkps-klender/pull/692) | 2026-12-06 |
 | [ITEM-288](./items/ITEM-288-generate-confirm-create.md) | Generate fails when its confirmation is accepted | The version guard now runs inside the create's transaction; the dated service is created and the app lands on it as before | fix | P1 | S | — | main via [#688](https://github.com/rsmbyk/multimedia-gkps-klender/pull/688) | 2026-12-06 |
 | [ITEM-286](./items/ITEM-286-copy-as-template-fix.md) | Copy as template fails when its confirmation is accepted | The version guard now runs inside the copy's transaction; the named copy is created and opened as before | fix | P1 | S | [264](../specs/264-copy-as-template/spec.md) | main via [#683](https://github.com/rsmbyk/multimedia-gkps-klender/pull/683) | 2026-12-04 |
 | [ITEM-285](./items/ITEM-285-projector-cue-search-button.md) | Projector corner cue has no pointer path to passage or song search | A magnifier beside the service-list button opens the existing Go To panel by pointer, with the same states and gates as the `G` key | feat | P1 | S | [263](../specs/263-cue-search-button/spec.md) | develop via [#680](https://github.com/rsmbyk/multimedia-gkps-klender/pull/680) | 2026-11-30 |
