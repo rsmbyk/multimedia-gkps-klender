@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spec 265 — a converted deck keeps the fills its pictures paint</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 24px auto 64px; max-width: 1120px; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 36px 0 8px; }
+  p.lede { margin: 0 0 24px; opacity: .75; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .pair figure { margin: 0; }
+  .pair img { width: 100%; display: block; border: 1px solid #0003; border-radius: 4px; }
+  figcaption { font-size: 13px; opacity: .72; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0 0; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #0002; vertical-align: top; }
+  th { font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code { font-family: ui-monospace, monospace; font-size: .92em; }
+</style>
+<h1>Spec 265 — a converted deck keeps the fills its pictures paint</h1>
+<p class="lede">Static preview. Left: the PDF the app serves today for the reported 17-page deck
+(converted by LibreOffice 26.8.2.2). Right: the same page converted with the proposed change — the
+same converter, the deck's EMF pictures patched under the contract first. Both rendered at 96 dpi
+by <code>pdftoppm</code> from the two real conversions.</p>
+
+<h2>The measurement</h2>
+<table>
+  <tr><th>what</th><th>today</th><th>proposed</th></tr>
+  <tr><td>white fill operators in the whole PDF</td><td class="num">103</td><td class="num">1453</td></tr>
+  <tr><td>pages changed of 17 (pixel diff)</td><td class="num">—</td><td class="num">4 — pages 2, 11, 13, 14</td></tr>
+  <tr><td>page 11's table box, white share (60 dpi)</td><td class="num">0.0 %</td><td class="num">21.4 %</td></tr>
+  <tr><td>page 14's table box, white share (60 dpi)</td><td class="num">0.0 %</td><td class="num">25.1 %</td></tr>
+  <tr><td>page 2's changed box, white share (60 dpi)</td><td class="num">16.2 %</td><td class="num">32.1 %</td></tr>
+  <tr><td>page 13's changed box, white share (60 dpi)</td><td class="num">55.1 %</td><td class="num">56.2 %</td></tr>
+  <tr><td><code>image18.emf</code> white fills in LibreOffice's own SVG export</td><td class="num">0</td><td class="num">25 — one per text record</td></tr>
+  <tr><td>the other 13 pages</td><td class="num">—</td><td>pixel-identical</td></tr>
+</table>
+
+<h2>Page 11 — the schedule table over the photograph</h2>
+<div class="pair">
+  <figure><img src="page-11-today.jpg" alt="page 11 as served today"><figcaption>Today: the cell
+  backgrounds are gone — the black cell text floats straight on the photograph, and the table's box
+  measures <strong>0.0 %</strong> white.</figcaption></figure>
+  <figure><img src="page-11-after.jpg" alt="page 11 after the change"><figcaption>Proposed: the
+  cells are white again behind their text — <strong>21.4 %</strong> white in the same box; text
+  positions and every other pixel of the page are untouched.</figcaption></figure>
+</div>
+
+<h2>Page 14 — the table over the grass</h2>
+<div class="pair">
+  <figure><img src="page-14-today.jpg" alt="page 14 as served today"><figcaption>Today: the table
+  has no cell fills at all — <strong>0.0 %</strong> white in its box, the amounts written on the
+  grass.</figcaption></figure>
+  <figure><img src="page-14-after.jpg" alt="page 14 after the change"><figcaption>Proposed:
+  <strong>25.1 %</strong> white — every amount sits on the cell the deck draws it on.</figcaption></figure>
+</div>
+
+<h2>Page 2 — the giving tables (the silent case)</h2>
+<div class="pair">
+  <figure><img src="page-02-today.jpg" alt="page 2 as served today"><figcaption>Today: on the white
+  slide the loss shows only against the coloured rows — the Jumlah and Total columns lose the white
+  behind their numbers, <strong>16.2 %</strong> white in the changed box.</figcaption></figure>
+  <figure><img src="page-02-after.jpg" alt="page 2 after the change"><figcaption>Proposed: the
+  number cells are white again — <strong>32.1 %</strong> in the same box.</figcaption></figure>
+</div>
+
+<h2>Page 13 — the monthly giving table (the near-invisible case)</h2>
+<div class="pair">
+  <figure><img src="page-13-today.jpg" alt="page 13 as served today"><figcaption>Today:
+  white-on-white, so the defect is nearly invisible on this page — <strong>55.1 %</strong> white in
+  the changed box, with only the coloured header rows giving it away.</figcaption></figure>
+  <figure><img src="page-13-after.jpg" alt="page 13 after the change"><figcaption>Proposed:
+  <strong>56.2 %</strong> — the cells return where the rows are coloured; the page is otherwise the
+  same render.</figcaption></figure>
+</div>
+
+<p class="lede" style="margin-top: 32px;">Both formats are in scope (Clarify, 2026-12-05): a
+binary <code>.ppt</code> carries its EMFs inside an OLE container and is patched under the same
+contract; the synthetic fixture deck that proves the pipeline ships with the tests. The reported
+deck itself is not committed, per spec 166's rule.</p>
