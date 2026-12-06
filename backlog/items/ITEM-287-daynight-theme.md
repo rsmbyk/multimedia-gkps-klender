@@ -1,6 +1,6 @@
 ---
 id: ITEM-287
-status: in-review
+status: done
 title: 'Day/night theme mode'
 type: feat
 priority: P2
@@ -11,10 +11,10 @@ spec: 267-daynight-theme
 branch: feat/267-daynight-theme
 pr: 687
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-12-06
+closed_reason: merged
 bump: minor
-release_version:
+release_version: 1.38.0
 ---
 
 # ITEM-287: Day/night theme mode
