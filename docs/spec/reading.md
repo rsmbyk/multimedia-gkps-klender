@@ -2339,7 +2339,7 @@ SHALL stay until that reload completes.
 
 ### R75 — The appearance control follows day/night and resets weekly
 
-The reading rail's appearance control SHALL offer four modes — Day/night, Light, Dark, System — in
+The reading rail's appearance control SHALL offer four modes — Day/night, System, Dark, Light — in
 that cycle order. Day/night SHALL resolve to Light while the sun's centre is at or above −0.833° at
 the reader's position, and to Dark below it; a polar day stays Light and a polar night stays Dark.
 The reader's position SHALL be chosen in order: a fresh cached browser geolocation fix, the coarse

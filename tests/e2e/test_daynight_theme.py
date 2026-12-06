@@ -33,7 +33,7 @@ except ImportError:  # pragma: no cover - depends on environment
 
 # The four modes in cycle order, and the label each selected mode must show
 # (spec 267 FR-001/FR-011: the label names the mode, never the palette).
-MODES = ['daynight', 'light', 'dark', 'system']
+MODES = ['daynight', 'system', 'dark', 'light']
 LABELS = {
     'daynight': 'Day/night mode',
     'light': 'Light mode',
@@ -303,8 +303,8 @@ class DayNightThemeE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self._label(page), ('Day/night mode', 'Day/night mode'))
         expect(page.locator('#themeBtn .daynight')).to_have_css('opacity', '1')
 
-        for mode, glyph in [('light', 'sun'), ('dark', 'moon'),
-                            ('system', 'system'), ('daynight', 'daynight')]:
+        for mode, glyph in [('system', 'system'), ('dark', 'moon'),
+                            ('light', 'sun'), ('daynight', 'daynight')]:
             self._click(page)
             state = self._state(page)
             self.assertEqual(state['mode'], mode)
@@ -669,7 +669,8 @@ class DayNightThemeE2ETests(StaticLiveServerTestCase):
             'gkps-position': '{"lat":-6.2,"lon":106.8,"src":"geo","at":%d}' % int(now.timestamp()*1000),
             'gkps-theme': 'daynight', 'gkps-theme-week': '2026-06-08'})
         self._goto(page)
-        self._click(page)  # daynight -> light
+        for _ in range(3):  # daynight -> system -> dark -> light
+            self._click(page)
         self.assertEqual(self._state(page)['mode'], 'light')
         page.clock.run_for(2 * 60 * 60 * 1000)  # past sunset
         self.assertEqual(self._state(page)['mode'], 'light')
@@ -741,8 +742,8 @@ class DayNightThemeE2ETests(StaticLiveServerTestCase):
         page.add_init_script("try{localStorage.setItem('gkps-theme','light');localStorage.setItem('gkps-theme-week','2026-06-08');}catch(e){}")
         self._goto(page)
         self.assertEqual(self._state(page)['mode'], 'daynight')  # reset happened
-        self._click(page)  # daynight -> light
-        self._click(page)  # light -> dark
+        self._click(page)  # daynight -> system
+        self._click(page)  # system -> dark
         self.assertEqual(self._state(page)['mode'], 'dark')
         self.assertEqual(self._store(page, 'gkps-theme'), 'dark')
         self.assertEqual(self._store(page, 'gkps-theme-week'), '2026-06-15')
@@ -806,7 +807,8 @@ class DayNightThemeE2ETests(StaticLiveServerTestCase):
         self._goto(page)
         # break storage after boot
         page.evaluate("() => { Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('blocked')}, configurable:true}); }")
-        self._click(page)  # daynight -> light (in memory)
+        for _ in range(3):  # daynight -> system -> dark -> light (in memory)
+            self._click(page)
         self.assertEqual(self._state(page)['mode'], 'light')
         page.clock.run_for(61_000)  # sync/tick
         self.assertEqual(self._state(page)['mode'], 'light')
@@ -865,7 +867,8 @@ class DayNightThemeE2ETests(StaticLiveServerTestCase):
         self._goto(page)
         self.assertEqual(self._state(page)['theme'], 'dark')
         # change mode before fix arrives
-        self._click(page)  # daynight -> light
+        for _ in range(3):  # daynight -> system -> dark -> light
+            self._click(page)
         self.assertEqual(self._state(page)['mode'], 'light')
         page.clock.run_for(3000)  # fix arrives
         # mode/palette must remain light (not repainted to geo's answer)

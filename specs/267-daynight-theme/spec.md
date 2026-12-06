@@ -24,7 +24,7 @@ answered "accept"; permission to plan only)
   dismissed, timed-out, unsupported, and insecure-context paths.
 - A client-only position cache, rounded to one decimal degree and expiring after 30 days.
 - Day/night as the default when the saved preference is missing, invalid, or unreadable.
-- The four-mode cycle: Day/night → Light → Dark → System → Day/night.
+- The four-mode cycle: Day/night → System → Dark → Light → Day/night.
 - A weekly reset to Day/night at Monday 00:00 in the device's timezone.
 - The mode's label, glyph, and selected-mode states in the public reading rail.
 - Pre-paint resolution from the best synchronous source, the asynchronous correction when a browser
@@ -191,7 +191,7 @@ prompt count, the palette source, and any console or page error.
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | The appearance control SHALL offer four modes — Day/night, Light, Dark, System — and a click SHALL advance `daynight → light → dark → system → daynight`, based on the selected mode, not the resolved palette. | `reading/R75` (new) |
+| FR-001 | The appearance control SHALL offer four modes — Day/night, System, Dark, Light — and a click SHALL advance `daynight → system → dark → light → daynight`, based on the selected mode, not the resolved palette. | `reading/R75` (new) |
 | FR-002 | Day/night SHALL resolve to Light while the sun's centre is at or above −0.833° — the standard refracted horizon — at the reader's position, and to Dark while it is below. When the sun stays above or below that horizon for the whole local day (polar day or polar night), the palette SHALL remain Light or Dark respectively, with no error. | `reading/R75` (new) |
 | FR-003 | A missing, invalid, or unreadable stored preference SHALL resolve to Day/night. This supersedes the System default of specs 062 and 063. | `reading/R75` (new — supersedes 062/063) |
 | FR-004 | The selected mode and the best-known palette SHALL be written to the document root before the first stylesheet is applied, using the synchronous source chain — cached fix, then page IP coordinates, then timezone baseline — so no painted frame shows a different mode; a later browser fix MAY repaint once, and only when it changes the palette while Day/night is still selected. | `reading/R75` (new) |
@@ -236,7 +236,7 @@ prompt count, the palette source, and any console or page error.
 | ID | Criterion | How it is measured |
 | --- | --- | --- |
 | SC-001 | A first visit with no saved preference and a fresh cached fix shows Day/night and the correct palette at four simulated sun states: before sunrise, after sunrise, before sunset, after sunset. | 4/4 browser runs with a fixed clock, timezone, and mocked position |
-| SC-002 | Four clicks from Day/night produce exactly Light, Dark, System, Day/night. | 4 assertions on `data-theme-mode` and the label |
+| SC-002 | Four clicks from Day/night produce exactly System, Dark, Light, Day/night. | 4 assertions on `data-theme-mode` and the label |
 | SC-003 | A page held open across sunrise and sunset at the mocked position changes palette within 60 seconds without a reload. | 3/3 runs at each boundary with a fixed clock and position |
 | SC-004 | A page opened after Monday 00:00 with any previous mode paints Day/night before first paint, with no frame of the old mode. | 3/3 simulated weeks in a fixed timezone; the root attribute is correct at first paint |
 | SC-005 | A choice made after Monday 00:00 survives reloads until the next Monday. | 3/3 simulated weeks in a fixed timezone |

@@ -15,7 +15,7 @@
 three older values (FR-015).
 **Validation**: any other value, a missing key, or a throwing storage read resolves to `daynight`
 (FR-003, FR-013).
-**State transitions**: `daynight → light → dark → system → daynight` on a click (FR-001); any mode →
+**State transitions**: `daynight → system → dark → light → daynight` on a click (FR-001); any mode →
 `daynight` at the weekly reset (FR-006).
 
 ### Week marker

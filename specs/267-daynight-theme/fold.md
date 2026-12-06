@@ -7,7 +7,7 @@
 
 | Type | Requirement | Change |
 | --- | --- | --- |
-| `added` | `R75` | Day/night mode: 4-mode cycle (`daynight → light → dark → system`), sun-resolved palette (NOAA altitude, −0.833°), position chain (cached geo fix → embedded IP coords → timezone baseline), pre-paint boot, 60 s / visibility / pageshow resync, weekly Monday 00:00 reset with separate week marker, guarded geolocation prompt, client-only rounded geo cache, server IP-coord context + private cache header, dock/projector isolation. Supersedes 062/063 default/cycle for the reading site. |
+| `added` | `R75` | Day/night mode: 4-mode cycle (`daynight → system → dark → light`), sun-resolved palette (NOAA altitude, −0.833°), position chain (cached geo fix → embedded IP coords → timezone baseline), pre-paint boot, 60 s / visibility / pageshow resync, weekly Monday 00:00 reset with separate week marker, guarded geolocation prompt, client-only rounded geo cache, server IP-coord context + private cache header, dock/projector isolation. Supersedes 062/063 default/cycle for the reading site. |
 
 ## Drift guard
 

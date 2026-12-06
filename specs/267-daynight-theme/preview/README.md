@@ -19,7 +19,7 @@ none: open the file directly. It links the repo's real `tokens.css`, `fonts.css`
 | Light | click `Light` | Sun glyph; light palette even with `Sun: Night` |
 | Dark | click `Dark` | Moon glyph; dark palette even with `Sun: Day` |
 | System | click `System`, then toggle `OS` | Monitor glyph; palette follows `OS`, not the sun |
-| Cycle | click `Next mode` four times, or the rail button four times | `daynight → light → dark → system → daynight` |
+| Cycle | click `Next mode` four times, or the rail button four times | `daynight → system → dark → light → daynight` |
 | Tooltip, hover | hover the rail button and wait 600 ms | `Day/night mode` pill to the right of the button, linked by `aria-describedby` |
 | Tooltip, keyboard | `Tab` to the button | Same pill immediately; 2px `--focus` ring, 3px offset |
 | Phone toolbar | resize to 720 px or narrower | Button moves from the rail foot into the topbar's right end; the pill flips to its left |

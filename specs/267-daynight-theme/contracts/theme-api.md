@@ -9,7 +9,7 @@ wires the control on `DOMContentLoaded`; it is not loaded by the OBS dock or pro
 
 | Member | Signature | Behaviour |
 | --- | --- | --- |
-| `MODES` | `string[]` | `['daynight', 'light', 'dark', 'system']`, the cycle order |
+| `MODES` | `string[]` | `['daynight', 'system', 'dark', 'light']`, the cycle order |
 | `LABELS` | `Record<string, string>` | `daynight` → `Day/night mode`; the others keep their current labels |
 | `boot` | `() => {mode, palette}` | Runs synchronously at parse time: applies the weekly reset check, reads the preference (missing, invalid, or unreadable → `daynight`), resolves the position and palette, writes the root attributes. |
 | `start` | `() => void` | Runs on `DOMContentLoaded`: labels the button, binds the click, the OS-scheme listener, `sync` on the 60-second check, `visibilitychange`, and `pageshow`, then schedules the location prompt after `load`. No-op when `#themeBtn` is absent. |
