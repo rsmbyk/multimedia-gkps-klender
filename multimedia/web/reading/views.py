@@ -1026,13 +1026,6 @@ def tatib_generate(request, service_id):
         return HttpResponseNotAllowed(['POST'])
     template = get_object_or_404(tatib_models.TataIbadah, pk=service_id)
     try:
-        template = version_guard.locked(type(template), template.pk,
-                                        version_guard.expected(request))
-    except version_guard.VersionConflict as exc:
-        return version_guard.conflict_response(exc)
-    if template.kind != tatib_models.TataIbadahKind.TEMPLATE:
-        return JsonResponse({'error': 'Only a template generates a Tata Ibadah.'}, status=400)
-    try:
         payload = json.loads(request.body.decode('utf-8') or '{}')
     except (UnicodeDecodeError, ValueError):
         return JsonResponse({'error': 'Invalid request.'}, status=400)
@@ -1058,6 +1051,12 @@ def tatib_generate(request, service_id):
         return JsonResponse({'error': 'Every fill-in and choice must be settled.'}, status=400)
     try:
         with transaction.atomic():
+            # locked() takes a row lock, which only works inside a transaction:
+            # outside one it raises TransactionManagementError (spec 254).
+            template = version_guard.locked(type(template), template.pk,
+                                            version_guard.expected(request))
+            if template.kind != tatib_models.TataIbadahKind.TEMPLATE:
+                return JsonResponse({'error': 'Only a template generates a Tata Ibadah.'}, status=400)
             service = tatib_models.TataIbadah.objects.create(name=name, date=day)
             order = 0
             for row_kind, row in _ordered_service_rows(template):
@@ -1104,6 +1103,8 @@ def tatib_generate(request, service_id):
                         entry.save()
                     continue
                 _copy_entry(row, service, order)
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
     except _GenerateError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     return JsonResponse({'id': service.pk,

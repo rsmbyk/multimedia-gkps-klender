@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.24] - 2026-12-06
+
+### Fixed
+
+- **Creating a Tata Ibadah from a template works again.** Accepting the generate modal's
+  confirmation no longer fails with a transaction error: the version guard now runs inside the
+  create's transaction, so the dated service is created and the app lands on it. See ITEM-288.
+
 ## [1.37.23] - 2026-12-04
 
 ### Fixed
