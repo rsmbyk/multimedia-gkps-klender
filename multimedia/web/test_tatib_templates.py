@@ -725,3 +725,31 @@ class CopyTemplateTransactionTests(TransactionTestCase):
         self.assertEqual(copy.name, 'Copy')
         self.assertEqual(copy.service_entries.count(), 1)
 
+
+class GenerateTransactionTests(TransactionTestCase):
+    """Generate must work in a normal request (no wrapping transaction).
+
+    Regression: version_guard.locked() uses select_for_update(), which fails when
+    called outside transaction.atomic(). TestCase hides this because it wraps every
+    test in a transaction.
+    """
+
+    def test_generate_works_without_an_outer_transaction(self):
+        template = make_template('Skeleton')
+        add_text(template, order=1)
+        fill = ServiceEntry.objects.create(tatib=template, kind=ServiceEntryKind.FILL_IN,
+                                          fill_kind=SlotKind.TEXT, title='Doa Syafaat',
+                                          order_number=2)
+        response = self.client.post(
+            reverse('web-tatib-generate', args=[template.pk]),
+            data=json.dumps({'name': 'Ibadah Minggu', 'date': '2026-11-01', 'slots': [
+                {'entry': fill.pk, 'data': {'kind': '0', 'title': 'Doa Syafaat',
+                                           'text': 'Tuhan, dengarkanlah kami.'}}]}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 201)
+        service = TataIbadah.objects.get(pk=response.json()['id'])
+        self.assertEqual(list(service.service_entries.order_by('order_number')
+                             .values_list('title', flat=True)), ['Votum', 'Doa Syafaat'])
+        self.assertFalse(service.service_entries.filter(
+            kind__in=[ServiceEntryKind.FILL_IN, ServiceEntryKind.CHOICE]).exists())
+        self.assertEqual(template.service_entries.count(), 2)
