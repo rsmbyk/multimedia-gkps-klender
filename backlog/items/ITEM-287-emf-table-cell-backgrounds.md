@@ -1,6 +1,6 @@
 ---
 id: ITEM-287
-status: in-review
+status: done
 title: 'Slide tables lose their cell backgrounds in the converted PDF'
 type: fix
 priority: P1
@@ -11,10 +11,10 @@ spec: 265-emf-cell-backgrounds
 branch: fix/265-emf-cell-backgrounds
 pr: 689
 issue: 686
-closed_at:
-closed_reason:
+closed_at: '2026-12-06'
+closed_reason: 'merged into develop (PR #689)'
 bump: patch
-release_version:
+release_version: '1.37.24'
 ---
 
 # ITEM-287: Slide tables lose their cell backgrounds in the converted PDF
