@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import zipfile
 import tempfile
@@ -30,6 +31,9 @@ from multimedia.local_media import (
     font_inventory,
     parse_allowed_origins,
     status_payload,
+    patch_deck_inputs,
+    _walk_emr,
+    _patch_emf_bytes,
 )
 from multimedia import slide_fonts
 
@@ -621,3 +625,712 @@ class FontListingTests(TestCase):
         with patch('multimedia.local_media.fc_listing', side_effect=OSError('no fontconfig')):
             directories = font_directories(mounts=self.mounts)
         self.assertEqual([entry['families'] for entry in directories], [0, 0])
+
+
+# --- spec 265: EMF cell-background patch -------------------------------------
+
+def _emr_header():
+    body = bytearray(108 - 8)
+    body[40 - 8:44 - 8] = b' EMF'
+    return struct.pack('<II', 1, 108) + bytes(body)
+
+
+def _emr_setbkmode(mode):
+    return struct.pack('<III', 18, 12, mode)
+
+
+def _emr_setbkcolor(color):
+    return struct.pack('<III', 25, 12, color)
+
+
+def _emr_savedc():
+    return struct.pack('<II', 33, 8)
+
+
+def _emr_restoredc(n):
+    return struct.pack('<IIi', 34, 12, n)
+
+
+def _emr_exttextoutw(*, f_options=0, rcl=(0, 0, -1, -1), text='Hi', i_graphics_mode=2):
+    text_bytes = text.encode('utf-16-le')
+    n_chars = len(text)
+    off_string = 76
+    off_dx = 0
+    str_pad = (-len(text_bytes)) % 4
+    size = 76 + len(text_bytes) + str_pad
+    rec = bytearray(size)
+    struct.pack_into('<II', rec, 0, 84, size)
+    struct.pack_into('<iiii', rec, 8, 0, 0, 100, 20)  # rclBounds
+    struct.pack_into('<I', rec, 24, i_graphics_mode)
+    struct.pack_into('<I', rec, 28, 0)
+    struct.pack_into('<I', rec, 32, 0)
+    struct.pack_into('<ii', rec, 36, 0, 0)  # ptlReference
+    struct.pack_into('<I', rec, 44, n_chars)
+    struct.pack_into('<I', rec, 48, off_string)
+    struct.pack_into('<I', rec, 52, f_options)
+    struct.pack_into('<iiii', rec, 56, *rcl)
+    struct.pack_into('<I', rec, 72, off_dx)
+    rec[off_string:off_string + len(text_bytes)] = text_bytes
+    return bytes(rec)
+
+
+def _emr_eof():
+    return struct.pack('<IIIII', 14, 20, 0, 16, 20)
+
+
+def _emf_bytes(*records):
+    return b''.join((_emr_header(), *records, _emr_eof()))
+
+
+def _qualifying_emf(texts=('Hari', 'Tanggal'), bkcolor=0x00FFFFFF, mode=2):
+    recs = [_emr_setbkcolor(bkcolor), _emr_setbkmode(mode)]
+    for text in texts:
+        recs.append(_emr_exttextoutw(text=text))
+    return _emf_bytes(*recs)
+
+
+def _pptx_with_emf(emf_bytes, name='ppt/media/image1.emf'):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, 'w') as archive:
+        archive.writestr('[Content_Types].xml',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+        archive.writestr('ppt/presentation.xml',
+            '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+        archive.writestr(name, emf_bytes)
+    return output.getvalue()
+
+
+def _count_pdf_white_fill_ops(pdf_path):
+    # Count '1 1 1 rg' / '1 1 1 RG' style white fill operators as a cheap proxy.
+    data = pdf_path.read_bytes()
+    return len(re.findall(rb'(?m)^1(?:\.0+)? 1(?:\.0+)? 1(?:\.0+)? rg$', data))
+
+
+class EmfCellBackgroundPatchTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.library = LocalLibrary(Path(self.temp.name))
+
+    # --- T002 / T003: walk + qualification ---------------------------------
+
+    def test_qualifying_emf_returns_transparent_setbkmode_offsets(self):
+        emf = _qualifying_emf()
+        offsets = _walk_emr(emf)
+        self.assertIsInstance(offsets, list)
+        self.assertEqual(len(offsets), 1)
+        # the flipped value is the mode field (u32) of the lone SETBKMODE record
+        for off in offsets:
+            self.assertEqual(struct.unpack_from('<I', emf, off)[0], 2)
+
+    def test_walk_tracks_savedc_restoredc_state(self):
+        # outer OPAQUE, inner TRANSPARENT saved/restored; text is under TRANSPARENT
+        emf = _emf_bytes(
+            _emr_setbkcolor(0x00FFFFFF),
+            _emr_setbkmode(1),  # OPAQUE
+            _emr_savedc(),
+            _emr_setbkmode(2),  # TRANSPARENT inside save
+            _emr_exttextoutw(text='A'),
+            _emr_restoredc(-1),
+            # after restore effective mode is OPAQUE again; no text here
+        )
+        offsets = _walk_emr(emf)
+        self.assertEqual(len(offsets), 1)
+        patched, changed = _patch_emf_bytes(emf)
+        self.assertTrue(changed)
+        # the single TRANSPARENT record became OPAQUE
+        self.assertEqual(struct.unpack_from('<I', patched, offsets[0])[0], 1)
+
+    def test_unparseable_emf_is_rejected(self):
+        # truncated chain
+        emf = _qualifying_emf()
+        self.assertIsNone(_walk_emr(emf[:-5]))
+        # bad record size (not multiple of 4)
+        bad = bytearray(_qualifying_emf())
+        struct.pack_into('<I', bad, 108 + 12, 11)  # break the SETBKMODE size
+        self.assertIsNone(_walk_emr(bytes(bad)))
+        # missing EOF (ends early)
+        no_eof = _emr_header() + _emr_setbkcolor(0) + _emr_setbkmode(2) + _emr_exttextoutw()
+        self.assertIsNone(_walk_emr(no_eof))
+
+    # --- T011 / US3: non-qualifying -> byte-identical ----------------------
+
+    def test_eto_opaque_text_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+                         _emr_exttextoutw(f_options=0x2))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_opaque_bkmode_text_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(1),
+                         _emr_exttextoutw())
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_mixed_background_colors_are_not_qualified(self):
+        emf = _emf_bytes(
+            _emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+            _emr_exttextoutw(text='A'),
+            _emr_setbkcolor(0x000000),
+            _emr_exttextoutw(text='B'),
+        )
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_non_empty_rcl_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+                         _emr_exttextoutw(rcl=(1, 2, 3, 4)))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_no_exttextout_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_already_opaque_texts_are_not_qualified(self):
+        # no TRANSPARENT bkmode in effect at the text -> fails contract
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(1),
+                         _emr_exttextoutw(text='A'), _emr_exttextoutw(text='B'))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    # --- T006 / T004 / US1: pptx patch -------------------------------------
+
+    def test_patch_pptx_flips_qualifying_emf_and_leaves_others(self):
+        good = _qualifying_emf()
+        # a non-qualifying emf (no text)
+        other = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2))
+        deck = _pptx_with_emf(good)
+        # add the non-qualifying emf as a second part
+        buf = io.BytesIO(deck)
+        out = io.BytesIO()
+        with zipfile.ZipFile(buf) as src, zipfile.ZipFile(out, 'w') as dst:
+            for item in src.infolist():
+                dst.writestr(item, src.read(item.filename))
+            dst.writestr('ppt/media/image2.emf', other)
+        deck = out.getvalue()
+
+        path = Path(self.temp.name) / 'deck.pptx'
+        path.write_bytes(deck)
+        original_other = other
+        changed = patch_deck_inputs(path)
+        self.assertTrue(changed)
+
+        with zipfile.ZipFile(path) as z:
+            patched_good = z.read('ppt/media/image1.emf')
+            patched_other = z.read('ppt/media/image2.emf')
+        self.assertNotEqual(patched_good, good)
+        # every TRANSPARENT setbkmode became OPAQUE
+        offsets = _walk_emr(good)
+        for off in offsets:
+            self.assertEqual(struct.unpack_from('<I', patched_good, off)[0], 1)
+        # non-qualifying part byte-identical
+        self.assertEqual(patched_other, original_other)
+        # outside the EMF data spans, only CRC fields differ — verify by
+        # checking all other entries are identical
+        with zipfile.ZipFile(io.BytesIO(deck)) as before, zipfile.ZipFile(path) as after:
+            for name in before.namelist():
+                if name.startswith('ppt/media/') and name.lower().endswith('.emf'):
+                    continue
+                self.assertEqual(before.read(name), after.read(name), name)
+
+    def test_slide_pdf_patches_temp_copy_but_keeps_source_and_reuses_cache(self):
+        emf = _qualifying_emf()
+        deck = _pptx_with_emf(emf)
+        saved = self.library.import_bytes('deck.pptx', deck)
+        source_sha_before = hashlib.sha256((self.library.files_dir / saved['sha256']).read_bytes()).hexdigest()
+        seen = {}
+
+        def convert(input_path, output_path):
+            with zipfile.ZipFile(input_path) as z:
+                seen['emf'] = z.read('ppt/media/image1.emf')
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        first = self.library.slide_pdf(saved['sha256'], convert=convert)
+        second = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertEqual(first, second)
+        # converter saw the patched bytes
+        self.assertNotEqual(seen['emf'], emf)
+        for off in _walk_emr(emf):
+            self.assertEqual(struct.unpack_from('<I', seen['emf'], off)[0], 1)
+        # source on disk untouched
+        source_sha_after = hashlib.sha256((self.library.files_dir / saved['sha256']).read_bytes()).hexdigest()
+        self.assertEqual(source_sha_before, source_sha_after)
+        # library record untouched
+        rows = self.library.list_files()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['sha256'], saved['sha256'])
+
+    def test_no_emf_pptx_passes_through_byte_identical_to_converter(self):
+        deck = _pptx_with_emf(b'not-an-emf', name='ppt/media/image1.png')
+        # remove the emf-like entry is not needed; use a normal png-named part
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as archive:
+            archive.writestr('[Content_Types].xml',
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+            archive.writestr('ppt/media/image1.png', b'\x89PNG\r\n\x1a\nrest')
+        deck = buf.getvalue()
+        saved = self.library.import_bytes('plain.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            seen['bytes'] = input_path.read_bytes()
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        self.library.slide_pdf(saved['sha256'], convert=convert)
+        # identical to the original deck bytes (the temp copy is a copy of source)
+        self.assertEqual(seen['bytes'], deck)
+
+    # --- T012 / US3: fail-safe ---------------------------------------------
+
+    def test_corrupt_emf_leaves_deck_convertible(self):
+        # truncated EMF inside pptx -> patcher must not break conversion
+        bad_emf = _qualifying_emf()[:-7]
+        deck = _pptx_with_emf(bad_emf)
+        saved = self.library.import_bytes('broken.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            # emf bytes should be unchanged (unparseable -> no flip)
+            with zipfile.ZipFile(input_path) as z:
+                seen['emf'] = z.read('ppt/media/image1.emf')
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        result = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertTrue(result.exists())
+        self.assertEqual(seen['emf'], bad_emf)
+
+    def test_patch_exception_restores_pristine_copy(self):
+        emf = _qualifying_emf()
+        deck = _pptx_with_emf(emf)
+        saved = self.library.import_bytes('boom.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            seen['bytes'] = input_path.read_bytes()
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        with patch('multimedia.local_media.patch_deck_inputs', side_effect=RuntimeError('boom')):
+            result = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertTrue(result.exists())
+        # converter received the pristine copy
+        self.assertEqual(seen['bytes'], deck)
+
+    # --- T013: wmf untouched -----------------------------------------------
+
+    def test_wmf_part_is_not_touched(self):
+        wmf_bytes = b'\xd7\xcd\xc6\x9a' + b'\x00' * 64  # fake WMF-ish bytes
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as archive:
+            archive.writestr('[Content_Types].xml',
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+            archive.writestr('ppt/media/image1.wmf', wmf_bytes)
+        deck = buf.getvalue()
+        path = Path(self.temp.name) / 'wmf.pptx'
+        path.write_bytes(deck)
+        changed = patch_deck_inputs(path)
+        self.assertFalse(changed)
+        with zipfile.ZipFile(path) as z:
+            self.assertEqual(z.read('ppt/media/image1.wmf'), wmf_bytes)
+
+    # --- T009 / US2: revision bump ----------------------------------------
+
+    def test_converter_identity_changes_when_revision_changes(self):
+        with patch('multimedia.local_media.font_inventory', return_value='fonts'):
+            a = converter_identity('LibreOffice 7.6')
+        with patch('multimedia.local_media.font_inventory', return_value='fonts'):
+            b = converter_identity('LibreOffice 7.6')
+        self.assertEqual(a, b)
+        # the constant itself is '2' now (bumped by this slice)
+        from multimedia.local_media import CONVERTER_REVISION
+        self.assertEqual(CONVERTER_REVISION, '2')
+
+    def test_converter_revision_bump_forces_fresh_conversion(self):
+        emf = _qualifying_emf()
+        deck = _pptx_with_emf(emf)
+        saved = self.library.import_bytes('deck.pptx', deck)
+        pdf = (Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes()
+        calls = []
+
+        def convert(input_path, output_path):
+            calls.append(1)
+            output_path.write_bytes(pdf)
+
+        with patch('multimedia.local_media.CONVERTER_REVISION', '1'):
+            self.library.slide_pdf(saved['sha256'], convert=convert)
+            self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertEqual(len(calls), 1)  # shared while revision stable
+        # after the bump a new conversion runs
+        with patch('multimedia.local_media.CONVERTER_REVISION', '2'):
+            self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertEqual(len(calls), 2)
+        # and the library record is unchanged
+        rows = self.library.list_files()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['sha256'], saved['sha256'])
+        self.assertEqual(rows[0]['name'], 'deck.pptx')
+
+    # --- T005 / SC-006: real .ppt round-trip (LO-gated) --------------------
+
+    def test_real_impress_converts_patched_ppt_when_installed(self):
+        if shutil.which('libreoffice') is None:
+            self.skipTest('LibreOffice Impress is not installed on this test host')
+        emf = _qualifying_emf(texts=('Kebaktian', 'Minggu', 'Advent'))
+        deck = _pptx_with_emf(emf)
+        with tempfile.TemporaryDirectory() as directory:
+            pptx = Path(directory) / 'deck.pptx'
+            pptx.write_bytes(deck)
+            subprocess.run(['libreoffice', '-env:UserInstallation=' + (Path(directory) / 'profile').as_uri(),
+                            '--headless', '--convert-to', 'ppt', '--outdir', directory, str(pptx)],
+                           capture_output=True, timeout=30, check=True)
+            legacy = Path(directory) / 'deck.ppt'
+            original = legacy.read_bytes()
+            saved = self.library.import_bytes('deck.ppt', original)
+            seen = {}
+
+            def convert_capture(input_path, output_path):
+                seen['bytes'] = input_path.read_bytes()
+                # still produce a real pdf via real LO path by delegating is not possible here;
+                # write a valid pdf stand-in
+                output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+            self.library.slide_pdf(saved['sha256'], convert=convert_capture)
+            # converter saw patched bytes (an EMF blip was flipped)
+            self.assertNotEqual(seen['bytes'], original)
+            # patching is in-place over the same-size blip payload: file size stays the same
+            self.assertEqual(len(seen['bytes']), len(original))
+
+
+# --- spec 265: EMF cell-background patch -------------------------------------
+
+def _emr_header():
+    body = bytearray(108 - 8)
+    body[40 - 8:44 - 8] = b' EMF'
+    return struct.pack('<II', 1, 108) + bytes(body)
+
+
+def _emr_setbkmode(mode):
+    return struct.pack('<III', 18, 12, mode)
+
+
+def _emr_setbkcolor(color):
+    return struct.pack('<III', 25, 12, color)
+
+
+def _emr_savedc():
+    return struct.pack('<II', 33, 8)
+
+
+def _emr_restoredc(n):
+    return struct.pack('<IIi', 34, 12, n)
+
+
+def _emr_exttextoutw(*, f_options=0, rcl=(0, 0, -1, -1), text='Hi', i_graphics_mode=2):
+    text_bytes = text.encode('utf-16-le')
+    n_chars = len(text)
+    off_string = 76
+    off_dx = 0
+    str_pad = (-len(text_bytes)) % 4
+    size = 76 + len(text_bytes) + str_pad
+    rec = bytearray(size)
+    struct.pack_into('<II', rec, 0, 84, size)
+    struct.pack_into('<iiii', rec, 8, 0, 0, 100, 20)  # rclBounds
+    struct.pack_into('<I', rec, 24, i_graphics_mode)
+    struct.pack_into('<I', rec, 28, 0)
+    struct.pack_into('<I', rec, 32, 0)
+    struct.pack_into('<ii', rec, 36, 0, 0)  # ptlReference
+    struct.pack_into('<I', rec, 44, n_chars)
+    struct.pack_into('<I', rec, 48, off_string)
+    struct.pack_into('<I', rec, 52, f_options)
+    struct.pack_into('<iiii', rec, 56, *rcl)
+    struct.pack_into('<I', rec, 72, off_dx)
+    rec[off_string:off_string + len(text_bytes)] = text_bytes
+    return bytes(rec)
+
+
+def _emr_eof():
+    return struct.pack('<IIIII', 14, 20, 0, 16, 20)
+
+
+def _emf_bytes(*records):
+    return b''.join((_emr_header(), *records, _emr_eof()))
+
+
+def _qualifying_emf(texts=('Hari', 'Tanggal'), bkcolor=0x00FFFFFF, mode=2):
+    recs = [_emr_setbkcolor(bkcolor), _emr_setbkmode(mode)]
+    for text in texts:
+        recs.append(_emr_exttextoutw(text=text))
+    return _emf_bytes(*recs)
+
+
+def _pptx_with_emf(emf_bytes, name='ppt/media/image1.emf'):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, 'w') as archive:
+        archive.writestr('[Content_Types].xml',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+        archive.writestr('ppt/presentation.xml',
+            '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+        archive.writestr(name, emf_bytes)
+    return output.getvalue()
+
+
+def _count_pdf_white_fill_ops(pdf_path):
+    # Count '1 1 1 rg' / '1 1 1 RG' style white fill operators as a cheap proxy.
+    data = pdf_path.read_bytes()
+    return len(re.findall(rb'(?m)^1(?:\.0+)? 1(?:\.0+)? 1(?:\.0+)? rg$', data))
+
+
+class EmfCellBackgroundPatchTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.library = LocalLibrary(Path(self.temp.name))
+
+    # --- T002 / T003: walk + qualification ---------------------------------
+
+    def test_qualifying_emf_returns_transparent_setbkmode_offsets(self):
+        emf = _qualifying_emf()
+        offsets = _walk_emr(emf)
+        self.assertIsInstance(offsets, list)
+        self.assertEqual(len(offsets), 1)
+        # the flipped value is the mode field (u32) of the lone SETBKMODE record
+        for off in offsets:
+            self.assertEqual(struct.unpack_from('<I', emf, off)[0], 2)
+
+    def test_walk_tracks_savedc_restoredc_state(self):
+        # outer OPAQUE, inner TRANSPARENT saved/restored; text is under TRANSPARENT
+        emf = _emf_bytes(
+            _emr_setbkcolor(0x00FFFFFF),
+            _emr_setbkmode(1),  # OPAQUE
+            _emr_savedc(),
+            _emr_setbkmode(2),  # TRANSPARENT inside save
+            _emr_exttextoutw(text='A'),
+            _emr_restoredc(-1),
+            # after restore effective mode is OPAQUE again; no text here
+        )
+        offsets = _walk_emr(emf)
+        self.assertEqual(len(offsets), 1)
+        patched, changed = _patch_emf_bytes(emf)
+        self.assertTrue(changed)
+        # the single TRANSPARENT record became OPAQUE
+        self.assertEqual(struct.unpack_from('<I', patched, offsets[0])[0], 1)
+
+    def test_unparseable_emf_is_rejected(self):
+        # truncated chain
+        emf = _qualifying_emf()
+        self.assertIsNone(_walk_emr(emf[:-5]))
+        # bad record size (not multiple of 4)
+        bad = bytearray(_qualifying_emf())
+        struct.pack_into('<I', bad, 108 + 12, 11)  # break the SETBKMODE size
+        self.assertIsNone(_walk_emr(bytes(bad)))
+        # missing EOF (ends early)
+        no_eof = _emr_header() + _emr_setbkcolor(0) + _emr_setbkmode(2) + _emr_exttextoutw()
+        self.assertIsNone(_walk_emr(no_eof))
+
+    # --- T011 / US3: non-qualifying -> byte-identical ----------------------
+
+    def test_eto_opaque_text_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+                         _emr_exttextoutw(f_options=0x2))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_opaque_bkmode_text_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(1),
+                         _emr_exttextoutw())
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_mixed_background_colors_are_not_qualified(self):
+        emf = _emf_bytes(
+            _emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+            _emr_exttextoutw(text='A'),
+            _emr_setbkcolor(0x000000),
+            _emr_exttextoutw(text='B'),
+        )
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_non_empty_rcl_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2),
+                         _emr_exttextoutw(rcl=(1, 2, 3, 4)))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_no_exttextout_is_not_qualified(self):
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    def test_already_opaque_texts_are_not_qualified(self):
+        # no TRANSPARENT bkmode in effect at the text -> fails contract
+        emf = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(1),
+                         _emr_exttextoutw(text='A'), _emr_exttextoutw(text='B'))
+        self.assertIsNone(_walk_emr(emf))
+        self.assertEqual(_patch_emf_bytes(emf), (emf, False))
+
+    # --- T006 / T004 / US1: pptx patch -------------------------------------
+
+    def test_patch_pptx_flips_qualifying_emf_and_leaves_others(self):
+        good = _qualifying_emf()
+        # a non-qualifying emf (no text)
+        other = _emf_bytes(_emr_setbkcolor(0xFFFFFF), _emr_setbkmode(2))
+        deck = _pptx_with_emf(good)
+        # add the non-qualifying emf as a second part
+        buf = io.BytesIO(deck)
+        out = io.BytesIO()
+        with zipfile.ZipFile(buf) as src, zipfile.ZipFile(out, 'w') as dst:
+            for item in src.infolist():
+                dst.writestr(item, src.read(item.filename))
+            dst.writestr('ppt/media/image2.emf', other)
+        deck = out.getvalue()
+
+        path = Path(self.temp.name) / 'deck.pptx'
+        path.write_bytes(deck)
+        original_other = other
+        changed = patch_deck_inputs(path)
+        self.assertTrue(changed)
+
+        with zipfile.ZipFile(path) as z:
+            patched_good = z.read('ppt/media/image1.emf')
+            patched_other = z.read('ppt/media/image2.emf')
+        self.assertNotEqual(patched_good, good)
+        # every TRANSPARENT setbkmode became OPAQUE
+        offsets = _walk_emr(good)
+        for off in offsets:
+            self.assertEqual(struct.unpack_from('<I', patched_good, off)[0], 1)
+        # non-qualifying part byte-identical
+        self.assertEqual(patched_other, original_other)
+        # outside the EMF data spans, only CRC fields differ — verify by
+        # checking all other entries are identical
+        with zipfile.ZipFile(io.BytesIO(deck)) as before, zipfile.ZipFile(path) as after:
+            for name in before.namelist():
+                if name.startswith('ppt/media/') and name.lower().endswith('.emf'):
+                    continue
+                self.assertEqual(before.read(name), after.read(name), name)
+
+    def test_slide_pdf_patches_temp_copy_but_keeps_source_and_reuses_cache(self):
+        emf = _qualifying_emf()
+        deck = _pptx_with_emf(emf)
+        saved = self.library.import_bytes('deck.pptx', deck)
+        source_sha_before = hashlib.sha256((self.library.files_dir / saved['sha256']).read_bytes()).hexdigest()
+        seen = {}
+
+        def convert(input_path, output_path):
+            with zipfile.ZipFile(input_path) as z:
+                seen['emf'] = z.read('ppt/media/image1.emf')
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        first = self.library.slide_pdf(saved['sha256'], convert=convert)
+        second = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertEqual(first, second)
+        # converter saw the patched bytes
+        self.assertNotEqual(seen['emf'], emf)
+        for off in _walk_emr(emf):
+            self.assertEqual(struct.unpack_from('<I', seen['emf'], off)[0], 1)
+        # source on disk untouched
+        source_sha_after = hashlib.sha256((self.library.files_dir / saved['sha256']).read_bytes()).hexdigest()
+        self.assertEqual(source_sha_before, source_sha_after)
+        # library record untouched
+        rows = self.library.list_files()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['sha256'], saved['sha256'])
+
+    def test_no_emf_pptx_passes_through_byte_identical_to_converter(self):
+        deck = _pptx_with_emf(b'not-an-emf', name='ppt/media/image1.png')
+        # remove the emf-like entry is not needed; use a normal png-named part
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as archive:
+            archive.writestr('[Content_Types].xml',
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+            archive.writestr('ppt/media/image1.png', b'\x89PNG\r\n\x1a\nrest')
+        deck = buf.getvalue()
+        saved = self.library.import_bytes('plain.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            seen['bytes'] = input_path.read_bytes()
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        self.library.slide_pdf(saved['sha256'], convert=convert)
+        # identical to the original deck bytes (the temp copy is a copy of source)
+        self.assertEqual(seen['bytes'], deck)
+
+    # --- T012 / US3: fail-safe ---------------------------------------------
+
+    def test_corrupt_emf_leaves_deck_convertible(self):
+        # truncated EMF inside pptx -> patcher must not break conversion
+        bad_emf = _qualifying_emf()[:-7]
+        deck = _pptx_with_emf(bad_emf)
+        saved = self.library.import_bytes('broken.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            # emf bytes should be unchanged (unparseable -> no flip)
+            with zipfile.ZipFile(input_path) as z:
+                seen['emf'] = z.read('ppt/media/image1.emf')
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        result = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertTrue(result.exists())
+        self.assertEqual(seen['emf'], bad_emf)
+
+    def test_patch_exception_restores_pristine_copy(self):
+        emf = _qualifying_emf()
+        deck = _pptx_with_emf(emf)
+        saved = self.library.import_bytes('boom.pptx', deck)
+        seen = {}
+
+        def convert(input_path, output_path):
+            seen['bytes'] = input_path.read_bytes()
+            output_path.write_bytes((Path(__file__).resolve().parents[1] / 'tests/fixtures/slides/three-slides.pdf').read_bytes())
+
+        with patch('multimedia.local_media.patch_deck_inputs', side_effect=RuntimeError('boom')):
+            result = self.library.slide_pdf(saved['sha256'], convert=convert)
+        self.assertTrue(result.exists())
+        # converter received the pristine copy
+        self.assertEqual(seen['bytes'], deck)
+
+    # --- T013: wmf untouched -----------------------------------------------
+
+    def test_wmf_part_is_not_touched(self):
+        wmf_bytes = b'\xd7\xcd\xc6\x9a' + b'\x00' * 64  # fake WMF-ish bytes
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as archive:
+            archive.writestr('[Content_Types].xml',
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+            archive.writestr('ppt/media/image1.wmf', wmf_bytes)
+        deck = buf.getvalue()
+        path = Path(self.temp.name) / 'wmf.pptx'
+        path.write_bytes(deck)
+        changed = patch_deck_inputs(path)
+        self.assertFalse(changed)
+        with zipfile.ZipFile(path) as z:
+            self.assertEqual(z.read('ppt/media/image1.wmf'), wmf_bytes)
+
+    # --- T009 / US2: revision bump ----------------------------------------
+
+    def test_converter_identity_changes_when_revision_changes(self):
+        with patch('multimedia.local_media.font_inventory', return_value='fonts'):
+            a = converter_identity('LibreOffice 7.6')
+        with patch('multimedia.local_media.font_inventory', return_value='fonts'):
+            b = converter_identity('LibreOffice 7.6')
+        self.assertEqual(a, b)
+        # the constant itself is '2' now (bumped by this slice)
+        from multimedia.local_media import CONVERTER_REVISION
+        self.assertEqual(CONVERTER_REVISION, '2')

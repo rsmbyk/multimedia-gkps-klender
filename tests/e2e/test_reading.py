@@ -725,8 +725,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
         # Default is now Day/night (spec 267); cycle to Dark and confirm it persists.
-        page.locator('#themeBtn').click()  # daynight -> light
-        page.locator('#themeBtn').click()  # light -> dark
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.reload()
@@ -737,8 +737,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.emulate_media(color_scheme='dark')
         page.goto(self.live_server_url + reverse('web-index'))
         # Default is Day/night (spec 267); select System explicitly.
-        for _ in range(3):  # daynight -> light -> dark -> system
-            page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         # The rail's foot holds the theme button alone since the offline control left
@@ -755,11 +754,11 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        # Default is Day/night (spec 267): daynight -> light -> dark -> system.
+        # Default is Day/night (spec 267): daynight -> system -> dark -> light.
         for mode, icon, label in [
-            ('light', 'sun', 'Light mode'),
-            ('dark', 'moon', 'Dark mode'),
             ('system', 'system', 'System mode'),
+            ('dark', 'moon', 'Dark mode'),
+            ('light', 'sun', 'Light mode'),
             ('daynight', 'daynight', 'Day/night mode'),
         ]:
             page.locator('#themeBtn').click()
@@ -782,13 +781,15 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()  # daynight -> light
-        page.locator('#themeBtn').click()  # light -> dark
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.emulate_media(color_scheme='dark')
         page.emulate_media(color_scheme='light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()  # dark -> system
+        page.locator('#themeBtn').click()  # dark -> light
+        page.locator('#themeBtn').click()  # light -> daynight
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
         page.reload()
@@ -810,7 +811,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.goto(self.live_server_url + reverse('web-index'))
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
         # Clicking still moves the in-memory mode (spec 267 FR-013).
-        page.locator('#themeBtn').click()  # daynight -> light
+        for _ in range(3):  # daynight -> system -> dark -> light
+            page.locator('#themeBtn').click()
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
 
@@ -997,7 +999,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         for theme in ('light', 'dark'):
             if theme == 'dark':
-                page.locator('#themeBtn').click()
+                page.locator('#themeBtn').click()  # daynight -> system
+                page.locator('#themeBtn').click()  # system -> dark
                 expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
             open_sidebar_tile('alkitab', 'Matius', theme)

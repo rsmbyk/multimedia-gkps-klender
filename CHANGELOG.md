@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rail and mini book-tip labels now appear after 150 ms instead of 600 ms. See ITEM-289.
 
+## [1.38.1] - 2026-12-06
+
+### Fixed
+
+- **Converted slide decks keep EMF cell-background fills.** A qualifying EMF picture in a
+  `.ppt`/`.pptx` deck now has its TRANSPARENT text-background mode patched to OPAQUE on the
+  temp copy before LibreOffice conversion, so table cell fills (e.g. the Tata Ibadah schedule)
+  render as in PowerPoint/Google Slides. The stored deck and its SHA are unchanged; cached
+  derivatives regenerate once. See ITEM-287.
+
 ## [1.38.0] - 2026-12-06
 
 ### Added

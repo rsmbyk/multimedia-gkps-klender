@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var MODES = ['daynight', 'light', 'dark', 'system'];
+  var MODES = ['daynight', 'system', 'dark', 'light'];
   var LABELS = {
     daynight: 'Day/night mode',
     light: 'Light mode',
