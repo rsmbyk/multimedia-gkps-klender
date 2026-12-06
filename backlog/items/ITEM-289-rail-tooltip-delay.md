@@ -1,6 +1,6 @@
 ---
 id: ITEM-289
-status: backlog
+status: in-review
 title: 'Reduce the rail tooltip hover delay to 150 ms'
 type: fix
 priority: P2
@@ -9,11 +9,11 @@ created: 2026-12-06
 updated: 2026-12-06
 spec: specs/268-rail-tooltip-delay/spec.md
 branch: fix/268-rail-tooltip-delay
-pr:
-issue:
+pr: 692
+issue: 691
 closed_at:
 closed_reason:
-bump:
+bump: patch
 release_version:
 ---
 
