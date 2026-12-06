@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Rail and mini book-tip labels now appear after 150 ms instead of 600 ms. See ITEM-289.
+
 ## [1.38.1] - 2026-12-06
 
 ### Fixed
