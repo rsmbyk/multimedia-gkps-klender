@@ -1,6 +1,6 @@
 ---
 id: ITEM-287
-status: in-progress
+status: in-review
 title: 'Day/night theme mode'
 type: feat
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-05
 updated: 2026-12-06
 spec: 267-daynight-theme
 branch: feat/267-daynight-theme
-pr:
+pr: 687
 issue:
 closed_at:
 closed_reason:

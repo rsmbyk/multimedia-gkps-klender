@@ -43,7 +43,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-287](./items/ITEM-287-daynight-theme.md) | Day/night theme mode | A Day/night mode resolves light during the local day and dark at night, becomes the default, joins the cycle, and resets every Monday at 00:00 | feat | P2 | M | [267](../specs/267-daynight-theme/spec.md) | 2026-12-05 |
 
 
 ## In review
