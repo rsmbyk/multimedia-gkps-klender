@@ -44,7 +44,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-283](./items/ITEM-283-adoption-version.md) | A bare projector is current from adoption, not from its address | Adoption records the service version so the 10 s check stops calling it stale; the dock and overlay polls return | fix | P0 | S | — | 2026-11-29 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-288](./items/ITEM-288-generate-confirm-create.md) | Generate fails when its confirmation is accepted | The spec-254 version lock runs before the transaction, so the create 500s and the modal only says "The service could not be created." The lock moves inside the atomic block; a TransactionTestCase regression covers the real request path | fix | P1 | S | — | 2026-12-06 |
 
 
 ## In review
@@ -57,6 +56,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-286](./items/ITEM-286-copy-as-template-fix.md) | Copy as template fails when its confirmation is accepted | The version guard now runs inside the copy's transaction; the named copy is created and opened as before | fix | P1 | S | [264](../specs/264-copy-as-template/spec.md) | main via [#683](https://github.com/rsmbyk/multimedia-gkps-klender/pull/683) | 2026-12-04 |
+| [ITEM-288](./items/ITEM-288-generate-confirm-create.md) | Generate fails when its confirmation is accepted | The version guard now runs inside the create's transaction; the dated service is created and the app lands on it as before | fix | P1 | S | — | main via [#688](https://github.com/rsmbyk/multimedia-gkps-klender/pull/688) | 2026-12-06 |
 | [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | develop via [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
 | [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | [259](../specs/259-live-display-transitions/spec.md) | develop via [#664](https://github.com/rsmbyk/multimedia-gkps-klender/pull/664) | 2026-11-28 |
 | [ITEM-280](./items/ITEM-280-slot-entry-titles.md) | Generated entries carry the slot title | Use the fill-in/choice's title for the generated entry; prefill and lock the Title field in text/media Set modals | fix | P2 | S | [260](../specs/260-slot-entry-titles/spec.md) | develop via [#663](https://github.com/rsmbyk/multimedia-gkps-klender/pull/663) | 2026-11-29 |

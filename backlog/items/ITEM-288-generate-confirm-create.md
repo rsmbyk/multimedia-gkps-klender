@@ -1,6 +1,6 @@
 ---
 id: ITEM-288
-status: in_progress
+status: done
 title: 'Generate fails when its confirmation is accepted'
 type: fix
 priority: P1
@@ -9,12 +9,12 @@ created: 2026-12-06
 updated: 2026-12-06
 spec:
 branch: hotfix/1.37.24
-pr:
+pr: 688
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-12-06
+closed_reason: merged into main (PR #688)
 bump: patch
-release_version:
+release_version: 1.37.24
 ---
 
 # ITEM-288: Generate fails when its confirmation is accepted
