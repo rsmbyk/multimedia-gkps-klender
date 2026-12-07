@@ -270,7 +270,8 @@
       slotValidateUrl = validateUrl;
       return load(newUrl(kind, tatib, '', '', entryPk),
                   kind === 'choice' ? 'Add choice' : 'Add fill-in');
-    }
+    },
+    closeMenus: closeMenus
   };
 
   modal.addEventListener('close', function () { slotTarget = null; });
@@ -372,9 +373,31 @@
     return [].slice.call(scope.querySelectorAll('[data-picker-trigger]'));
   }
 
+  /* A picker menu is a popover: it renders in the top layer, above the modal dialog,
+     and its fixed positioning resolves against the viewport instead of the dialog's
+     box. That last part matters — nested inside the dialog, Firefox positions the
+     fixed menu from the dialog's origin, so it lands offset from its trigger and
+     behind the dialog and reads as "the dropdown never opened". The popover also
+     sidesteps the dialog's clipping without abandoning the viewport placement. */
+  function openMenu(menu) {
+    if (!menu) return;
+    menu.setAttribute('popover', 'manual');
+    menu.hidden = false;
+    if (menu.showPopover && !menu.matches(':popover-open')) {
+      try { menu.showPopover(); } catch (err) { /* older browser: hidden is enough */ }
+    }
+    placeMenu(menu);
+  }
+  function closeMenu(menu) {
+    if (!menu) return;
+    if (menu.hidePopover && menu.matches && menu.matches(':popover-open')) {
+      try { menu.hidePopover(); } catch (err) { /* ignore */ }
+    }
+    menu.hidden = true;
+  }
   function closeMenus(scope) {
     [].slice.call(scope.querySelectorAll('.editor__picker-menu')).forEach(function (menu) {
-      menu.hidden = true;
+      closeMenu(menu);
     });
     [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]')).forEach(function (trigger) {
       trigger.setAttribute('aria-expanded', 'false');
@@ -428,9 +451,8 @@
         var opening = menu.hidden;
         closeMenus(scope);
         if (!opening) return;
-        menu.hidden = false;
+        openMenu(menu);
         trigger.setAttribute('aria-expanded', 'true');
-        placeMenu(menu);
         var field = menu.querySelector('input[type="search"]');
         if (field) field.focus();
       });
@@ -470,6 +492,8 @@
     event.preventDefault();
     closeMenus(content);
   });
+  /* A popover outlives its dialog in the top layer; drop it with the dialog. */
+  modal.addEventListener('close', function () { closeMenus(content); });
 
   /* A search combobox: the field is the trigger and the filter is typed into it.
      The song picker drives the same contract from wireSongPicker; this helper gives
@@ -494,12 +518,11 @@
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
       if (config.scope) closeMenus(config.scope);
-      menu.hidden = false;
+      openMenu(menu);
       input.setAttribute('aria-expanded', 'true');
-      placeMenu(menu);
     }
     function hideMenu() {
-      menu.hidden = true;
+      closeMenu(menu);
       input.setAttribute('aria-expanded', 'false');
     }
     function refresh() {
@@ -521,6 +544,10 @@
       }, 0);
       runQuery();
     });
+    /* Opening the form leaves this field focused — the dialog takes the first
+       control — so the first click produces no focus event and the menu stayed
+       shut until the operator typed. Clicking is what they do; open on it too. */
+    input.addEventListener('click', function () { runQuery(); });
     input.addEventListener('input', function () {
       window.clearTimeout(input.dataset.comboTimer);
       input.dataset.comboTimer = window.setTimeout(runQuery, 140);
@@ -1010,12 +1037,11 @@
       if (options[active]) scrollOptionIntoView(options[active], list);
     }
     function showMenu() {
-      menu.hidden = false;
+      openMenu(menu);
       search.setAttribute('aria-expanded', 'true');
-      placeMenu(menu);
     }
     function hideMenu() {
-      menu.hidden = true;
+      closeMenu(menu);
       search.setAttribute('aria-expanded', 'false');
     }
     function find(query) {
@@ -1077,6 +1103,12 @@
       window.setTimeout(function () {
         if (document.activeElement === search) search.select();
       }, 0);
+      if (!list.innerHTML.trim()) find(search.value.trim());
+      else showMenu();
+    });
+    /* As with the book field, the form can open with the search already focused,
+       and then the first click raises no focus event. Click opens the list too. */
+    search.addEventListener('click', function () {
       if (!list.innerHTML.trim()) find(search.value.trim());
       else showMenu();
     });
@@ -1244,7 +1276,8 @@
       + '<p class="editor__hint">The service order stays as it was otherwise; only this item goes.</p>'
       + '<div class="editor__actions">'
       + '<button type="button" class="editor__cancel" data-editor-close>Cancel</button>'
-      + '<button type="button" class="editor__danger" data-confirm-delete data-enter-delete>Delete</button>'
+      + '<button type="button" class="editor__danger editor__danger--confirm" data-confirm-delete data-enter-delete>Delete '
+      + (oldItem ? 'row' : 'entry') + '</button>'
       + '</div></div>';
     if (!modal.open) modal.showModal();
     markOrigin();

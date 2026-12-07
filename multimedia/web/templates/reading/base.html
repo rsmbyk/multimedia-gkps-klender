@@ -36,7 +36,7 @@
 <body>
 <div class="freshness-badge" id="freshnessBadge" role="status" hidden>
   <span>This page was edited elsewhere.</span>
-  <button type="button" data-freshness-reload>Reload</button>
+  <button type="button" class="utility-iconbtn" data-freshness-reload aria-label="Reload" title="Reload"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 8.3A6.5 6.5 0 1 0 16.4 12"/><path d="M16.4 3.7v4.6h-4.6"/></svg></button>
 </div>
 
 <!-- ============================================================
@@ -469,13 +469,14 @@
 </main>
 
 {% include 'reading/_editor_modal.html' %}
-<dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" id="mediaErrorClose">OK</button></dialog>
+<dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" class="editor__save" id="mediaErrorClose">OK</button></dialog>
 {% include 'reading/_preview_modal.html' %}
 <dialog class="media-library__dialog media-transfers__dialog" id="mediaTransfersDialog" aria-label="Transfers"><h2>Transfers</h2><div id="mediaTransfersList" class="media-transfers__list"></div></dialog>
 <div class="edit-toasts" id="editToastHost" popover="manual"
      aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
 <script src="{% static 'web/focus.js' %}"></script>
 <script src="{% static 'web/enter-delete.js' %}"></script>
+<script src="{% static 'web/enter-primary.js' %}"></script>
 <script src="{% static 'web/reading.js' %}"></script>
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
@@ -489,7 +490,7 @@
 <script src="{% static 'web/media-stage.js' %}"></script>
 <script src="{% static 'web/media-size.js' %}"></script>
 <script src="{% static 'web/media-entry.js' %}"></script>
-<script src="{% static 'web/entries.js' %}"></script>
+<script src="{% static 'web/entries.js' %}?v=4"></script>
 <script src="{% static 'web/generate.js' %}"></script>
 <script src="{% static 'web/age-buckets.js' %}"></script>
 <script src="{% static 'web/media-library.js' %}"></script>

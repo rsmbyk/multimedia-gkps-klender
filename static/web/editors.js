@@ -76,6 +76,63 @@
     return cancel;
   }
 
+  /* ---------- dirty-form guard (spec 266 P4) -------------------------------- */
+  /* An entry form is clean as loaded; the snapshot is taken when it is fetched, so a
+     validation re-render keeps the user's edits flagged instead of resetting them. */
+  var cleanSnapshot = null;
+
+  function formSnapshot(form) {
+    if (!form) return [];
+    var snapshot = [];
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || el.disabled) return;
+      if (el.type === 'file') {
+        var files = Array.prototype.map.call(el.files || [], function (file) {
+          return file.name + ':' + file.size;
+        });
+        snapshot.push({ name: el.name, value: files.join('|') });
+      } else if (el.type === 'checkbox' || el.type === 'radio') {
+        snapshot.push({ name: el.name, value: el.checked ? '1' : '0' });
+      } else {
+        snapshot.push({ name: el.name, value: el.value });
+      }
+    });
+    return snapshot;
+  }
+
+  function formDirty() {
+    var form = modal.querySelector('form[data-entry-form]');
+    if (!form || !cleanSnapshot) return false;
+    var current = formSnapshot(form);
+    if (current.length !== cleanSnapshot.length) return true;
+    for (var i = 0; i < current.length; i++) {
+      if (current[i].name !== cleanSnapshot[i].name
+          || current[i].value !== cleanSnapshot[i].value) return true;
+    }
+    return false;
+  }
+
+  function leaveLayer() { return document.getElementById('editorLeaveDialog'); }
+
+  function showLeave() {
+    var layer = leaveLayer();
+    if (!layer) return;
+    if (!layer.open) layer.showModal();
+    var accept = layer.querySelector('[data-leave-accept]');
+    if (accept) accept.focus();
+  }
+
+  function hideLeave() {
+    var layer = leaveLayer();
+    if (layer && layer.open) layer.close();
+  }
+
+  function requestClose() {
+    if (feedback && feedback.isDialogBusy(modal)) return;
+    if (formDirty()) { showLeave(); return; }
+    close();
+  }
+
   function loadEditorForm(options) {
     if (!canOpenEditor()) return false;
 
@@ -106,6 +163,7 @@
       modal.classList.remove('is-loading');
       try {
         request.onLoad(html);
+        cleanSnapshot = formSnapshot(modal.querySelector('form[data-entry-form]'));
       } catch (error) {
         if (modal.open) modal.close();
         request.onFailure(error);
@@ -128,6 +186,20 @@
   };
   modal.addEventListener('cancel', invalidateFormLoad);
   modal.addEventListener('close', invalidateFormLoad);
+  modal.addEventListener('cancel', function (event) {
+    if (event.target !== modal) return;
+    /* Escape closes an open picker menu, not the dialog. */
+    if (content.querySelector('.editor__picker-menu:not([hidden])')) {
+      event.preventDefault();
+      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content);
+      return;
+    }
+    var layer = leaveLayer();
+    if (layer && layer.open) { event.preventDefault(); hideLeave(); return; } /* Escape on the leave stays */
+    if (formDirty()) { event.preventDefault(); showLeave(); return; }
+    event.preventDefault();
+    close();
+  });
   modal.addEventListener('click', function (event) {
     if (pendingFormLoad && (event.target === modal
         || event.target.closest('[data-editor-close]'))) invalidateFormLoad();
@@ -152,7 +224,14 @@
 
   function close() {
     if (feedback && feedback.isDialogBusy(modal)) return;
-    if (modal.open) modal.close();
+    if (!modal.open) return;
+    if (modal.querySelector('form[data-entry-form="media"]')) { modal.close(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { modal.close(); return; }
+    modal.classList.add('closing');
+    window.setTimeout(function () {
+      modal.close();
+      modal.classList.remove('closing');
+    }, 150);
   }
 
   function open(kind, id, book) {
@@ -394,7 +473,7 @@
   /* One delegated listener each: the shells replace their rows on every swap. */
   document.addEventListener('click', function (event) {
     var closeButton = event.target.closest('[data-editor-close]');
-    if (closeButton && modal.contains(closeButton)) { close(); return; }
+    if (closeButton && modal.contains(closeButton)) { requestClose(); return; }
     var deleteOpener = event.target.closest('[data-editor-delete]');
     if (deleteOpener && !deleteOpener.disabled && window.gkpsEditorLoadForm.canOpen()) {
       event.preventDefault();
@@ -419,8 +498,25 @@
   });
 
   modal.addEventListener('click', function (event) {
-    if (event.target === modal) close();          /* the backdrop */
+    if (event.target !== modal) return;
+    /* A dropdown open inside the modal takes the outside click: it closes, the
+       dialog stays. The entries.js closeMenus resets the triggers' aria-expanded. */
+    if (content.querySelector('.editor__picker-menu:not([hidden])')) {
+      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content);
+      return;
+    }
+    requestClose();          /* the backdrop */
   });
+
+  /* The leave dialog: Stay closes it, Leave discards and closes, the backdrop stays. */
+  var leaveLayerEl = leaveLayer();
+  if (leaveLayerEl) {
+    leaveLayerEl.addEventListener('click', function (event) {
+      if (event.target === leaveLayerEl) { hideLeave(); return; } /* the backdrop */
+      if (event.target.closest('[data-leave-stay]')) { hideLeave(); return; }
+      if (event.target.closest('[data-leave-accept]')) { hideLeave(); close(); return; }
+    });
+  }
 
   modal.addEventListener('close', function () {
     delete modal.dataset.focusRestorePending;
@@ -497,9 +593,9 @@
 
   /* ---------- Copy as template (spec 167, spec 215) -------------------------- */
 
-  /* The confirmation is a dialog of its own: its layer covers the window and the edit
-     dialog stays open, dimmed, behind it. Everything below is delegated, because the
-     layer is re-rendered with the rest of the fragment on every editor open. */
+  /* The confirmation is a dialog of its own, shown above the edit dialog: its ::backdrop
+     covers the window and the edit dialog stays open, dimmed, behind it. Everything below
+     is delegated, because the layer is re-rendered with the rest of the fragment. */
   function copyLayer() { return modal.querySelector('[data-copy-confirm]'); }
 
   function copyField(node) {
@@ -530,21 +626,21 @@
     if (accept) accept.disabled = event.target.value.trim() === '';
   });
 
-  /* Escape closes the confirmation, never the dialog it asks about: `cancel` is cancelable,
-     so the dialog stays open and only the layer goes away (FR-009). */
-  modal.addEventListener('cancel', function (event) {
-    var layer = copyLayer();
-    if (!layer || layer.hidden) return;
-    event.preventDefault();
-    layer.hidden = true;
-  });
+  /* Escape closes the confirmation, never the dialog it asks about (FR-009). */
+  var copyDialogEl = copyLayer();
+  if (copyDialogEl) {
+    copyDialogEl.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      copyDialogEl.close();
+    });
+  }
 
   modal.addEventListener('click', function (event) {
     var openCopy = event.target.closest('[data-copy-open]');
     if (openCopy) {
       var layer = copyLayer();
       if (!layer) return;
-      layer.hidden = false;
+      if (!layer.open) layer.showModal();
       copySelectOnFocus = true;
       var field = layer.querySelector('[data-copy-name]');
       var accept = layer.querySelector('[data-copy-accept]');
@@ -556,12 +652,12 @@
     var cancelCopy = event.target.closest('[data-copy-cancel]');
     if (cancelCopy) {
       var confirm = copyLayer();
-      if (confirm) confirm.hidden = true;
+      if (confirm && confirm.open) confirm.close();
       return;
     }
     /* a click on the scrim dismisses it, as Cancel does (FR-011) */
     var current = copyLayer();
-    if (current && event.target === current) { current.hidden = true; return; }
+    if (current && event.target === current) { current.close(); return; }
     var acceptCopy = event.target.closest('[data-copy-accept]');
     if (!acceptCopy) return;
     var triggerOpen = modal.querySelector('[data-copy-open]');

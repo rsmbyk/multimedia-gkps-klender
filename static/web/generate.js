@@ -40,7 +40,14 @@
     /* The backdrop is the dialog's own element: a click there, and not on any layer
        inside it, dismisses the dialog the way Cancel does. */
     modal.addEventListener('click', function (event) {
-      if (event.target === modal && !openChooser) attemptClose();
+      if (event.target !== modal) return;
+      /* A dropdown (the date calendar) open inside the modal takes the outside
+         click: it closes, the dialog stays. */
+      if (modal.querySelector('.editor__date-calendar:not([hidden])')) {
+        document.dispatchEvent(new CustomEvent('date-picker:cleanup'));
+        return;
+      }
+      if (!openChooser) attemptClose();
     });
     modal.addEventListener('click', function (event) {
       if (event.target.closest('[data-generate-close]')) attemptClose();
@@ -88,29 +95,12 @@
       if (layer) showChooser(layer, chooserOpen);
       return;
     }
-    var pick = event.target.closest('[data-choose-pick]');
-    if (pick && sync()) {
-      /* The chooser is a layer of the modal, not a child of the row: the row is found
-         by the id the layer names. */
-      var choiceRow = modal.querySelector('[data-choice-row="' + openChooser.dataset.choose + '"]');
-      /* The server names the picked option in its own words: a media reads type first,
-         then the title or file name that tells it from its neighbours. */
-      var pickedRow = pick.closest('.choose__item');
-      settled[slotOf(choiceRow)] = {
-        label: pickedRow.dataset.pickLabel,
-        main: pickedRow.dataset.pickMain,
-        mute: pickedRow.dataset.pickMute,
-        title: pickedRow.dataset.pickTitle,
-        body: pickedRow.dataset.pickBody,
-        option: pick.dataset.choosePick
-      };
-      Array.prototype.forEach.call(openChooser.querySelectorAll('[data-choose-pick]'),
-        function (button) { button.setAttribute('aria-pressed', String(button === pick)); });
-      refresh();
-      save();
-      hideChooser();
+    var item = event.target.closest('.choose__item[data-choose-pick]');
+    if (item && openChooser && !event.target.closest('[data-preview-open]')) {
+      selectChoice(item);
       return;
     }
+    if (event.target.closest('[data-choose-confirm]') && openChooser) { commitChoice(); return; }
     if (event.target.closest('[data-choose-close]')) { hideChooser(); return; }
   });
   }
@@ -401,7 +391,7 @@
         return;
       }
       value.textContent = state ? state.label : 'Not set';
-      action.textContent = state ? 'Change' : 'Set';
+      action.textContent = state ? 'Edit' : 'Set';
     });
     var left = total - done;
     status.textContent = total === 0
@@ -469,10 +459,12 @@
     if (dateInput) dateInput.value = (state && state.date) || nearestSunday();
     syncDateLabel();
     rows.forEach(function (row) { row.dataset.set = 'false'; });
-    /* the choosers keep their own marks: every row's picked option must match the
-       state just applied, so a fresh open starts them all at false */
-    Array.prototype.forEach.call(modal.querySelectorAll('[data-choose-pick]'), function (button) {
-      button.setAttribute('aria-pressed', 'false');
+    /* the chooser rows keep their own marks: Chosen follows the saved state and
+       Selected is always cleared for a fresh open. */
+    Array.prototype.forEach.call(modal.querySelectorAll('.choose__item[data-choose-pick]'), function (row) {
+      row.dataset.chosen = 'false';
+      row.dataset.selected = 'false';
+      row.setAttribute('aria-pressed', 'false');
     });
     if (state) {
       Object.keys(settled).forEach(function (id) {
@@ -480,8 +472,10 @@
         if (!chosen) return;
         var layer = modal.querySelector('[data-choose="' + id + '"]');
         if (!layer) return;
-        Array.prototype.forEach.call(layer.querySelectorAll('[data-choose-pick]'), function (button) {
-          button.setAttribute('aria-pressed', String(Number(button.dataset.choosePick) === Number(chosen)));
+        Array.prototype.forEach.call(layer.querySelectorAll('.choose__item[data-choose-pick]'), function (row) {
+          var isChosen = Number(row.dataset.choosePick) === Number(chosen);
+          row.dataset.chosen = String(isChosen);
+          row.setAttribute('aria-pressed', String(isChosen));
         });
       });
     }
@@ -502,8 +496,21 @@
     hideChooser();
     confirmLayer.hidden = true;
     if (leaveLayer) leaveLayer.hidden = true;
-    if (modal.open) modal.close();
-    if (opener && document.contains(opener)) opener.focus();
+    function restoreFocus() {
+      if (opener && document.contains(opener)) opener.focus();
+    }
+    if (!modal.open) { restoreFocus(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      modal.close();
+      restoreFocus();
+      return;
+    }
+    modal.classList.add('closing');
+    window.setTimeout(function () {
+      modal.close();
+      modal.classList.remove('closing');
+      restoreFocus();
+    }, 150);
   }
 
   /* Cancel, the backdrop and the cancel event all ask here before dismissal. The
@@ -545,16 +552,84 @@
   });
 
   /* ---------- the chooser: a layer that closes itself, not the modal -------------- */
+  function selectChoice(item) {
+    var selected = null;
+    Array.prototype.forEach.call(openChooser.querySelectorAll('.choose__item[data-choose-pick]'),
+      function (row) {
+        var isSelected = row === item;
+        row.dataset.selected = String(isSelected);
+        row.setAttribute('aria-selected', String(isSelected));
+        if (isSelected) selected = row;
+      });
+    var confirm = openChooser.querySelector('[data-choose-confirm]');
+    if (confirm) confirm.disabled = !selected;
+  }
+  function commitChoice() {
+    var selected = openChooser.querySelector('.choose__item[data-selected="true"]');
+    if (!selected) return;
+    var choiceRow = modal.querySelector('[data-choice-row="' + openChooser.dataset.choose + '"]');
+    settled[slotOf(choiceRow)] = {
+      label: selected.dataset.pickLabel,
+      main: selected.dataset.pickMain,
+      mute: selected.dataset.pickMute,
+      title: selected.dataset.pickTitle,
+      body: selected.dataset.pickBody,
+      option: selected.dataset.choosePick
+    };
+    Array.prototype.forEach.call(openChooser.querySelectorAll('.choose__item[data-choose-pick]'),
+      function (row) {
+        var isChosen = row === selected;
+        row.dataset.chosen = String(isChosen);
+        row.setAttribute('aria-pressed', String(isChosen));
+      });
+    refresh();
+    save();
+    hideChooser();
+  }
   function showChooser(layer, from) {
     hideChooser();
     layer.hidden = false;
     openChooser = layer;
     chooserOpener = from;
-    var first = layer.querySelector('[data-choose-pick]');
+    Array.prototype.forEach.call(layer.querySelectorAll('.choose__item[data-choose-pick]'), function (row) {
+      row.dataset.selected = 'false';
+      row.setAttribute('aria-selected', 'false');
+    });
+    var confirm = layer.querySelector('[data-choose-confirm]');
+    if (confirm) confirm.disabled = true;
+    var first = layer.querySelector('.choose__item[data-chosen="true"]')
+             || layer.querySelector('.choose__item[data-choose-pick]');
     if (first) first.focus();
   }
-  function hideChooser() {
+  function clearChooserPress() {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.choose__item.is-pressed'), function (row) {
+        row.classList.remove('is-pressed');
+      });
+  }
+  /* The row is the control and the Preview button inside it is a separate control.
+     :active would leak to the row when the button is pressed, so the row's wash is
+     a class applied only when the press starts on the row itself. */
+  document.addEventListener('pointerdown', function (event) {
     if (!openChooser) return;
+    var row = event.target.closest('.choose__item[data-choose-pick]');
+    if (!row) return;
+    if (event.target.closest('.choose__preview')) return;
+    row.classList.add('is-pressed');
+  });
+  document.addEventListener('pointerup', clearChooserPress);
+  document.addEventListener('pointercancel', clearChooserPress);
+  window.addEventListener('blur', clearChooserPress);
+
+  function hideChooser() {
+    clearChooserPress();
+    if (!openChooser) return;
+    Array.prototype.forEach.call(openChooser.querySelectorAll('.choose__item[data-choose-pick]'), function (row) {
+      row.dataset.selected = 'false';
+      row.setAttribute('aria-selected', 'false');
+    });
+    var confirm = openChooser.querySelector('[data-choose-confirm]');
+    if (confirm) confirm.disabled = true;
     openChooser.hidden = true;
     openChooser = null;
     if (chooserOpener && document.contains(chooserOpener)) chooserOpener.focus();
@@ -571,7 +646,17 @@
   });
 
   document.addEventListener('keydown', function (event) {
+    if (openChooser && event.target.closest('.choose__item[data-choose-pick]')
+        && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      selectChoice(event.target.closest('.choose__item[data-choose-pick]'));
+      return;
+    }
     if (event.key !== 'Escape' || !modal || !modal.open) return;
+    /* A dialog above this one owns Escape: the entry editor (or a preview) opened on
+       top of the generate modal is the topmost modal, so its cancel event must get the
+       key. The chooser is a layer, not a dialog, and is handled below. */
+    if (document.querySelectorAll('dialog[open]').length > 1) return;
     if (openChooser) return;   // the chooser's own handler owns Escape
     if (!confirmLayer.hidden || (leaveLayer && !leaveLayer.hidden)) return;
     /* A modal dialog fires `cancel` on Escape only while focus is inside it. After a

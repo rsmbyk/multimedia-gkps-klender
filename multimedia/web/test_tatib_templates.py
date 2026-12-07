@@ -615,9 +615,16 @@ class SlotTitleFormTests(TestCase):
         return make_template(name='Slot title forms')
 
     def _title_tag(self, response):
-        match = re.search(r'<input\b[^>]*name="title"[^>]*>', response.content.decode())
-        self.assertIsNotNone(match, 'the form must carry a Title input')
+        """The visible Title field. It is found by id, because a locked form also carries a
+        hidden input of the same name."""
+        match = re.search(r'<input\b[^>]*id="id_title"[^>]*>', response.content.decode())
+        self.assertIsNotNone(match, 'the form must carry a visible Title field')
         return match.group(0)
+
+    def _hidden_title(self, response):
+        match = re.search(r'<input\b[^>]*type="hidden"[^>]*name="title"[^>]*>',
+                          response.content.decode())
+        return match.group(0) if match else None
 
     def _fill(self, template, kind, title, order=1):
         return ServiceEntry.objects.create(
@@ -634,26 +641,36 @@ class SlotTitleFormTests(TestCase):
             params['title'] = title
         return self.client.get(reverse('web-entry-new'), params)
 
-    def test_text_set_form_prefills_and_locks_title(self):
+    def test_text_set_form_prefills_and_disables_title(self):
+        """A fill-in's title is the slot's own name, not something the operator types here.
+        The field is disabled so it cannot be clicked or mistaken for a broken input, and a
+        hidden input carries the value so the save still records it."""
         template = self._template()
         fill = self._fill(template, SlotKind.TEXT, 'Doa Pembuka')
 
-        tag = self._title_tag(self._new_form(template, 'text', slot=fill))
+        response = self._new_form(template, 'text', slot=fill)
+        tag = self._title_tag(response)
 
         self.assertIn('value="Doa Pembuka"', tag)
-        self.assertIn('readonly', tag)
-        self.assertNotIn('disabled', tag)
+        self.assertIn('disabled', tag)
+        self.assertNotIn('name="title"', tag, 'a disabled field must not also submit')
+        self.assertIn('type="hidden" name="title" value="Doa Pembuka"',
+                      self._hidden_title(response) or '', 'no hidden input carries the locked title')
 
-    def test_media_set_form_prefills_and_locks_title(self):
+    def test_media_set_form_prefills_and_disables_title(self):
         template = self._template()
         fill = self._fill(template, SlotKind.MEDIA, 'Liturgi')
 
-        tag = self._title_tag(self._new_form(template, 'media', slot=fill))
+        response = self._new_form(template, 'media', slot=fill)
+        tag = self._title_tag(response)
 
         self.assertIn('value="Liturgi"', tag)
-        self.assertIn('readonly', tag)
+        self.assertIn('disabled', tag)
+        self.assertNotIn('name="title"', tag, 'a disabled field must not also submit')
+        self.assertIn('type="hidden" name="title" value="Liturgi"',
+                      self._hidden_title(response) or '')
 
-    def test_validation_error_keeps_slot_title_and_readonly(self):
+    def test_validation_error_keeps_slot_title_and_disabled(self):
         template = self._template()
         fill = self._fill(template, SlotKind.MEDIA, 'Liturgi')
         response = self.client.post(reverse('web-entry-validate'), {
@@ -663,7 +680,7 @@ class SlotTitleFormTests(TestCase):
         self.assertEqual(response.status_code, 400)
         tag = self._title_tag(response)
         self.assertIn('value="Liturgi"', tag)
-        self.assertIn('readonly', tag)
+        self.assertIn('disabled', tag)
 
     def test_ordinary_forms_leave_title_editable(self):
         template = self._template()
@@ -673,7 +690,7 @@ class SlotTitleFormTests(TestCase):
                          self._new_form(template, 'media'),
                          self.client.get(reverse('web-entry-edit', args=[own.pk]))):
             tag = self._title_tag(response)
-            self.assertNotIn('readonly', tag)
+            self.assertNotIn('disabled', tag)
         self.assertIn('value="Own title"', self._title_tag(
             self.client.get(reverse('web-entry-edit', args=[own.pk]))))
 
@@ -685,7 +702,7 @@ class SlotTitleFormTests(TestCase):
 
         tag = self._title_tag(self._new_form(template, 'text', parent=choice))
 
-        self.assertNotIn('readonly', tag)
+        self.assertNotIn('disabled', tag)
         self.assertIn('value=""', tag)
 
     def test_empty_slot_title_stays_empty(self):
@@ -693,7 +710,7 @@ class SlotTitleFormTests(TestCase):
         fill = self._fill(template, SlotKind.TEXT, '')
         tag = self._title_tag(self._new_form(template, 'text', slot=fill))
         self.assertIn('value=""', tag)
-        self.assertIn('readonly', tag)
+        self.assertIn('disabled', tag)
 
         response = self.client.post(
             reverse('web-tatib-generate', args=[template.pk]),

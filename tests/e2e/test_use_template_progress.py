@@ -99,10 +99,10 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % fill.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
         # Spec 260: the fill-in's own title is prefilled and locked, so settling a
-        # slot no longer renames it in the modal.
-        title = self.page.locator('#editorContent input[name="title"]')
+        # slot no longer renames it in the modal. The field is disabled, not readonly.
+        title = self.page.locator('#editorContent #id_title')
         self.assertEqual(title.input_value(), fill.title)
-        self.assertTrue(title.evaluate('el => el.readOnly'))
+        self.assertTrue(title.evaluate('el => el.disabled'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % fill.pk)) \
@@ -111,6 +111,7 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
     def settle_choice(self):
         self.page.click('[data-choice-open]')
         self.page.locator('[data-choose-pick]').first.click()
+        self.page.locator('[data-choose-confirm]').click()
 
     def record(self, template):
         return self.page.evaluate(
@@ -138,6 +139,22 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('[data-generate-leave]')).to_be_visible()
         self.page.click('[data-leave-accept]')
         expect(self.page.locator('#generateModal')).to_be_hidden()
+
+    def test_escape_closes_the_entry_modal_not_the_dialog_under_it(self):
+        """The entry editor is a dialog above the generate dialog; Escape belongs to it.
+        The generate dialog's own Escape handler must not swallow the key and close the
+        dialog underneath the editor that is open. The same dialog the song and passage
+        entry modals use."""
+        self.open(self.template_a)
+        self.page.click('[data-slot-row="%d"] [data-slot-action]' % self.fill_a.pk)
+        expect(self.page.locator('#editorModal')).to_be_visible()
+
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(400)
+        state = self.page.evaluate("""() => ({editor: document.getElementById('editorModal').open,
+            generate: document.getElementById('generateModal').open})""")
+        self.assertFalse(state['editor'], 'Escape left the entry modal open')
+        self.assertTrue(state['generate'], 'Escape closed the dialog the entry modal came from')
 
     # ------------------------------------------------------------ US1: kept
 

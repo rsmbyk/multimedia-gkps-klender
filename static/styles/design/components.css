@@ -166,6 +166,12 @@ body {
 .rail__btn svg { width: 24px; height: 24px; display: block; }
 
 .rail__btn:hover { background: var(--icon-hover-bg); }
+.rail__btn:active:not(:disabled) {
+  /* The press has to read as a step down from the hover: at 8% the two states sat
+     ~10 RGB levels apart at 44px and looked identical. */
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.rail__btn:disabled { opacity: .45; cursor: not-allowed; }
 .rail__menu .rail__btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -175,6 +181,18 @@ body {
   background: var(--active-bg);
   color: var(--active-ink);
 }
+/* The chosen rail buttons answer the pointer too, on the family's own accent:
+   hover lifts with --p-hover, press drops with --p-press, and the chosen
+   --active-ink stays (the pill contract, spec 266). */
+.rail__btn[aria-current="page"]:hover {
+  background: var(--p-hover);
+  color: var(--active-ink);
+}
+.rail__btn[aria-current="page"]:active:not(:disabled) {
+  background: var(--p-press);
+  color: var(--active-ink);
+}
+.rail__btn[aria-current="page"]:disabled { opacity: .45; cursor: not-allowed; }
 /* while its panel is open, the Alkitab button reads exactly like the active
    menu (Kidung): same active accent fill, same contrasting icon — main rail only, so the
    panel's own .rail__btn-styled controls don't inherit the look */
@@ -182,6 +200,15 @@ body {
   background: var(--active-bg);
   color: var(--active-ink);
 }
+.rail .rail__btn[aria-expanded="true"]:hover {
+  background: var(--p-hover);
+  color: var(--active-ink);
+}
+.rail .rail__btn[aria-expanded="true"]:active:not(:disabled) {
+  background: var(--p-press);
+  color: var(--active-ink);
+}
+.rail .rail__btn[aria-expanded="true"]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- bottom: theme toggle ---------- */
 .rail__foot {
@@ -473,17 +500,39 @@ body {
 
 /* the rows are the positioning context for their own control */
 #panelBody li, #chList li { position: relative; }
+/* spec 266 P3 — the pencil and the bin are one family in one row. They shared a box and a
+   radius but not a face: Delete is forced to 600 by the danger rule, so Edit inherited the
+   page's Arial 400, and their glyphs were drawn at 1.7px and 1.8px. Both now carry the
+   family's weight and the sans face, so only the colour tells them apart. */
 .row-edit {
   position: absolute; right: 38px; top: 50%; transform: translateY(-50%);
   width: 26px; height: 26px; padding: 0; display: grid; place-items: center;
   cursor: pointer;
   border: 1px solid var(--divider); border-radius: 7px;
   background: var(--rail-bg); color: var(--head-ink);
+  font-weight: 600; font-family: var(--font-sans);
   opacity: 0; pointer-events: none;
   transition: opacity var(--ease), color var(--ease);
 }
-.row-edit svg { width: 13px; height: 13px; }
-.row-edit:hover { color: var(--ink); }
+/* The two glyphs are drawn on different viewBoxes (20 and 24), so one declared stroke-width
+   renders at a different visual weight on each. Each is set to land on the same ~1px on
+   screen: 1.54 * 13/20 = 1.00px, 1.85 * 13/24 = 1.00px. */
+/* spec 266 P3 — Edit is an outlined button like the bin beside it, so it answers the
+   pointer the same way: a wash and a focus border on hover, a wash on press, and a faded
+   face when disabled. It had none of those, so the pencil sat inert next to a bin that
+   reacted.
+   The glyph is sized by what it *draws*, not by its box: this path spans 11 of its 20
+   viewBox units, where the bin's spans 16 of 24. At 13px the pencil drew 7px against the
+   bin's 9px, so its box is enlarged until the drawn mark matches. */
+.row-edit svg { width: 16px; height: 16px; stroke-width: 1.25px; }
+.row-edit:hover { color: var(--ink); border-color: var(--focus); background: var(--icon-hover-bg); }
+.row-edit:active:not(:disabled) {
+  color: var(--ink); border-color: var(--focus);
+  /* Press has to read as a step down from the hover, not a rounding difference: at 8% the
+     hover wash and a 12% press sat ~10 RGB levels apart and looked identical. */
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.row-edit:disabled { opacity: .45; cursor: not-allowed; }
 /* Only a hovered row, or the control itself once focused (Tab still reaches it).
    `li:focus-within` looked equivalent but the row link holds focus after a
    sidebar closes, which revealed the control with no pointer on it. */
@@ -498,10 +547,11 @@ li:hover > .row-edit,
   cursor: pointer;
   border: 1px solid var(--divider); border-radius: 7px;
   background: var(--rail-bg); color: var(--head-ink);
+  font-weight: 600; font-family: var(--font-sans);
   opacity: 0; pointer-events: none;
   transition: opacity var(--ease), color var(--ease);
 }
-.row-delete svg { width: 13px; height: 13px; }
+.row-delete svg { width: 13px; height: 13px; stroke-width: 1.85px; }
 .row-delete:hover { color: var(--danger); }
 li:hover > .row-delete,
 .row-delete:focus-visible { opacity: 1; pointer-events: auto; }
@@ -527,6 +577,22 @@ li:hover > .row-delete,
      panel leaves a few clipped pixels past the box and paints a scrollbar on its
      rounded edge. .editor__content owns scrolling; clip here only hides overflow. */
   overflow: clip;
+}
+/* A dialog with a nested dialog above it should recede: the 26% scrim keeps the editor
+   legible but leaves its own edge at full strength, so quiet just that ring and shadow.
+   The copy dialog lives inside the editor; the leave dialog is a shell-level sibling. */
+.editor:has(dialog[open]),
+body:has(#editorLeaveDialog[open]) #editorModal {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--divider) 45%, transparent),
+    var(--shadow-dialog-dimmed);
+}
+/* A dialog or layer on top of the generate modal (the entry modal, the chooser, or
+   the leave/confirm card) leaves the generate modal's own edge at full strength around
+   it; drop that ring and dim its shadow so the open dialog is the only strong edge. */
+.generate:has(.choose-layer:not([hidden])),
+.generate:has(.generate__confirm-layer:not([hidden])),
+body:has(#editorModal[open]) #generateModal {
+  box-shadow: var(--shadow-dialog-dimmed);
 }
 /* An author display rule beats the UA's rule for a CLOSED dialog, so the dialog
    has to say it again for itself -- otherwise it lays out inside the page and
@@ -575,7 +641,7 @@ dialog[open],
 .editor__content { padding: 22px; overflow-y: auto; min-height: 0; }
 .editor:has([data-editor-size="large"]) { width: min(840px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); max-height: min(760px, calc(100dvh - 32px)); }
 .editor[open]:has([data-entry-form="media"]) { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.editor[open].media-closing:has([data-entry-form="media"]) { animation: media-library-out 150ms ease-in both; }
+.editor[open].media-closing:has([data-entry-form="media"]) { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
 .editor:has([data-editor-size="large"]) .editor__content { padding: 0; overflow: hidden; display: flex; flex-direction: column; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 /* The header row carries the inset and the one divider. The title's own padding and
@@ -586,7 +652,7 @@ dialog[open],
 /* The entry form puts its title straight in the content, with no header row.
    Its large frame still needs the inset and the one rule on the title itself. */
 .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title {
-  padding: 20px 26px; border-bottom: 1px solid var(--divider);
+  padding: 20px 26px;
 }
 .editor:has([data-editor-size="large"]) .editor__form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__form > .editor__field,
@@ -635,7 +701,7 @@ dialog[open],
 .media-entry__panel--library button small { display: block; margin-top: 3px; color: var(--head-ink); }
 .media-entry__readonly { padding: 12px; border: 1px solid var(--divider); border-radius: 9px; background: var(--icon-hover-bg); }
 .media-entry__readonly p { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
-.media-error-dialog { width: min(410px, calc(100vw - 32px)); height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--divider); border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-dialog); }
+.media-error-dialog { width: min(410px, calc(100vw - 32px)); height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 0; border-radius: 14px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
 .media-error-dialog::backdrop { background: var(--backdrop); }
 .media-error-dialog h2 { margin: 0 0 10px; font-size: 18px; }
 .media-error-dialog p { margin: 0 0 18px; color: var(--head-ink); line-height: 1.45; }
@@ -648,8 +714,23 @@ dialog[open],
 .read[data-kind="media-library"] .read__title { font: 650 29px/1.15 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.035em; }
 .media-library__intro { color: var(--head-ink); margin: 0 0 26px; line-height: 1.4; }
 .media-library__head-actions { display: flex; align-items: center; gap: 8px; position: relative; }
-.media-library__icon-btn { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--divider); border-radius: 9px; background: var(--canvas); color: var(--ink); cursor: pointer; }
+/* spec 266 P3 — the toolbar is one family. These squares used to paint --canvas on a
+   --canvas host, so their fill showed nothing while the Sort button beside them was an
+   outline: one header reading as two families. They now take the same outline face. */
+.media-library__icon-btn {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  border: 1px solid var(--divider); border-radius: 9px;
+  background: transparent; color: var(--ink);
+  font-weight: 600; font-family: var(--font-sans); cursor: pointer;
+}
 .media-library__icon-btn:hover, .media-library__sort > button:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.media-library__icon-btn:active:not(:disabled), .media-library__sort > button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+}
+.media-library__icon-btn:disabled, .media-library__sort > button:disabled {
+  opacity: .45; cursor: not-allowed;
+}
 .media-library button:focus-visible, .media-library__dialog button:focus-visible, .media-library__dialog input:focus-visible, .media-library__head-actions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .media-library__icon-btn svg, .media-library__remove svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .media-library__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 13%, transparent); }
@@ -657,7 +738,7 @@ dialog[open],
 .media-library__status { position: absolute; right: 0; top: 51px; z-index: 9; width: min(350px, calc(100vw - 95px)); padding: 18px; background: var(--canvas); border: 1px solid var(--divider); border-radius: 12px; box-shadow: var(--shadow-dialog); }
 .media-library__status[hidden], .media-library__status-row[hidden] { display: none; }
 .media-library__status:not([hidden]) { transform-origin: top right; animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.media-library__status.closing:not([hidden]) { animation: media-library-out 150ms ease-in both; }
+.media-library__status.closing:not([hidden]) { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
 .media-library__status h2 { font-size: 16px; margin: 0 0 8px; }
 .media-library__status-row { display: flex; justify-content: space-between; gap: 15px; padding: 10px 0; border-bottom: 1px solid var(--divider); }
 .media-library__status-row:last-child, .media-library__status.is-unavailable .media-library__status-row { border-bottom: 0; }
@@ -674,9 +755,34 @@ dialog[open],
 .media-library__filters { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 15px 0; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
 .media-library__filters { border-top: 0; border-bottom: 2px solid color-mix(in srgb, var(--focus) 28%, var(--divider)); }
 .media-library__chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.media-library__chips button { padding: 7px 11px; border: 1px solid var(--divider); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; font-size: 12px; }
+/* The pills are a toggle group, not actions: the shape stays round because it announces a
+   choice. They join the family on weight and states only. */
+.media-library__chips button {
+  padding: 7px 11px; border: 1px solid var(--divider); border-radius: 999px;
+  background: transparent; color: var(--ink); cursor: pointer;
+  font-family: var(--font-sans); font-weight: 600; font-size: 12px;
+  /* A heavier face grows the content box; the pill keeps the 30px it shipped with. */
+  line-height: 1; height: 30px; box-sizing: border-box;
+}
 .media-library__chips button:not([aria-pressed="true"]):hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.media-library__chips button:not([aria-pressed="true"]):active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+}
+.media-library__chips button:disabled { opacity: .45; cursor: not-allowed; }
 .media-library__chips button[aria-pressed="true"] { background: var(--active-bg); color: var(--active-ink); border-color: var(--active-bg); }
+/* A chosen pill is still a control: hover lifts its own accent and press drops it, using the
+   same mixes the filled primaries use, so it answers the pointer without losing the state
+   that says it is already chosen. */
+.media-library__chips button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--p-hover); border-color: var(--p-hover); color: var(--active-ink);
+}
+.media-library__chips button[aria-pressed="true"]:active:not(:disabled) {
+  background: var(--p-press); border-color: var(--p-press); color: var(--active-ink);
+}
+.media-library__chips button[aria-pressed="true"]:disabled {
+  opacity: .45; cursor: not-allowed;
+}
 .media-library__chips > span { color: var(--head-ink); }
 #mediaResultCount { margin: 0 auto; color: var(--head-ink); font-size: 12px; }
 .media-library__sort { position: relative; }
@@ -714,7 +820,7 @@ dialog[open],
 @media (prefers-reduced-motion: reduce) {
   .media-library__loading-spinner { animation: none; }
 }
-.media-library__dialog { width: min(490px, calc(100vw - 32px)); max-height: min(86vh, 46rem); padding: 22px; border: 1px solid var(--divider); border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-dialog); }
+.media-library__dialog { width: min(490px, calc(100vw - 32px)); max-height: min(86vh, 46rem); padding: 22px; border: 0; border-radius: 14px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
 .media-library__dialog::backdrop { background: var(--backdrop); }
 .media-library__dialog h2 { margin: 0 0 14px; font-size: 18px; }
 .media-library__dialog p { color: var(--head-ink); line-height: 1.45; }
@@ -722,16 +828,51 @@ dialog[open],
 .media-library__options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .media-library__options label { display: flex; gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--divider); border-radius: 8px; }
 .media-library__options label:has(input:checked) { border-color: var(--focus); color: var(--focus); }
-.media-library__dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.media-library__dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-top: 16px; }
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+/* A confirmation is a question, not a sheet: it carries no rule under its title and
+   none above its answers. The sheets behind them (settings, editor form, generate,
+   preview) keep both. Scoped to the confirmations — the settings dialog shares the
+   h2/actions selectors with the remove dialog, and the edit form shares
+   .editor__actions with the delete confirmations. */
+#mediaRemoveDialog h2 { border-bottom: 0; }
+#mediaRemoveDialog .media-library__dialog-actions { border-top: 0; }
+.editor__body[data-delete-id] .editor__actions,
+.editor__confirm .editor__actions { border-top: 0; }
+/* The settings dialog is a form, not a sheet: same treatment as the editor forms. */
+#mediaSettingsDialog h2 { border-bottom: 0; }
+#mediaSettingsDialog .media-library__dialog-actions { border-top: 0; }
 .media-library__dialog[open] { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.media-library__dialog[open].closing { animation: media-library-out 150ms ease-in both; }
+.media-library__dialog[open].closing { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
 .media-entry__readonly.is-missing [data-media-edit-availability] { color: var(--danger); }
 @keyframes media-library-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
 @keyframes media-library-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
-@media (prefers-reduced-motion: reduce) { .media-library__dialog[open], .media-library__dialog[open].closing, .media-library__status:not([hidden]), .media-library__status.closing:not([hidden]), .editor[open]:has([data-entry-form="media"]), .editor[open].media-closing:has([data-entry-form="media"]) { animation: none; } }
+/* P3 motion: one recipe for every top-level sheet — 190 in / 150 out, the same
+   curve, opacity + scale. The media entry form keeps its media-library names. */
+@keyframes modal-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes modal-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+@keyframes modal-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+.editor[open]:not(:has([data-entry-form="media"])) { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.editor[open].closing:not(:has([data-entry-form="media"])) { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.preview[open] { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.preview[open].closing { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.media-error-dialog[open] { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.media-error-dialog[open].closing { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.editor[open]:not(:has([data-entry-form="media"]))::backdrop,
+.editor[open]:has([data-entry-form="media"])::backdrop,
+.preview[open]::backdrop,
+.media-error-dialog[open]::backdrop,
+.media-library__dialog[open]::backdrop { animation: modal-backdrop-in 190ms ease both; }
+.editor[open].closing:not(:has([data-entry-form="media"]))::backdrop,
+.editor[open].media-closing::backdrop,
+.preview[open].closing::backdrop,
+.media-error-dialog[open].closing::backdrop,
+.media-library__dialog[open].closing::backdrop { animation: modal-backdrop-out 150ms ease both; }
+@media (prefers-reduced-motion: reduce) { .media-library__dialog[open], .media-library__dialog[open].closing, .media-library__dialog[open]::backdrop, .media-library__status:not([hidden]), .media-library__status.closing:not([hidden]), .editor[open]:has([data-entry-form="media"]), .editor[open].media-closing:has([data-entry-form="media"]), .editor[open]:has([data-entry-form="media"])::backdrop, .editor[open].media-closing::backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .editor[open]:not(:has([data-entry-form="media"])), .editor[open].closing:not(:has([data-entry-form="media"])), .editor[open]:not(:has([data-entry-form="media"]))::backdrop, .preview[open], .preview[open].closing, .preview[open]::backdrop, .media-error-dialog[open], .media-error-dialog[open].closing, .media-error-dialog[open]::backdrop { animation: none; } }
 @media (max-width: 700px) { .media-library__options { grid-template-columns: repeat(2, minmax(0, 1fr)); } .media-library__sort { width: 100%; } .media-library__sort > button { width: 100%; text-align: left; } }
 @media (max-width: 650px) { .editor:has([data-editor-size="large"]) .editor__title { padding: 16px 18px; } .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title { padding: 16px 18px; } .media-entry__panel { padding: 0 18px; } .editor:has([data-editor-size="large"]) .editor__form > .editor__field, .editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin-inline: 18px; } .editor:has([data-editor-size="large"]) .editor__actions { margin-inline: 18px; } }
 /* The reference note keeps its one line and drops above the buttons when the row is tight (spec 232). */
@@ -750,7 +891,7 @@ dialog[open],
    preview, which the product sheet never received (spec 195). */
 .editor__head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--divider);
+  margin: 0 0 16px; padding: 0 0 14px;
 }
 .editor__head .editor__title { margin: 0; padding: 0; border: 0; }
 .editor__copy-btn {
@@ -763,7 +904,6 @@ dialog[open],
 .editor__title {
   margin: 0 0 16px; padding: 0 34px 14px 0;
   font-size: 18px; font-weight: 640; letter-spacing: -.01em;
-  border-bottom: 1px solid var(--divider);
 }
 .editor__loading-title {
   margin: 0 0 8px; padding: 0; border: 0;
@@ -806,6 +946,12 @@ dialog[open],
   border: 1px solid var(--divider); border-radius: 9px;
   background: var(--rail-bg); color: var(--ink);
   font: 500 14px/1.35 ui-sans-serif, system-ui, sans-serif;
+}
+/* A locked field is a value the form owns, not a control the operator can use: it reads
+   as a settled surface rather than a broken input. */
+.editor__field input:disabled, .editor__field textarea:disabled, .editor__field select:disabled {
+  background: var(--icon-hover-bg); color: var(--head-ink);
+  border-style: dashed; cursor: not-allowed;
 }
 .editor__field textarea { resize: none; }
 .editor__date-picker { position: relative; }
@@ -908,8 +1054,23 @@ dialog[open],
 .editor__error { margin: 5px 0 0; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .editor__actions {
   display: flex; justify-content: flex-end; gap: 8px;
-  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider);
+  margin-top: 18px; padding-top: 16px;
 }
+/* P4 action order: secondary left, primary right, group still packed right. This
+   moves buttons with `order` rather than reversing the container: row-reverse flips
+   the flex main axis, so justify-content:flex-end packs the row to the LEFT — that
+   was the left-aligned-footer regression. With order the row keeps its right-packing
+   and only the sequence changes, whatever order the markup already uses. */
+.editor__actions:has(.editor__save):not(:has(.editor__delete)) .editor__cancel,
+.editor__actions:has(.editor__danger--confirm) .editor__cancel {
+  order: -1;
+}
+/* The verse-delete row carries three distinct roles, so it takes three slots —
+   danger, secondary, primary: Delete · Cancel · Save. Its reference note stays
+   ahead of them at the far left. */
+.editor__actions:has(.editor__delete) .editor__refnote { order: -3; }
+.editor__actions:has(.editor__delete) .editor__delete { order: -2; }
+.editor__actions:has(.editor__delete) .editor__cancel { order: -1; }
 /* A referenced verse explains its disabled delete in the row itself (spec 232).
    It is a reason, not an error: no tint, no border, existing tokens only. */
 .editor__refnote {
@@ -1015,6 +1176,7 @@ dialog[open],
 .search-home .field-clear { right: 58px; }
 .field-clear svg { width: 14px; height: 14px; }
 .field-clear:hover { background: var(--icon-hover-bg); color: var(--ink); }
+.field-clear:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .field-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .field-clear[hidden] { display: none; }   /* author display beats UA [hidden] */
 
@@ -1083,6 +1245,7 @@ dialog[open],
   background: var(--sidebar-selected-bg);
   color: var(--ink);
 }
+.book:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .book__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
 /* abbreviation — shown only in mini mode */
 .book__a { display: none; }
@@ -1278,6 +1441,11 @@ dialog[open],
   color: var(--ink);
   background: var(--icon-hover-bg);
 }
+.read__lang button:active:not(:disabled),
+.read__lang a:active:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
 /* anchors mirror the mockup's button content metrics (centered glyphs, no underline) */
 .read__lang a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .read__lang button[aria-pressed="true"],
@@ -1285,6 +1453,11 @@ dialog[open],
   background: var(--active-bg);
   color: var(--active-ink);
   font-weight: 640;
+}
+.read__lang button:disabled,
+.read__lang a:disabled {
+  opacity: .45;
+  cursor: not-allowed;
 }
 .read__lang.is-enhanced button[aria-pressed="true"],
 .read__lang.is-enhanced a[aria-pressed="true"] { background: transparent; }
@@ -1700,6 +1873,7 @@ dialog[open],
   text-decoration: none;
 }
 .ch__sort:hover { border-color: var(--head-ink); background: var(--icon-hover-bg); }
+.ch__sort:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .ch__sort[hidden] { display: none; }
 .ch__sort svg { width: 17px; height: 17px; }
 .ch__sort-mark {
@@ -1786,6 +1960,7 @@ dialog[open],
 .songrow:hover { background: var(--icon-hover-bg); }
 #chList li:hover > .songrow:not([aria-current="true"]) { background: var(--icon-hover-bg); }
 .songrow[aria-current="true"] { background: var(--sidebar-selected-bg); color: var(--ink); }
+.songrow:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .songrow__c {
   flex: none;
   font: 560 13px/1.4 ui-sans-serif, system-ui, sans-serif;
@@ -1864,6 +2039,7 @@ dialog[open],
 }
 .ch-num:hover { background: var(--icon-hover-bg); color: var(--ink); text-decoration: none; }
 .ch-num[aria-current="true"] { background: var(--sidebar-selected-bg); color: var(--ink); }
+.ch-num:active:not(.no-data):not([aria-disabled="true"]) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 
 /* One shared 44px collapse control: placed beside the search field in either
    the books/services panel or the second-level list. */
@@ -1877,6 +2053,7 @@ dialog[open],
   transition: background var(--ease);
 }
 .ch__collapse:hover { background: var(--icon-hover-bg); }
+.ch__collapse:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .ch__collapse svg { width: 20px; height: 20px; }
 /* in song mode there is nothing to collapse to: the button just closes */
 
@@ -2256,8 +2433,8 @@ kbd {
 .preview::backdrop { background: var(--backdrop); }
 /* The entry's identity, pinned above the scroller (spec 085): the header does not travel with
    the body, and an entry with nothing to name renders no header at all. A song's verse tabs take a
-   band of their own under it (spec 153): the row that used to squeeze the title is now the header's
-   closing line, and the title gets the whole width. */
+   band of their own under it (spec 153); the closing line sits on the header edge, or on the tab
+   band when there is one, so the title gets the whole width. */
 .preview__head {
   display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 14px 22px;
   border-bottom: 1px solid var(--divider); background: var(--canvas);
@@ -2273,7 +2450,7 @@ kbd {
   display: flex; margin: 0; width: 100%; padding: 0 22px 14px;
   border-bottom: 1px solid var(--divider); background: var(--canvas);
 }
-/* The rule moves onto the tab band only when there is one: every other preview keeps its own. */
+/* The line moves onto the tab band only when there is one: every other preview keeps its own. */
 .preview__head:has(+ .preview__versetabs:not([hidden])) { border-bottom: 0; }
 .preview__versetabs .preview__tabs { margin: 0; }
 @media (max-width: 560px) {
@@ -2342,12 +2519,12 @@ kbd {
 .preview__video-element[hidden], .preview__video-unavailable[hidden] { display: none; }
 .preview__video-overlay-play, .preview__video-play {
   position: relative; flex: 0 0 auto; border: 0; border-radius: 50%; background: #514f48;
-  color: #ddd8cd; cursor: pointer; transition: background 150ms ease, transform 120ms ease;
+  color: #ddd8cd; cursor: pointer; transition: background 150ms ease;
 }
 .preview__video-overlay-play { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); }
 .preview__video-overlay-play:hover, .preview__video-play:hover { background: #68635b; }
-.preview__video-overlay-play:active { transform: translate(-50%, -50%) scale(.94); }
-.preview__video-play:active { transform: scale(.94); }
+.preview__video-overlay-play:active:not(:disabled), .preview__video-play:active:not(:disabled) { background: #45433d; }
+.preview__video-overlay-play:disabled, .preview__video-play:disabled { opacity: .45; cursor: not-allowed; }
 .preview__video-overlay-play:focus-visible, .preview__video-play:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .preview__video-overlay-play::before, .preview__video-play::before {
   content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-42%, -50%);
@@ -2380,15 +2557,7 @@ kbd {
   .preview__video-meta { font-size: 11px; }
   .preview__video-controls { gap: 9px; }
 }
-@keyframes image-preview-in { from { opacity: 0; transform: translateY(7px) scale(.965); } to { opacity: 1; transform: none; } }
-@keyframes image-preview-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(5px) scale(.975); } }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview)[open] { animation: image-preview-in 210ms cubic-bezier(.2,.8,.2,1) both; }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview).is-closing[open] { animation: image-preview-out 170ms ease-in both; }
-@keyframes image-preview-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes image-preview-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview)[open]::backdrop { animation: image-preview-backdrop-in 210ms ease both; }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview).is-closing[open]::backdrop { animation: image-preview-backdrop-out 170ms ease both; }
-@media (prefers-reduced-motion: reduce) { .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview)[open], .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview).is-closing[open], .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview)[open]::backdrop, .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview).is-closing[open]::backdrop { animation: none; } }
+
 .preview__foot {
   position: sticky; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 12px 22px; border-top: 1px solid var(--divider); background: var(--canvas);
@@ -2464,8 +2633,9 @@ kbd {
 .preview__confirm p { margin: 0 0 22px; font-size: 14px; }
 .preview__confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .preview__confirm-actions button {
-  padding: 8px 12px; border: 1px solid var(--divider); border-radius: 8px;
+  height: 38px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px;
   background: var(--icon-hover-bg); color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
   font: 560 13px/1.2 ui-sans-serif, system-ui, sans-serif;
 }
 .preview__confirm-actions [data-confirm-accept] {
@@ -2492,6 +2662,11 @@ kbd {
   background: none; color: var(--ink); cursor: pointer;
   font: 560 13px/1.2 ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  transition: background var(--ease), border-color var(--ease);
+}
+.preview__tab:hover:not([aria-selected="true"]) {
+  background: var(--icon-hover-bg);
+  border-color: var(--focus);
 }
 .preview__tab[aria-selected="true"] {
   background: var(--active-bg); color: var(--active-ink); border-color: var(--active-bg);
@@ -2556,10 +2731,18 @@ kbd {
 /* A floating button's hover fill has to be opaque (spec 142): --icon-hover-bg is an
    8% wash, and over the insertion line — which runs behind the buttons — and the
    entry's own words, that reads as a hole rather than a fill. The same tone, mixed
-   into the canvas instead of laid over it. */
+   into the canvas instead of laid over it. The dashes stay: they are what tells an
+   insert control from a plain one, and solid would redraw it as a different family. */
 .entry__add-btn:hover {
   background: color-mix(in srgb, var(--ink) 8%, var(--canvas));
-  border-style: solid;
+  border-style: dashed;
+}
+/* Press is the family's ink wash, so the button answers the pointer as well as the hover.
+   The fill is stated opaque for the same spec-142 reason. */
+.entry__add-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 14%, var(--canvas));
+  border-color: var(--focus);
+  border-style: dashed;
 }
 .entry__add-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -2669,7 +2852,7 @@ kbd {
 .entry__ctrl {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px;
-  font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+  font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
   color: var(--head-ink);
   background: transparent;
   border: 1px solid var(--divider);
@@ -2679,6 +2862,15 @@ kbd {
 }
 .entry__ctrl svg { width: 13px; height: 13px; flex: none; }
 .entry__ctrl:hover { color: var(--ink); border-color: var(--focus); background: var(--icon-hover-bg); }
+/* The outline family's press and disabled states. Preview and Edit are members of it, so
+   they answer like the rest: a 12% ink wash on press, a faded face when disabled. Scoped
+   away from the danger control, which carries the danger family's own press. */
+.entry__ctrl:not(.entry__ctrl--danger):active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+  color: var(--ink);
+}
+.entry__ctrl:disabled { opacity: .45; cursor: not-allowed; }
 /* Destructive reads as destructive at rest, not only under the pointer. */
 .entry__ctrl--danger { color: var(--danger); }
 .entry__ctrl--danger:hover {
@@ -2746,6 +2938,9 @@ kbd {
   overflow: clip;
 }
 .editor__picker-menu[hidden] { display: none; }     /* author display beats [hidden] */
+/* The menu is a popover (top layer, above the modal); reset the popover's own
+   centering so placeMenu's left/top/width position it against the viewport. */
+.editor__picker-menu[popover] { inset: auto; margin: 0; }
 /* spec 244: the menu's 8px padding used to stand between its border and the
    scrollport, leaving the 5px bar floating inside the popout. Widen the
    scrollport to the menu's inner edge with a negative margin and take the
@@ -2881,12 +3076,14 @@ kbd {
 .editor__confirm-title {
   margin: 0; font: 600 17px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--ink);
 }
-/* The Copy as template confirmation is a dialog of its own (spec 167 FR-020, spec 215): its
-   layer covers the WINDOW and its card is centred on the window, so the edit dialog it asks
-   about stays open, dimmed and legible behind it. Spec 212 had the layer inside the dialog's
-   box, where it read as a panel covering the form rather than a question being asked.
-   Every selector is scoped to the layer: .editor__confirm is shared with the generate page,
-   whose own cards generate.css sizes differently. */
+/* The leave and copy-as-template confirmations are dialogs of their own (spec 167 FR-020,
+   spec 215): their ::backdrop covers the WINDOW and their card is centred on the window, so
+   the edit dialog they ask about stays open, dimmed and legible behind it. Spec 212 had the
+   layer inside the dialog's box, where it read as a panel covering the form rather than a
+   question being asked.
+   Every selector is scoped to the dialog -- the leave dialog or the copy dialog -- because
+   .editor__confirm is shared with the generate page, whose own cards generate.css sizes
+   differently. */
 .editor__confirm-layer {
   /* fixed, not absolute: the layer's containing block is the viewport. No ancestor of the
      dialog is transformed, filtered or contained, so a fixed child of a top-layer <dialog>
@@ -2902,10 +3099,43 @@ kbd {
   background: rgba(0, 0, 0, .26);
 }
 :root[data-theme="light"] .editor__confirm-layer { background: rgba(20, 20, 18, .26); }
+
+/* The leave confirmation is a modal dialog of its own, shown above the editor dialog.
+   Its ::backdrop is the scrim and covers the whole window -- the area outside the editor
+   dialog included -- so the question reads as a second overlay on top of the first. */
+.editor__leave-dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  width: min(448px, calc(100vw - 48px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.editor__leave-dialog::backdrop { background: rgba(0, 0, 0, .26); }
+:root[data-theme="light"] .editor__leave-dialog::backdrop { background: rgba(20, 20, 18, .26); }
+
+/* The copy-as-template confirmation is a dialog of its own, shown above the edit dialog.
+   Its ::backdrop is the scrim and covers the whole window, so the card is never clipped
+   by the editor's box and the edit dialog stays open, dimmed, behind it. */
+.editor__copy-dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  width: min(448px, calc(100vw - 48px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.editor__copy-dialog::backdrop { background: rgba(0, 0, 0, .26); }
+:root[data-theme="light"] .editor__copy-dialog::backdrop { background: rgba(20, 20, 18, .26); }
+
 /* An author display rule beats the UA's rule for [hidden], as .editor:not([open]) says
    for the dialog itself -- without this the confirmation would paint on every open. */
 .editor__confirm-layer[hidden] { display: none; }
-.editor__confirm-layer .editor__confirm {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm {
   box-sizing: border-box;
   display: block;
   width: min(448px, 100%);
@@ -2915,20 +3145,20 @@ kbd {
   background: var(--canvas); color: var(--ink);
   box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
 }
-.editor__confirm-layer .editor__confirm h3 {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm h3 {
   margin: 0 0 6px;
   font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -.005em;
 }
-.editor__confirm-layer .confirm__lead {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__lead {
   margin: 0 0 16px;
   color: var(--head-ink);
   font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif;
 }
 /* The name the copy is saved under: the editor's own field, so it carries the 38px height,
    the rail fill, the radius and the focus ring the rest of the dialog already uses. */
-.editor__confirm-layer .editor__field { margin: 0 0 16px; }
-.editor__confirm-layer .confirm__facts {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__field { margin: 0 0 16px; }
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts {
   margin: 0 0 16px;
   padding: 13px 0 0;
   border-top: 1px solid var(--divider);
@@ -2936,16 +3166,16 @@ kbd {
   display: grid;
   gap: 6px;
 }
-.editor__confirm-layer .confirm__facts li {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts li {
   font: 400 12.5px/1.55 ui-sans-serif, system-ui, sans-serif;
   color: var(--head-ink);
 }
-.editor__confirm-layer .confirm__facts strong { font-weight: 600; color: var(--ink); }
-.editor__confirm-layer .editor__confirm-actions {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts strong { font-weight: 600; color: var(--ink); }
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm-actions {
   display: flex; justify-content: flex-end; gap: 8px;
 }
 /* A blank name cannot be accepted; the disabled face is the editor's own. */
-.editor__confirm-layer .editor__save[disabled] {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__save[disabled] {
   background: var(--divider); color: var(--head-ink); cursor: not-allowed;
 }
 
@@ -3187,6 +3417,13 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .v__grip { cursor: grab; touch-action: none; pointer-events: auto; }
 .v__grip:active { cursor: grabbing; }
 .v__grip:hover, .v__edit:hover { background: var(--icon-hover-bg); color: var(--ink); }
+/* spec 266 P3 — the pencil answers the press as well as the hover. It is a 20px control in
+   the verse gutter, so it keeps that bare shape; only the wash deepens. */
+.v__edit:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+}
+.v__edit:disabled { opacity: .45; cursor: not-allowed; }
 .v__grip:focus-visible, .v__edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .v__grip svg, .v__edit svg { width: 16px; height: 16px; }
 .v.is-compact { display: flex; align-items: center; height: 44px; padding: 0; }
@@ -3434,6 +3671,8 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
     color: var(--ink);
     cursor: pointer;
   }
+  .topbar__control:hover { background: var(--icon-hover-bg); }
+  .topbar__control:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
   .topbar__control svg { width: 24px; height: 24px; }
   .topbar__control[data-glyph="menu"] .topbar__icon--close,
   .topbar__control[data-glyph="close"] .topbar__icon--menu { display: none; }
@@ -3682,4 +3921,33 @@ li.gkps-pending-row [data-editor-delete] {
 }
 @media (prefers-reduced-motion: reduce) {
   .pv-section-bar::before, .pv-stagebar::before { animation: none; }
+}
+
+/* ---------- button-family press wash (spec 266) ---------- */
+/* Ghost/outline/link controls with a :hover but no :active. One paint-only
+   inset wash, the same token the accepted row/icon press uses. No box, type,
+   scale or movement; disabled controls do not press. */
+.ch__ind:active:not(:disabled),
+.panel__ind:active:not(:disabled),
+.editor__date-trigger:active:not(:disabled),
+.editor__date-clear:active:not(:disabled),
+.editor__date-day:active:not(:disabled),
+.editor__date-nav button:active:not(:disabled),
+.editor__kind:active:not(:disabled),
+.editor__picker-trigger:active:not(:disabled),
+.editor__picker-option:active:not(:disabled),
+.editor__songoption:active:not(:disabled),
+.editor__verses label:active:not(:disabled),
+.editor__verses label:has(:active):not(:disabled),
+.editor__verse-actions button:active:not(:disabled),
+.preview__tab:active:not(:disabled),
+.preview__pdf-controls button:active:not(:disabled),
+.screen-mode button:active:not(:disabled),
+.media-entry__tabs button:active:not(:disabled),
+.media-entry__panel--library button:active:not(:disabled),
+.edit-toast__dismiss:active:not(:disabled),
+.result-row:active,
+.result-more:active,
+.entry__jump:active {
+  box-shadow: inset 0 0 0 999px var(--row-press-wash);
 }

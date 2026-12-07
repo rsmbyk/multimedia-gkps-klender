@@ -91,7 +91,7 @@
     el.appendChild(cloudControl);
     var remove = node('button', 'media-library__remove'); remove.type = 'button';
     remove.setAttribute('aria-label', 'Remove ' + file.name); remove.title = 'Remove file';
-    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>';
+    remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>';
     if (protectedFiles.has(file.sha256)) { remove.style.visibility = 'hidden'; remove.disabled = true; }
     remove.addEventListener('click', function () { refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) return; pendingRemove = file; $('mediaRemoveCopy').textContent = 'Remove “' + file.name + '” from this computer? Tata Ibadah entries that use it will remain.'; openDialog($('mediaRemoveDialog')); }); });
     el.appendChild(remove); return el;

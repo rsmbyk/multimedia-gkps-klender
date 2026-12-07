@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-07
+
+### Added
+
+- **Enter takes the modal's primary action.** Pressing Enter when a confirmation (leave / copy as
+  template / generate confirm or leave) is open activates that confirmation's primary button
+  wherever focus sits, and pressing Enter in a field of a form inside a modal submits the modal's
+  primary (the entry form's Save, the Generate modal's Next/Create). Picker menus and textareas
+  keep their own Enter. The delete confirmation keeps its own handler (spec 256). Implemented in
+  `static/web/enter-primary.js`, loaded in the reading base; spec 266 US6.
+
+### Changed
+
+- **Nested dialogs recess with a shadow, not a ring.** A modal with a confirmation above it loses
+  the 1px `--divider` ring and keeps the dimmed dialog shadow, so the strong edge is the top card's.
+- **Escape / overlay click inside a modal closes only the open picker** (book / chapter / verse /
+  date / choice chooser), never the modal.
 ## [1.37.22] - 2026-11-30
 
 ### Added

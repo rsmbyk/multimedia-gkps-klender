@@ -19,4 +19,15 @@
   <div class="editor__content" id="editorContent" aria-live="polite"></div>
   <p class="editor__status sr" id="editorStatus" role="status"></p>
 </dialog>
+<dialog class="editor__leave-dialog" id="editorLeaveDialog" data-editor-leave
+        aria-labelledby="editorLeaveTitle">
+  <div class="editor__confirm">
+    <h3 id="editorLeaveTitle">Leave this entry?</h3>
+    <p class="confirm__lead">Your changes will be discarded.</p>
+    <div class="editor__confirm-actions">
+      <button type="button" class="editor__cancel" data-leave-stay>Stay</button>
+      <button type="button" class="editor__save" data-leave-accept>Leave</button>
+    </div>
+  </div>
+</dialog>
 {% endif %}

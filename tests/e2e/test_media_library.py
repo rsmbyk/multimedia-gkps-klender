@@ -984,6 +984,46 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(row.locator('.read__sec').evaluate('el => getComputedStyle(el).marginTop'), '0px')
         self.assertEqual(row.locator('.read__sub').evaluate('el => getComputedStyle(el).marginTop'), '0px')
 
+    def test_the_toolbar_reads_as_one_family(self):
+        """The icon squares sit beside the Sort button in one header. They used to paint
+        --canvas on a --canvas host -- a fill that showed nothing while the Sort button was
+        an outline -- and both wore the browser Arial at 400. One header, one family now.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/media-library/')
+        page.wait_for_timeout(900)
+        faces = page.evaluate("""() => {
+          const one = (sel) => { const el = document.querySelector(sel); if (!el) return null;
+            const c = getComputedStyle(el);
+            return {bg: c.backgroundColor, color: c.color, weight: c.fontWeight,
+                    font: c.fontFamily.split(',')[0].replace(/"/g, '')}; };
+          return {icon: one('.media-library__icon-btn'),
+                  sort: one('.media-library__sort > button'),
+                  chip: one('.media-library__chips button')};
+        }""")
+        page.close()
+        for name in ('icon', 'sort', 'chip'):
+            self.assertIsNotNone(faces[name], f'no {name} button on the toolbar')
+            self.assertEqual(faces[name]['bg'], 'rgba(0, 0, 0, 0)',
+                             f'{name} is not an outline: {faces[name]}')
+            self.assertEqual(faces[name]['weight'], '600',
+                             f'{name} is off the family weight: {faces[name]}')
+            self.assertNotIn('Arial', faces[name]['font'],
+                             f'{name} still wears the browser face: {faces[name]}')
+
+        # the pills keep their own shape: a 999px radius is what says "toggle", not "action"
+        page_radius = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page_radius.goto(self.live_server_url + '/media-library/')
+        page_radius.wait_for_timeout(900)
+        pill = page_radius.evaluate("""() => {
+          const b = document.querySelector('.media-library__chips button');
+          const c = getComputedStyle(b); const r = b.getBoundingClientRect();
+          return {radius: c.borderTopLeftRadius, h: Math.round(r.height)};
+        }""")
+        page_radius.close()
+        self.assertEqual(pill['radius'], '999px', f'the pill lost its shape: {pill}')
+        self.assertEqual(pill['h'], 30, f'the pill grew past its shipped height: {pill}')
+
     def test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen(self):
         desktop_page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
         desktop_row = desktop_page.locator('.tatib__item--media')

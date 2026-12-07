@@ -107,10 +107,11 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__audio-play {
   position: relative; display: block; flex: 0 0 48px; width: 48px; height: 48px;
   border-radius: 50%; background: #514f48; color: #ddd8cd; cursor: pointer; pointer-events: auto;
-  transition: opacity 260ms ease, background 150ms ease, transform 120ms ease;
+  transition: opacity 260ms ease, background 150ms ease;
 }
-.screen__audio-play:hover { background: #656158; }
-.screen__audio-play:active { transform: scale(.94); }
+.screen__audio-play:hover { background: #68635b; }
+.screen__audio-play:active:not(:disabled) { background: #45433d; }
+.screen__audio-play:disabled { opacity: .45; cursor: not-allowed; }
 .screen__audio-play::before {
   content: ''; position: absolute; left: 20px; top: 16px;
   border-left: 12px solid currentColor; border-top: 8px solid transparent; border-bottom: 8px solid transparent;
@@ -127,7 +128,7 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__audio-box.is-idle .screen__audio-play { opacity: 0; pointer-events: none; }
 .screen__audio-box.is-idle .screen__audio-seek { opacity: .52; }
 .screen__audio-box.is-idle .screen__audio-times { opacity: .4; }
-@media (prefers-reduced-motion: reduce) { .screen__audio-play, .screen__audio-seek, .screen__audio-times { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .screen__audio-play, .screen__video-play, .screen__audio-seek, .screen__audio-times { transition: none; } }
 /* Spec 155: a playing recording takes the screen the way a playing video does — the
    audio box fills the viewport, so the corner cue and the mouse zones are off screen. */
 .screen__audio-box:fullscreen {
@@ -144,10 +145,11 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__video-play {
   position: relative; z-index: 1; display: block; flex: 0 0 58px; width: 58px; height: 58px;
   border-radius: 50%; background: #514f48; color: #ddd8cd; cursor: pointer; pointer-events: auto;
-  transition: background 150ms ease, opacity 220ms ease, transform 120ms ease;
+  transition: background 150ms ease, opacity 220ms ease;
 }
 .screen__video-play:hover { background: #68635b; }
-.screen__video-play:active { transform: scale(.94); }
+.screen__video-play:active:not(:disabled) { background: #45433d; }
+.screen__video-play:disabled { opacity: .45; cursor: not-allowed; }
 .screen__video-play::before {
   content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-42%, -50%);
   border-left: 12px solid currentColor; border-top: 8px solid transparent; border-bottom: 8px solid transparent;
@@ -315,6 +317,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
 }
 .projector-search-clear svg { width: 14px; height: 14px; }
 .projector-search-clear:hover { background: #36322b; color: var(--on); }
+.projector-search-clear:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .projector-search-clear:focus-visible { outline: 2px solid var(--on); outline-offset: 1px; }
 .projector-search-clear[hidden] { display: none; }
 .projector-find__row { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 6px; padding: 8px;
@@ -322,6 +325,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   text-align: left; font: inherit; cursor: pointer; }
 .projector-find__row:hover { background: #36322b; }
 .projector-find__row:disabled { opacity: .6; cursor: default; }
+.projector-find__row:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .projector-find__suggestion { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .projector-find__edition { color: var(--quiet); }
 .projector-find__count { flex: none; color: var(--quiet); }
@@ -425,6 +429,8 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .entry-list__item[aria-current="true"] { box-shadow: inset 2px 0 var(--quiet); }
   .entry-list__item:hover, .entry-list__item:focus-visible { background: #26231f; color: var(--ink); outline: none; }
   .entry-list__item[data-active="true"] { background: #36322b; color: var(--ink); }
+  .entry-list__item:active { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .07); }
+  .entry-list__item[aria-current="true"]:active { box-shadow: inset 2px 0 var(--quiet), inset 0 0 0 999px rgba(255, 255, 255, .07); }
   .entry-list__number { color: var(--quiet); font-variant-numeric: tabular-nums; }
   .entry-list__item[aria-current="true"] .entry-list__number { color: var(--on); }
   .entry-list__meta { display: block; margin-top: 2px; color: var(--quiet); font-size: 10px; }
@@ -433,7 +439,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue-bait, .cue-next, .cue-translation {
     appearance: none; border: 0; margin: 0; padding: 0;
     background: transparent; color: inherit; font: inherit; line-height: inherit;
-    transition: color 140ms ease, opacity 140ms ease;
+    transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
   }
   .cue-bait, .cue-translation { display: inline-flex; align-items: center; height: 24px; padding-top: 2px; }
   .cue-bait { cursor: pointer; }
@@ -453,8 +459,9 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   /* The author `display` above outranks the UA [hidden] rule: without this the
      next button's lone right-arrow icon stays painted when there is no next. */
   .cue-next[hidden] { display: none; }
-  .cue-next:hover { color: #817d74; }
-  .cue-next.on, .cue-next:active { color: var(--on); }
+  .cue-next:hover { color: #817d74; background: #2a2722; }
+  .cue-next:active { color: var(--on); background: #2a2722; }
+  .cue-next.on { color: var(--on); }
   .cue-bait:focus-visible, .cue-next:focus-visible, .cue-translation:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
   .mouse-zones {
     position: absolute; inset: 0 0 64px; z-index: 2;
@@ -489,13 +496,12 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
     position: absolute; right: 32px; bottom: 20px;
     margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
     color: #514d47; line-height: 0; z-index: 5;
-    transition: color 120ms ease, background-color 120ms ease, transform 120ms ease,
+    transition: color 120ms ease, background-color 120ms ease,
       opacity 180ms ease, visibility 0s linear 180ms;
   }
   .keys svg { display: block; width: 34px; height: 24px; }
-  .keys:hover { color: #817d74; }
-  body.projector.keys-open .keys, .keys:active { color: var(--on); }
-  .keys:active { transform: scale(0.96); }
+  .keys:hover { color: #817d74; background: #2a2722; }
+  body.projector.keys-open .keys, .keys:active { color: var(--on); background: #2a2722; }
   body.projector.cursor-hidden, body.projector.cursor-hidden * { cursor: none !important; }
   .cue { z-index: 5; transition: opacity 180ms ease, visibility 0s linear 180ms; }
   body.projector:not(.controls-idle) .cue,

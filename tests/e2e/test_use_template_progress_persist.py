@@ -99,9 +99,9 @@ class UseTemplateProgressPersistE2ETests(StaticLiveServerTestCase):
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % fill.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
         # Spec 260: the fill-in's title is prefilled and locked on the Set path.
-        title = self.page.locator('#editorContent input[name="title"]')
+        title = self.page.locator('#editorContent #id_title')
         self.assertEqual(title.input_value(), fill.title)
-        self.assertTrue(title.evaluate('el => el.readOnly'))
+        self.assertTrue(title.evaluate('el => el.disabled'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % fill.pk)) \
@@ -110,6 +110,7 @@ class UseTemplateProgressPersistE2ETests(StaticLiveServerTestCase):
     def settle_choice(self):
         self.page.click('[data-choice-open]')
         self.page.locator('[data-choose-pick]').first.click()
+        self.page.locator('[data-choose-confirm]').click()
 
     def settle_all(self):
         self.settle_fill(self.fill_a)

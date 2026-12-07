@@ -502,9 +502,12 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.assertNotIn('{#', fixed_text)
         self.assertNotIn('#}', fixed_text)
         action = self.page.locator('#generateModal .g-action').first
+        self.assertEqual(action.evaluate('el => getComputedStyle(el).color'),
+                         'rgb(28, 92, 60)', 'Set does not carry the primary outline colour')
         self.assertEqual(action.evaluate('el => getComputedStyle(el).backgroundColor'),
-                         'rgb(28, 92, 60)', 'Set is not the primary fill')
-        opacity = self.page.locator('#generateModal .g-fixed').first.evaluate(
+                         'rgba(0, 0, 0, 0)', 'Set is filled; an owed action is an outline')
+        # the mute belongs to the row's body, so the row's own separator stays full strength
+        opacity = self.page.locator('#generateModal .g-fixed .tatib__item').first.evaluate(
             'el => getComputedStyle(el).opacity')
         self.assertEqual(opacity, '0.52')
         expect(self.page.locator('[data-generate-next]')).to_be_disabled()
@@ -537,9 +540,17 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.assertEqual(by_title['Banner Sore']['mark'], 'image', marks)
         self.assertEqual(by_title['Matius 5:13']['mark'], 'scripture', marks)
         self.assertIsNone(by_title['Doa Penutup']['mark'], marks)
+        # The entry list is inset like the head and foot, so a fixed row's mark lines up
+        # with the title above it rather than sitting out at the row's own edge.
+        inset = self.page.evaluate("""() => {
+          const modal = document.querySelector('#generateModal').getBoundingClientRect();
+          const title = document.querySelector('#generateModal .editor__title').getBoundingClientRect();
+          return Math.round(title.x - modal.x);
+        }""")
         for row in marks:
             if row['mark']:
-                self.assertEqual(row['x'], 0, f"the mark is not in the row's gutter: {row}")
+                self.assertEqual(row['x'], inset,
+                                 f"the mark is not inset with the header: {row}")
 
     def test_a_media_pick_reads_type_first_then_its_name(self):
         """A media option names its file type, then the title or file name that tells it
@@ -566,6 +577,8 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.assertIn('sans', families['ref'])
         self.assertEqual(families['heading'], families['headMeta'], families)
         self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.evaluate('el => el.click()')
+        # one chooser layer per choice row: scope the Confirm to the open layer
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-confirm]').evaluate('el => el.click()')
         self.page.wait_for_timeout(300)
         value = self.page.locator('[data-choice-row][data-set="true"] [data-slot-value]').first
         self.assertEqual(value.inner_text().strip(), 'Image · Banner Sore · banner.png')
@@ -595,6 +608,7 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.assertTrue(all(label.strip() for label in labels), f'blank pick label: {labels}')
         self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.evaluate(
             'el => el.click()')
+        self.page.locator('[data-choose-confirm]').evaluate('el => el.click()')
         self.page.wait_for_timeout(400)
         value = self.page.locator('[data-choice-row][data-set="true"] [data-slot-value]').first
         self.assertTrue(value.inner_text().strip(), 'the settled row names nothing')
@@ -613,31 +627,237 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.assertIn('serif', parts['bodyFont'])
         self.assertNotEqual(parts['titleColor'], parts['bodyColor'], parts)
 
-    def test_change_is_outlined_once_a_row_is_settled(self):
-        """Change revises something already done; Set and Choose are the work still owed.
-        Both cannot be the filled accent, or the page stops showing what is left.
+    def test_set_and_choose_are_outlined_work_still_owed(self):
+        """Set and Choose are the work still owed: both are outlines carrying the primary
+        colour, and neither is the filled accent, so a page of settled rows shows no fill.
         """
         self.open_template()
         self.page.click('[data-generate-open]')
         expect(self.page.locator('#generateModal')).to_be_visible()
-        filled = self.page.locator('#generateModal .g-action').first.evaluate(
-            'el => getComputedStyle(el).backgroundColor')
-        self.assertEqual(filled, 'rgb(28, 92, 60)')
+        for label in ('Set', 'Choose'):
+            button = self.page.locator(
+                '#generateModal .g-action').filter(has_text=label).first
+            face = button.evaluate("""el => {
+              const c = getComputedStyle(el);
+              return {bg: c.backgroundColor, color: c.color, border: c.borderTopColor};
+            }""")
+            self.assertEqual(face['bg'], 'rgba(0, 0, 0, 0)', f'{label} is filled')
+            self.assertEqual(face['color'], 'rgb(28, 92, 60)', f'{label} loses the primary ink')
+            self.assertEqual(face['border'], 'rgb(28, 92, 60)', f'{label} loses the primary border')
 
+    def test_edit_revises_a_settled_fill_in(self):
+        """A settled fill-in reads Edit, not Change: it opens the field to revise the value
+        it already holds, and it carries a pencil so it cannot look like the Set still owed.
+        """
+        self.open_template()
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.locator('[data-slot-row] [data-slot-action]').first.evaluate('el => el.click()')
+        expect(self.page.locator('#editorContent form')).to_be_visible()
+        self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
+        self.page.click('#editorContent .editor__save')
+        self.page.wait_for_timeout(600)
+        edit = self.page.evaluate("""() => {
+          const row = document.querySelector('[data-slot-row][data-set="true"]:not([data-choice-row])');
+          const button = row.querySelector('.g-action');
+          const c = getComputedStyle(button);
+          return {text: button.textContent.trim(), bg: c.backgroundColor,
+                  border: c.borderTopColor, color: c.color,
+                  glyph: getComputedStyle(button, '::before').width};
+        }""")
+        self.assertEqual(edit['text'], 'Edit')
+        self.assertEqual(edit['bg'], 'rgba(0, 0, 0, 0)', 'Edit is filled')
+        self.assertEqual(edit['border'], 'rgb(217, 214, 205)', 'Edit loses the neutral outline')
+        self.assertEqual(edit['glyph'], '12px', 'Edit loses its pencil')
+
+    def test_a_fixed_row_is_dimmed_and_a_slot_row_is_not(self):
+        """A fixed row is reference, not work: it is muted and sits on a recessed band, so
+        the page separates what is already there from what still needs filling in.
+        """
+        self.open_rich()
+        self.page.locator('[data-generate-open]').first.evaluate('el => el.click()')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.wait_for_timeout(500)
+        faces = self.page.evaluate("""() => {
+          const fixed = document.querySelector('#generateModal .g-fixed');
+          const slot = document.querySelector('#generateModal .g-row--slot');
+          const content = fixed && (fixed.querySelector('.tatib__item') || fixed);
+          const second = document.querySelectorAll('#generateModal .g-fixed')[1];
+          return {fixedBg: fixed ? getComputedStyle(fixed).backgroundColor : null,
+                  fixedOpacity: fixed ? getComputedStyle(fixed).opacity : null,
+                  contentOpacity: content ? getComputedStyle(content).opacity : null,
+                  separator: second ? getComputedStyle(second).borderTopWidth : null,
+                  slotBg: slot ? getComputedStyle(slot).backgroundColor : null,
+                  slotOpacity: slot ? getComputedStyle(slot).opacity : null};
+        }""")
+        self.assertIsNotNone(faces['fixedBg'], 'no fixed row in the dialog')
+        self.assertNotEqual(faces['fixedBg'], 'rgba(0, 0, 0, 0)',
+                            'a fixed row paints no dimming band')
+        # the mute sits on the row's content, never on the row: opacity on the row would
+        # dim the separator it shares with its neighbour and the rows would run together
+        self.assertEqual(faces['fixedOpacity'], '1', 'the fixed row itself is faded')
+        self.assertEqual(faces['contentOpacity'], '0.52', 'the fixed row is no longer muted')
+        self.assertEqual(faces['slotOpacity'], '1', 'a slot row was muted with the fixed rows')
+        self.assertEqual(faces['separator'], '1px',
+                         'the fixed row lost the separator that divides it from its neighbour')
+        # the band is a slight recess, not a highlight: it must stay below the hover wash
+        alpha = float(faces['fixedBg'].rsplit('/', 1)[-1].strip(' )'))
+        self.assertLess(alpha, 0.1, f'the fixed band is too strong: {faces["fixedBg"]}')
+
+    def test_every_separator_in_the_list_matches(self):
+        """The rules that divide rows are one surface, not two: a fixed row's divider must
+        read exactly like the one between two slots, so the mute on a fixed row's body
+        must not reach the rule it shares with its neighbour.
+        """
+        self.open_rich()
+        self.page.locator('[data-generate-open]').first.evaluate('el => el.click()')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.wait_for_timeout(500)
+        rules = self.page.evaluate("""() => {
+          const rows = [...document.querySelectorAll('#generateModal .generate__body > .g-row')];
+          return rows.map((r, i) => {
+            const c = getComputedStyle(r);
+            return {i, kind: r.classList.contains('g-fixed') ? 'fixed' : 'slot',
+                    width: c.borderTopWidth, color: c.borderTopColor, opacity: c.opacity};
+          });
+        }""")
+        self.assertGreater(len(rules), 2, 'the dialog holds too few rows to compare')
+        # the first row has no rule above it; every other row should carry the same one
+        body = [r for r in rules[1:]]
+        self.assertEqual({r['width'] for r in body}, {'1px'}, f'separator widths differ: {body}')
+        self.assertEqual({r['color'] for r in body}, {'rgb(217, 214, 205)'},
+                         f'separator colours differ: {body}')
+        self.assertEqual(rules[0]['width'], '0px', 'the first row must not paint a rule above it')
+        # nothing in the list is faded, or its rule would be faded with it
+        self.assertEqual({r['opacity'] for r in rules}, {'1'},
+                         'a row is faded, which dims its separator too')
+        # the header's rule is the top of the list: no gap may open under it
+        gap = self.page.evaluate("""() => {
+          const head = document.querySelector('#generateModal .generate__head').getBoundingClientRect();
+          const row = document.querySelector('#generateModal .generate__body > .g-row').getBoundingClientRect();
+          return Math.round(row.top - head.bottom);
+        }""")
+        self.assertEqual(gap, 0, f'a {gap}px gap opens between the header rule and the first row')
+
+    def test_a_generate_row_highlights_on_hover(self):
+        """A row is a thing to act on, so it answers the pointer: an unsettled row deepens
+        its own danger wash, a settled row takes the neutral wash, and neither drags the
+        row beside it with it.
+        """
+        self.open_template()
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.wait_for_timeout(400)
+
+        def faces():
+            return self.page.evaluate("""() => [...document.querySelectorAll('#generateModal .g-row--slot')]
+              .map(r => ({set: r.dataset.set, bg: getComputedStyle(r).backgroundColor}))""")
+
+        rest = faces()
+        self.page.locator('#generateModal .g-row--slot').first.hover()
+        self.page.wait_for_timeout(300)
+        hovered = faces()
+        self.assertNotEqual(hovered[0]['bg'], rest[0]['bg'], 'the hovered row is not highlighted')
+        for i in range(1, len(rest)):
+            self.assertEqual(hovered[i]['bg'], rest[i]['bg'],
+                             f'hover leaks onto row {i}: {hovered[i]}')
+
+        # a settled row takes the neutral wash rather than the danger tint
+        self.page.mouse.move(4, 4)
+        self.page.wait_for_timeout(200)
+        self.page.locator('[data-slot-row] [data-slot-action]').first.evaluate('el => el.click()')
+        expect(self.page.locator('#editorContent form')).to_be_visible()
+        self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
+        self.page.click('#editorContent .editor__save')
+        self.page.wait_for_timeout(600)
+        self.page.locator('#generateModal .g-row--slot[data-set="true"]').first.hover()
+        self.page.wait_for_timeout(300)
+        settled = self.page.evaluate("""() => [...document.querySelectorAll(
+            '#generateModal .g-row--slot[data-set="true"]')]
+          .map(r => getComputedStyle(r).backgroundColor)""")
+        self.assertIn('rgba(31, 31, 29, 0.08)', settled,
+                      f'a settled row does not take the neutral hover wash: {settled}')
+
+    def test_a_chooser_row_is_clickable_and_marks_the_chosen_option(self):
+        """The whole row is the control, so the pointer is a hand wherever it rests on the
+        row, Preview included. The chosen option is marked by an accent bar down its left
+        edge with its own name in the accent ink -- no badge and no tick box in the row.
+        """
+        self.open_template()
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.locator('[data-choice-open]').first.evaluate('el => el.click()')
+        self.page.wait_for_timeout(400)
+        cursors = self.page.evaluate("""() => [...document.querySelectorAll(
+            '#generateModal .choose-layer:not([hidden]) .choose__item')]
+          .map(i => getComputedStyle(i).cursor)""")
+        self.assertTrue(cursors, 'no chooser rows')
+        self.assertEqual(set(cursors), {'pointer'}, f'the rows are not clickable: {cursors}')
+
+        # the row answers the pointer, so the operator can see which one a click lands on
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.hover()
+        self.page.wait_for_timeout(300)
+        hovered = self.page.evaluate("""() => {
+          const rows = [...document.querySelectorAll('#generateModal .choose-layer:not([hidden]) [data-choose-pick]')];
+          const c = getComputedStyle(rows[0]), idle = getComputedStyle(rows[1]);
+          return {bg: c.backgroundColor, idleBg: idle.backgroundColor, border: c.borderTopColor};
+        }""")
+        self.assertNotEqual(hovered['bg'], 'rgba(0, 0, 0, 0)', 'the hovered row is not highlighted')
+        self.assertNotEqual(hovered['bg'], hovered['idleBg'], 'hover leaks onto the row beside it')
+        self.page.mouse.move(4, 4)
+        self.page.wait_for_timeout(200)
+
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').nth(1).evaluate(
+            'el => el.click()')
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-confirm]').evaluate(
+            'el => el.click()')
+        self.page.wait_for_timeout(400)
+        self.page.locator('[data-choice-row] [data-choice-open]').first.evaluate('el => el.click()')
+        self.page.wait_for_timeout(500)
+        marks = self.page.evaluate("""() => [...document.querySelectorAll(
+            '#generateModal .choose-layer:not([hidden]) [data-choose-pick]')]
+          .map(i => {
+            const ref = i.querySelector('.choose__ref');
+            return {chosen: i.dataset.chosen,
+                    bar: getComputedStyle(i, '::before').opacity,
+                    ink: getComputedStyle(ref).color};
+          })""")
+        chosen = [m for m in marks if m['chosen'] == 'true']
+        self.assertEqual(len(chosen), 1, marks)
+        self.assertEqual(chosen[0]['bar'], '1', 'the chosen option draws no bar')
+        self.assertEqual(chosen[0]['ink'], 'rgb(28, 92, 60)', 'the chosen name is not in the accent')
+        for row in [m for m in marks if m['chosen'] != 'true']:
+            self.assertEqual(row['bar'], '0', f'an unchosen option draws a bar: {row}')
+        # no badge and no tick box: the marker is the bar and the name's own ink
+        self.assertEqual(
+            self.page.locator('#generateModal .choose__state, #generateModal .choose__tick').count(), 0,
+            'the chooser still marks its option with a badge or a tick box')
+
+    def test_change_revises_a_settled_choice(self):
+        """A settled choice reads Change on the neutral outline and carries the pencil, the
+        same revision cue a settled fill-in gets; the label stays its own word.
+        """
+        self.open_template()
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
         self.page.locator('[data-choice-open]').first.evaluate('el => el.click()')
         self.page.wait_for_timeout(400)
         self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.evaluate(
             'el => el.click()')
+        self.page.locator('[data-choose-confirm]').evaluate('el => el.click()')
         self.page.wait_for_timeout(400)
         change = self.page.evaluate("""() => {
           const row = document.querySelector('[data-choice-row][data-set="true"]');
           const button = row.querySelector('.g-action');
           const c = getComputedStyle(button);
-          return {text: button.textContent.trim(), bg: c.backgroundColor, border: c.borderColor, color: c.color};
+          return {text: button.textContent.trim(), bg: c.backgroundColor,
+                  border: c.borderColor, color: c.color,
+                  glyph: getComputedStyle(button, '::before').width};
         }""")
         self.assertEqual(change['text'], 'Change')
         self.assertEqual(change['bg'], 'rgba(0, 0, 0, 0)', 'Change is still filled')
         self.assertEqual(change['color'], 'rgb(31, 31, 29)')
+        self.assertEqual(change['glyph'], '12px', 'Change loses its pencil')
 
     def test_the_chooser_shows_a_text_options_words(self):
         """A text option is its words: the picker listed a blank reference and nothing else,
@@ -692,6 +912,7 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.evaluate(
             'el => el.click()')
+        self.page.locator('[data-choose-confirm]').evaluate('el => el.click()')
         self.page.wait_for_timeout(400)
         self.page.locator('[data-generate-close]').first.evaluate('el => el.click()')
         expect(self.page.locator('[data-generate-leave]')).to_be_visible()
@@ -745,6 +966,7 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(300)
         self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').first.evaluate(
             'el => el.click()')
+        self.page.locator('[data-choose-confirm]').evaluate('el => el.click()')
         self.page.wait_for_timeout(300)
         status = self.page.locator('[data-generate-status]').inner_text().strip()
         # one row is left and it is settled: the footer counts one, not the two it opened on
@@ -847,9 +1069,9 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         # the fill-in: its kind's own modal, validated, never saved
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % self.fill_in.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
-        title = self.page.locator('#editorContent input[name="title"]')
+        title = self.page.locator('#editorContent #id_title')
         self.assertEqual(title.input_value(), self.fill_in.title)
-        self.assertTrue(title.evaluate('el => el.readOnly'))
+        self.assertTrue(title.evaluate('el => el.disabled'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_in.pk)) \
@@ -857,6 +1079,7 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         # the choice: the chooser lists its options and picking one settles the row
         self.page.click('[data-choice-open]')
         self.page.locator('[data-choose-pick]').first.click()
+        self.page.locator('[data-choose-confirm]').click()
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.choice.pk)) \
             .to_contain_text('Doa Damai')
         expect(self.page.locator('[data-generate-status]')).to_contain_text('All 2 entries settled')

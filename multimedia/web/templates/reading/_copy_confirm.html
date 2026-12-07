@@ -1,10 +1,11 @@
 {% comment %}The Copy as template confirmation (spec 167 FR-020, spec 215). It is a dialog of
-its own: the layer covers the window, and the edit dialog it asks about stays open and dimmed
-behind it. It names what the copy will be called, because a copy that silently keeps the
-source's name leaves two records sharing one name (spec 215 US2).{% endcomment %}
-<div class="editor__confirm-layer" data-copy-confirm hidden>
-  <div class="editor__confirm" role="alertdialog" aria-modal="true"
-       aria-labelledby="copyConfirmTitle" aria-describedby="copyConfirmLead">
+its own, shown above the edit dialog: its ::backdrop covers the window and the edit dialog
+stays open and dimmed behind it, so the card is never clipped by the editor's box. It names
+what the copy will be called, because a copy that silently keeps the source's name leaves
+two records sharing one name (spec 215 US2).{% endcomment %}
+<dialog class="editor__copy-dialog" data-copy-confirm
+        aria-labelledby="copyConfirmTitle" aria-describedby="copyConfirmLead">
+  <div class="editor__confirm">
     <h3 id="copyConfirmTitle">Copy as template?</h3>
     <p class="confirm__lead" id="copyConfirmLead">A new template from this Tata Ibadah — same
       entries, in the same order. The one you are editing does not change.</p>
@@ -23,7 +24,7 @@ source's name leaves two records sharing one name (spec 215 US2).{% endcomment %
 
     <div class="editor__confirm-actions">
       <button type="button" class="editor__cancel" data-copy-cancel>Cancel</button>
-      <button type="button" class="editor__save" data-copy-accept>Copy as template</button>
+      <button type="button" class="editor__save" data-copy-accept autofocus>Copy as template</button>
     </div>
   </div>
-</div>
+</dialog>

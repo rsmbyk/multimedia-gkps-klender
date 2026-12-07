@@ -1226,10 +1226,12 @@ date picker SHALL initialise whichever way the dialog arrived — a full page lo
 stage swap alike. A text or media entry created from a fill-in SHALL carry that fill-in's title, and a
 text or media entry created from a choice SHALL carry that choice's title rather than the chosen option's
 title; the content copied into the entry is unchanged. For a text or media fill-in, **Set** SHALL open
-the kind's New modal with its Title field prefilled from the fill-in's title and non-editable, including
-after a validation-error re-render, while every ordinary Add/Edit and a choice's `+ Add option` SHALL
-keep that field blank or their own and editable. (spec 167; swap-path binding added by spec 195;
-slot-title rules added by spec 260)
+the kind's New modal with its Title field prefilled from the fill-in's title and disabled — not merely
+read-only, so it cannot be focused and cannot be mistaken for a broken field — with a hidden input
+carrying that title through the save, including after a validation-error re-render, while every
+ordinary Add/Edit and a choice's `+ Add option` SHALL keep that field blank or their own and editable.
+(spec 167; swap-path binding added by spec 195; slot-title rules added by spec 260; the field disabled
+rather than read-only in spec 266)
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
