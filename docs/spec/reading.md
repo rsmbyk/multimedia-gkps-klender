@@ -1833,8 +1833,8 @@ The large verse editor SHALL paint one rule in its header: the existing 1px `--d
 border of `.editor__head`. The title inside that header SHALL NOT paint a rule of its own. Its 21px
 font at weight 640, 21px top inset and x=289 text inset stay; moving its 20px bottom padding to the
 header's `20px 26px 14px` puts the title-to-rule gap at 16–17px, matching the other editors' 16px.
-The header's 16px bottom margin and the large form's 14px first-field margin stay, so the rule sits
-30px above the `Lyric` label. `New verse` and `Edit verse n` follow this rule; songbook, song and
+The header's 14px bottom margin and the large form's first-field margin (now 0) give the rule
+14px above the `Lyric` label, same gap as the base editor. `New verse` and `Edit verse n` follow this rule; songbook, song and
 Tata Ibadah editors and the loading skeleton are unchanged. (spec 226)
 
 #### Scenario: opening the add dialog

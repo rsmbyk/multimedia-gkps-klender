@@ -11,7 +11,7 @@ One umbrella spec, five sequential previews. `build_preview.py` and `build_prima
 | P2 | Danger buttons — 14 controls in three categories | Approved and implemented |
 | P3 | Secondary / outline buttons + Generate revision | Approved and implemented |
 | P4 | Modal grammar — radii, hairline/shadow, header/footer, action order, overlay/nesting, form empty/dirty and leave confirm, motion | Review — rebuilt with the form rules |
-| P5 | List row borders | Not drafted |
+| P5 | List row borders | Review — `list-borders.html`: five lists lose the trailing rule on the last row; D1 decided (sidebar keeps whitespace), D2 applied (media-file rule is `--divider`) |
 | P6 | Centring at 1920×1080 / 1920×1200 | Not drafted |
 
 Approving P1 approves only P1's numbers. It is not gate-1 acceptance of the whole spec and does not

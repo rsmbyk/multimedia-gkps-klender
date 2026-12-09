@@ -22,6 +22,14 @@
   var confirmCancel = modal && modal.querySelector('[data-confirm-cancel]');
   var confirmAccept = modal && modal.querySelector('[data-confirm-accept]');
   if (!modal || typeof modal.showModal !== 'function') return;
+
+  /* The confirmation is a top-layer popover (a fixed layer, not a second <dialog>):
+     its box is the window, not the preview dialog's box. */
+  function confirmIsOpen() {
+    if (!confirmLayer) return false;
+    if (typeof confirmLayer.showPopover === 'function') return confirmLayer.matches(':popover-open');
+    return !confirmLayer.hidden;
+  }
   var feedback = window.gkpsEditFeedback;
   if (feedback) feedback.guardDialog(modal);
 
@@ -560,33 +568,47 @@
     pendingButton = button;
     confirmTitle.textContent = 'Switch to '
       + (targetMode === 'single_screen' ? 'Single-screen' : 'Multi-line') + '?';
-    confirmLayer.hidden = false;
+    if (typeof confirmLayer.showPopover === 'function') {
+      if (!confirmLayer.matches(':popover-open')) confirmLayer.showPopover();
+    } else {
+      confirmLayer.hidden = false;
+    }
     confirmCancel.focus();
   });
 
   function cancelConfirmation() {
-    confirmLayer.hidden = true;
+    if (typeof confirmLayer.hidePopover === 'function' && confirmLayer.matches(':popover-open')) {
+      confirmLayer.hidePopover();
+    } else {
+      confirmLayer.hidden = true;
+    }
     pendingMode = null;
     if (pendingButton) pendingButton.focus();
     pendingButton = null;
   }
 
   confirmCancel.addEventListener('click', cancelConfirmation);
+  /* The layer is a fixed window layer; a click on its scrim dismisses only the
+     confirmation, leaving the preview open (spec 266 P4: scrim dismisses the top
+     layer). A click inside the card must not. */
+  confirmLayer.addEventListener('click', function (event) {
+    if (event.target === confirmLayer) cancelConfirmation();
+  });
   confirmAccept.addEventListener('click', function () {
     var nextMode = pendingMode;
     cancelConfirmation();
     if (nextMode) saveBreaks(null, nextMode);
   });
   modal.addEventListener('keydown', function (event) {
-    if (event.key === 'Tab') markShortcut(false);   /* the indicator returns to a reader who navigates */
-    if (confirmLayer.hidden && modal.classList.contains('is-pdf-preview') && pdfDocument
+    if (event.key === 'Tab') markShortcut(false);
+    if (!confirmIsOpen() && modal.classList.contains('is-pdf-preview') && pdfDocument
         && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       var target = pdfPage + (event.key === 'ArrowRight' ? 1 : -1);
       if (target >= 1 && target <= pdfDocument.numPages) { pdfPage = target; drawPDFPreview(); }
       return;
     }
-    if (confirmLayer.hidden && modal.classList.contains('is-audio-preview') && event.key === ' '
+    if (!confirmIsOpen() && modal.classList.contains('is-audio-preview') && event.key === ' '
         && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey
         && event.target !== content.querySelector('[data-audio-seek]')) {
       event.preventDefault();
@@ -594,7 +616,7 @@
       if (audioPlayer) audioPlayer.toggle();
       return;
     }
-    if (confirmLayer.hidden && modal.classList.contains('is-video-preview') && event.key === ' '
+    if (!confirmIsOpen() && modal.classList.contains('is-video-preview') && event.key === ' '
         && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey
         && !event.shiftKey && !event.target.closest('button, input, select, textarea, [contenteditable="true"]')) {
       event.preventDefault();
@@ -602,7 +624,7 @@
       if (videoPlayer) videoPlayer.toggle();
       return;
     }
-    if (confirmLayer.hidden && event.key === 'Tab' && tabsHost && !tabsHost.hidden && footer.hidden) {
+    if (!confirmIsOpen() && event.key === 'Tab' && tabsHost && !tabsHost.hidden && footer.hidden) {
       /* The verse tabs sit before the scroller in the dialog's own order, and the scroller is its last
          focusable element: the two ends of the reading loop hand focus to each other, so the tabs stay
          one Tab away from the body the dialog opens on (spec 153). No other preview's order changes. */
@@ -619,7 +641,7 @@
         return;
       }
     }
-    if (confirmLayer.hidden) return;
+    if (!confirmIsOpen()) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -634,13 +656,13 @@
   });
   modal.addEventListener('cancel', function (event) {
     if (event.target !== modal) return;
-    if (!confirmLayer.hidden) { event.preventDefault(); cancelConfirmation(); return; }
+    if (confirmIsOpen()) { event.preventDefault(); cancelConfirmation(); return; }
     event.preventDefault();
     closePreview();
   });
 
   modal.addEventListener('click', function (event) {
-    if (event.target === modal && confirmLayer.hidden && !saving) closePreview();
+    if (event.target === modal && !confirmIsOpen() && !saving) closePreview();
   });
 
   modal.addEventListener('close', function () {
@@ -658,7 +680,11 @@
     modal.setAttribute('aria-label', 'Preview');
     split = null;
     breaks = null;
-    confirmLayer.hidden = true;
+    if (typeof confirmLayer.hidePopover === 'function' && confirmLayer.matches(':popover-open')) {
+      confirmLayer.hidePopover();
+    } else {
+      confirmLayer.hidden = true;
+    }
     pendingMode = null;
     pendingButton = null;
     if (origin) origin.classList.remove('is-modal-origin');

@@ -24,19 +24,6 @@
   function bindModal() {
     if (modal.dataset.genBound) return;
     modal.dataset.genBound = 'true';
-    modal.addEventListener('cancel', function (event) {
-      if (escapeHandled) {
-        /* the keydown path opened the leave layer; the browser's own cancel must not
-           then treat that layer as one to dismiss */
-        escapeHandled = false;
-        event.preventDefault();
-        return;
-      }
-      if (openChooser) { event.preventDefault(); hideChooser(); }
-      else if (!confirmLayer.hidden) { event.preventDefault(); confirmLayer.hidden = true; }
-      else if (leaveLayer && !leaveLayer.hidden) { event.preventDefault(); leaveLayer.hidden = true; }
-      else if (dirty()) { event.preventDefault(); attemptClose(); }
-    });
     /* The backdrop is the dialog's own element: a click there, and not on any layer
        inside it, dismisses the dialog the way Cancel does. */
     modal.addEventListener('click', function (event) {
@@ -137,7 +124,6 @@
   var pendingSlot = null;         // the row whose kind form is open, if any
   var openChooser = null;
   var chooserOpener = null;
-  var escapeHandled = false;   // the keydown path already answered this Escape
 
   /* ---------- progress kept for this template on this browser, for seven days ---------- */
   /* One key per template: two templates never share work, and a Create clears only the
@@ -645,6 +631,23 @@
     open();
   });
 
+  /* Resolve the generate dialog from the DOM at event time. The reading shell can
+     replace this node, so a closure reference (or a listener bound to one node) can
+     be stale while the live modal is a different element — which is how a native
+     Escape close slips past a per-modal listener. */
+  function liveGenerateModal() {
+    var el = document.getElementById('generateModal');
+    return (el && typeof el.showModal === 'function') ? el : null;
+  }
+
+  /* Escape is owned entirely here, in the capture phase, so the dialog's own
+     default action — which fires `cancel` and, if it is not canceled, closes the
+     modal — never runs. One listener cannot double-fire. It resolves the live modal
+     at event time because the reading shell can replace that node, leaving a
+     closure reference (and any per-modal listener bound to it) stale. The cancel
+     event is deliberately not used: Chromium does not always treat it as
+     cancelable in the nested leave-dialog path, so preventing the keydown is what
+     actually stops the close. */
   document.addEventListener('keydown', function (event) {
     if (openChooser && event.target.closest('.choose__item[data-choose-pick]')
         && (event.key === 'Enter' || event.key === ' ')) {
@@ -652,33 +655,26 @@
       selectChoice(event.target.closest('.choose__item[data-choose-pick]'));
       return;
     }
-    if (event.key !== 'Escape' || !modal || !modal.open) return;
+    if (event.key !== 'Escape') return;
+    var live = liveGenerateModal();
+    if (!live || !live.open) return;
     /* A dialog above this one owns Escape: the entry editor (or a preview) opened on
-       top of the generate modal is the topmost modal, so its cancel event must get the
-       key. The chooser is a layer, not a dialog, and is handled below. */
+       top of the generate modal is the topmost modal, so this one must not swallow
+       the key. */
     if (document.querySelectorAll('dialog[open]').length > 1) return;
-    if (openChooser) return;   // the chooser's own handler owns Escape
-    if (!confirmLayer.hidden || (leaveLayer && !leaveLayer.hidden)) return;
-    /* A modal dialog fires `cancel` on Escape only while focus is inside it. After a
-       slot form saves, focus can land on the body, and the dialog stays open with no
-       answer at all. Handle that case here; the flag stops the `cancel` event that
-       follows when focus is inside from dismissing the layer just opened. */
-    escapeHandled = true;
     event.preventDefault();
-    attemptClose();
-    window.setTimeout(function () { escapeHandled = false; }, 0);
-  });
+    onEscape();
+  }, true);
 
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape' || !openChooser) return;
-    /* A chooser can be covered by another dialog -- the Preview opened from one of its
-       rows, say. Escape belongs to that dialog then: swallowing it here left the preview
-       open and closed this modal instead. */
-    if (modal && !modal.open) return;
-    if (document.querySelectorAll('dialog[open]').length > 1) return;
-    event.preventDefault();
-    hideChooser();
-  });
+  /* One Escape action: layers are dismissed first; only an empty dialog asks to
+     close, and a dirty one asks to leave instead. Shared by the keydown above and
+     the backdrop so every route is the same. */
+  function onEscape() {
+    if (openChooser) { hideChooser(); return; }
+    if (!confirmLayer.hidden) { confirmLayer.hidden = true; return; }
+    if (leaveLayer && !leaveLayer.hidden) { leaveLayer.hidden = true; return; }
+    attemptClose();
+  }
 
   function submit(button) {
     var name = (nameInput.value || '').trim() || modal.dataset.generateName;

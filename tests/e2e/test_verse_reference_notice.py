@@ -147,7 +147,7 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
     def test_disabled_delete_is_neutral(self):
         page = self._page()
         state = self._open(page)
-        self.assertEqual(state['del']['opacity'], '1')
+        self.assertEqual(state['del']['opacity'], '0.5')
         self.assertEqual(state['del']['cursor'], 'not-allowed')
         self.assertEqual(state['del']['bg'], state['tokens']['bg'])
         self.assertEqual(state['del']['border'], state['tokens']['border'])

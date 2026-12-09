@@ -1190,10 +1190,69 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.open_copy_confirmation()
         self.page.keyboard.press('Escape')
         self.page.wait_for_timeout(150)
-        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.hidden'))
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => !el.open'))
         self.assertTrue(self.page.evaluate(
             "() => document.getElementById('editorModal').open"),
             'Escape closed the edit dialog instead of the confirmation')
+        self.stop_browser()
+
+    def test_dirty_escape_raises_guard_then_dismisses_it(self):
+        """The copy dialog: first Escape raises the Leave guard, the second
+        dismisses it without closing the confirmation or the editor modal."""
+        self.open_copy_confirmation()
+        self.page.fill('[data-copy-name]', 'Probe Esc')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(200)
+        self.assertTrue(self.page.locator('[data-copy-leave]').evaluate('el => el.open'))
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.open'))
+        self.assertTrue(self.page.evaluate(
+            "() => document.getElementById('editorModal').open"))
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(200)
+        self.assertFalse(self.page.locator('[data-copy-leave]').evaluate('el => el.open'))
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.open'))
+        self.assertTrue(self.page.evaluate(
+            "() => document.getElementById('editorModal').open"))
+
+    def test_enter_on_the_leave_guard_confirms_leave(self):
+        """US6/AC4: with the Leave guard open, Enter activates its primary (Leave)
+        wherever focus sits -- here on the safe secondary Stay -- so the guard and
+        the copy dialog close, the edit dialog stays open, and nothing is copied
+        (a copy would navigate to the new template)."""
+        self.open_copy_confirmation()
+        self.page.fill('[data-copy-name]', 'Probe Enter')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(200)
+        self.assertTrue(self.page.locator('[data-copy-leave]').evaluate('el => el.open'))
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.open'))
+        # focus is on the safe secondary, so only the primary-wins fix can leave
+        self.assertTrue(self.page.evaluate(
+            "() => document.activeElement === document.querySelector('[data-copy-leave-stay]')"),
+            'the guard must leave focus on Stay for this to prove Enter takes the primary')
+        url_before = self.page.url
+        self.page.keyboard.press('Enter')
+        self.page.wait_for_timeout(200)
+        self.assertFalse(self.page.locator('[data-copy-leave]').evaluate('el => el.open'),
+                         'Enter on the guard must leave (close the guard), not stay')
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => !el.open'),
+                        'the copy dialog must close with the guard')
+        self.assertTrue(self.page.evaluate(
+            "() => document.getElementById('editorModal').open"),
+            'the edit dialog must stay open')
+        self.assertEqual(self.page.url, url_before,
+                         'Enter must leave, not copy -- a copy would navigate to the new template')
+        self.stop_browser()
+
+    def test_cancel_closes_only_the_confirmation(self):
+        """FR-011: Cancel on a clean copy closes the confirmation and leaves the
+        edit dialog open -- the same one-layer result Escape gives."""
+        self.open_copy_confirmation()
+        self.page.click('[data-copy-cancel]')
+        self.page.wait_for_timeout(150)
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => !el.open'))
+        self.assertTrue(self.page.evaluate(
+            "() => document.getElementById('editorModal').open"),
+            'Cancel closed the edit dialog instead of the confirmation')
         self.stop_browser()
 
     def test_the_scrim_closes_the_confirmation(self):
@@ -1201,11 +1260,11 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.open_copy_confirmation()
         self.page.click('[data-copy-confirm] .editor__confirm h3')
         self.page.wait_for_timeout(100)
-        self.assertFalse(self.page.locator('[data-copy-confirm]').evaluate('el => el.hidden'),
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.open'),
                          'a click on the card must not dismiss the confirmation')
         self.page.mouse.click(20, 20)
         self.page.wait_for_timeout(150)
-        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => el.hidden'))
+        self.assertTrue(self.page.locator('[data-copy-confirm]').evaluate('el => !el.open'))
         self.assertTrue(self.page.evaluate(
             "() => document.getElementById('editorModal').open"))
         self.stop_browser()

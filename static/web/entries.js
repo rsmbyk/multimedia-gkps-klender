@@ -473,6 +473,31 @@
     event.stopPropagation();
     closeMenus(content);
   });
+  /* Escape from the editor modal: dirty-form guard (spec 266 P4). Shared
+     modal with editors.js; the leave dialog (#editorLeaveDialog) and its
+     Stay/Leave buttons are already wired. Only the editor modal and its
+     leave dialog own Escape here; if any other dialog (copy confirmation,
+     media) is open, Escape is left to that dialog. */
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.repeat) return;
+    var leaveEl = leaveLayer();
+    var openDialogs = document.querySelectorAll('dialog[open]');
+    for (var i = 0; i < openDialogs.length; i++) {
+      var other = openDialogs[i];
+      if (other !== modal && other !== leaveEl) return; /* another dialog owns Escape */
+    }
+    if (!modal.open && !(leaveEl && leaveEl.open)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    /* Escape closes an open picker menu, not the dialog. */
+    if (content.querySelector('.editor__picker-menu:not([hidden])')) {
+      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content);
+      return;
+    }
+    if (leaveEl && leaveEl.open) { hideLeave(true); return; } /* Escape cancels the prompt */
+    if (formDirty()) { showLeave(); return; }
+    close();
+  });
   /* the modal scrolls under an open menu: re-fit it rather than let it clip */
   var pickerScrollGeneration = 0;
   content.addEventListener('scroll', function () {
@@ -608,6 +633,7 @@
       ? [].slice.call(translationToggle.querySelectorAll('[data-edition-option]')) : [];
     if (!select || !chapter || !from || !to) return;
     if (!bookSearch || !bookList) return;
+    var form = select.closest('form');
 
     var verses = [];
 
@@ -788,6 +814,7 @@
           syncTo();
           keep(to, wantedTo);
           renderRangeControl(to);
+          if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
           return verses;
         })
         .catch(function () {
@@ -796,6 +823,7 @@
           from.innerHTML = '';
           renderRangeControl(from);
           syncTo();
+          if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
           if (feedback) feedback.showFailure('Could not load chapter verses',
             'The selected chapter’s verses could not be loaded. Try again.');
         });
@@ -1142,7 +1170,11 @@
     });
 
     /* Verse tiles: native checkboxes stay the value carrier; a drag only previews. */
-    box.addEventListener('change', syncVerse);
+    box.addEventListener('change', function () {
+      syncVerse();
+      var form = box.closest('form');
+      if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     box.addEventListener('click', function (event) {
       if (!suppressClick) return;
       event.preventDefault();
@@ -1236,6 +1268,57 @@
     });
   }
 
+  /* One Save gate per required-field rule: `test` is re-run on every input/change
+     and the primary action follows it. The entry forms name the fields they need
+     (the pickers write the hidden selects; the verses are checkboxes), so the
+     rule is read from the same controls the form submits. */
+  function entryRequired(form, test) {
+    var save = form.querySelector('.editor__save');
+    if (!save) return;
+    function sync() { save.disabled = !test(); }
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    sync();
+  }
+
+  /* spec: a passage needs a book, a chapter and a starting verse (the ending is
+     optional). All three land in the hidden selects the pickers write. */
+  function wireScriptureSave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-entry-form="scripture"]'), function (form) {
+        var value = function (name) {
+          var field = form.querySelector('[name="' + name + '"]');
+          return !!(field && field.value);
+        };
+        entryRequired(form, function () {
+          return value('book_translation') && value('chapter') && value('verse_start');
+        });
+      });
+  }
+
+  /* spec: a song entry needs a song and at least one verse of it. */
+  function wireSongSave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-entry-form="song"]'), function (form) {
+        var song = form.querySelector('[name="song"]');
+        entryRequired(form, function () {
+          return !!(song && song.value)
+            && form.querySelectorAll('[name="verses"]:checked').length > 0;
+        });
+      });
+  }
+
+  /* The legacy row form (spec 007): a text row needs its text; an end-of-section
+     note holds none, so it has no required field and stays enabled. */
+  function wireLegacySave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-old-item-form="text"]'), function (form) {
+        var text = form.querySelector('[name="text"]');
+        if (!text) return;
+        entryRequired(form, function () { return text.value.trim() !== ''; });
+      });
+  }
+
   function wireScreenMode(scope) {
     var switcher = scope.querySelector('[data-create-screen-mode]');
     if (!switcher) return;
@@ -1259,6 +1342,9 @@
     wireScripture(scope);
     wireSongPicker(scope);
     wireTextSave(scope);
+    wireScriptureSave(scope);
+    wireSongSave(scope);
+    wireLegacySave(scope);
     wireScreenMode(scope);
     if (window.gkpsMediaEntry) window.gkpsMediaEntry.wire(scope);
   }
@@ -1271,9 +1357,9 @@
   function confirmDelete(id, oldItem) {
     announce('');
     content.innerHTML =
-      '<div class="editor__confirm">'
-      + '<p class="editor__confirm-title">Delete this ' + (oldItem ? 'row' : 'entry') + '?</p>'
-      + '<p class="editor__hint">The service order stays as it was otherwise; only this item goes.</p>'
+      '<div class="editor__confirm editor__confirm--entry">'
+      + '<h3 class="editor__confirm-title">Delete this ' + (oldItem ? 'row' : 'entry') + '?</h3>'
+      + '<p class="confirm__lead">The service order stays as it was otherwise; only this item goes.</p>'
       + '<div class="editor__actions">'
       + '<button type="button" class="editor__cancel" data-editor-close>Cancel</button>'
       + '<button type="button" class="editor__danger editor__danger--confirm" data-confirm-delete data-enter-delete>Delete '

@@ -21,8 +21,8 @@ after all queued previews are accepted.
 | P2 | Danger buttons | 14 controls in three categories: delete confirmation dialog, icon-only row, regular text delete | Approved and implemented |
 | P3 | Secondary / outline buttons + Generate revision | 13 outlined roles in two faces — owed (Set, Choose) as primary outlines, settled (Edit, Change) as neutral outlines with a pencil — with the entry row's Preview/Edit as outline members and its Delete as a danger member, plus the revised Generate fill-in/chooser interaction | Approved and implemented: all thirteen roles, the four Generate row actions and the entry row controls in `generate.css`/`components.css` |
 | P4 | Modal grammar | radii, hairline/shadow, header/footer rules, action order, overlay and nesting, form empty/dirty and leave confirm, motion | Review — rebuilt with the overlay/nesting and form rules; awaiting approval |
-| P5 | List borders | between-row separator only; first/last visible rows have 0px | Not drafted |
-| P6 | Centring | book number/shortcut and dock date at 1920×1080 and 1920×1200 | Not drafted |
+| P5 | List borders | between-row separator only; first/last visible rows have 0px | Review — preview `list-borders.html`; the five trailing-rule fixes and D2 (media-file rule now `--divider`) are implemented; D1 (sidebar keeps whitespace separation) decided |
+| P6 | Centring | book number/shortcut and dock date at 1920×1080 and 1920×1200 | Draft — `.book__n` measures −1px at both heights; shortcut and dock not yet measured; no nudges applied |
 
 ## User Scenarios & Testing
 
@@ -76,7 +76,7 @@ radius, header/footer rules, action placement, overlay behavior, shadows and mot
 **Why this priority**: several lists paint a trailing border on the last row and some a rule before
 the first visible row.
 
-**Independent Test**: P4 preview and a border probe on first/middle/last visible rows.
+**Independent Test**: P5 preview and a border probe on first/middle/last visible rows.
 
 **Acceptance scenarios**
 
@@ -329,6 +329,21 @@ real markup and base CSS frozen at `5c8163af`.
 ### Session 2026-12-05
 
 - Q: The audio and video play controls — do they share one state family, and should the projector's copy of them match? → A: Yes, one family. Rest, hover, pressed-down tint and disabled on all six; no scale or movement on press, and the box must not change between states. The reading audio play keeps the filled-primary face because its page is a light canvas; the video plays and the projector plays keep the neutral grey because their stages are dark. All five grey controls converge on `#68635b` hover and `#45433d` press. The projector's plays previously scaled to `.94` on press and used a different hover grey; both are gone. The reading buttons take opacity `.45` when disabled; the projector controls are `<span>` cues rather than buttons, so they have no disabled state.
+
+### Session 2026-12-09 — P6 centring
+
+- Scope: the sidebar book number (`.book__n`) and shortcut (`.book__a`), and the dock service
+  row name (`.servicerow__n`) and date (`.servicerow__d`), at 1920×1080 and 1920×1200.
+- Measured: `.book__n` sits 1px above its parent's centre at both heights (`/tatib/331/`,
+  top 171, height 22, dy −1.0 at 1080 and 1200). The number is the only one of the four that
+  exists on that route.
+- Not measured: `.book__a`/`.book__s` are absent from `/tatib/331/` (the panel shows one book,
+  no shortcut slot), and `.servicerow*` is absent from `/projector` (no active service, so the
+  dock renders nothing). Both need the page/state that actually shows them before a number.
+- No CSS nudges are applied for P6. The 0.15em blanket rule and the 2px `.editor-add__label`
+  were experiments and are reverted; they were never this measurement.
+- Decision needed: whether the −1px number gets a 1px nudge, and what the shortcut and the dock
+  date measure once their page/state is open.
 
 ### Session 2026-12-07
 

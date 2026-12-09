@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P5 — List row borders (spec 266)</title>
+<style>
+  :root{
+    --divider:#d9d6cd; --ink:#1f1f1d; --head:#646357; --canvas:#fff;
+    --rail:#edebe3; --focus:#1c5c3c; --mix:color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;font:14px/1.45 ui-sans-serif,system-ui,sans-serif;background:#f4f3ef;color:var(--ink)}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--head);margin:0 0 20px;max-width:760px}
+  .rule-card{background:var(--canvas);border:1px solid var(--divider);border-radius:10px;padding:16px 18px;margin:0 0 18px;max-width:980px}
+  .rule-card h2{font-size:15px;margin:0 0 2px}
+  .rule-card p{margin:0;color:var(--head)}
+  code{font:12px ui-monospace,monospace;background:var(--rail);padding:1px 5px;border-radius:4px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:980px}
+  .card{background:var(--canvas);border:1px solid var(--divider);border-radius:10px;padding:14px 16px;margin:0 0 18px}
+  .card h3{font-size:13px;margin:0 0 10px}
+  .card h3 .tag{font-weight:500;color:var(--head)}
+  .demo{border:1px solid var(--divider);border-radius:6px;overflow:hidden}
+  .demo.flush{border-radius:0;border-left:0;border-right:0}
+  .grp{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--head);padding:10px 8px 2px}
+  .file{display:grid;grid-template-columns:42px 1fr 42px;gap:13px;align-items:center;padding:14px 8px;border-bottom:1px solid var(--divider)}
+  .file.mix{border-bottom-color:var(--mix)}
+  .file .ic{width:42px;height:42px;border-radius:8px;background:var(--rail)}
+  .file small{display:block;color:var(--head)}
+  .trow{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--divider)}
+  .trow .mk{width:32px;text-align:center;color:var(--focus)}
+  .tdiv{border:0;border-top:2px solid var(--divider);margin:9px 0}
+  .srow{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--divider)}
+  .srow .ic{width:38px;height:38px;border-radius:8px;background:var(--rail)}
+  .mbtn{display:flex;gap:12px;align-items:center;width:100%;padding:12px 8px;border:0;border-bottom:1px solid var(--divider);background:none;font:inherit;text-align:left}
+  .mbtn:first-of-type{border-top:0}
+  .panel-frame{border-top:1px solid var(--divider);border-bottom:1px solid var(--divider)}
+  .rrow{display:block;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--divider);background:none;font:inherit;text-align:left}
+  .rrow small{display:block;color:var(--head)}
+  .book{display:flex;justify-content:space-between;padding:9px 14px}
+  .book .s{color:var(--head)}
+  .book.ruled{border-bottom:1px solid var(--divider)}
+  .last0{border-bottom:0 !important}
+  .note{font-size:12.5px;color:var(--head);margin:10px 0 0}
+  .sw{display:inline-block;width:44px;height:10px;border-radius:2px;vertical-align:middle;margin-right:8px}
+  .decide{border-color:var(--focus)}
+  @media (max-width:760px){.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>P5 — List row borders</h1>
+<p class="sub">The rule under review: <strong>a separator sits only between rows</strong> — the first visible row
+carries nothing above it, the last visible row nothing below it, and every boundary between rows is the same
+1px <code>--divider</code> rule. Measured live on the dev server, first/middle/last row of every list.</p>
+
+<div class="rule-card">
+  <h2>Already conforming — no change</h2>
+  <p><code>.media-library__status-row</code> (last-child 0) · Generate rows (border-top model: nothing above
+  the first, nothing below the last) · projector find rows (margins, no rules) · sidebar lists
+  <code>.book</code> / <code>.songrow</code> (no rules at all — decision D1 below) · stage entries and read
+  verses (whitespace flow).</p>
+</div>
+
+<h2 style="font-size:16px;margin:0 0 12px">The five lists that paint a trailing rule on the last row</h2>
+<div class="pair">
+  <div class="card">
+    <h3>Media Library files <span class="tag">— before</span></h3>
+    <div class="demo">
+      <div class="grp">Today</div>
+      <div class="file mix"><div class="ic"></div><div>choir-rehearsal.wav<small>Audio · 4.2 MB</small></div><div></div></div>
+      <div class="file mix"><div class="ic"></div><div>finale-take2.wav<small>Audio · 3.8 MB</small></div><div></div></div>
+      <div class="file mix"><div class="ic"></div><div>offering-slide.png<small>Image · 1.1 MB</small></div><div></div></div>
+    </div>
+    <p class="note">Last file keeps its bottom rule, floating under the list's end.</p>
+  </div>
+  <div class="card">
+    <h3>Media Library files <span class="tag">— after</span></h3>
+    <div class="demo">
+      <div class="grp">Today</div>
+      <div class="file mix"><div class="ic"></div><div>choir-rehearsal.wav<small>Audio · 4.2 MB</small></div><div></div></div>
+      <div class="file mix"><div class="ic"></div><div>finale-take2.wav<small>Audio · 3.8 MB</small></div><div></div></div>
+      <div class="file mix last0"><div class="ic"></div><div>offering-slide.png<small>Image · 1.1 MB</small></div><div></div></div>
+    </div>
+    <p class="note"><code>.media-library__file:last-child { border-bottom: 0 }</code> — separators stay between files.</p>
+  </div>
+
+  <div class="card">
+    <h3>Transfers dialog <span class="tag">— before</span></h3>
+    <div class="demo">
+      <div class="grp">In progress</div>
+      <div class="trow"><div class="mk">↑</div><div>hymn-final.wav<small style="display:block;color:var(--head)">Uploading · 62%</small></div></div>
+      <hr class="tdiv">
+      <div class="grp">Done</div>
+      <div class="trow"><div class="mk">✓</div><div>choir-rehearsal.wav</div></div>
+      <div class="trow"><div class="mk">✓</div><div>offering-slide.png</div></div>
+    </div>
+    <p class="note">The rule above the 2px divider is already dropped (spec 149); the last row's rule still floats 22px above the dialog edge.</p>
+  </div>
+  <div class="card">
+    <h3>Transfers dialog <span class="tag">— after</span></h3>
+    <div class="demo">
+      <div class="grp">In progress</div>
+      <div class="trow"><div class="mk">↑</div><div>hymn-final.wav<small style="display:block;color:var(--head)">Uploading · 62%</small></div></div>
+      <hr class="tdiv">
+      <div class="grp">Done</div>
+      <div class="trow"><div class="mk">✓</div><div>choir-rehearsal.wav</div></div>
+      <div class="trow last0"><div class="mk">✓</div><div>offering-slide.png</div></div>
+    </div>
+    <p class="note"><code>.media-transfers__row:last-child { border-bottom: 0 }</code>. Group separators and the spec-149 padding are untouched.</p>
+  </div>
+
+  <div class="card">
+    <h3>Service media dialog <span class="tag">— before</span></h3>
+    <div class="demo">
+      <div class="srow"><div class="ic"></div><div>opening-hymn.mp3<small style="display:block;color:var(--head)">audio/mpeg</small></div><div>Local</div></div>
+      <div class="srow"><div class="ic"></div><div>sermon-notes.pdf<small style="display:block;color:var(--head)">application/pdf</small></div><div>Local</div></div>
+    </div>
+    <p class="note">Last file's rule hangs at the bottom of the scroll list.</p>
+  </div>
+  <div class="card">
+    <h3>Service media dialog <span class="tag">— after</span></h3>
+    <div class="demo">
+      <div class="srow"><div class="ic"></div><div>opening-hymn.mp3<small style="display:block;color:var(--head)">audio/mpeg</small></div><div>Local</div></div>
+      <div class="srow last0"><div class="ic"></div><div>sermon-notes.pdf<small style="display:block;color:var(--head)">application/pdf</small></div><div>Local</div></div>
+    </div>
+    <p class="note"><code>.service-media__row:last-child { border-bottom: 0 }</code></p>
+  </div>
+
+  <div class="card">
+    <h3>Media entry — library panel <span class="tag">— before</span></h3>
+    <div class="demo panel-frame">
+      <div class="grp">Audio</div>
+      <button class="mbtn" type="button">hymn-final.wav</button>
+      <button class="mbtn" type="button">choir-rehearsal.wav</button>
+    </div>
+    <p class="note">The last button's rule lands directly on the panel's own bottom border — a doubled line at the frame's foot.</p>
+  </div>
+  <div class="card">
+    <h3>Media entry — library panel <span class="tag">— after</span></h3>
+    <div class="demo panel-frame">
+      <div class="grp">Audio</div>
+      <button class="mbtn" type="button">hymn-final.wav</button>
+      <button class="mbtn last0" type="button">choir-rehearsal.wav</button>
+    </div>
+    <p class="note"><code>button:last-of-type { border-bottom: 0 }</code> — the panel border is the single closing rule. Group headings keep their separators.</p>
+  </div>
+
+  <div class="card">
+    <h3>Search results <span class="tag">— before</span></h3>
+    <div class="demo" style="border:0">
+      <button class="rrow" type="button">Verse 3 — <small>“Sebab Ia baik…”</small></button>
+      <button class="rrow" type="button">Verse 7 — <small>“Kasih-Nya kekal…”</small></button>
+    </div>
+    <p class="note">Last result keeps its rule at the list's end.</p>
+  </div>
+  <div class="card">
+    <h3>Search results <span class="tag">— after</span></h3>
+    <div class="demo" style="border:0">
+      <button class="rrow" type="button">Verse 3 — <small>“Sebab Ia baik…”</small></button>
+      <button class="rrow last0" type="button">Verse 7 — <small>“Kasih-Nya kekal…”</small></button>
+    </div>
+    <p class="note"><code>.result-row:last-child { border-bottom: 0 }</code> per result group.</p>
+  </div>
+</div>
+
+<h2 style="font-size:16px;margin:0 0 12px">Decisions</h2>
+<div class="pair">
+  <div class="card decide">
+    <h3>D1 — Sidebar lists: keep whitespace, or add separators?</h3>
+    <div class="demo">
+      <div class="book"><span>Halleluja</span><span class="s">HAL</span></div>
+      <div class="book"><span>Kidung Jemaat</span><span class="s">KJ</span></div>
+      <div class="book"><span>Pelengkap Kidung Jemaat</span><span class="s">PKJ</span></div>
+    </div>
+    <p class="note"><strong>Decided: keep as-is.</strong> The defect class P5 fixes (stray
+    first/last rules) does not occur here.</p>
+    <div class="demo" style="margin-top:10px">
+      <div class="book ruled"><span>Halleluja</span><span class="s">HAL</span></div>
+      <div class="book ruled"><span>Kidung Jemaat</span><span class="s">KJ</span></div>
+      <div class="book"><span>Pelengkap Kidung Jemaat</span><span class="s">PKJ</span></div>
+    </div>
+  </div>
+  <div class="card decide">
+    <h3>D2 — Media file rule colour</h3>
+    <p class="note" style="margin-top:0">Media Library files are the only list whose separator is not
+    <code>--divider</code>: it is ink at 10% (<code>color-mix(in srgb, var(--ink) 10%, transparent)</code>),
+    much fainter.</p>
+    <p class="note"><span class="sw" style="background:var(--mix);border:1px solid var(--divider)"></span>today — 10% ink mix</p>
+    <p class="note"><span class="sw" style="background:var(--divider)"></span><code>--divider</code> — every other list (Generate FR-019: “every separator … the same 1px --divider rule”)</p>
+    <p class="note"><strong>Decided: switched to <code>--divider</code></strong> (owner, P5 review) — the
+    10% ink-mix override rule is removed, so one rule means one rule everywhere.</p>
+  </div>
+</div>
+</body>
+</html>

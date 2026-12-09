@@ -719,8 +719,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(measured['dividers'], 0, 'two completed transfers carry no seam')
         self.assertEqual(measured['clientHeight'], measured['scrollHeight'], 'a two-row list scrolls')
         self.assertLess(measured['height'], 700, 'the dialog took its max height for two rows')
-        self.assertEqual(measured['borders'], ['1px', '1px'])
-        self.assertEqual(measured['heights'][0], measured['heights'][1])
+        self.assertEqual(measured['borders'], ['1px', '0px'],
+                         'spec 266 P5: a separator sits only between rows, so the last row carries no trailing rule')
+        self.assertEqual(measured['heights'][0] - 1, measured['heights'][1],
+                         'the two rows differ only by the dropped trailing rule')
         page.close()
 
     # Spec 152 — the bar meets the dialog's right and bottom edges; nothing else moves.
@@ -773,8 +775,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10, bar,
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
-        self.assertAlmostEqual(measured['left'], 23, delta=0.6, msg='the row text moved off its 23px inset')
-        self.assertAlmostEqual(measured['right'], 23 + measured['bar'], delta=0.6,
+        self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
+        self.assertAlmostEqual(measured['right'], 22 + measured['bar'], delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
         page.close()
@@ -796,7 +798,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
         self.assertEqual(measured['bar'], 0, 'a short list reserves a scrollbar lane')
-        self.assertAlmostEqual(measured['right'], 23, delta=0.6,
+        self.assertAlmostEqual(measured['right'], 22, delta=0.6,
                                msg='a short list moved its rows inward')
         page.close()
 
@@ -827,12 +829,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
           list.scrollTop = 0;
           return result;
         }""")
-        self.assertAlmostEqual(measured['titleLeft'], 23, delta=0.6, msg='the title moved')
+        self.assertAlmostEqual(measured['titleLeft'], 22, delta=0.6, msg='the title moved')
         self.assertAlmostEqual(measured['titleToList'], 14, delta=0.6, msg='the list moved off the title')
-        self.assertAlmostEqual(measured['groupLeft'], 23, delta=0.6, msg='the age heading moved')
+        self.assertAlmostEqual(measured['groupLeft'], 22, delta=0.6, msg='the age heading moved')
         self.assertGreater(measured['scrolled'], 0, 'the list did not scroll')
-        self.assertAlmostEqual(measured['endGap'], 23, delta=1,
-                               msg='the last row no longer keeps the dialog\'s 22px padding above its border')
+        self.assertAlmostEqual(measured['endGap'], 22, delta=1,
+                               msg='the last row no longer keeps the dialog\'s 22px padding above its edge')
         page.close()
 
     def test_connection_icon_tracks_status_refresh(self):

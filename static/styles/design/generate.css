@@ -52,7 +52,7 @@
 .generate__steps li[data-done] .generate__step-mark i { transform: none; }
 
 .generate__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0; }
-.generate__body--form { padding-top: 20px; }
+.generate__body--form { padding: 20px 26px 0; }
 .generate__body--form .editor__field { margin: 0 0 14px; }
 
 /* a fixed row: the page's entry, a step below the slot's title, and inert */
@@ -140,7 +140,7 @@
 .choose__head { padding: 18px 20px 12px; }
 .choose__head h3 { margin: 0; font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; }
 .choose__head p { margin: 4px 0 0; color: var(--head-ink); font: 400 13px/1.45 ui-sans-serif, system-ui, sans-serif; }
-.choose__list { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; overflow-y: auto; }
+.choose__list { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px; overflow-y: auto; }
 .choose__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px; border: 1px solid var(--divider); border-radius: 10px; }
 .choose__item:has(.choose__pick[aria-pressed="true"]) { border-color: var(--active-bg); }
 .choose__main { grid-column: 1; min-width: 0; padding: 2px 4px; }
@@ -158,7 +158,7 @@
 .choose__preview:hover { color: var(--ink); border-color: var(--focus); }
 .choose__pick { grid-column: 2; height: 30px; padding: 0 12px; border: 1px solid var(--active-bg); border-radius: 7px; background: var(--active-bg); color: var(--active-ink); cursor: pointer; font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; }
 .choose__pick[aria-pressed="true"] { background: none; color: var(--active-bg); }
-.choose__foot { display: flex; justify-content: flex-end; padding: 10px 16px 16px; }
+.choose__foot { display: flex; justify-content: flex-end; padding: 6px 16px 16px; }
 .choose__foot button { height: 38px; padding: 0 14px; border: 1px solid var(--divider); border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
 
 /* the two confirmations are layers of the same modal */
@@ -188,7 +188,7 @@
   .generate__head, .generate__foot { padding-left: 16px; padding-right: 16px; }
   /* The entry list's rows carry the inset, not the body: padding the body would pull
      the row tint off the modal edge and leave a gutter down each side. The step-2 form
-     has no rows, so it takes the inset on the body as before. */
+     has no rows, so it takes the inset on the body (26px above, 16px here). */
   .generate__body--form { padding-left: 16px; padding-right: 16px; }
 }
 
@@ -538,7 +538,7 @@
   color: var(--danger-ink) !important;
   opacity: .45 !important;
 }
-.editor__danger:not(.editor__danger--confirm),
+.editor__danger:not(.editor__danger--confirm):not(.editor__delete:disabled),
 .row-delete,
 .media-library__remove,
 .entry__ctrl--danger {

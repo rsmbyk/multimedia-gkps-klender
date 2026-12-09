@@ -77,9 +77,18 @@
   }
 
   /* ---------- dirty-form guard (spec 266 P4) -------------------------------- */
-  /* An entry form is clean as loaded; the snapshot is taken when it is fetched, so a
-     validation re-render keeps the user's edits flagged instead of resetting them. */
+  /* The modal's editable form. Every editor variant (entry, sidebar, slot, old
+     item) renders a form.editor__form; the delete confirmation is a
+     confirmation, not an edit, and is excluded so closing it never asks to save.
+     An edit form is clean as loaded; the snapshot is taken when it is fetched, so
+     a validation re-render keeps the user's edits flagged instead of resetting
+     them. */
   var cleanSnapshot = null;
+
+  function editableForm() {
+    var form = modal.querySelector('form.editor__form');
+    return form && !form.hasAttribute('data-editor-delete-form') ? form : null;
+  }
 
   function formSnapshot(form) {
     if (!form) return [];
@@ -101,7 +110,7 @@
   }
 
   function formDirty() {
-    var form = modal.querySelector('form[data-entry-form]');
+    var form = editableForm();
     if (!form || !cleanSnapshot) return false;
     var current = formSnapshot(form);
     if (current.length !== cleanSnapshot.length) return true;
@@ -114,23 +123,78 @@
 
   function leaveLayer() { return document.getElementById('editorLeaveDialog'); }
 
+  /* The last form control the user focused inside the editor. The leave prompt is
+     a modal over the editor; cancelling it must hand focus back to the field they
+     were editing — not leave it on the hidden dialog, and not on whatever control
+     last took focus (e.g. the close button that raised the prompt). */
+  var lastEditorField = null;
+
+  modal.addEventListener('focusin', function (event) {
+    var el = event.target;
+    if (el && el.matches && el.matches('input, select, textarea')) lastEditorField = el;
+  });
+
+  var leaveReturnFocus = null;
+
   function showLeave() {
     var layer = leaveLayer();
     if (!layer) return;
-    if (!layer.open) layer.showModal();
+    if (!layer.open) {
+      leaveReturnFocus = lastEditorField && document.contains(lastEditorField)
+        ? lastEditorField
+        : document.activeElement;
+      layer.showModal();
+    }
     var accept = layer.querySelector('[data-leave-accept]');
     if (accept) accept.focus();
   }
 
-  function hideLeave() {
+  /* Cancel the prompt. When restoreFocus is true the user changed their mind and
+     focus returns to the field they were editing; when false the editor is
+     closing anyway, so there is nothing to return to. */
+  function hideLeave(restoreFocus) {
     var layer = leaveLayer();
-    if (layer && layer.open) layer.close();
+    if (!layer || !layer.open) return;
+    layer.close();
+    var target = leaveReturnFocus;
+    leaveReturnFocus = null;
+    if (restoreFocus && target && document.contains(target)
+        && typeof target.focus === 'function') {
+      target.classList.remove('focus-restore-quiet');
+      target.focus({ preventScroll: true });
+    }
   }
 
   function requestClose() {
     if (feedback && feedback.isDialogBusy(modal)) return;
     if (formDirty()) { showLeave(); return; }
     close();
+  }
+
+  /* The sidebar editors (spec 005): their required fields are Django-required, so
+     the browser's own constraint validation is the rule -- the primary action is
+     disabled until the form is valid. The entry forms gate their fields in
+     entries.js, which reads the picker values (the pickers write hidden selects)
+     rather than relying on constraint validation over disabled controls. */
+  function isSidebarForm(form) {
+    if (!form || form.dataset.entryForm || form.dataset.oldItemForm) return false;
+    var body = form.closest('.editor__body');
+    var kind = body && body.dataset.kind;
+    return kind === 'songbook' || kind === 'song' || kind === 'tatib' || kind === 'verse';
+  }
+
+  function refreshSidebarSave(form) {
+    var save = form && form.querySelector('.editor__save');
+    if (!save) return;
+    save.disabled = !form.checkValidity();
+  }
+
+  function wireSidebarRequired(scope) {
+    var form = scope && scope.querySelector && scope.querySelector('form.editor__form');
+    if (!form || !isSidebarForm(form)) return;
+    refreshSidebarSave(form);
+    form.addEventListener('input', function () { refreshSidebarSave(form); });
+    form.addEventListener('change', function () { refreshSidebarSave(form); });
   }
 
   function loadEditorForm(options) {
@@ -163,7 +227,8 @@
       modal.classList.remove('is-loading');
       try {
         request.onLoad(html);
-        cleanSnapshot = formSnapshot(modal.querySelector('form[data-entry-form]'));
+        cleanSnapshot = formSnapshot(editableForm());
+        wireSidebarRequired(content);
       } catch (error) {
         if (modal.open) modal.close();
         request.onFailure(error);
@@ -186,18 +251,34 @@
   };
   modal.addEventListener('cancel', invalidateFormLoad);
   modal.addEventListener('close', invalidateFormLoad);
-  modal.addEventListener('cancel', function (event) {
-    if (event.target !== modal) return;
+  /* A 400 re-renders the form; re-apply the sidebar required-field gate to the fresh one. */
+  document.addEventListener('editor:rendered', function () { wireSidebarRequired(content); });
+  /* Escape is handled on the keydown, not on the dialog's `cancel` event: a
+     modal `cancel` can arrive non-cancelable (observed after the leave dialog
+     has opened and closed), where preventDefault() no longer stops the browser
+     from closing the editor modal while the leave dialog reopens underneath it.
+     Intercepting the keydown keeps the modal open and lets us drive the leave
+     dialog explicitly. Only the editor modal and its leave dialog own Escape
+     here; if any other dialog (copy confirmation, media) is open, Escape is
+     left to that dialog. */
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.repeat) return;
+    var leaveEl = leaveLayer();
+    var openDialogs = document.querySelectorAll('dialog[open]');
+    for (var i = 0; i < openDialogs.length; i++) {
+      var other = openDialogs[i];
+      if (other !== modal && other !== leaveEl) return; /* another dialog owns Escape */
+    }
+    if (!modal.open && !(leaveEl && leaveEl.open)) return;
+    event.preventDefault();
+    event.stopPropagation();
     /* Escape closes an open picker menu, not the dialog. */
     if (content.querySelector('.editor__picker-menu:not([hidden])')) {
-      event.preventDefault();
       if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content);
       return;
     }
-    var layer = leaveLayer();
-    if (layer && layer.open) { event.preventDefault(); hideLeave(); return; } /* Escape on the leave stays */
-    if (formDirty()) { event.preventDefault(); showLeave(); return; }
-    event.preventDefault();
+    if (leaveEl && leaveEl.open) { hideLeave(true); return; } /* Escape cancels the prompt */
+    if (formDirty()) { showLeave(); return; }
     close();
   });
   modal.addEventListener('click', function (event) {
@@ -311,7 +392,13 @@
           throw new Error('unexpected');
         }
         if (release) { release(); release = null; }
-        trigger = null;
+        /* An edit keeps the trigger so the close handler restores focus quietly to the
+           row link (no ring left on the pencil). A create drops it so the create
+           flow's own focus-to-created-row is not overridden. `editor_save` marks a
+           create with `created`, which is the authoritative signal. */
+        if (data.created !== false) {
+          trigger = null;
+        }
         var slotEntry = form.dataset && form.dataset.slotEntry;
         if (slotEntry) data.slotEntry = slotEntry;
         close();
@@ -512,8 +599,8 @@
   var leaveLayerEl = leaveLayer();
   if (leaveLayerEl) {
     leaveLayerEl.addEventListener('click', function (event) {
-      if (event.target === leaveLayerEl) { hideLeave(); return; } /* the backdrop */
-      if (event.target.closest('[data-leave-stay]')) { hideLeave(); return; }
+      if (event.target === leaveLayerEl) { hideLeave(true); return; } /* the backdrop */
+      if (event.target.closest('[data-leave-stay]')) { hideLeave(true); return; }
       if (event.target.closest('[data-leave-accept]')) { hideLeave(); close(); return; }
     });
   }
@@ -602,6 +689,36 @@
     return node && node.closest ? node.closest('[data-copy-name]') : null;
   }
 
+  function copyNameField(layer) {
+    return layer ? layer.querySelector('[data-copy-name]') : null;
+  }
+
+  function copyNameDirty(layer) {
+    var field = copyNameField(layer);
+    return !!field && field.value !== field.defaultValue;
+  }
+
+  function copyLeaveLayer() { return modal.querySelector('[data-copy-leave]'); }
+
+  function showCopyLeaveGuard() {
+    var layer = copyLayer();
+    var guard = copyLeaveLayer();
+    if (!layer || !guard) return;
+    if (!guard.open) guard.showModal();
+    var stay = guard.querySelector('[data-copy-leave-stay]');
+    if (stay) stay.focus();
+  }
+
+  /* Closing the copy dialog with a typed name asks the same Leave/Stay guard as a
+     dirty form: Leave discards the copy and returns to the edit dialog, Stay
+     returns to it. Escape/scrim on the guard stays. */
+  function closeCopyOrGuard() {
+    var layer = copyLayer();
+    if (!layer) return;
+    if (copyNameDirty(layer)) { showCopyLeaveGuard(); return; }
+    layer.close();
+  }
+
   /* Clicking the name selects all of it, so the first click is immediately replaceable.
      The mouseup that follows would collapse the selection again, hence the guard; a later
      click inside the field places a caret as usual (FR-004). */
@@ -626,16 +743,67 @@
     if (accept) accept.disabled = event.target.value.trim() === '';
   });
 
-  /* Escape closes the confirmation, never the dialog it asks about (FR-009). */
-  var copyDialogEl = copyLayer();
-  if (copyDialogEl) {
-    copyDialogEl.addEventListener('cancel', function (event) {
+  /* The copy dialog is fetched with the editor form, after this script has run, so its
+     listeners are attached when it appears (and by an observer for later loads). */
+  function attachCopyDialogCancel() {
+    var layer = copyLayer();
+    if (!layer || layer.getAttribute('data-copy-guard') === '1') return;
+    layer.setAttribute('data-copy-guard', '1');
+    layer.addEventListener('cancel', function (event) {
       event.preventDefault();
-      copyDialogEl.close();
+      closeCopyOrGuard();
     });
   }
+  attachCopyDialogCancel();
+  var editorContent = document.getElementById('editorContent');
+  if (editorContent && window.MutationObserver) {
+    new MutationObserver(attachCopyDialogCancel).observe(editorContent, { childList: true, subtree: true });
+  }
+
+  /* The app intercepts Escape at the keydown like the leave guards do: the dialog's
+     own cancel can arrive non-cancelable after a click, and the browser's default
+     would close the copy dialog (or the editor modal) behind an orphaned guard.
+     First Escape raises the guard, second Escape dismisses it, the copy dialog and
+     the modal stay. */
+  modal.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var layer = copyLayer();
+    if (!layer || !layer.open) return;
+    /* The copy dialog owns Escape while it is open: stop it here so the
+       document-level dirty-form handler (entries.js) does not also close the
+       edit modal behind a cleanly-closed copy dialog. */
+    event.stopPropagation();
+    var guard = copyLeaveLayer();
+    if (guard && guard.open) {
+      event.preventDefault();
+      guard.close();
+      return;
+    }
+    event.preventDefault();
+    if (copyNameDirty(layer)) {
+      showCopyLeaveGuard();
+      return;
+    }
+    layer.close();
+  });
 
   modal.addEventListener('click', function (event) {
+    /* The copy leave dialog is also fetched with the form; the modal's click
+       delegation is what works for it, since it did not exist at page load. */
+    var copyLeave = copyLeaveLayer();
+    if (copyLeave && copyLeave.open) {
+      if (event.target === copyLeave || event.target.closest('[data-copy-leave-stay]')) {
+        copyLeave.close();
+        return;
+      }
+      if (event.target.closest('[data-copy-leave-accept]')) {
+        var layer = copyLayer();
+        if (layer) layer.close();
+        copyLeave.close();
+        return;
+      }
+      return;
+    }
     var openCopy = event.target.closest('[data-copy-open]');
     if (openCopy) {
       var layer = copyLayer();
@@ -651,13 +819,13 @@
     }
     var cancelCopy = event.target.closest('[data-copy-cancel]');
     if (cancelCopy) {
-      var confirm = copyLayer();
-      if (confirm && confirm.open) confirm.close();
+      closeCopyOrGuard();
       return;
     }
-    /* a click on the scrim dismisses it, as Cancel does (FR-011) */
+    /* a click on the scrim dismisses it, as Cancel does (FR-011) -- or asks the
+       copy leave guard when the name has been typed */
     var current = copyLayer();
-    if (current && event.target === current) { current.close(); return; }
+    if (current && event.target === current) { closeCopyOrGuard(); return; }
     var acceptCopy = event.target.closest('[data-copy-accept]');
     if (!acceptCopy) return;
     var triggerOpen = modal.querySelector('[data-copy-open]');
