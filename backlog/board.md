@@ -49,7 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-287](./items/ITEM-287-button-family-states.md) | UI consistency revamp — sequential preview approvals | One umbrella slice for the four areas the owner reported: button families, modals, list borders and centring; Enter now takes the modal's primary action, nested dialogs recess with a shadow, and Escape/overlay close only an open picker | feat | P1 | L | [266](../specs/266-button-family-states/spec.md) | — | 2026-12-07 |
+| [ITEM-287](./items/ITEM-287-button-family-states.md) | UI consistency revamp — sequential preview approvals | One umbrella slice for the four areas the owner reported: button families, modals, list borders and centring; Enter now takes the modal's primary action, nested dialogs recess with a shadow, and Escape/overlay close only an open picker | feat | P1 | L | [266](../specs/266-button-family-states/spec.md) | [#693](https://github.com/rsmbyk/multimedia-gkps-klender/pull/693) | 2026-12-09 |
 
 ## Done
 
