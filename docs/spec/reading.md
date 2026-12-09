@@ -1226,10 +1226,12 @@ date picker SHALL initialise whichever way the dialog arrived — a full page lo
 stage swap alike. A text or media entry created from a fill-in SHALL carry that fill-in's title, and a
 text or media entry created from a choice SHALL carry that choice's title rather than the chosen option's
 title; the content copied into the entry is unchanged. For a text or media fill-in, **Set** SHALL open
-the kind's New modal with its Title field prefilled from the fill-in's title and non-editable, including
-after a validation-error re-render, while every ordinary Add/Edit and a choice's `+ Add option` SHALL
-keep that field blank or their own and editable. (spec 167; swap-path binding added by spec 195;
-slot-title rules added by spec 260)
+the kind's New modal with its Title field prefilled from the fill-in's title and disabled — not merely
+read-only, so it cannot be focused and cannot be mistaken for a broken field — with a hidden input
+carrying that title through the save, including after a validation-error re-render, while every
+ordinary Add/Edit and a choice's `+ Add option` SHALL keep that field blank or their own and editable.
+(spec 167; swap-path binding added by spec 195; slot-title rules added by spec 260; the field disabled
+rather than read-only in spec 266)
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
@@ -1831,8 +1833,8 @@ The large verse editor SHALL paint one rule in its header: the existing 1px `--d
 border of `.editor__head`. The title inside that header SHALL NOT paint a rule of its own. Its 21px
 font at weight 640, 21px top inset and x=289 text inset stay; moving its 20px bottom padding to the
 header's `20px 26px 14px` puts the title-to-rule gap at 16–17px, matching the other editors' 16px.
-The header's 16px bottom margin and the large form's 14px first-field margin stay, so the rule sits
-30px above the `Lyric` label. `New verse` and `Edit verse n` follow this rule; songbook, song and
+The header's 14px bottom margin and the large form's first-field margin (now 0) give the rule
+14px above the `Lyric` label, same gap as the base editor. `New verse` and `Edit verse n` follow this rule; songbook, song and
 Tata Ibadah editors and the loading skeleton are unchanged. (spec 226)
 
 #### Scenario: opening the add dialog

@@ -2023,6 +2023,26 @@
     unitBoundary(end, unit, unitAt());
   }
 
+  var keyNavTimers = new Map();
+  function navButtonForKey(key) {
+    if (key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp') return prevBtn;
+    if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown') return nextBtn;
+    return null;
+  }
+  function pressNavButton(btn) {
+    if (!btn) return;
+    btn.classList.add('is-key-pressed');
+    if (keyNavTimers.has(btn)) { clearTimeout(keyNavTimers.get(btn)); keyNavTimers.delete(btn); }
+  }
+  function releaseNavButton(btn) {
+    if (!btn) return;
+    if (keyNavTimers.has(btn)) clearTimeout(keyNavTimers.get(btn));
+    keyNavTimers.set(btn, setTimeout(function () {
+      btn.classList.remove('is-key-pressed');
+      keyNavTimers.delete(btn);
+    }, 120));
+  }
+
   panel.addEventListener('keydown', function (event) {
     if (event.altKey) return;
     var key = event.key;
@@ -2082,7 +2102,11 @@
     if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown' ||
         key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp') {
       event.preventDefault();
-      stepUnit(key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp' ? -1 : 1, unit);
+      var navBtn = navButtonForKey(key);
+      /* The pressed effect belongs to the plain screen step. Shift steps baits and
+         Ctrl steps entries (the unit above) without the prev/next highlight. */
+      if (!shift && !ctrl && navBtn && !navBtn.disabled) pressNavButton(navBtn);
+      stepUnit(navBtn === prevBtn ? -1 : 1, unit);
       return;
     }
     if (key === 'Home') { event.preventDefault(); edgeOf(unit, false); return; }
@@ -2094,8 +2118,17 @@
 
   panel.addEventListener('keyup', function (event) {
     if (event.key === 'Escape') cancelEscapeHold();
+    var navBtn = navButtonForKey(event.key);
+    if (navBtn) releaseNavButton(navBtn);
   });
-  window.addEventListener('blur', cancelEscapeHold);
+  window.addEventListener('blur', function () {
+    cancelEscapeHold();
+    [prevBtn, nextBtn].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.remove('is-key-pressed');
+      if (keyNavTimers.has(btn)) { clearTimeout(keyNavTimers.get(btn)); keyNavTimers.delete(btn); }
+    });
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { cancelEscapeHold(); return; }
     if (find.open) parkFocus();                  /* the band keeps the keyboard (FR-015) */

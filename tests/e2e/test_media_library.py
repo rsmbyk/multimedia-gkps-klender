@@ -719,8 +719,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(measured['dividers'], 0, 'two completed transfers carry no seam')
         self.assertEqual(measured['clientHeight'], measured['scrollHeight'], 'a two-row list scrolls')
         self.assertLess(measured['height'], 700, 'the dialog took its max height for two rows')
-        self.assertEqual(measured['borders'], ['1px', '1px'])
-        self.assertEqual(measured['heights'][0], measured['heights'][1])
+        self.assertEqual(measured['borders'], ['1px', '0px'],
+                         'spec 266 P5: a separator sits only between rows, so the last row carries no trailing rule')
+        self.assertEqual(measured['heights'][0] - 1, measured['heights'][1],
+                         'the two rows differ only by the dropped trailing rule')
         page.close()
 
     # Spec 152 — the bar meets the dialog's right and bottom edges; nothing else moves.
@@ -773,8 +775,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10, bar,
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
-        self.assertAlmostEqual(measured['left'], 23, delta=0.6, msg='the row text moved off its 23px inset')
-        self.assertAlmostEqual(measured['right'], 23 + measured['bar'], delta=0.6,
+        self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
+        self.assertAlmostEqual(measured['right'], 22 + measured['bar'], delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
         page.close()
@@ -796,7 +798,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
         self.assertEqual(measured['bar'], 0, 'a short list reserves a scrollbar lane')
-        self.assertAlmostEqual(measured['right'], 23, delta=0.6,
+        self.assertAlmostEqual(measured['right'], 22, delta=0.6,
                                msg='a short list moved its rows inward')
         page.close()
 
@@ -827,12 +829,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
           list.scrollTop = 0;
           return result;
         }""")
-        self.assertAlmostEqual(measured['titleLeft'], 23, delta=0.6, msg='the title moved')
+        self.assertAlmostEqual(measured['titleLeft'], 22, delta=0.6, msg='the title moved')
         self.assertAlmostEqual(measured['titleToList'], 14, delta=0.6, msg='the list moved off the title')
-        self.assertAlmostEqual(measured['groupLeft'], 23, delta=0.6, msg='the age heading moved')
+        self.assertAlmostEqual(measured['groupLeft'], 22, delta=0.6, msg='the age heading moved')
         self.assertGreater(measured['scrolled'], 0, 'the list did not scroll')
-        self.assertAlmostEqual(measured['endGap'], 23, delta=1,
-                               msg='the last row no longer keeps the dialog\'s 22px padding above its border')
+        self.assertAlmostEqual(measured['endGap'], 22, delta=1,
+                               msg='the last row no longer keeps the dialog\'s 22px padding above its edge')
         page.close()
 
     def test_connection_icon_tracks_status_refresh(self):
@@ -983,6 +985,46 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(row.locator('.read__sec')).to_have_text('Tingting')
         self.assertEqual(row.locator('.read__sec').evaluate('el => getComputedStyle(el).marginTop'), '0px')
         self.assertEqual(row.locator('.read__sub').evaluate('el => getComputedStyle(el).marginTop'), '0px')
+
+    def test_the_toolbar_reads_as_one_family(self):
+        """The icon squares sit beside the Sort button in one header. They used to paint
+        --canvas on a --canvas host -- a fill that showed nothing while the Sort button was
+        an outline -- and both wore the browser Arial at 400. One header, one family now.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/media-library/')
+        page.wait_for_timeout(900)
+        faces = page.evaluate("""() => {
+          const one = (sel) => { const el = document.querySelector(sel); if (!el) return null;
+            const c = getComputedStyle(el);
+            return {bg: c.backgroundColor, color: c.color, weight: c.fontWeight,
+                    font: c.fontFamily.split(',')[0].replace(/"/g, '')}; };
+          return {icon: one('.media-library__icon-btn'),
+                  sort: one('.media-library__sort > button'),
+                  chip: one('.media-library__chips button')};
+        }""")
+        page.close()
+        for name in ('icon', 'sort', 'chip'):
+            self.assertIsNotNone(faces[name], f'no {name} button on the toolbar')
+            self.assertEqual(faces[name]['bg'], 'rgba(0, 0, 0, 0)',
+                             f'{name} is not an outline: {faces[name]}')
+            self.assertEqual(faces[name]['weight'], '600',
+                             f'{name} is off the family weight: {faces[name]}')
+            self.assertNotIn('Arial', faces[name]['font'],
+                             f'{name} still wears the browser face: {faces[name]}')
+
+        # the pills keep their own shape: a 999px radius is what says "toggle", not "action"
+        page_radius = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page_radius.goto(self.live_server_url + '/media-library/')
+        page_radius.wait_for_timeout(900)
+        pill = page_radius.evaluate("""() => {
+          const b = document.querySelector('.media-library__chips button');
+          const c = getComputedStyle(b); const r = b.getBoundingClientRect();
+          return {radius: c.borderTopLeftRadius, h: Math.round(r.height)};
+        }""")
+        page_radius.close()
+        self.assertEqual(pill['radius'], '999px', f'the pill lost its shape: {pill}')
+        self.assertEqual(pill['h'], 30, f'the pill grew past its shipped height: {pill}')
 
     def test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen(self):
         desktop_page = self.page(reverse('web-tatib-service', args=[self.service.pk]))

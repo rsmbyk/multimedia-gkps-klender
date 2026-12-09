@@ -16,15 +16,6 @@
       editorDialog.classList.add('media-closing');
       setTimeout(function () { nativeClose(returnValue); editorDialog.classList.remove('media-closing'); }, 150);
     };
-    editorDialog.addEventListener('cancel', function (event) {
-      /* The file input fires `cancel` itself when the picker is dismissed without a choice
-         (or the same file is re-picked), and that event bubbles up to this listener. Only the
-         dialog's own dismissal may close it; a descendant's cancel is not ours to answer. */
-      if (event.target !== editorDialog) return;
-      if (editorDialog.querySelector('form[data-entry-form="media"]')) {
-        event.preventDefault(); editorDialog.close();
-      }
-    });
   }
   function showError(title, message) {
     if (!error) return;
@@ -32,9 +23,15 @@
     error.querySelector('#mediaErrorMessage').textContent = message;
     if (!error.open) error.showModal();
   }
+  function closeError() {
+    if (!error || !error.open) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { error.close(); return; }
+    error.classList.add('closing');
+    setTimeout(function () { error.close(); error.classList.remove('closing'); }, 150);
+  }
   if (error) {
-    error.querySelector('#mediaErrorClose').onclick = function () { error.close(); };
-    error.addEventListener('click', function (event) { if (event.target === error) error.close(); });
+    error.querySelector('#mediaErrorClose').onclick = closeError;
+    error.addEventListener('click', function (event) { if (event.target === error) closeError(); });
   }
   function csrf() {
     var found = document.cookie.match(/(^|;\s*)csrftoken=([^;]+)/);

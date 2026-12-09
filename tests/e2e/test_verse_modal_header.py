@@ -107,6 +107,48 @@ class VerseModalHeaderE2ETests(StaticLiveServerTestCase):
         assert state['ruledCount'] == 0, (
             'header descendants still paint a rule: %s' % state['ruledClasses'])
 
+    def test_the_verse_pencil_declares_hover_and_press(self):
+        """The pencil that edits a verse is a button, so it answers the pointer. It had a
+        hover wash but its press was identical to the hover, leaving the one state that
+        confirms the click silent.
+
+        The states are read from the declared rules rather than by moving the pointer: the
+        verse number sits over the pencil's centre and takes the hit, which is why the page's
+        own helpers open the editor with a DOM click instead of a coordinate click.
+        """
+        page = self._page()
+        rules = page.evaluate("""() => {
+          const out = [];
+          for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            for (const r of list) {
+              if (r.selectorText && r.selectorText.includes('v__edit')) {
+                out.push({sel: r.selectorText,
+                          bg: r.style.background || r.style.backgroundColor,
+                          opacity: r.style.opacity});
+              }
+            }
+          }
+          return out;
+        }""")
+        page.close()
+        base = [r for r in rules if r['sel'].strip() == '.v__grip, .v__edit']
+        hover = [r for r in rules if ':hover' in r['sel'] and 'v__edit' in r['sel']]
+        press = [r for r in rules if ':active' in r['sel'] and 'v__edit' in r['sel']]
+        disabled = [r for r in rules if ':disabled' in r['sel'] and 'v__edit' in r['sel']]
+        self.assertTrue(base, 'the verse pencil declares no base face')
+        self.assertTrue(hover, 'the verse pencil declares no hover state')
+        self.assertTrue(press, 'the verse pencil declares no press state')
+        self.assertTrue(disabled, 'the verse pencil declares no disabled state')
+        hover_bg = hover[0]['bg']
+        press_bg = press[0]['bg']
+        self.assertTrue(hover_bg, f'the hover declares no background: {hover}')
+        self.assertTrue(press_bg, f'the press declares no background: {press}')
+        self.assertNotEqual(hover_bg, press_bg,
+                            f'press and hover share one wash: {hover} / {press}')
+        self.assertTrue(any((r['opacity'] or '') in ('.45', '0.45') for r in disabled),
+                        f'the disabled state is not the family opacity: {disabled}')
+
     def test_new_verse_header_has_one_rule(self):
         page = self._page()
         state = self._open(page, '[data-add-verse]')

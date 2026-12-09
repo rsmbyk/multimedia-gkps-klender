@@ -320,6 +320,7 @@ body.obs-dock {
 }
 
 .servicerow:hover { background: var(--icon-hover-bg); }
+.servicerow:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 
 /* The picker's arrow cursor: the panel keeps the keyboard, so this ring marks the
    row Enter would open. Inset so it never changes the row's size. */
@@ -608,6 +609,7 @@ body.obs-dock {
 }
 
 .screenerow:hover { background: var(--icon-hover-bg); }
+.screenerow:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .screenerow + .screenerow { margin-top: 3px; }
 
 /* The body's own 2px top padding already spaces the first head from the label:
@@ -1033,6 +1035,13 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
 }
 .findresult:disabled { color: var(--head-ink); font-style: italic; cursor: default; }
 .findresult:disabled:hover { background: none; border-color: var(--divider); }
+
+.iconbtn:active:not(:disabled), .transchip:active:not(:disabled),
+.bait:active:not(:disabled), .navbtn:active:not(:disabled),
+.findresult:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.entryrow:active:not(:disabled), .nextband:active:not(:disabled) {
+  box-shadow: inset 0 0 0 999px var(--row-press-wash);
+}
 .findresult__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .findresult__edition { color: var(--head-ink); }
 
@@ -1080,6 +1089,7 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
   border-color: var(--focus);
   background: color-mix(in srgb, var(--rail-bg) 92%, var(--ink));
 }
+.offstrip__back:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 
 /* ---------- the shortcut sheet (K) — spec 187 --------------------------------- */
 
@@ -1149,6 +1159,7 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
   transition: border-color var(--ease), background var(--ease);
 }
 .keysheet__close:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.keysheet__close:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .keysheet__close svg {
   width: 15px; height: 15px;
   fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round;
@@ -1267,3 +1278,68 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
 /* The runner with a go to and no service: the head names the mode, and the date line
    has nothing to say. */
 .dock.is-alone .servicedate { display: none; }
+
+/* Filled dock buttons share the primary-filled face: hover and press move the fill
+   (--p-hover / --p-press) with the 1px inset ring, not a translucent wash. */
+#blankBtn[aria-pressed="false"]:hover:not(:disabled),
+.transchip[aria-pressed="true"]:hover:not(:disabled),
+.bait[aria-pressed="true"]:hover:not(:disabled),
+.navbtn[aria-pressed="true"]:hover:not(:disabled),
+html.win-focus .navbtn:not(:disabled):not([aria-pressed]):hover {
+  background: var(--p-hover);
+  border-color: var(--p-hover);
+  box-shadow: inset 0 0 0 1px var(--p-hover);
+  color: var(--active-ink);
+  filter: none;
+  opacity: 1;
+  -webkit-text-stroke: .2px currentColor;
+}
+
+#blankBtn[aria-pressed="false"]:active:not(:disabled),
+.transchip[aria-pressed="true"]:active:not(:disabled),
+.bait[aria-pressed="true"]:active:not(:disabled),
+.navbtn[aria-pressed="true"]:active:not(:disabled),
+html.win-focus .navbtn:not(:disabled):not([aria-pressed]):active {
+  background: var(--p-press);
+  border-color: var(--p-press);
+  box-shadow: inset 0 0 0 1px var(--p-press);
+  color: var(--active-ink);
+  filter: none;
+  opacity: 1;
+  -webkit-text-stroke: 0;
+}
+
+/* The window-focus rule keeps the arrow fill at --active-bg; match the pressed
+   centre to the primary hover/press fill too. */
+html.win-focus .navbtn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--p-hover);
+  border-color: var(--p-hover);
+  box-shadow: inset 0 0 0 1px var(--p-hover);
+  color: var(--active-ink);
+  filter: none;
+  opacity: 1;
+  -webkit-text-stroke: .2px currentColor;
+}
+
+html.win-focus .navbtn[aria-pressed="true"]:active:not(:disabled) {
+  background: var(--p-press);
+  border-color: var(--p-press);
+  box-shadow: inset 0 0 0 1px var(--p-press);
+  color: var(--active-ink);
+  filter: none;
+  opacity: 1;
+  -webkit-text-stroke: 0;
+}
+
+/* Keyboard-held arrows show the same pressed face as the mouse press. */
+.navbtn.is-key-pressed:not(:disabled) {
+  box-shadow: inset 0 0 0 999px var(--row-press-wash);
+}
+
+html.win-focus .navbtn.is-key-pressed:not(:disabled) {
+  background: var(--p-press);
+  border-color: var(--p-press);
+  box-shadow: inset 0 0 0 1px var(--p-press);
+  color: var(--active-ink);
+  -webkit-text-stroke: 0;
+}

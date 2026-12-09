@@ -7,46 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Rail and mini book-tip labels now appear after 150 ms instead of 600 ms. See ITEM-289.
-
-## [1.38.1] - 2026-12-06
-
-### Fixed
-
-- **Converted slide decks keep EMF cell-background fills.** A qualifying EMF picture in a
-  `.ppt`/`.pptx` deck now has its TRANSPARENT text-background mode patched to OPAQUE on the
-  temp copy before LibreOffice conversion, so table cell fills (e.g. the Tata Ibadah schedule)
-  render as in PowerPoint/Google Slides. The stored deck and its SHA are unchanged; cached
-  derivatives regenerate once. See ITEM-287.
-
-## [1.38.0] - 2026-12-06
+## [Unreleased]
 
 ### Added
 
-- Public reading theme gains a **Day/night** mode (default) that resolves light/dark
-  from the sun at the reader's position (cached geolocation fix, embedded IP
-  coordinates, or timezone baseline), cycles Day/night → Light → Dark → System,
-  and resets to Day/night once per local week. Dock/projector keep their own
-  three-mode cycle.
+- **Enter takes the modal's primary action.** Pressing Enter when a confirmation (leave / copy as
+  template / generate confirm or leave) is open activates that confirmation's primary button
+  wherever focus sits, and pressing Enter in a field of a form inside a modal submits the modal's
+  primary (the entry form's Save, the Generate modal's Next/Create). Picker menus and textareas
+  keep their own Enter. The delete confirmation keeps its own handler (spec 256). Implemented in
+  `static/web/enter-primary.js`, loaded in the reading base; spec 266 US6.
 
-## [1.37.24] - 2026-12-06
+### Changed
 
-### Fixed
-
-- **Creating a Tata Ibadah from a template works again.** Accepting the generate modal's
-  confirmation no longer fails with a transaction error: the version guard now runs inside the
-  create's transaction, so the dated service is created and the app lands on it. See ITEM-288.
-
-## [1.37.23] - 2026-12-04
-
-### Fixed
-
-- **Copying a Tata Ibadah as a template works again.** Accepting the copy confirmation no longer
-  fails with a transaction error: the version guard now runs inside the copy's transaction, so the
-  named template is created and opened as before. See ITEM-286.
-
+- **Nested dialogs recess with a shadow, not a ring.** A modal with a confirmation above it loses
+  the 1px `--divider` ring and keeps the dimmed dialog shadow, so the strong edge is the top card's.
+- **Escape / overlay click inside a modal closes only the open picker** (book / chapter / verse /
+  date / choice chooser), never the modal.
 ## [1.37.22] - 2026-11-30
 
 ### Added

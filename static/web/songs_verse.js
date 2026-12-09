@@ -262,10 +262,10 @@
           if (del && !del.disabled) {
             var number = (title.match(/\d+/) || [''])[0];
             content.innerHTML =
-              '<div class="editor__confirm"><p class="editor__confirm-title">Delete verse ' + number + '?</p>' +
-              '<p class="editor__hint">It is removed from this song, and the verses after it are renumbered. Nothing else changes.</p>' +
+              '<div class="editor__confirm editor__confirm--entry"><h3 class="editor__confirm-title">Delete verse ' + number + '?</h3>' +
+              '<p class="confirm__lead">It will be removed from this song, and the verses after it will be renumbered. Services using this song keep their verses — only the numbers here shift.</p>' +
               '<div class="editor__actions"><button type="button" class="editor__cancel" data-editor-close>Cancel</button>' +
-              '<button type="button" class="editor__danger" data-confirm-delete data-enter-delete data-verse-row="' + del.dataset.verseRow + '">Delete</button></div></div>';
+              '<button type="button" class="editor__danger editor__danger--confirm" data-confirm-delete data-enter-delete data-verse-row="' + del.dataset.verseRow + '">Delete verse</button></div></div>';
             content.querySelector('[data-editor-close]').addEventListener('click', function () { dialog.close(); content.innerHTML = ''; });
             content.querySelector('[data-confirm-delete]').addEventListener('click', function () {
               fetch('/editor/verse/' + del.dataset.verseRow + '/delete/', {method: 'POST', credentials: 'same-origin',
