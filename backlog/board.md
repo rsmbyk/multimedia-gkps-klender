@@ -49,12 +49,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-287](./items/ITEM-287-button-family-states.md) | UI consistency revamp — sequential preview approvals | One umbrella slice for the four areas the owner reported: button families, modals, list borders and centring; Enter now takes the modal's primary action, nested dialogs recess with a shadow, and Escape/overlay close only an open picker | feat | P1 | L | [266](../specs/266-button-family-states/spec.md) | [#693](https://github.com/rsmbyk/multimedia-gkps-klender/pull/693) | 2026-12-09 |
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-287](./items/ITEM-287-button-family-states.md) | UI consistency revamp — sequential preview approvals | One umbrella slice for the four areas the owner reported: button families, modals, list borders and centring; Enter now takes the modal's primary action, nested dialogs recess with a shadow, and Escape/overlay close only an open picker | feat | P1 | L | [266](../specs/266-button-family-states/spec.md) | develop via [#693](https://github.com/rsmbyk/multimedia-gkps-klender/pull/693) | 2026-12-10 |
 | [ITEM-289](./items/ITEM-289-rail-tooltip-delay.md) | Reduce the rail tooltip hover delay to 150 ms | The 600 ms hover delay feels sluggish; the shared constant drops to 150 ms for rail and mini book tips | fix | P2 | S | [268](../specs/268-rail-tooltip-delay/spec.md) | develop via [#692](https://github.com/rsmbyk/multimedia-gkps-klender/pull/692) | 2026-12-06 |
 | [ITEM-287](./items/ITEM-287-emf-table-cell-backgrounds.md) | Slide tables lose their cell backgrounds in the converted PDF | LibreOffice's EMF import drops the deck's text-background cell fills under a TRANSPARENT bkmode; a contract-checked byte-patch restores them (103 → 1453 white fill ops) | fix | P1 | L | [265](../specs/265-emf-cell-backgrounds/spec.md) | develop via [#689](https://github.com/rsmbyk/multimedia-gkps-klender/pull/689) | 2026-12-06 |
 | [ITEM-288](./items/ITEM-288-generate-confirm-create.md) | Generate fails when its confirmation is accepted | The version guard now runs inside the create's transaction; the dated service is created and the app lands on it as before | fix | P1 | S | — | main via [#688](https://github.com/rsmbyk/multimedia-gkps-klender/pull/688) | 2026-12-06 |

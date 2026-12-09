@@ -1,18 +1,18 @@
 ---
 id: ITEM-287
-status: in-review
+status: done
 title: 'UI consistency revamp — sequential preview approvals'
 type: feat
 priority: P1
 effort: L
 created: 2026-11-30
-updated: 2026-12-07
+updated: 2026-12-10
 spec: ../specs/266-button-family-states/spec.md
 branch: feat/266-button-family-states
-pr: —
+pr: #693
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-12-10
+closed_reason: merged into develop (PR #693)
 bump: minor
 release_version:
 ---
