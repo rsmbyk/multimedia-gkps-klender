@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-11-24
-**slices**: `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-06
+**slices**: `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -165,3 +165,41 @@ unpressed pills SHALL change. (spec 239)
   colours are identical to its resting values.
 - **Given** a pill at rest, hovered or pressed, **When** its box is measured at 1440px, **Then**
   it stays 63.36 × 30 px and the keyboard focus-visible outline stays 2px with 2px offset. (spec 239)
+
+### R7 — A converted deck keeps the cell fills its EMF pictures paint
+
+Before a deck reaches the converter, each EMF it carries — a `ppt/media/*.emf` part of a
+`.pptx`, or an EMF blip inside a `.ppt`'s OLE container — SHALL be tested against the patch
+contract: a record chain that parses cleanly to the end of the file, at least one `ExtTextOut`,
+every one of them under an effective background mode of TRANSPARENT with no `ETO_OPAQUE` and
+the rectangle `(0, 0, -1, -1)`, and one background colour uniform across all of them. An EMF
+that qualifies SHALL have every `SETBKMODE` value that reads TRANSPARENT set to OPAQUE — a
+four-byte value change per record, with no record, offset or size altered — and every byte of
+the deck outside that EMF's data (plus, for a `.pptx`, the archive checksum fields that cover
+it) SHALL reach the converter unchanged. An EMF that does not qualify, a record stream that
+cannot be parsed, a container that cannot be opened, or a patched stream whose recompression
+does not fit the space the file gives it SHALL reach the converter unchanged, and a patch step
+that cannot run SHALL NOT fail the conversion. The patch SHALL run only on the temporary copy
+on the way to the converter; the stored file in the library and its SHA SHALL remain untouched.
+The converter's revision SHALL change with this behaviour so every derivative converted before it
+is converted again on its next request, while an unchanged converter still converts a deck once
+and shares that one conversion between concurrent requests. Nothing else changes: the conversion
+command, its 120-second ceiling, its 2 GB memory and 400 MB file limits and its private profile;
+the library's own record for a deck; the projector's painting and fitting; routes, payloads, the
+upload and transfer flow. (spec 265)
+
+**Scenarios**
+
+- **Given** a deck whose EMF picture carries qualifying `ExtTextOut` runs under a uniform
+  TRANSPARENT background, **When** it is converted, **Then** the derived PDF carries those fills
+  and the stored deck bytes and SHA are unchanged.
+- **Given** a binary `.ppt` deck whose EMF blip qualifies the same way, **When** it is converted,
+  **Then** its derived PDF carries the fills and every byte outside the patched record span is
+  unchanged.
+- **Given** a deck with no EMF picture, or an EMF that fails the contract (OPAQUE mode,
+  `ETO_OPAQUE`, differing colours, non-empty rectangle, no `ExtTextOut`, or an unparseable
+  stream), **When** it is converted, **Then** that part reaches the converter byte-identical and
+  the conversion proceeds.
+- **Given** a derivative converted before this change, **When** the next request arrives after the
+  revision changes, **Then** the deck is converted again once and the library's record is
+  unchanged.

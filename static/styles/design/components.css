@@ -227,9 +227,17 @@ body {
 }
 :root[data-theme-mode="system"] .rail__theme .system,
 :root[data-theme-mode="dark"] .rail__theme .moon,
-:root[data-theme-mode="light"] .rail__theme .sun {
+:root[data-theme-mode="light"] .rail__theme .sun,
+:root[data-theme-mode="daynight"] .rail__theme .daynight {
   opacity: 1;
   transform: none;
+}
+.rail__theme:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail__theme svg { transition: none; }
 }
 
 /* ============================================================
@@ -263,6 +271,17 @@ body {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%) scale(1);
+}
+@media (max-width: 720px) {
+  .rail__theme::after {
+    left: auto;
+    right: calc(100% + var(--tip-x));
+    transform-origin: right center;
+    transform: translate(6px, -50%) scale(.94);
+  }
+  .rail__theme[data-tip-open="true"]::after {
+    transform: translate(0, -50%) scale(1);
+  }
 }
 
 /* mini book tiles use a FLOATING tooltip element instead of a pseudo-element:

@@ -724,15 +724,20 @@ class ReadingE2ETests(StaticLiveServerTestCase):
     def test_dark_mode_toggles_and_persists(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        # Default is now Day/night (spec 267); cycle to Dark and confirm it persists.
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.reload()
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_system_theme_is_default_and_follows_os_changes(self):
+    def test_system_theme_follows_os_changes_when_selected(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.goto(self.live_server_url + reverse('web-index'))
+        # Default is Day/night (spec 267); select System explicitly.
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         # The rail's foot holds the theme button alone since the offline control left
@@ -749,11 +754,17 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        for mode, icon in [('dark', 'moon'), ('light', 'sun'), ('system', 'system')]:
+        # Default is Day/night (spec 267): daynight -> system -> dark -> light.
+        for mode, icon, label in [
+            ('system', 'system', 'System mode'),
+            ('dark', 'moon', 'Dark mode'),
+            ('light', 'sun', 'Light mode'),
+            ('daynight', 'daynight', 'Day/night mode'),
+        ]:
             page.locator('#themeBtn').click()
             expect(page.locator('html')).to_have_attribute('data-theme-mode', mode)
-            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', f'{mode.title()} mode')
-            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', f'{mode.title()} mode')
+            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', label)
+            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', label)
             expect(page.locator(f'#themeBtn .{icon}')).to_have_css('opacity', '1')
 
     def test_theme_button_keeps_original_rail_style(self):
@@ -770,14 +781,15 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.emulate_media(color_scheme='dark')
         page.emulate_media(color_scheme='light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # dark -> light
+        page.locator('#themeBtn').click()  # light -> daynight
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
         page.reload()
@@ -785,22 +797,23 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.emulate_media(color_scheme='dark')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_invalid_theme_storage_defaults_to_system(self):
+    def test_invalid_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
         page.evaluate("localStorage.setItem('gkps-theme', 'unknown')")
         page.reload()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
 
-    def test_unavailable_theme_storage_defaults_to_system(self):
+    def test_unavailable_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.add_init_script("Object.defineProperty(window, 'localStorage', {get: () => {throw new Error('blocked')}})")
         page.goto(self.live_server_url + reverse('web-index'))
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
-        expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        page.locator('#themeBtn').click()
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
+        # Clicking still moves the in-memory mode (spec 267 FR-013).
+        for _ in range(3):  # daynight -> system -> dark -> light
+            page.locator('#themeBtn').click()
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
 
     def test_stage_entry_links_read_as_ink_until_hovered(self):
@@ -986,7 +999,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         for theme in ('light', 'dark'):
             if theme == 'dark':
-                page.locator('#themeBtn').click()
+                page.locator('#themeBtn').click()  # daynight -> system
+                page.locator('#themeBtn').click()  # system -> dark
                 expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
             open_sidebar_tile('alkitab', 'Matius', theme)
@@ -1247,6 +1261,53 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(row.locator('.book__a')).to_have_text('1Mu')
         expect(page.locator('#panelBody [data-testament="old"] .group__head')).to_have_text(
             'Padan na Basaia')
+        page.close()
+
+    def test_rail_tooltip_opens_at_150ms_and_not_at_75ms(self):
+        """A rail label opens after the shared 150 ms delay, not the old 600 ms."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-index'))
+        button = page.locator('.rail [data-panel="alkitab"]')
+        expect(button).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('.rail [data-panel="alkitab"]');
+            window.__tipStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tipStart = performance.now(); }, {once: true});
+        }""")
+        button.hover()
+        page.wait_for_timeout(75)
+        self.assertIsNone(button.get_attribute('data-tip-open'))
+        page.wait_for_function(
+            "document.querySelector('.rail [data-panel=\\\"alkitab\\\"]')"
+            ".getAttribute('data-tip-open') === 'true'", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tipStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
+        page.close()
+
+    def test_mini_book_tip_opens_at_150ms(self):
+        """The mini book tile uses the same 150 ms delay as the rail."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-bible'))
+        page.locator('#panelCollapse').click()
+        page.wait_for_function("document.documentElement.dataset.nav === 'mini'")
+        tile = page.locator('#panelBody .book').first
+        expect(tile).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('#panelBody .book');
+            window.__tileStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tileStart = performance.now(); }, {once: true});
+        }""")
+        tile.hover()
+        page.wait_for_function(
+            "document.getElementById('ftip').classList.contains('show')", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tileStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
         page.close()
 
     def test_bible_edition_survives_menu_switches_and_history(self):

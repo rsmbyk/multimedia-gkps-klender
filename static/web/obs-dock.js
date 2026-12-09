@@ -2178,6 +2178,9 @@
   var morphTimer = null;
 
   function applyTheme(mode, persist) {
+    // The dock keeps three modes (spec 267 FR-015); daynight belongs to the
+    // reading site only, so a stored daynight is ignored without overwriting.
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
     root.dataset.themeMode = mode;
     root.dataset.theme = mode === 'system'
       ? (systemTheme.matches ? 'dark' : 'light') : mode;
@@ -2195,6 +2198,7 @@
 
   themeBtn.addEventListener('click', function () {
     var mode = root.dataset.themeMode;
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
     applyTheme(mode === 'system' ? 'dark' : mode === 'dark' ? 'light' : 'system', true);
     focusPanel();
   });

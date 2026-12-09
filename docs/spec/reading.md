@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-11-30
-**slices**: `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-06
+**slices**: `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2338,3 +2338,85 @@ SHALL stay until that reload completes.
 #### Scenario: Reload
 - WHEN the operator presses Reload
 - THEN the page content is current, the badge is gone and the document was not reloaded
+
+### R75 — The appearance control follows day/night and resets weekly
+
+The reading rail's appearance control SHALL offer four modes — Day/night, System, Dark, Light — in
+that cycle order. Day/night SHALL resolve to Light while the sun's centre is at or above −0.833° at
+the reader's position, and to Dark below it; a polar day stays Light and a polar night stays Dark.
+The reader's position SHALL be chosen in order: a fresh cached browser geolocation fix, the coarse
+coordinates for the reader's public IP embedded in the page, then the device timezone's standard
+meridian at latitude 0°. The mode and resolved palette SHALL be written before first paint; a later
+granted browser fix MAY repaint once and only while Day/night is still selected.
+
+A missing, invalid, or unreadable stored preference SHALL resolve to Day/night. While Day/night is
+selected an open visible page SHALL re-resolve at sunrise/sunset within 60 s, re-resolve on
+visibility return and on `pageshow`, and SHALL NOT follow `prefers-color-scheme`. Light and Dark
+ignore operating-system changes; System follows them live.
+
+At the first moment the page is open at or after local Monday 00:00 the saved preference SHALL
+become Day/night once per local week (a separate week marker); a choice made after the reset SHALL
+survive reloads until the next Monday. The browser's native location prompt SHALL be requested only
+on a page load, only while Day/night is selected, only after first paint, and never while hidden; it
+SHALL be asked at most once per page load and never on a mid-session mode change or reset. Denial,
+timeout, unavailable, unsupported, or an insecure context SHALL fall back silently. A granted fix
+SHALL be cached client-side rounded to one decimal degree for 30 days and never sent to the server.
+The server SHALL pass only the hosting platform's coarse reader-IP coordinates into the page, never
+store/log/forward them, and a coordinate-bearing HTML response SHALL NOT be shared-cacheable.
+
+The dock and projector keep their dark default, three-mode cycle, and palettes; a stored `daynight`
+is ignored there on load without overwriting the key.
+
+#### Scenario: day/night resolves from position
+- **GIVEN** no saved preference and a fresh position
+- **WHEN** the sun is above −0.833° at that position
+- **THEN** the mode is Day/night and the palette is Light at first paint
+
+#### Scenario: open page crosses a boundary
+- **GIVEN** Day/night is selected and the page is visible
+- **WHEN** sunrise or sunset passes
+- **THEN** the palette changes within 60 s without a reload and the mode stays Day/night
+
+#### Scenario: Monday reset is once per week
+- **GIVEN** a non-Day/night mode saved from last week
+- **WHEN** the page is open at or after local Monday 00:00
+- **THEN** the mode becomes Day/night and a later choice that week survives reloads
+
+#### Scenario: prompt degrades silently
+- **GIVEN** Day/night is selected and the browser denies or cannot provide a fix
+- **WHEN** the page loads
+- **THEN** the IP or baseline palette stays, no error is shown, and no second prompt is made
+
+#### Scenario: dock ignores daynight
+- **GIVEN** `gkps-theme` is `daynight`
+- **WHEN** the dock loads
+- **THEN** the dock uses its dark default and three-mode cycle and does not load `theme.js`
+
+### R76 — A hover label opens after 150 ms
+
+A main rail button's hover label SHALL open 150 ms after a non-touch pointer enters it, not 600 ms.
+The mini book tiles' floating label SHALL use the same 150 ms delay. A pending label SHALL be
+cancelled by pointer leave or blur before it fires, and an open one SHALL close on pointer leave,
+blur or Escape. Keyboard `:focus-visible` SHALL open a label immediately, and a touch pointer SHALL
+raise no hover label. The label's offset, box, colours and 130 ms fade SHALL NOT change with this
+requirement.
+
+#### Scenario: main rail label
+- **GIVEN** a reading page and a non-touch pointer over a main rail button
+- **WHEN** 150 ms pass from pointer entry
+- **THEN** the button carries `data-tip-open="true"` and its `::after` shows the label
+
+#### Scenario: still closed early
+- **GIVEN** the same hover
+- **WHEN** only 75 ms have passed
+- **THEN** the button does not yet carry `data-tip-open="true"`
+
+#### Scenario: mini book tile
+- **GIVEN** the books panel is in mini mode
+- **WHEN** a non-touch pointer enters a book tile and 150 ms pass
+- **THEN** the floating `#ftip` carries `show` and names that book
+
+#### Scenario: keyboard and touch
+- **GIVEN** a rail button
+- **WHEN** it receives keyboard focus or a touch pointer
+- **THEN** keyboard focus opens the label immediately and touch raises no hover label
