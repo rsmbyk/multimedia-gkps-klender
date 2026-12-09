@@ -20,9 +20,9 @@ after all queued previews are accepted.
 | P1 | Primary filled actions | All 26 non-legacy filled-primary occurrences, grouped by selector/role; same face with rest, hover, pressed and disabled states | Approved and implemented |
 | P2 | Danger buttons | 14 controls in three categories: delete confirmation dialog, icon-only row, regular text delete | Approved and implemented |
 | P3 | Secondary / outline buttons + Generate revision | 13 outlined roles in two faces — owed (Set, Choose) as primary outlines, settled (Edit, Change) as neutral outlines with a pencil — with the entry row's Preview/Edit as outline members and its Delete as a danger member, plus the revised Generate fill-in/chooser interaction | Approved and implemented: all thirteen roles, the four Generate row actions and the entry row controls in `generate.css`/`components.css` |
-| P4 | Modal grammar | radii, hairline/shadow, header/footer rules, action order, overlay and nesting, form empty/dirty and leave confirm, motion | Review — rebuilt with the overlay/nesting and form rules; awaiting approval |
+| P4 | Modal grammar | radii, hairline/shadow, header/footer rules, action order, overlay and nesting, form empty/dirty and leave confirm, motion | Approved and implemented (owner, 2026-12-10) |
 | P5 | List borders | between-row separator only; first/last visible rows have 0px | Review — preview `list-borders.html`; the five trailing-rule fixes and D2 (media-file rule now `--divider`) are implemented; D1 (sidebar keeps whitespace separation) decided |
-| P6 | Centring | book number/shortcut and dock date at 1920×1080 and 1920×1200 | Draft — `.book__n` measures −1px at both heights; shortcut and dock not yet measured; no nudges applied |
+| P6 | Centring | book number/shortcut and dock date at 1920×1080 and 1920×1200 | Draft — number −1px and "other" +1px measured; abbr hidden (0 height); dock not reached; no nudges applied |
 
 ## User Scenarios & Testing
 
@@ -329,6 +329,13 @@ real markup and base CSS frozen at `5c8163af`.
 ### Session 2026-12-05
 
 - Q: The audio and video play controls — do they share one state family, and should the projector's copy of them match? → A: Yes, one family. Rest, hover, pressed-down tint and disabled on all six; no scale or movement on press, and the box must not change between states. The reading audio play keeps the filled-primary face because its page is a light canvas; the video plays and the projector plays keep the neutral grey because their stages are dark. All five grey controls converge on `#68635b` hover and `#45433d` press. The projector's plays previously scaled to `.94` on press and used a different hover grey; both are gone. The reading buttons take opacity `.45` when disabled; the projector controls are `<span>` cues rather than buttons, so they have no disabled state.
+
+- Extra, 2026-12-10 on `/bible/1/` at 1920×1080: `.book__n` still −1, `.book__s`
+  ("other") is +1, and `.book__a` (the abbr shortcut) renders 0 height so it has no
+  measurable offset on that route — it is not the shortcut being off, it is not shown.
+- The dock row (`.servicerow*`) still does not render on `/projector`, with or without a
+  service in the query, so the date is unmeasured. It needs the projector with an active
+  service selected.
 
 ### Session 2026-12-09 — P6 centring
 
