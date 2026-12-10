@@ -776,9 +776,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
         self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
-        # Spec 270: right padding is today's 22px + 1px and the lane is 4px (was 5px), so the
+        # Spec 270: right padding is today's 22px + 3px and the lane is 2px (was 5px), so the
         # row's inset from the dialog edge is today's overflowing 27px, lane included.
-        self.assertEqual(measured['bar'], 4, 'the lane is not the flat 4px one (spec 270)')
+        self.assertEqual(measured['bar'], 2, 'the lane is not the flat 2px one (spec 270)')
         self.assertAlmostEqual(measured['right'], 27, delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
@@ -803,9 +803,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10,
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
-        self.assertEqual(measured['bar'], 4, 'a short list does not reserve its 4px lane (spec 270)')
+        self.assertEqual(measured['bar'], 2, 'a short list does not reserve its 2px lane (spec 270)')
         self.assertAlmostEqual(measured['right'], 27, delta=0.6,
-                               msg='a short list moved its rows inward (spec 270: 23px padding + 4px lane)')
+                               msg='a short list moved its rows inward (spec 270: 25px padding + 2px lane)')
         page.close()
 
     def test_the_dialog_frame_and_scroll_end_do_not_move(self):

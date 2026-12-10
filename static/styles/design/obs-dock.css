@@ -223,7 +223,7 @@ body.obs-dock {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px 8px 10px;
-  padding-right: 9px; scrollbar-gutter: stable;   /* spec 270: overflowing inset preserved (9px + flat 4px lane = today's 8+5) */
+  padding-right: 11px; scrollbar-gutter: stable;   /* spec 270: overflowing inset preserved (11px + flat 2px lane = today's 8+5) */
   position: relative;                 /* rows' offsetTop is measured against this */
   overflow-anchor: none;              /* the dock owns the scroll; no browser anchoring */
   /* The bucket head is 36.5px tall and pins from the scrollport's own top, so that
@@ -251,7 +251,7 @@ body.obs-dock {
   .dock__body { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 }
 
-.dock__body::-webkit-scrollbar { width: 4px; height: 4px; }
+.dock__body::-webkit-scrollbar { width: 2px; height: 2px; }
 .dock__body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .dock__body::-webkit-scrollbar-track,
 .dock__body::-webkit-scrollbar-corner { background: transparent; }
@@ -1184,7 +1184,7 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
   flex: 1; min-height: 0;
   overflow-y: auto;
   padding: 2px 14px 16px;
-  padding-right: 15px; scrollbar-gutter: stable;   /* spec 270: overflowing inset preserved (15px + 4px lane = today's 14+5) */
+  padding-right: 17px; scrollbar-gutter: stable;   /* spec 270: overflowing inset preserved (17px + 2px lane = today's 14+5) */
   overscroll-behavior: contain;
 }
 
@@ -1197,7 +1197,7 @@ html.win-focus .navbtn[aria-pressed="true"]:not(:disabled):hover {
   .keysheet__body { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 }
 
-.keysheet__body::-webkit-scrollbar { width: 4px; height: 4px; }
+.keysheet__body::-webkit-scrollbar { width: 2px; height: 2px; }
 .keysheet__body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .keysheet__body::-webkit-scrollbar-track,
 .keysheet__body::-webkit-scrollbar-corner { background: transparent; }

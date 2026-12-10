@@ -39,3 +39,10 @@ traceability row changes method or outcome.
 Owner-requested again on the live server: idle window 300ms → 100ms. Live probe: peak ~75%
 toward active at +50–100ms, fully dim by ~+250ms. Morph E2E asserts the pulse region and the
 return to rest; spec/research/plan/`reading/R77` updated. No other row changes.
+
+## Post-Fold revision 8 — 2026-12-10
+
+Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding
+compensation +1px → +3px keeps today's overflowing boxes exact; insets re-probed unchanged
+Short vs Long, lanes compute 2px, synthetic drags still register (326/369/312/293).
+Spec/research/plan/`reading/R77` updated; no other row changes method or outcome.

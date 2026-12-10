@@ -31,6 +31,14 @@ Owner request on the live branch server: shorten again, to 100ms. `reading/R77`'
 now 100ms (thumb pulses part-way bright, fully dim ~300ms after scrolling stops);
 `scrollbars.js` `IDLE_MS` and the morph E2E updated with it.
 
+## Revision 8 (post-Fold tuning, 2026-12-10)
+
+Owner decision on the live branch server: even the flat 4px thumb could not be grabbed, so
+spend the thinness instead — flat **2px** everywhere, reserved-space float kept with
+padding-right = today's + 3px (overflowing boxes unchanged). `reading/R77`, `projector/R9`
+and media-library `R1` thicknesses updated; synthetic-precision drags still register
+(326/369/312/293) but wheel/keyboard are the practical paths.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

@@ -292,7 +292,7 @@ unaffected: `T` still flips a passage's TB/SIM. (spec 158)
 The projector's shortcut sheet SHALL carry a group naming images and PDFs, whose one row gives `T` for
 fit width and fit height. The sheet's frame SHALL follow its tallest column rather than a fixed
 height — 686 px at 1080p, measured on the running page — and SHALL never clip a row: where the content
-outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (flat 4 px, `--scroll-thumb`,
+outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (flat 2 px, `--scroll-thumb`,
 a transparent track, no platform steppers, the standard properties gated behind
 `@supports not selector(::-webkit-scrollbar)`). (specs 187, 158; modified 2026-12-10 by `270-softer-scrollbars`)
 

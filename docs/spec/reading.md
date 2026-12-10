@@ -2421,18 +2421,18 @@ requirement.
 - **WHEN** it receives keyboard focus or a touch pointer
 - **THEN** keyboard focus opens the label immediately and touch raises no hover label
 
-### R77 — Scrollbars are soft: flat 4px, dim at rest, morphing on scroll
+### R77 — Scrollbars are soft: flat 2px, dim at rest, morphing on scroll
 
-The shared scrollbar SHALL paint a flat 4px thumb with no stepper buttons and a transparent
+The shared scrollbar SHALL paint a flat 2px thumb with no stepper buttons and a transparent
 track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#C9C3B2`,
 1.62:1 against `--canvas`; dark `#3A372F`, 1.56:1); the active tone SHALL be the hover tone
 unchanged. While its pane — or the document — scrolls, and for 100ms after the last
 scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
 itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT
-brighten it. On a pane whose right padding can carry it, the 4px lane SHALL be reserved inside
-that padding (right padding today's + 1px), so the pane's content boxes do not move when the
+brighten it. On a pane whose right padding can carry it, the 2px lane SHALL be reserved inside
+that padding (right padding today's + 3px), so the pane's content boxes do not move when the
 bar appears or disappears and keep the places they had under the old 5px bar; a pane without
-such padding SHALL paint its lane only while overflowing, shifting by at most the 4px lane.
+such padding SHALL paint its lane only while overflowing, shifting by at most the 2px lane.
 The deliberately hidden bars (mini sidebar, chapter rail, bait strip, preview tabs, edit
 toasts) SHALL stay hidden and reserve no lane. Engines without the custom scrollbar path SHALL
 paint the resting tone at their thin width. (spec 270)
@@ -2443,7 +2443,7 @@ paint the resting tone at their thin width. (spec 270)
 
 #### Scenario: a padded pane does not jump
 - WHEN the books list grows from fitting to overflowing, or shrinks back
-- THEN no row moves; the 4px bar paints inside the padding reserved for it
+- THEN no row moves; the 2px bar paints inside the padding reserved for it
 
 #### Scenario: hover is the thumb's alone
 - WHEN the pointer rests on the thumb itself / elsewhere in the pane
