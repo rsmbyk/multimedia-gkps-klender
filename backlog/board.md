@@ -9,6 +9,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-290](./items/ITEM-290-render-hosting.md) | Move production and staging from Cloud Run to Render Free | The free-tier host change: two Render services, a GitHub Actions migration-before-deploy, no committed secrets, and a smoke/rollback check | chore | P0 | L | [269](../specs/269-render-hosting/spec.md) | 2026-12-10 |
 | [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | Drive the service from the projection window without switching to the dock | feat | P1 | L | — | 2026-09-30 |
 | [ITEM-137](./items/ITEM-137-songbook-empty-view-test.md) | The songbook empty-view E2E still expects the old filter copy | A red browser test from spec 129's rule change: the empty copy, not the filter copy, is what an empty panel shows | fix | P1 | S | — | 2026-10-25 |
 | [ITEM-139](./items/ITEM-139-offline-projector-e2e-errors.md) | Three offline projector E2E tests error with ERR_INTERNET_DISCONNECTED | Taking the page offline blocks the loopback navigation itself, so the saved-projection behaviour is unproven; identical on develop | fix | P1 | S | — | 2026-10-25 |
