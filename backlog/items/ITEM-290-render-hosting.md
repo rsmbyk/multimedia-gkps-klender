@@ -1,6 +1,6 @@
 ---
 id: ITEM-290
-status: backlog
+status: in_review
 title: 'Move production and staging from Cloud Run to Render Free'
 type: chore
 priority: P0
@@ -9,7 +9,7 @@ created: 2026-12-10
 updated: 2026-12-10
 spec: specs/269-render-hosting/spec.md
 branch: feat/269-render-hosting
-pr:
+pr: 695
 issue:
 closed_at:
 closed_reason:
