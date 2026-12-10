@@ -296,12 +296,21 @@ body.projector .cue[hidden], body.projector .keys[hidden] { display: none; }
 .projector-find {
   position: absolute; z-index: 8; left: 32px; bottom: 58px;
   width: min(400px, calc(100vw - 64px)); max-height: min(560px, calc(100vh - 90px));
-  overflow: auto; padding: 16px;
+  overflow: auto; padding: 16px; padding-right: 17px; scrollbar-gutter: stable;
   background: var(--canvas); border: 1px solid #3a372f; border-radius: 10px;
   box-shadow: 0 16px 48px #0005; color: var(--on);
   font-size: 11px; font-weight: 400;
 }
 .projector-find[hidden] { display: none; }
+/* Match the app's shared scrollbar (specs 087/270); this standalone page does not load
+   components.css, and without these rules the find panel painted the platform bar. */
+@supports not selector(::-webkit-scrollbar) {
+  .projector-find { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+}
+.projector-find::-webkit-scrollbar { width: 4px; height: 4px; }
+.projector-find::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.projector-find::-webkit-scrollbar-track, .projector-find::-webkit-scrollbar-corner { background: transparent; }
+.projector-find::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
 body.projector.find-open .projector-find { animation: projectorListIn 180ms var(--display-ease) both; }
 body.projector.find-closing .projector-find { animation: projectorListOut 180ms var(--display-ease) both; pointer-events: none; }
 .projector-find label { display: block; margin-bottom: 8px; color: var(--quiet); }
@@ -411,11 +420,10 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   @supports not selector(::-webkit-scrollbar) {
     .entry-list { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
   }
-  .entry-list::-webkit-scrollbar { width: 5px; height: 5px; }
+  .entry-list::-webkit-scrollbar { width: 4px; height: 4px; }
   .entry-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .entry-list::-webkit-scrollbar-track, .entry-list::-webkit-scrollbar-corner { background: transparent; }
-  .entry-list::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
-  .entry-list::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  .entry-list::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
   .entry-list[hidden] { display: none; }
   body.projector.entry-list-open .entry-list { animation: projectorListIn 180ms var(--display-ease) both; }
   body.projector.entry-list-closing .entry-list { animation: projectorListOut 180ms var(--display-ease) both; pointer-events: none; }
@@ -519,7 +527,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
     transform: translate(-50%, -50%);
     display: none; gap: 32px;
     max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto;
-    padding: 20px 24px;
+    padding: 20px 24px; padding-right: 25px; scrollbar-gutter: stable;
     background: var(--canvas);
     border: 1px solid #3a372f; border-radius: 10px;
     box-shadow: 0 16px 48px #0005;
@@ -528,17 +536,31 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   }
   body.projector.keys-open .sheet { display: flex; animation: projectorSheetIn 180ms var(--display-ease) both; }
   body.projector.keys-closing .sheet { display: flex; pointer-events: none; animation: projectorSheetOut 180ms var(--display-ease) both; }
-  /* The app's scrollbar (spec 087), as the dock's sheet draws it: 5 px, bare,
+  /* The app's scrollbar (specs 087/270), as the dock's sheet draws it: 3 px, bare,
      token-coloured, a capsule. The standard properties stay behind the gate — in Blink
      they would win over ::-webkit-scrollbar and paint the platform's 10 px bar. */
   @supports not selector(::-webkit-scrollbar) {
     .sheet { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
   }
-  .sheet::-webkit-scrollbar { width: 5px; height: 5px; }
+  .sheet::-webkit-scrollbar { width: 4px; height: 4px; }
   .sheet::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .sheet::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-corner { background: transparent; }
-  .sheet::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
-  .sheet::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  .sheet::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
+  /* Spec 270 morph (see tokens.css): transition on the scrollers, --scroll-dim drives the
+     thumbs above; scrollbars.js marks the scrolling pane. Thumb hover stays instant. */
+  .sheet, .entry-list, .projector-find { transition: --scroll-dim var(--ease); }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .entry-list, .projector-find { transition: --scroll-dim 0ms; }
+  }
+  .sheet.is-scrolling, .entry-list.is-scrolling, .projector-find.is-scrolling { --scroll-dim: 0%; }
+  .sheet::-webkit-scrollbar-thumb:hover, .entry-list::-webkit-scrollbar-thumb:hover,
+  .projector-find::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+  @supports not (background: color-mix(in srgb, red, blue)) {
+    .sheet.is-scrolling::-webkit-scrollbar-thumb,
+    .entry-list.is-scrolling::-webkit-scrollbar-thumb,
+    .projector-find.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+  }
   @keyframes projectorBackdropIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes projectorBackdropOut { from { opacity: 1; } to { opacity: 0; } }
   @keyframes projectorSheetIn {

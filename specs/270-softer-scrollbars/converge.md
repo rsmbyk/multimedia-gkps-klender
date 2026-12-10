@@ -1,0 +1,28 @@
+# Converge: Softer scrollbars
+
+**Spec**: `specs/270-softer-scrollbars/spec.md`
+**Plan**: `specs/270-softer-scrollbars/plan.md`
+
+## Pass 1 — 2026-12-10
+
+**Checked**: every traceability row by its declared method, against the working tree.
+Run evidence: `tests.test_design_scrollbars` 12/12 green; `ScrollbarE2ETests` 4/4 green
+(occupied 4px, stepper-free ends, morph samples rest→mid→active→rest, thumb drag);
+picker-edge + song-modal modules 7/11 (F2 below); projector sheet scenario green (4px,
+dark resting thumb); Transfers six scenarios green; dock text-wrap module green (14 tests
+with the scrollbar class). Preview probes re-run after the final CSS: insets Δ0 Short vs
+Long on twelve panes, lanes compute 4px, morph samples between tones at +100ms.
+
+### Findings
+
+| ID | Type | Finding | Disposition |
+| --- | --- | --- | --- |
+| F1 | `contradicts` (spec wording) | FR-004/D002 as accepted said "give the 4px lane width back from padding" (padding = today's −4). That keeps boxes fixed *across* the toggle but shifts every overflowing pane 5px wider than today in classic browsers, breaking the folded absolute pins (Transfers right inset 27px, picker boxes). Found by `test_the_transfer_content_keeps_its_insets` at Implement. | Corrected spec-at-fault wording: padding-right = today's + 1px (the 5→4 shrink returned), preserving today's overflowing boxes exactly; FR-004, §UI/UX and research D002 updated to the implemented arithmetic, fitting panes noted as 5px narrower than today's fitting layout. Intent (no shift + folded boxes preserved) unchanged; owner-visible in the closing report. |
+| F2 | `partial` (accepted gap) | Four E2E assertions fail identically on unmodified `develop` in this environment: picker `test_option_and_filter_boxes_are_unchanged` (x 507≠511), song-modal dialog width 478/471≠480 (×2) and results-menu height 210≠206. Font-metric pins; verified by running both modules on the untouched main checkout (same 4 failures, same values). | Accepted gap, not folded behaviour: these pins belong to specs 236/244 and are unchanged by this slice (the picker one-option and Transfers scenarios this slice touched are green). Recorded here so the closing report does not claim them. |
+| F3 | `missing` → fixed in pass | Three panes' left padding had been changed along with the right (shorthand horizontal value edited instead of a `padding-right` override): panel list, picker options, Transfers rows sat 4px left of design. Found by the Transfers insets E2E at Implement. | Fixed in the slice CSS (explicit `padding-right` overrides; left paddings restored to today's values) and pinned by the design tests. No spec change. |
+
+No `unrequested` work found: the diff is the five stylesheets, tokens, `scrollbars.js`, three
+script tags, the named test files and this pack (T013 inspection).
+
+**Outcome**: Converged, with one accepted gap (F2, pre-existing and identical on `develop`).
+F1's wording correction is folded below as part of this slice; F3 is closed in code.

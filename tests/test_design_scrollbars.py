@@ -10,6 +10,11 @@ against 5px and bare on the custom path).
 These assertions parse the stylesheets, so a later edit cannot quietly put both
 mechanisms back in play, and they keep the thumb inside the contrast band the
 "softer, but still visible" change was chosen for.
+
+Spec 270 thins the bar to a flat 4px, dims the resting tone (1.62:1 light /
+1.56:1 dark), reserves the lane inside padded panes' own padding so content
+never shifts, and morphs the thumb's tone on scroll through the registered
+--scroll-dim property (Blink transitions no scrollbar-pseudo property).
 """
 
 import re
@@ -76,8 +81,8 @@ class ScrollbarMechanismTests(SimpleTestCase):
         self.assertNotIn('scrollbar-width: thin', outside)
         self.assertNotIn('scrollbar-width: auto', outside)
 
-    def test_the_custom_bar_is_five_pixels_and_buttonless(self):
-        self.assertRegex(self.css, r'::-webkit-scrollbar\s*\{\s*width: 5px;\s*height: 5px;')
+    def test_the_custom_bar_is_four_pixels_and_buttonless(self):
+        self.assertRegex(self.css, r'::-webkit-scrollbar\s*\{\s*width: 4px;\s*height: 4px;')
         self.assertRegex(
             self.css,
             r'::-webkit-scrollbar-button[^{]*\{\s*display: none;\s*width: 0;\s*height: 0;')
@@ -109,18 +114,98 @@ class ScrollbarThumbTests(SimpleTestCase):
 
     def test_the_light_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, LIGHT)
-        self.assertEqual(block['--scroll-thumb'], '#B4B0A6')
+        self.assertEqual(block['--scroll-thumb'], '#C9C3B2')
         self.assertEqual(block['--scroll-thumb-hover'], '#948F85')
         resting, hover = self._ratios(LIGHT, '--canvas')
-        self.assertAlmostEqual(resting, 1.99, places=2)
+        self.assertAlmostEqual(resting, 1.62, places=2)
         self.assertAlmostEqual(hover, 2.95, places=2)
         self.assertGreater(hover, resting)
 
     def test_the_dark_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, DARK)
-        self.assertEqual(block['--scroll-thumb'], '#45413A')
+        self.assertEqual(block['--scroll-thumb'], '#3A372F')
         self.assertEqual(block['--scroll-thumb-hover'], '#65615A')
         resting, hover = self._ratios(DARK, '--canvas')
-        self.assertAlmostEqual(resting, 1.83, places=2)
+        self.assertAlmostEqual(resting, 1.56, places=2)
         self.assertAlmostEqual(hover, 3.02, places=2)
         self.assertGreater(hover, resting)
+
+
+class PaddedPaneReservationTests(SimpleTestCase):
+    """Spec 270: padded panes reserve their flat 4px lane inside their own padding
+    (stable gutter + 4px given back), so content boxes never move; the mini panel,
+    whose bar is hidden, reserves nothing."""
+
+    def setUp(self):
+        self.css = COMPONENTS_CSS.read_text(encoding='utf-8')
+        self.generate = (DESIGN / 'generate.css').read_text(encoding='utf-8')
+        self.dock = (DESIGN / 'obs-dock.css').read_text(encoding='utf-8')
+        self.projector = (DESIGN / 'projector.css').read_text(encoding='utf-8')
+
+    def test_the_padded_panes_reserve_their_lane_inside_padding(self):
+        for expected in (
+                'scrollbar-gutter: stable;\n  padding: 0 10px 20px; padding-right: 11px;',
+                '.editor__content { padding: 22px; padding-right: 23px; scrollbar-gutter: stable;',
+                'margin: 0 -8px -8px; padding: 0 8px 8px; padding-right: 9px; scrollbar-gutter: stable;',
+                'padding: 0 22px 22px; padding-right: 23px; scrollbar-gutter: stable;'):
+            self.assertIn(expected, self.css)
+        self.assertIn('.generate__body--form { padding: 20px 26px 0; padding-right: 27px; '
+                      'scrollbar-gutter: stable; }', self.generate)
+        self.assertIn('padding-right: 13px; scrollbar-gutter: stable;', self.generate)   # chooser
+        self.assertIn('padding-right: 9px; scrollbar-gutter: stable;', self.dock)       # dock body
+        self.assertIn('padding-right: 15px; scrollbar-gutter: stable;', self.dock)      # keysheet
+        self.assertIn('padding-right: 25px; scrollbar-gutter: stable;', self.projector)  # sheet
+        self.assertIn('padding-right: 17px; scrollbar-gutter: stable;', self.projector)  # find
+
+    def test_the_mini_panel_reserves_no_lane_for_its_hidden_bar(self):
+        self.assertIn('[data-nav="mini"] .panel__body {\n  padding: 0 0 8px;\n'
+                      '  scrollbar-width: none;\n  scrollbar-gutter: auto;', self.css)
+
+
+class MorphWiringTests(SimpleTestCase):
+    """Spec 270: the thumb tone morphs on scroll through the registered --scroll-dim,
+    transitioned on the scroller element (Blink transitions nothing on the pseudo);
+    thumb hover stays the instant rule, and no pane-hover rule brightens by hovering
+    the pane."""
+
+    def test_the_thumb_morphs_via_the_registered_property(self):
+        tokens = TOKENS_CSS.read_text(encoding='utf-8')
+        components = COMPONENTS_CSS.read_text(encoding='utf-8')
+        self.assertIn('@property --scroll-dim', tokens)
+        self.assertIn('inherits: true;', tokens)
+        self.assertIn('transition: --scroll-dim var(--ease);', components)
+        self.assertIn('color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), '
+                      'var(--scroll-thumb-hover))', components)
+        self.assertIn(':root.is-scrolling, :root *.is-scrolling { --scroll-dim: 0%; }', components)
+        for sheet in ('components.css', 'generate.css', 'obs-dock.css', 'projector.css'):
+            css = (DESIGN / sheet).read_text(encoding='utf-8')
+            self.assertNotIn(':hover { --scroll-dim', css,
+                             f'{sheet} brightens by pane hover; spec 270 forbids it')
+        # generate.css carries no thumb rules of its own: the shell's universal rule covers it.
+        for sheet in ('components.css', 'obs-dock.css', 'projector.css'):
+            css = (DESIGN / sheet).read_text(encoding='utf-8')
+            self.assertIn('::-webkit-scrollbar-thumb:hover', css,
+                          f'{sheet} lost the instant thumb-hover rule')
+
+    def test_the_scroll_activity_listener_is_delegated_and_capture_phase(self):
+        script = (DESIGN.parent.parent / 'web' / 'scrollbars.js').read_text(encoding='utf-8')
+        self.assertIn("addEventListener('scroll'", script)
+        self.assertIn('}, true);', script)
+        self.assertIn('is-scrolling', script)
+
+
+class SheetDrawingTests(SimpleTestCase):
+    """Spec 270: the standalone sheets draw the same flat 4px bar, and the projector
+    find panel — which carried no scrollbar rules and painted the platform bar —
+    joins the shared drawing."""
+
+    def test_the_sheet_and_find_panel_join_the_shared_drawing(self):
+        projector = (DESIGN / 'projector.css').read_text(encoding='utf-8')
+        for selector in ('.sheet::-webkit-scrollbar { width: 4px; height: 4px; }',
+                         '.entry-list::-webkit-scrollbar { width: 4px; height: 4px; }',
+                         '.projector-find::-webkit-scrollbar { width: 4px; height: 4px; }'):
+            self.assertIn(selector, projector)
+        dock = (DESIGN / 'obs-dock.css').read_text(encoding='utf-8')
+        for selector in ('.dock__body::-webkit-scrollbar { width: 4px; height: 4px; }',
+                         '.keysheet__body::-webkit-scrollbar { width: 4px; height: 4px; }'):
+            self.assertIn(selector, dock)

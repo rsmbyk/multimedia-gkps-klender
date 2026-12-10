@@ -1,0 +1,29 @@
+/* Scroll-activity brightening (spec 270): while a pane scrolls — and for about a second
+   after its last scroll event — it carries `is-scrolling`, and its scrollbar thumb morphs
+   to the active tone instead of resting dim (the morph itself is CSS: the registered
+   --scroll-dim transitioned on the scroller). Pointer-over-pane brightening is CSS alone;
+   this script only covers movement.
+
+   One delegated listener on `document` in the capture phase: `scroll` does not bubble,
+   but capture listeners on ancestors still receive every pane's scroll (measured in
+   Chromium). That keeps one wiring for panels swapped in by fetch — no per-panel init,
+   and a pane that has left the document simply never scrolls again. The document's own
+   scroll arrives with `document` as target and marks the root element instead. */
+(function () {
+  'use strict';
+
+  var IDLE_MS = 1000;
+  var timers = new WeakMap();
+
+  document.addEventListener('scroll', function (event) {
+    var target = event.target === document ? document.documentElement : event.target;
+    if (!(target instanceof Element)) return;
+    target.classList.add('is-scrolling');
+    var pending = timers.get(target);
+    if (pending) clearTimeout(pending);
+    timers.set(target, setTimeout(function () {
+      target.classList.remove('is-scrolling');
+      timers.delete(target);
+    }, IDLE_MS));
+  }, true);
+})();

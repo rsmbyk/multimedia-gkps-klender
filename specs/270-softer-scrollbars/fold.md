@@ -1,0 +1,27 @@
+# Fold: Softer scrollbars
+
+**Spec**: `specs/270-softer-scrollbars/spec.md`
+**Date**: 2026-12-10
+
+## Capabilities touched
+
+| Capability | Operation | Detail |
+| --- | --- | --- |
+| `reading` | **added** `R77` | The shared scrollbar drawing (flat 4px, dim resting tones, 200ms scroll morph, instant thumb hover, reserved-lane float on padded panes, hidden-bar exceptions). Spec 087's drawing was never folded; R77 is its first capability record, at the new thickness. |
+| `projector` | **modified** `R9` | Sheet scrollbar 5px → flat 4px shared drawing; provenance appended `(specs 187, 158; modified 2026-12-10 by 270-softer-scrollbars)`. |
+| `media-library` | **modified** `R1` | Transfers bar 5px → flat 4px; the fitting-list sentence now says the lane stays reserved inside its padding (boxes unchanged) instead of "reserve no lane". Seating, insets and scenarios unchanged. |
+| `reading/R59` | unchanged text | Picker-menu seating text names no thickness; the lane follows R77's 4px under the same swap. Recorded here, not edited. |
+
+## Counts
+
+- reading: R1–R76 → R1–R77 (76 → 77 requirements).
+- projector: R9 modified in place; no count change.
+- media-library: R1 modified in place; no count change.
+
+## Not folded — accepted gaps
+
+- Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified
+  `develop` in this environment (converge.md F2). They belong to specs 244/236, whose folded
+  text this slice does not change; listed here so the gap is visible, not silently carried.
+- The F1 give-back correction (padding = today's + 1px) is folded into R77's wording above;
+  the spec pack's FR-004/UI-UX were corrected at Converge to match.
