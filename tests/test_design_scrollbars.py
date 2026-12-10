@@ -190,7 +190,7 @@ class MorphWiringTests(SimpleTestCase):
     def test_the_scroll_activity_listener_is_delegated_and_capture_phase(self):
         script = (DESIGN.parent.parent / 'web' / 'scrollbars.js').read_text(encoding='utf-8')
         self.assertIn("addEventListener('scroll'", script)
-        self.assertIn('var IDLE_MS = 300;', script)
+        self.assertIn('var IDLE_MS = 100;', script)
         self.assertIn('}, true);', script)
         self.assertIn('is-scrolling', script)
 

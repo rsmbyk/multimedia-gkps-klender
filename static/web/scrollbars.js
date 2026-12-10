@@ -1,6 +1,7 @@
-/* Scroll-activity brightening (spec 270): while a pane scrolls — and for 300ms after its
-   last scroll event (revision 6: shortened from 1s at the owner's request) — it carries
-   `is-scrolling`, and its scrollbar thumb morphs
+/* Scroll-activity brightening (spec 270): while a pane scrolls — and for 100ms after its
+   last scroll event (revisions 6–7: shortened 1s → 300ms → 100ms at the owner's request,
+   so the thumb pulses bright and is dim again within ~300ms) — it carries `is-scrolling`,
+   and its scrollbar thumb morphs
    to the active tone instead of resting dim (the morph itself is CSS: the registered
    --scroll-dim transitioned on the scroller). Pointer-over-pane brightening is CSS alone;
    this script only covers movement.
@@ -13,7 +14,7 @@
 (function () {
   'use strict';
 
-  var IDLE_MS = 300;
+  var IDLE_MS = 100;
   var timers = new WeakMap();
 
   document.addEventListener('scroll', function (event) {

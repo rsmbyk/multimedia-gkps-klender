@@ -33,3 +33,9 @@ Owner-requested tuning on the live branch server: scroll-activity idle window 10
 Re-probed live (mid-morph +80ms, active ~+280ms, fully dim by ~+600ms); morph E2E timings and
 the design pin updated; spec/research/plan and folded `reading/R77` wording updated. No other
 traceability row changes method or outcome.
+
+## Post-Fold revision 7 — 2026-12-10
+
+Owner-requested again on the live server: idle window 300ms → 100ms. Live probe: peak ~75%
+toward active at +50–100ms, fully dim by ~+250ms. Morph E2E asserts the pulse region and the
+return to rest; spec/research/plan/`reading/R77` updated. No other row changes.

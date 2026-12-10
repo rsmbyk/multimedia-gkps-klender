@@ -25,6 +25,12 @@ scroll-activity window changed from ~1s to 300ms (fully dim ~500ms after scrolli
 `scrollbars.js` `IDLE_MS` and the morph E2E timings updated with it. No other folded text
 changes.
 
+## Revision 7 (post-Fold tuning, 2026-12-10)
+
+Owner request on the live branch server: shorten again, to 100ms. `reading/R77`'s window is
+now 100ms (thumb pulses part-way bright, fully dim ~300ms after scrolling stops);
+`scrollbars.js` `IDLE_MS` and the morph E2E updated with it.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

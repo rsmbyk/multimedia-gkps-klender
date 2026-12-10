@@ -57,7 +57,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | --- | --- | --- |
 | FR-001 — flat 4px bar, buttonless, transparent track | `components.css` universal block; `obs-dock.css`, `projector.css` sheet blocks | `test` → `test_the_custom_bar_is_four_pixels_and_buttonless`, `test_the_sheet_and_find_panel_join_the_shared_drawing` (+ updated projector-keys width assertion) |
 | FR-002 — dim resting tones; instant thumb hover; 200ms scroll morph; reduced-motion 0ms | `tokens.css` tones; thumb `:hover` rules; morph wiring in the three sheets | `test` → `test_the_light_thumb_sits_in_the_intended_band`, `test_the_dark_thumb_sits_in_the_intended_band` (new hexes/ratios), `test_the_thumb_morphs_via_the_registered_property` |
-| FR-003 — 300ms scroll-activity window via one delegated listener; no custom element; `@supports` fallback | `static/web/scrollbars.js`; `@supports` blocks in the three sheets | `test` → `test_the_panel_thumb_morphs_when_the_list_scrolls` (browser: mid/active/rest samples); fallback by `inspection` of the gated blocks |
+| FR-003 — 100ms scroll-activity window via one delegated listener; no custom element; `@supports` fallback | `static/web/scrollbars.js`; `@supports` blocks in the three sheets | `test` → `test_the_panel_thumb_morphs_when_the_list_scrolls` (browser: mid/active/rest samples); fallback by `inspection` of the gated blocks |
 | FR-004 — padded panes reserve the 4px lane in padding; boxes identical | per-pane gutter/padding rules in the three sheets | `test` → `test_the_padded_panes_reserve_their_lane_inside_padding`; browser inset evidence in the updated spec-087 E2E class |
 | FR-005 — edge panes lane-only at 4px (≤4px toggle shift) | universal rule (service-media list, entry list, textareas) | `test` → updated spec-087 E2E occupied-width assertions (4px) |
 | FR-006 — picker/Transfers seating preserved at 4px | `.editor__picker-options`, `.media-transfers__list` rules | `test` → `tests/e2e/test_picker_menu_scrollbar_edge.py` and the Transfers scenarios in `tests/e2e/test_media_library.py`, run with thickness pins updated to 4px |
@@ -71,7 +71,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | SC-005 — hidden bars hidden; adjacent behaviour green | FR-007 rows | `test` → design hidden-bar pin + targeted modules at push |
 | SC-006 — flat 4px thumb drags natively | native scrollbar (unchanged mechanics) | `test` → `test_the_panel_thumb_can_be_dragged` (classic-forced harness) |
 | US1/AC1 — 4px bar, resting tone `1.62:1` | universal block + tokens | `test` → SC-001/SC-003 rows |
-| US1/AC2 — scroll morphs bright 200ms, dims back after 300ms | `scrollbars.js` + morph wiring | `test` → SC-003 row |
+| US1/AC2 — scroll morphs bright 200ms, dims back after 100ms | `scrollbars.js` + morph wiring | `test` → SC-003 row |
 | US1/AC3 — thumb hover instant; pane hover does not brighten | thumb `:hover` rules; absence of pane-hover rules pinned | `test` → `test_the_thumb_morphs_via_the_registered_property` (asserts no pane-hover `--scroll-dim` rule) + thumb-hover snap sample in the morph E2E |
 | US1/AC4 — dark resting tone `1.56:1`, dark hover unchanged | `tokens.css` dark block | `test` → dark band pin |
 | US2/AC1 — sidebar list boxes do not move | `.panel__body` swap | `test` → SC-002 row |

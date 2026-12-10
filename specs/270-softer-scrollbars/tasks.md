@@ -61,3 +61,4 @@ in `tests.test_design_scrollbars`), which is the TDD red evidence.
 
 - [X] T019 Pass 1 (2026-12-10): checked every traceability row by its declared method — F1 spec-wording correction applied (give-back arithmetic), F2 pre-existing E2E failures accepted as identical-on-develop, F3 shorthand left-padding bug fixed at Implement. See `converge.md`.
 - [X] T020 Revision 6 (2026-12-10): shorten the scroll-activity idle window 1000ms → 300ms at the owner's request (`scrollbars.js`), re-probe live timing, adjust the morph E2E samples, update spec/plan/research and folded `reading/R77`; commit as its own revision commit.
+- [X] T021 Revision 7 (2026-12-10): shorten again, 300ms → 100ms at the owner's request; re-probe live (pulse peak ~75% toward active, dim by ~250ms), adjust morph E2E + design pin, update spec/plan/research and folded `reading/R77`; own revision commit.

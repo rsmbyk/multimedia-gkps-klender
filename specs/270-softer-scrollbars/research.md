@@ -78,11 +78,11 @@
   once the CSS path proved out; transition on the pseudo — measured snap, rejected.
 - **Provenance**: research probes (morph270 series, Chromium 158 headless + locator hover).
 
-## D005 — Scroll-activity marking: one delegated capture listener, 300ms window (D005 as revised at revision 6)
+## D005 — Scroll-activity marking: one delegated capture listener, 100ms window (D005 as revised at revisions 6–7)
 
 - **Decision**: `static/web/scrollbars.js` adds `is-scrolling` to the scrolling element (or
   `documentElement` for document scroll) on capture-phase `scroll` at `document`, refreshing a
-  per-element `WeakMap` timer that removes the class after 300ms (shortened from 1000ms at revision 6 on the owner's live-preview request; fully dim ~500ms after scrolling stops, idle + 200ms morph). Loaded in the reading base,
+  per-element `WeakMap` timer that removes the class after 100ms (shortened 1000ms → 300ms → 100ms at revisions 6–7 on the owner's live-preview requests; the thumb pulses part-way bright and is fully dim ~300ms after scrolling stops). Loaded in the reading base,
   the dock page and the projector page.
 - **Rationale**: `scroll` does not bubble, but capture listeners on ancestors receive every
   pane's scroll (probed: capture fired, bubble did not), so one wiring serves panels swapped
