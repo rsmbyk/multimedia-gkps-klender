@@ -2426,7 +2426,7 @@ requirement.
 The shared scrollbar SHALL paint a flat 4px thumb with no stepper buttons and a transparent
 track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#C9C3B2`,
 1.62:1 against `--canvas`; dark `#3A372F`, 1.56:1); the active tone SHALL be the hover tone
-unchanged. While its pane — or the document — scrolls, and for about a second after the last
+unchanged. While its pane — or the document — scrolls, and for 300ms after the last
 scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
 itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT
 brighten it. On a pane whose right padding can carry it, the 4px lane SHALL be reserved inside
@@ -2439,7 +2439,7 @@ paint the resting tone at their thin width. (spec 270)
 
 #### Scenario: scrolling morphs the thumb
 - WHEN the operator scrolls the sidebar list by wheel, keyboard or drag
-- THEN the thumb travels from the dim resting tone to the active tone over 200ms, holds through about a second of stillness, and travels back
+- THEN the thumb travels from the dim resting tone to the active tone over 200ms, holds through 300ms of stillness, and travels back
 
 #### Scenario: a padded pane does not jump
 - WHEN the books list grows from fitting to overflowing, or shrinks back

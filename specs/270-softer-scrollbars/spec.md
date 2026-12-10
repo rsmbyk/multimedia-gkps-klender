@@ -30,8 +30,9 @@ and again after it expires.
    padding (US2), so the thumb paints at the pane's edge with no content shift.
 2. **Given** the same pane **When** the operator scrolls it by wheel, keyboard, touch or
    scrollbar drag **Then** its thumb morphs to the stronger tone (`--scroll-thumb-hover`,
-   unchanged from today) over 200 ms while scrolling and for about 1 s after the last scroll
-   event, then morphs back to the resting tone over 200 ms.
+   unchanged from today) over 200 ms while scrolling and for 300 ms after the last scroll
+   event, then morphs back to the resting tone over 200 ms (revision 6: window shortened
+   from 1 s at the owner's request on the live preview).
 3. **Given** the operator hovering the thumb itself **When** the pointer rests on it **Then**
    the thumb paints the stronger tone instantly, as today; moving the pointer elsewhere in
    the pane does not brighten it.
@@ -112,7 +113,7 @@ overflow is 4px; on a picker menu the option boxes are unchanged from spec 244's
 | --- | --- | --- |
 | FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 4px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 4px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 4px high. | `reading/R77` (new) |
 | FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#C9C3B2` 1.62:1, dark `#3A372F` 1.56:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back. Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
-| FR-003 | While its pane — or the document — scrolls, and for about 1 s after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. | `reading/R77` (new) |
+| FR-003 | While its pane — or the document — scrolls, and for 300 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. | `reading/R77` (new) |
 | FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 4px lane inside its right padding (padding-right = today's padding + 1px — the lane's 5px→4px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R77` (new) |
 | FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 4px, so its content shift on toggle is at most 4px. | `reading/R77` (new) |
 | FR-006 | The picker menus' and Transfers list's edge seating and content boxes SHALL be preserved (specs 244/152), with the lane thinned to 4px under FR-004's swap. | `reading/R59` (modified), media-library Transfers rule (modified) |
@@ -127,7 +128,7 @@ overflow is 4px; on a picker menu the option boxes are unchanged from spec 244's
 - **Resting tone / active tone** — `--scroll-thumb` (dim, at rest) and `--scroll-thumb-hover`
   (today's resting *and* hover values split: hover keeps today's hover hex; the resting hex is
   new and dimmer). Active means the thumb itself is hovered/dragged (instant, as today) or the
-  pane is inside its ~1 s scroll-activity window (morphing over 200 ms each way).
+  pane is inside its 300ms scroll-activity window (morphing over 200 ms each way).
 - **Morph variable** — `--scroll-dim`, a registered percentage custom property (100% = fully
   resting, 0% = fully active) transitioned on the scroller element over `var(--ease)`; the
   thumb paints `color-mix()` of the two tones by it, because Blink animates no property on
@@ -138,7 +139,7 @@ overflow is 4px; on a picker menu the option boxes are unchanged from spec 244's
 - **Edge-to-edge scroller** — a scroll container with no borrowable right padding; it keeps a
   lane only while overflowing, now 4px instead of 5px.
 - **Scroll-activity state** — a transient marker class a pane (or the root) carries from its last
-  scroll event until ~1 s of stillness; set by the one delegated listener.
+  scroll event until 300ms of stillness; set by the one delegated listener.
 
 ## Success Criteria
 
@@ -179,7 +180,7 @@ the computed 4px lane; insets below are pane-right-edge to first-row-right-edge.
   `#3A372F` (1.56:1; was `#45413A`, 1.83:1) — computed by Blink now in `color(srgb …)` form from
   the `color-mix()` (rest light `0.788/0.765/0.698`, rest dark `0.227/0.216/0.184`). Active tone
   is today's hover `#948F85` (computed `0.580/0.561/0.522`) / dark `#65615A`, unchanged.
-- **States**: rest (dim) · scrolling and ~1 s after (bright, morphing) · pointer over the
+- **States**: rest (dim) · scrolling and 300ms after (bright, morphing) · pointer over the
   thumb itself (bright, instantly, as today) · pointer elsewhere in the pane (unchanged dim) ·
   hidden-bar exceptions (unchanged rules, no lane) · light and dark — all reachable by hand in
   the preview (Short/Long/Scroll per pane, theme toggle).
@@ -190,7 +191,7 @@ the computed 4px lane; insets below are pane-right-edge to first-row-right-edge.
   brightened too early). Measured on all twelve probed panes: at +100 ms into a scroll the
   thumb is strictly between the tones (`0.581–0.613` red channel vs rest `0.788` and active
   `0.580` — the fast ease is most of the way by then), at +350 ms fully active, and after the
-  1 s idle window plus the morph back at rest; the transition runs on the scroller element's
+  300ms idle window plus the morph back at rest; the transition runs on the scroller element's
   registered `--scroll-dim` and the thumb's `color-mix()` follows it. Under
   `prefers-reduced-motion` the morph duration is 0 ms. Thumb hover snaps instantly on top of
   any morph (probed mid-morph on the panel list and dock body: `0.705` → `rgb(148,143,133)`
@@ -280,4 +281,9 @@ the computed 4px lane; insets below are pane-right-edge to first-row-right-edge.
   reserved-space and no-reservation was put to the owner explicitly; reserved space chosen).
   Rebuilt and re-probed: lanes compute 4px on all twelve panes, insets unchanged, flat-4px
   drags moved `scrollTop` 326/369/312/293.
+- Gate 1 revision 6 2026-12-10 (post-Fold tuning, owner request on the live branch server):
+  shorten the dim delay after rest — the scroll-activity window drops from 1000ms to 300ms
+  (fully dim ~500ms after scrolling stops: 300ms window + 200ms morph), verified live
+  (mid-morph +80ms, active +280ms, rest by +600ms). FR-003, US1/AC2, entities, UI/UX, research
+  D005 and folded `reading/R77` updated; morph E2E timings adjusted to the shorter window.
 - Zero open clarification markers remain; no question was skipped.

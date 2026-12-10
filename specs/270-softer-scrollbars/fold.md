@@ -18,6 +18,13 @@
 - projector: R9 modified in place; no count change.
 - media-library: R1 modified in place; no count change.
 
+## Revision 6 (post-Fold tuning, 2026-12-10)
+
+Owner request on the live branch server: shorten the dim delay. `reading/R77`'s
+scroll-activity window changed from ~1s to 300ms (fully dim ~500ms after scrolling stops);
+`scrollbars.js` `IDLE_MS` and the morph E2E timings updated with it. No other folded text
+changes.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

@@ -2737,7 +2737,7 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
 
     def test_the_panel_thumb_morphs_when_the_list_scrolls(self):
         """Spec 270: scrolling morphs the thumb from the dim resting tone to the active
-        tone over 200ms (never a snap), holds it through the ~1s activity window, then
+        tone over 200ms (never a snap), holds it through the 300ms activity window, then
         morphs back — sampled strictly between the tones mid-morph."""
         page = self._page()
         resting = self._thumb_channels(page)
@@ -2749,11 +2749,12 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertLess(mid[0], resting[0] - 0.01, 'the thumb did not start morphing')
         self.assertGreater(mid[0], 0.580 + 0.01, 'the thumb snapped instead of morphing')
 
-        page.wait_for_timeout(400)
+        # morph completes at 200ms; the activity window holds it active until 300ms (spec 270 rev. 6)
+        page.wait_for_timeout(180)
         active = self._thumb_channels(page)
         self.assertAlmostEqual(active[0], 0.580, places=2)
 
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(900)
         back = self._thumb_channels(page)
         self.assertAlmostEqual(back[0], resting[0], places=2)
 

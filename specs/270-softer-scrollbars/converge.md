@@ -26,3 +26,10 @@ script tags, the named test files and this pack (T013 inspection).
 
 **Outcome**: Converged, with one accepted gap (F2, pre-existing and identical on `develop`).
 F1's wording correction is folded below as part of this slice; F3 is closed in code.
+
+## Post-Fold revision 6 — 2026-12-10
+
+Owner-requested tuning on the live branch server: scroll-activity idle window 1000ms → 300ms.
+Re-probed live (mid-morph +80ms, active ~+280ms, fully dim by ~+600ms); morph E2E timings and
+the design pin updated; spec/research/plan and folded `reading/R77` wording updated. No other
+traceability row changes method or outcome.
