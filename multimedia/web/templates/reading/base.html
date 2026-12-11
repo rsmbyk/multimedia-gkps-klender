@@ -466,6 +466,7 @@
 
 {% include 'reading/_editor_modal.html' %}
 <dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" class="editor__save" id="mediaErrorClose">OK</button></dialog>
+<dialog class="media-library__dialog" id="mediaCancelUploadDialog" aria-labelledby="mediaCancelUploadTitle"><h2 id="mediaCancelUploadTitle">Cancel this upload?</h2><p id="mediaCancelUploadCopy">The file is still being uploaded. Closing now will stop the transfer, and the entry will not be saved.</p><div class="media-library__dialog-actions"><button type="button" id="mediaCancelUploadKeep">Keep uploading</button><button type="button" class="editor__save" id="mediaCancelUploadYes">Cancel upload</button></div></dialog>
 {% include 'reading/_preview_modal.html' %}
 <dialog class="media-library__dialog media-transfers__dialog" id="mediaTransfersDialog" aria-label="Transfers"><h2>Transfers</h2><div id="mediaTransfersList" class="media-transfers__list"></div></dialog>
 <div class="edit-toasts" id="editToastHost" popover="manual"
@@ -486,6 +487,7 @@
 <script src="{% static 'web/media-pdf.js' %}" data-pdfjs-source="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}"></script>
 <script src="{% static 'web/media-stage.js' %}"></script>
 <script src="{% static 'web/media-size.js' %}"></script>
+<script src="{% static 'web/media-identify.js' %}"></script>
 <script src="{% static 'web/media-entry.js' %}"></script>
 <script src="{% static 'web/entries.js' %}?v=5"></script>
 <script src="{% static 'web/generate.js' %}?v=5"></script>
