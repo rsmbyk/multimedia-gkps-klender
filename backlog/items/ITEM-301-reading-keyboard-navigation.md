@@ -1,6 +1,6 @@
 ---
 id: ITEM-301
-status: in-progress
+status: in-review
 title: 'Keyboard navigation: one Tab stop per control group, arrows inside it'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-11
 updated: 2026-12-11
 spec: specs/276-reading-keyboard-navigation/spec.md
 branch: feat/276-reading-keyboard-nav
-pr:
+pr: 709
 issue: 708
 closed_at:
 closed_reason:
