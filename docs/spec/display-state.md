@@ -1,8 +1,8 @@
 # display-state
 
 **capability**: `display-state`
-**last folded**: 2026-11-05
-**slices**: `187-keyboard-parity`, `186-display-session-refresh`, `185-dock-goto`, `184-display-session-scope`
+**last folded**: 2026-12-11
+**slices**: `275-dock-item-click-keeps-hidden`, `187-keyboard-parity`, `186-display-session-refresh`, `185-dock-goto`, `184-display-session-scope`
 
 The browser-local state that decides what is on air in one browser — which Tata Ibadah, which screen,
 whether the words are up, and in which edition. The dock, the projector and a reading page's
@@ -42,7 +42,11 @@ SHALL NOT change; Back is `goto: null` and every surface then paints them. The g
 verse text, title or lyric. `show` and a move to a service screen SHALL end it; `hide` SHALL blank it
 and keep its place; `release` SHALL end it with the service; `flip` SHALL name the edition of whatever
 is on air. Every change SHALL be one write and one `{type: 'goto'}` message, and a goto whose stored
-shape cannot be parsed SHALL read as no goto.
+shape cannot be parsed SHALL read as no goto. A move made by clicking an item inside a dock entry —
+a screen row or the sticky Next band (`dock/R14`) — SHALL carry `on` through unchanged when a service
+is on air, in that same single write, and from idle it SHALL start shown; its `show` broadcast SHALL
+carry the written `on` so receiving surfaces honour it, and a broadcast without `on` SHALL read as
+shown. Every other move keeps writing the words up, as before (spec 275).
 
 A go to SHALL also stand with **no service underneath it** — `service: null` beside a non-null
 `goto` — which is what the dock's picker writes: `goTo` SHALL accept it, `stepGoto`, `hide`, `resume`
@@ -60,6 +64,10 @@ and `flip` SHALL act on it, `back` SHALL end it in the idle state (`service: nul
 #### Scenario: a service screen goes on air during a go to
 - WHEN `show` or a move puts a service screen on air
 - THEN `goto` is cleared in the same write
+
+#### Scenario: an item click moves the place and keeps the flag
+- WHEN `on` is false and a dock item click moves to a service screen
+- THEN the stored `on` stays false, the `show` broadcast carries `on: false`, and no receiving surface paints the words (spec 275)
 
 #### Scenario: a go to with no service
 - WHEN the picker's go to is written with `service: null`
