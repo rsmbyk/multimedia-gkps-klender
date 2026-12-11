@@ -192,7 +192,7 @@
   re-checked against `origin/develop:VERSION` immediately before the pre-merge stamp (a sibling
   slice may take 1.38.4 while this pack is open).
 - **Rationale**: a user-visible drawing change to existing behaviour maps to patch (VER-10);
-  no capability is added (R77 records existing surfaces' drawing). The grammar applies the bump
+  no capability is added (R78 records existing surfaces' drawing). The grammar applies the bump
   in the pre-merge commit, not at Plan (C-SDD-VER).
 - **Alternatives considered**: `bump: none` — rejected because the bar's width, tones and
   motion are user-visible; `minor` — rejected because no new capability ships.

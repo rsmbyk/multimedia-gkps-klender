@@ -11,7 +11,7 @@ recorded the ticks verbatim — the reviewer-owned rule (SDD-15) is honoured by 
 - [x] CHK004 Is "about 1 s" after scrolling measurable in a browser without a mock clock? [Measurability, Spec §FR-003]
 - [x] CHK005 Are mini sidebar, chapter rail, bait strip, preview tabs and edit toasts each covered as hidden with no reserved lane? [Coverage, Spec §Edge Cases]
 - [x] CHK006 Are specs 152/244 seating and the no-lane-when-fitting Transfers rule preserved in words? [Consistency, Spec §FR-006]
-- [x] CHK007 Does the spec say reading/R77 is new while projector/R9 and the Transfers rule are modified, not renumbered? [Traceability, Spec §Capability]
+- [x] CHK007 Does the spec say reading/R78 is new while projector/R9 and the Transfers rule are modified, not renumbered? [Traceability, Spec §Capability]
 - [x] CHK008 Are lane width, each padding swap, resting/hover hexes and ratios given as values rather than adjectives? [Measurability, Spec §UI/UX]
 - [x] CHK009 Are the owner decisions (hybrid over hand-rolled, 3px, brighten-while-scrolling) recorded with provenance? [Consistency, Spec §Clarifications]
 - [x] CHK010 Is the Chrome overlay impossibility stated as researched fact, with the hand-rolled alternative's risk priced? [Coverage, Spec §Assumptions]

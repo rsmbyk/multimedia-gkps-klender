@@ -31,26 +31,26 @@ F1's wording correction is folded below as part of this slice; F3 is closed in c
 
 Owner-requested tuning on the live branch server: scroll-activity idle window 1000ms → 300ms.
 Re-probed live (mid-morph +80ms, active ~+280ms, fully dim by ~+600ms); morph E2E timings and
-the design pin updated; spec/research/plan and folded `reading/R77` wording updated. No other
+the design pin updated; spec/research/plan and folded `reading/R78` wording updated. No other
 traceability row changes method or outcome.
 
 ## Post-Fold revision 7 — 2026-12-10
 
 Owner-requested again on the live server: idle window 300ms → 100ms. Live probe: peak ~75%
 toward active at +50–100ms, fully dim by ~+250ms. Morph E2E asserts the pulse region and the
-return to rest; spec/research/plan/`reading/R77` updated. No other row changes.
+return to rest; spec/research/plan/`reading/R78` updated. No other row changes.
 
 ## Post-Fold revision 8 — 2026-12-10
 
 Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding
 compensation +1px → +3px keeps today's overflowing boxes exact; insets re-probed unchanged
 Short vs Long, lanes compute 2px, synthetic drags still register (326/369/312/293).
-Spec/research/plan/`reading/R77` updated; no other row changes method or outcome.
+Spec/research/plan/`reading/R78` updated; no other row changes method or outcome.
 ## Post-Fold revision 9 — 2026-12-11
 
 Owner decision on the live server: 2px → flat 3px. Padding compensation +3px → +2px; insets
 re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
-(326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
+(326/369/312/293). Spec/research/plan/`reading/R78` updated; no other row changes.
 
 ## Post-Fold revision 10 — 2026-12-11
 
@@ -83,7 +83,7 @@ modes (native/assist × morph on/off/no-JS), zero post-release drift, classic al
 thumbs confirmed by the owner — leaving the 200ms colour trail plus inherent amplification
 (long-list thumb travel) and OS pointer acceleration. Fix chosen: snap bright while dragging
 (`is-dragging` zeroes morph duration). Probed: full active within 30ms of drag start, class
-cleared on release, rest restored after idle+morph. Spec/research/`reading/R77` updated.
+cleared on release, rest restored after idle+morph. Spec/research/`reading/R78` updated.
 
 ## Post-Fold revision 12 — 2026-12-11
 
@@ -94,7 +94,7 @@ with `scrollbars.js` blocked vs 1037ms with all transitions killed. Cause: unive
 entire document per frame. Fix: transition scoped to inventoried scrollers; document thumb
 snaps via direct background rule. Re-probed: 1008ms (parity with blocked). Class renamed
 `is-scrolldragging` (reorder's `is-dragging` untouched, verified by specificity/order).
-Spec/research/`reading/R77` updated; panemorph E2E still green (scoped transition).
+Spec/research/`reading/R78` updated; panemorph E2E still green (scoped transition).
 
 ## Post-Fold revision 13 — 2026-12-11
 
@@ -104,28 +104,28 @@ off in song mode — both rules from spec 004 (#261), not a slice regression. Ow
 real bar: scoped song-mode override (`display: block`; the `scrollbar-width: none` suppression
 scoped to non-song mode so Blink keeps the custom path), verified
 live (block/3px painted pixels differ from beside-clips, chevrons still off).
-Spec/research/`reading/R77` updated; FR-007 exception recorded for song mode.
+Spec/research/`reading/R78` updated; FR-007 exception recorded for song mode.
 
 ## Post-Fold revision 14 — 2026-12-11
 
 Owner request: dimmer resting state. Light `#C9C3B2` (1.62:1) → `#DAD5C7` (1.35:1); dark
 `#3A372F` (1.56:1) → `#2F2C26` (1.34:1). Probed computed rest colours live (light
 0.855/0.835/0.780, dark 0.184/0.173/0.149); design-band pins + morph E2E updated.
-Spec/research/plan/`reading/R77` updated; no other row changes.
+Spec/research/plan/`reading/R78` updated; no other row changes.
 
 ## Post-Fold revision 15 — 2026-12-11
 
 Owner request: slightly dimmer still. Light `#DAD5C7` (1.35:1) → `#DDD8CB` (1.31:1); dark
 `#2F2C26` (1.34:1) → `#2C2924` (1.28:1). Probed computed rest colours live (light
 0.867/0.847/0.796, dark 0.173/0.161/0.141); design-band pins + morph E2E updated.
-Spec/research/plan/`reading/R77` updated; no other row changes.
+Spec/research/plan/`reading/R78` updated; no other row changes.
 
 ## Post-Fold revision 16 — 2026-12-11
 
 Owner request: slightly dimmer again. Light `#DDD8CB` (1.31:1) → `#E0DBCF` (1.27:1); dark
 `#2C2924` (1.28:1) → `#2A2721` (1.25:1). Probed computed rest colours live (light
 0.878/0.859/0.812, dark 0.165/0.153/0.129); design-band pins + morph E2E updated.
-Spec/research/plan/`reading/R77` updated; no other row changes.
+Spec/research/plan/`reading/R78` updated; no other row changes.
 
 
 ## Post-Fold revision 17 — 2026-12-11
@@ -133,4 +133,4 @@ Spec/research/plan/`reading/R77` updated; no other row changes.
 Owner request: hover/active slightly brighter. Light `#948F85` (2.95:1) → `#918B82` (3.10:1);
 dark `#65615A` (3.02:1) → `#69645A` (3.16:1). Probed computed active colours via thumb hover
 (light rgb(145,139,130), dark rgb(105,100,90)); design-band pins + morph/snap E2E updated.
-Spec/research/plan/`reading/R77` updated; no other row changes.
+Spec/research/plan/`reading/R78` updated; no other row changes.

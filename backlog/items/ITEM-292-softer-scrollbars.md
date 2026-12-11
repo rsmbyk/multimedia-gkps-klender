@@ -1,5 +1,5 @@
 ---
-id: ITEM-291
+id: ITEM-292
 status: speccing
 title: 'Softer scrollbars: 3px, dim at rest, no content jump'
 type: feat
@@ -17,7 +17,7 @@ bump:
 release_version:
 ---
 
-# ITEM-291: Softer scrollbars: 3px, dim at rest, no content jump
+# ITEM-292: Softer scrollbars: 3px, dim at rest, no content jump
 
 ## Summary
 

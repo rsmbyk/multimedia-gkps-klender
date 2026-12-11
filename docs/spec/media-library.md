@@ -1,7 +1,7 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-10
+**last folded**: 2026-12-11
 **slices**: `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no

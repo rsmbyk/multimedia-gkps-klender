@@ -7,7 +7,7 @@
 **Input**: "make the scroll bar across the site/app to be softer (thinner, should take no vertical
 space so that the view does not shift when the scrolling state changes, and i want it to dim
 slightly when at rest)"
-**Capability**: `reading` — this slice creates `reading/R77` (the shared scrollbar drawing; spec
+**Capability**: `reading` — this slice creates `reading/R78` (the shared scrollbar drawing; spec
 087's drawing was never folded into the capability tree) and modifies
 `projector/R9` and the media-library Transfers rule at Fold (their "5px" becomes the shared 3px).
 
@@ -119,14 +119,14 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the second sidebar in song mode (song lists and tatib service entries, revision 13), the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R77` (new) |
-| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#E0DBCF` 1.27:1, dark `#2A2721` 1.25:1 against `--canvas`). Hovering the thumb itself SHALL paint the hover hexes (light `#918B82` 3.10:1, dark `#69645A` 3.16:1 against `--canvas`, revision 17) instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
-| FR-003 | While its pane — or the document — scrolls, and for 100 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. The transition SHALL be scoped to the inventoried scrollers; the document thumb SHALL snap via a direct background rule instead of morphing (revision 12: animating the inherited property at the root restyles the whole document per frame — measured 6.6× drag wall time on the tatib reading page). | `reading/R77` (new) |
-| FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 3px lane inside its right padding (padding-right = today's padding + 2px — the lane's 5px→3px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R77` (new) |
-| FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R77` (new) |
+| FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the second sidebar in song mode (song lists and tatib service entries, revision 13), the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R78` (new) |
+| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#E0DBCF` 1.27:1, dark `#2A2721` 1.25:1 against `--canvas`). Hovering the thumb itself SHALL paint the hover hexes (light `#918B82` 3.10:1, dark `#69645A` 3.16:1 against `--canvas`, revision 17) instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R78` (new) |
+| FR-003 | While its pane — or the document — scrolls, and for 100 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. The transition SHALL be scoped to the inventoried scrollers; the document thumb SHALL snap via a direct background rule instead of morphing (revision 12: animating the inherited property at the root restyles the whole document per frame — measured 6.6× drag wall time on the tatib reading page). | `reading/R78` (new) |
+| FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 3px lane inside its right padding (padding-right = today's padding + 2px — the lane's 5px→3px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R78` (new) |
+| FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R78` (new) |
 | FR-006 | The picker menus' and Transfers list's edge seating and content boxes SHALL be preserved (specs 244/152), with the lane thinned to 3px under FR-004's swap. | `reading/R59` (modified), media-library Transfers rule (modified) |
-| FR-007 | The deliberately hidden bars (mini sidebar, chapter rail in chapter mode, bait strip, preview tabs, edit toasts) SHALL stay hidden and SHALL reserve no lane; in song mode the second sidebar SHALL paint its bar instead (revision 13). | `reading/R77` (new) |
-| FR-008 | Scrolling mechanics SHALL NOT change, with one exception: the grab assist (FR-004/US2-AC4) — a primary-button press in the 10px strip beside the thumb, level with it and not on interactive content (mouse/pen only, LTR only), drags proportionally via `scrollbars.js`. On the painted lane the native drag is untouched; wheel, keyboard, touch and programmatic scrolling behave as today everywhere. | `reading/R77` (new) |
+| FR-007 | The deliberately hidden bars (mini sidebar, chapter rail in chapter mode, bait strip, preview tabs, edit toasts) SHALL stay hidden and SHALL reserve no lane; in song mode the second sidebar SHALL paint its bar instead (revision 13). | `reading/R78` (new) |
+| FR-008 | Scrolling mechanics SHALL NOT change, with one exception: the grab assist (FR-004/US2-AC4) — a primary-button press in the 10px strip beside the thumb, level with it and not on interactive content (mouse/pen only, LTR only), drags proportionally via `scrollbars.js`. On the painted lane the native drag is untouched; wheel, keyboard, touch and programmatic scrolling behave as today everywhere. | `reading/R78` (new) |
 | FR-009 | The projector shortcut sheet and entry list SHALL follow the same flat 3px drawing in their own sheet (no shared stylesheet is loaded there), replacing R9's 5px; the find panel, which carried no scrollbar rules and painted the platform bar, SHALL join the shared drawing. | `projector/R9` (modified) |
 
 ### Key Entities
@@ -302,23 +302,23 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   shorten the dim delay after rest — the scroll-activity window drops from 1000ms to 300ms
   (fully dim ~500ms after scrolling stops: 300ms window + 200ms morph), verified live
   (mid-morph +80ms, active +280ms, rest by +600ms). FR-003, US1/AC2, entities, UI/UX, research
-  D005 and folded `reading/R77` updated; morph E2E timings adjusted to the shorter window.
+  D005 and folded `reading/R78` updated; morph E2E timings adjusted to the shorter window.
 - Gate 1 revision 7 2026-12-10 (post-Fold tuning, owner request on the live branch server):
   shorten the dim delay again — idle window 300ms → 100ms. Live probe: peak ~75% toward the
   active tone at +50–100ms (the 200ms morph is cut short by the window expiring), fully dim
-  by ~+250ms. FR-003, US1/AC2, entities, UI/UX, research D005 and folded `reading/R77`
+  by ~+250ms. FR-003, US1/AC2, entities, UI/UX, research D005 and folded `reading/R78`
   updated; morph E2E now asserts the pulse peak region and the ~300ms return to rest.
 - Gate 1 revision 8 2026-12-10 (post-Fold tuning, owner decision on the live branch server):
   even 4px still could not be grabbed, so the owner spent the thinness instead — flat **2px**
   everywhere, reserved-space float kept with padding-right = today's + 3px (overflowing boxes
   unchanged). Synthetic-precision drags still register in Chromium (326/369/312/293), but the
   owner accepts wheel/keyboard as the practical paths. FR-001/004/005, SC-001/006, UI/UX,
-  research D001/D002 and folded `reading/R77` updated.
+  research D001/D002 and folded `reading/R78` updated.
 - Gate 1 revision 9 2026-12-11 (post-Fold tuning, owner decision on the live branch server):
   2px → flat **3px** (2px too thin to see confidently; 4px still hard to grab). Padding
   compensation +3px → +2px keeps today's overflowing boxes exact; re-probed insets unchanged,
   synthetic drags still register (326/369/312/293). FR-001/004/005, SC-001/006, UI/UX,
-  research D001/D002 and folded `reading/R77` updated.
+  research D001/D002 and folded `reading/R78` updated.
 - Gate 1 revision 10 2026-12-11 (post-Fold tuning, owner decision): the owner reported the
   grabbed thumb feeling frictional/snappy. Measured: positional lag ≤1px with/without morph
   and JS (classic Chromium), and the owner's browser paints classic always-visible thumbs —
@@ -326,7 +326,7 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   chose a JS grab-assist strip (10px beside the painted thumb, level with it, off interactive
   content) over accepting thin-only scrolling or widening back to 5px. Probed: strip drag →
   `scrollTop` 326 (identical to native), strip press-only → 0 (no jump), painted-lane drag →
-  326 (native intact). FR-008 amended with the assist exception; `reading/R77` updated.
+  326 (native intact). FR-008 amended with the assist exception; `reading/R78` updated.
 - Gate 1 revision 11 2026-12-11 (post-Fold tuning, owner decision): the owner reported the
   grabbed thumb still feeling snappy/frictional after the assist. Measured lag is ≤1px in
   every mode (native, assist, morph on/off) and the owner's browser paints classic
@@ -334,7 +334,7 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   the 200ms colour morph trailing the drag. The owner chose snap-while-dragging: pointerdown
   on lane or strip marks the pane `is-dragging` (morph duration 0) until release. Probed:
   thumb at full active within 30ms of an assist drag start; morph and rest return intact
-  after release. FR-002 updated; `reading/R77` updated.
+  after release. FR-002 updated; `reading/R78` updated.
 - Gate 1 revision 12 2026-12-11 (post-Fold tuning, owner report: friction persists on the
   tatib sidebar and reading page after revision 11): diagnosed by measurement — tracking lag
   ≤1px everywhere, but a tatib page drag took 6853ms wall for 20 probe steps against 1040ms

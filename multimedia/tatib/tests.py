@@ -98,7 +98,7 @@ class ServiceEntryTests(TestCase):
         self.assertEqual(entry.resolve(), ('notes.pdf', ''))
         self.assertEqual(entry.media.sha256, 'a' * 64)
 
-    def test_media_reference_cannot_be_replaced_after_creation(self):
+    def test_media_reference_can_be_replaced_after_creation(self):
         first = tatib.MediaIdentity.objects.create(
             sha256='a' * 64, byte_count=1024, family='pdf', display_filename='notes.pdf')
         second = tatib.MediaIdentity.objects.create(
@@ -109,14 +109,13 @@ class ServiceEntryTests(TestCase):
         entry.title = 'New title'
         entry.full_clean()
         entry.save()
+        # spec 271 supersedes spec 103's title-only edit: the file can be replaced in place
         entry.media = second
-        with self.assertRaises(ValidationError):
-            entry.full_clean()
-        entry.media = first
-        entry.media_filename = 'renamed.pdf'
-        with self.assertRaises(ValidationError):
-            entry.full_clean()
-        entry.media_filename = 'notes.pdf'
+        entry.media_filename = 'other.pdf'
+        entry.full_clean()
+        entry.save()
+        self.assertEqual(entry.media, second)
+        self.assertEqual(entry.media_filename, 'other.pdf')
         entry.kind = tatib.ServiceEntryKind.SECTION_BREAK
         with self.assertRaises(ValidationError):
             entry.full_clean()
@@ -134,7 +133,7 @@ class ServiceEntryTests(TestCase):
         self.assertEqual(screens[0]['image_sha256'], media.sha256)
         self.assertEqual(entries[0]['type'], 'media')
 
-    def test_media_edit_form_ignores_replacement_file(self):
+    def test_media_edit_form_can_replace_the_file(self):
         from multimedia.web.reading.entries import build_entry_form
         original = tatib.MediaIdentity.objects.create(
             sha256='a' * 64, byte_count=10, family='pdf', display_filename='notes.pdf')
@@ -148,8 +147,8 @@ class ServiceEntryTests(TestCase):
                                                'media_filename': 'other.pdf'}, instance=entry)
         self.assertTrue(form.is_valid(), form.errors)
         updated = form.save()
-        self.assertEqual(updated.media_id, original.pk)
-        self.assertEqual(updated.media_filename, 'notes.pdf')
+        self.assertEqual(updated.media_id, replacement.pk)
+        self.assertEqual(updated.media_filename, 'other.pdf')
         self.assertEqual(updated.title, 'Edited')
 
     def test_a_scripture_entry_cites_its_range_and_joins_its_verses(self):
