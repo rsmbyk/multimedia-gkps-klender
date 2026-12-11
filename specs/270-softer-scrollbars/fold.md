@@ -39,6 +39,13 @@ padding-right = today's + 3px (overflowing boxes unchanged). `reading/R77`, `pro
 and media-library `R1` thicknesses updated; synthetic-precision drags still register
 (326/369/312/293) but wheel/keyboard are the practical paths.
 
+## Revision 9 (post-Fold tuning, 2026-12-11)
+
+Owner decision on the live branch server: 2px → flat **3px** (too thin to see confidently at
+2px; 4px still hard to grab). Padding compensation +3px → +2px keeps today's overflowing
+boxes exact; `reading/R77`, `projector/R9` and media-library `R1` thicknesses updated;
+synthetic drags still register (326/369/312/293).
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

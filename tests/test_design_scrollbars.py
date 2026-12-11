@@ -11,7 +11,7 @@ These assertions parse the stylesheets, so a later edit cannot quietly put both
 mechanisms back in play, and they keep the thumb inside the contrast band the
 "softer, but still visible" change was chosen for.
 
-Spec 270 thins the bar to a flat 2px (revision 8), dims the resting tone (1.62:1 light /
+Spec 270 thins the bar to a flat 3px (revision 9), dims the resting tone (1.62:1 light /
 1.56:1 dark), reserves the lane inside padded panes' own padding so content
 never shifts, and morphs the thumb's tone on scroll through the registered
 --scroll-dim property (Blink transitions no scrollbar-pseudo property).
@@ -81,8 +81,8 @@ class ScrollbarMechanismTests(SimpleTestCase):
         self.assertNotIn('scrollbar-width: thin', outside)
         self.assertNotIn('scrollbar-width: auto', outside)
 
-    def test_the_custom_bar_is_two_pixels_and_buttonless(self):
-        self.assertRegex(self.css, r'::-webkit-scrollbar\s*\{\s*width: 2px;\s*height: 2px;')
+    def test_the_custom_bar_is_three_pixels_and_buttonless(self):
+        self.assertRegex(self.css, r'::-webkit-scrollbar\s*\{\s*width: 3px;\s*height: 3px;')
         self.assertRegex(
             self.css,
             r'::-webkit-scrollbar-button[^{]*\{\s*display: none;\s*width: 0;\s*height: 0;')
@@ -144,18 +144,18 @@ class PaddedPaneReservationTests(SimpleTestCase):
 
     def test_the_padded_panes_reserve_their_lane_inside_padding(self):
         for expected in (
-                'scrollbar-gutter: stable;\n  padding: 0 10px 20px; padding-right: 13px;',
-                '.editor__content { padding: 22px; padding-right: 25px; scrollbar-gutter: stable;',
-                'margin: 0 -8px -8px; padding: 0 8px 8px; padding-right: 11px; scrollbar-gutter: stable;',
-                'padding: 0 22px 22px; padding-right: 25px; scrollbar-gutter: stable;'):
+                'scrollbar-gutter: stable;\n  padding: 0 10px 20px; padding-right: 12px;',
+                '.editor__content { padding: 22px; padding-right: 24px; scrollbar-gutter: stable;',
+                'margin: 0 -8px -8px; padding: 0 8px 8px; padding-right: 10px; scrollbar-gutter: stable;',
+                'padding: 0 22px 22px; padding-right: 24px; scrollbar-gutter: stable;'):
             self.assertIn(expected, self.css)
-        self.assertIn('.generate__body--form { padding: 20px 26px 0; padding-right: 29px; '
+        self.assertIn('.generate__body--form { padding: 20px 26px 0; padding-right: 28px; '
                       'scrollbar-gutter: stable; }', self.generate)
-        self.assertIn('padding-right: 15px; scrollbar-gutter: stable;', self.generate)   # chooser
-        self.assertIn('padding-right: 11px; scrollbar-gutter: stable;', self.dock)      # dock body
-        self.assertIn('padding-right: 17px; scrollbar-gutter: stable;', self.dock)      # keysheet
-        self.assertIn('padding-right: 27px; scrollbar-gutter: stable;', self.projector)  # sheet
-        self.assertIn('padding-right: 19px; scrollbar-gutter: stable;', self.projector)  # find
+        self.assertIn('padding-right: 14px; scrollbar-gutter: stable;', self.generate)  # chooser
+        self.assertIn('padding-right: 10px; scrollbar-gutter: stable;', self.dock)      # dock body
+        self.assertIn('padding-right: 16px; scrollbar-gutter: stable;', self.dock)      # keysheet
+        self.assertIn('padding-right: 26px; scrollbar-gutter: stable;', self.projector)  # sheet
+        self.assertIn('padding-right: 18px; scrollbar-gutter: stable;', self.projector)  # find
 
     def test_the_mini_panel_reserves_no_lane_for_its_hidden_bar(self):
         self.assertIn('[data-nav="mini"] .panel__body {\n  padding: 0 0 8px;\n'
@@ -202,11 +202,11 @@ class SheetDrawingTests(SimpleTestCase):
 
     def test_the_sheet_and_find_panel_join_the_shared_drawing(self):
         projector = (DESIGN / 'projector.css').read_text(encoding='utf-8')
-        for selector in ('.sheet::-webkit-scrollbar { width: 2px; height: 2px; }',
-                         '.entry-list::-webkit-scrollbar { width: 2px; height: 2px; }',
-                         '.projector-find::-webkit-scrollbar { width: 2px; height: 2px; }'):
+        for selector in ('.sheet::-webkit-scrollbar { width: 3px; height: 3px; }',
+                         '.entry-list::-webkit-scrollbar { width: 3px; height: 3px; }',
+                         '.projector-find::-webkit-scrollbar { width: 3px; height: 3px; }'):
             self.assertIn(selector, projector)
         dock = (DESIGN / 'obs-dock.css').read_text(encoding='utf-8')
-        for selector in ('.dock__body::-webkit-scrollbar { width: 2px; height: 2px; }',
-                         '.keysheet__body::-webkit-scrollbar { width: 2px; height: 2px; }'):
+        for selector in ('.dock__body::-webkit-scrollbar { width: 3px; height: 3px; }',
+                         '.keysheet__body::-webkit-scrollbar { width: 3px; height: 3px; }'):
             self.assertIn(selector, dock)

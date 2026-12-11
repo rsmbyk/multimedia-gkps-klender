@@ -2624,7 +2624,7 @@ class SidebarStateOnItemOpenTests(StaticLiveServerTestCase):
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
 class ScrollbarE2ETests(StaticLiveServerTestCase):
-    """The reading UI's scrollbars (specs 087/270): flat 2px, custom path, bare ends.
+    """The reading UI's scrollbars (specs 087/270): flat 3px, custom path, bare ends.
 
     The mechanism is the point. Chromium takes the custom ``::-webkit-scrollbar``
     path only while the standard properties are absent; set them and the native
@@ -2676,17 +2676,17 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
           };
         }""")
 
-    def test_the_panel_scrollbar_takes_two_pixels_and_the_custom_path(self):
+    def test_the_panel_scrollbar_takes_three_pixels_and_the_custom_path(self):
         page = self._page()
         metrics = self._metrics(page)
         self.assertTrue(metrics['overflows'], 'the fixture list did not overflow')
-        self.assertEqual(metrics['occupied'], 2, 'the bar is not the custom 2px one')
+        self.assertEqual(metrics['occupied'], 3, 'the bar is not the custom 3px one')
         self.assertEqual(metrics['scrollbarWidth'], 'auto',
                          'the standard properties are in play: this is the native bar')
 
         page.evaluate("() => { document.documentElement.dataset.theme = 'dark'; }")
         dark = self._metrics(page)
-        self.assertEqual(dark['occupied'], 2, 'the bar changes width with the theme')
+        self.assertEqual(dark['occupied'], 3, 'the bar changes width with the theme')
         self.assertEqual(dark['scrollbarWidth'], 'auto')
 
         # the control: with the standard properties put back, the engine takes the
@@ -2712,16 +2712,16 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
                             'the strips cannot tell the two bars apart')
 
     def _ends(self, page):
-        """The bar's top 2px column, and the 2px of surface just inside it."""
+        """The bar's top 3px column, and the 3px of surface just inside it."""
         box = page.evaluate("""() => {
           const body = document.getElementById('panelBody');
           body.scrollTop = (body.scrollHeight - body.clientHeight) / 2;
           const r = body.getBoundingClientRect();
           return {right: Math.round(r.right), top: Math.round(r.top)};
         }""")
-        clip = {'y': box['top'] + 4, 'width': 2, 'height': 12}
-        return (page.screenshot(clip=dict(clip, x=box['right'] - 2)),
-                page.screenshot(clip=dict(clip, x=box['right'] - 4)))
+        clip = {'y': box['top'] + 4, 'width': 3, 'height': 12}
+        return (page.screenshot(clip=dict(clip, x=box['right'] - 3)),
+                page.screenshot(clip=dict(clip, x=box['right'] - 6)))
 
     def _thumb_channels(self, page):
         """The panel thumb's computed colour as (r, g, b) floats in 0..1, whichever
@@ -2740,6 +2740,10 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         tone over 200ms (never a snap); with the 100ms activity window (revision 7) it pulses
         part-way bright and morphs back, fully dim again within ~300ms of stopping."""
         page = self._page()
+        # pin the light theme: the harness otherwise inherits the OS colour scheme,
+        # which flipped this test to the dark resting tone (0.227) on 2026-12-11
+        page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
+        page.wait_for_timeout(300)
         resting = self._thumb_channels(page)
         self.assertAlmostEqual(resting[0], 0.788, places=2)
 
@@ -2754,13 +2758,13 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertAlmostEqual(back[0], resting[0], places=2)
 
     def test_the_panel_thumb_can_be_dragged(self):
-        """Spec 270: the flat 2px thumb is grabbable (synthetic precision) — a press on it drags the list."""
+        """Spec 270: the flat 3px thumb is grabbable — a press on it drags the list."""
         page = self._page()
         # the panel clip-wipes in on open; drag only once its box has settled, or the
         # press lands where the lane is still travelling to (probed live: dx2 -> 191px)
         page.wait_for_timeout(600)
         box = page.locator('#panelBody').bounding_box()
-        x = box['x'] + box['width'] - 1
+        x = box['x'] + box['width'] - 2
         y0 = box['y'] + 14
         page.mouse.move(x, y0)
         page.mouse.down()

@@ -15,7 +15,7 @@ after five gate-1 revisions, all probe-measured.
 | --- | --- |
 | Language / version | Python 3.12, Django 4.0; ES5 vanilla JS (`static/web/*.js`), hand-written CSS |
 | Primary dependencies | none added — tokens/components/generate/obs-dock/projector sheets; three template script tags |
-| Change surface | `tokens.css` (resting tones + `@property`), `components.css` + `generate.css` (universal 2px, morph wiring, per-pane gutter/padding swaps), `obs-dock.css`, `projector.css`, new `static/web/scrollbars.js`, script tags in reading base / dock / projector templates |
+| Change surface | `tokens.css` (resting tones + `@property`), `components.css` + `generate.css` (universal 3px, morph wiring, per-pane gutter/padding swaps), `obs-dock.css`, `projector.css`, new `static/web/scrollbars.js`, script tags in reading base / dock / projector templates |
 | Storage | no migration, model, route, API or storage key |
 | Testing | stylesheet-contract pins in `tests/test_design_scrollbars.py`; Playwright E2E in `tests/e2e/` (spec-087 scrollbar class, picker-menu, song-modal, projector-keys modules); full suite deferred to push |
 | Target platform | Chromium (reading shell, OBS dock browser source, projector page); standard-properties engines keep the gated thin path |
@@ -30,7 +30,7 @@ No `CONSTITUTION.md` at the repo root — nothing to check. Complexity Tracking 
 ## Phase 0 — Research
 
 See `research.md`: D001–D013, each with decision, rationale, alternatives and provenance.
-**Unknowns remaining: 0.** Thickness (2px), the reserved-space float, the morph mechanism, the
+**Unknowns remaining: 0.** Thickness (3px), the reserved-space float, the morph mechanism, the
 hover trigger and the strip revert were all closed by owner answers at Clarify and gate-1
 revisions 1–5, and every per-pane padding/gutter value is inventoried and probe-verified, so no
 later stage needs to change the accepted spec.
@@ -43,7 +43,7 @@ later stage needs to change the accepted spec.
 - `quickstart.md` — static preview paths plus the targeted test commands; both run from this worktree.
 - `preview/README.md` — static shape and every state reachable by hand.
 
-The design follows the accepted preview: flat 2px everywhere, resting tones dimmed, scroll
+The design follows the accepted preview: flat 3px everywhere, resting tones dimmed, scroll
 morph via the registered `--scroll-dim`, gutter/padding swaps on the inventoried padded panes,
 hidden-bar exceptions untouched.
 
@@ -55,22 +55,22 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 
 | Requirement / scenario | Component | Verified by |
 | --- | --- | --- |
-| FR-001 — flat 2px bar, buttonless, transparent track | `components.css` universal block; `obs-dock.css`, `projector.css` sheet blocks | `test` → `test_the_custom_bar_is_four_pixels_and_buttonless`, `test_the_sheet_and_find_panel_join_the_shared_drawing` (+ updated projector-keys width assertion) |
+| FR-001 — flat 3px bar, buttonless, transparent track | `components.css` universal block; `obs-dock.css`, `projector.css` sheet blocks | `test` → `test_the_custom_bar_is_four_pixels_and_buttonless`, `test_the_sheet_and_find_panel_join_the_shared_drawing` (+ updated projector-keys width assertion) |
 | FR-002 — dim resting tones; instant thumb hover; 200ms scroll morph; reduced-motion 0ms | `tokens.css` tones; thumb `:hover` rules; morph wiring in the three sheets | `test` → `test_the_light_thumb_sits_in_the_intended_band`, `test_the_dark_thumb_sits_in_the_intended_band` (new hexes/ratios), `test_the_thumb_morphs_via_the_registered_property` |
 | FR-003 — 100ms scroll-activity window via one delegated listener; no custom element; `@supports` fallback | `static/web/scrollbars.js`; `@supports` blocks in the three sheets | `test` → `test_the_panel_thumb_morphs_when_the_list_scrolls` (browser: mid/active/rest samples); fallback by `inspection` of the gated blocks |
-| FR-004 — padded panes reserve the 2px lane in padding; boxes identical | per-pane gutter/padding rules in the three sheets | `test` → `test_the_padded_panes_reserve_their_lane_inside_padding`; browser inset evidence in the updated spec-087 E2E class |
-| FR-005 — edge panes lane-only at 2px (≤2px toggle shift) | universal rule (service-media list, entry list, textareas) | `test` → updated spec-087 E2E occupied-width assertions (2px) |
-| FR-006 — picker/Transfers seating preserved at 2px | `.editor__picker-options`, `.media-transfers__list` rules | `test` → `tests/e2e/test_picker_menu_scrollbar_edge.py` and the Transfers scenarios in `tests/e2e/test_media_library.py`, run with thickness pins updated to 2px |
+| FR-004 — padded panes reserve the 3px lane in padding; boxes identical | per-pane gutter/padding rules in the three sheets | `test` → `test_the_padded_panes_reserve_their_lane_inside_padding`; browser inset evidence in the updated spec-087 E2E class |
+| FR-005 — edge panes lane-only at 3px (≤3px toggle shift) | universal rule (service-media list, entry list, textareas) | `test` → updated spec-087 E2E occupied-width assertions (3px) |
+| FR-006 — picker/Transfers seating preserved at 3px | `.editor__picker-options`, `.media-transfers__list` rules | `test` → `tests/e2e/test_picker_menu_scrollbar_edge.py` and the Transfers scenarios in `tests/e2e/test_media_library.py`, run with thickness pins updated to 3px |
 | FR-007 — hidden bars stay hidden, reserve nothing | mini/chapter/bait/toast/tab rules (untouched) + mini `gutter: auto` | `test` → existing `test_the_deliberately_hidden_bars_stay_hidden` |
 | FR-008 — native mechanics unchanged; no custom element | diff surface (CSS + one class-toggling script) | `inspection` — `git diff` contains no scrollbar element, drag handler or scroll interception |
-| FR-009 — projector sheet/entry list/find panel at 2px in their own sheet | `projector.css` blocks | `test` → `test_the_sheet_and_find_panel_join_the_shared_drawing` + updated `test_projector_keys` sheet assertions |
-| SC-001 — flat 2px everywhere, buttonless, transparent-tracked | universal + sheet blocks | `test` → design pins above |
+| FR-009 — projector sheet/entry list/find panel at 3px in their own sheet | `projector.css` blocks | `test` → `test_the_sheet_and_find_panel_join_the_shared_drawing` + updated `test_projector_keys` sheet assertions |
+| SC-001 — flat 3px everywhere, buttonless, transparent-tracked | universal + sheet blocks | `test` → design pins above |
 | SC-002 — padded content boxes Δ0 across overflow toggle | gutter/padding swaps | `test` → spec-087 E2E class (panel occupied width) + preview probe numbers in UI/UX |
 | SC-003 — dim rest; scroll morph samples between/active/rest; instant thumb hover | morph wiring + hover rules | `test` → `test_the_panel_thumb_morphs_when_the_list_scrolls` |
 | SC-004 — picker/Transfers seating unchanged | FR-006 rows | `test` → picker/Transfers E2E modules |
 | SC-005 — hidden bars hidden; adjacent behaviour green | FR-007 rows | `test` → design hidden-bar pin + targeted modules at push |
-| SC-006 — flat 2px thumb drags natively | native scrollbar (unchanged mechanics) | `test` → `test_the_panel_thumb_can_be_dragged` (classic-forced harness) |
-| US1/AC1 — 2px bar, resting tone `1.62:1` | universal block + tokens | `test` → SC-001/SC-003 rows |
+| SC-006 — flat 3px thumb drags natively | native scrollbar (unchanged mechanics) | `test` → `test_the_panel_thumb_can_be_dragged` (classic-forced harness) |
+| US1/AC1 — 3px bar, resting tone `1.62:1` | universal block + tokens | `test` → SC-001/SC-003 rows |
 | US1/AC2 — scroll morphs bright 200ms, dims back after 100ms | `scrollbars.js` + morph wiring | `test` → SC-003 row |
 | US1/AC3 — thumb hover instant; pane hover does not brighten | thumb `:hover` rules; absence of pane-hover rules pinned | `test` → `test_the_thumb_morphs_via_the_registered_property` (asserts no pane-hover `--scroll-dim` rule) + thumb-hover snap sample in the morph E2E |
 | US1/AC4 — dark resting tone `1.56:1`, dark hover unchanged | `tokens.css` dark block | `test` → dark band pin |
@@ -78,7 +78,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | US2/AC2 — editor/chooser/generate/preview/calendar/rail/dock/keysheet/sheet/find boxes do not move | per-pane swaps | `test` → `test_the_padded_panes_reserve_their_lane_inside_padding` (per-pane values) + preview numbers |
 | US2/AC3 — fitting pane paints no bar, no extra inset | gutter-in-padding geometry | `inspection` — preview Short states + inset numbers in UI/UX |
 | US2/AC4 — thumb drag scrolls the pane | native thumb | `test` → SC-006 row |
-| US3/AC1 — edge panes shift ≤2px | universal lane-only rule | `test` → FR-005 row |
+| US3/AC1 — edge panes shift ≤3px | universal lane-only rule | `test` → FR-005 row |
 | US3/AC2 — picker scrollport 1px from borders, boxes unchanged | picker-options swap | `test` → SC-004 row |
 | US3/AC3 — Transfers seating + 22px end inset; fitting list reserves no lane | transfers swap | `test` → SC-004 row |
 | Edge — mini/chapter hidden, no lane, tiles centred | mini `gutter: auto` + untouched hidden rules | `test` → FR-007 row |
@@ -127,16 +127,16 @@ specs/270-softer-scrollbars/
 
 ```
 static/styles/design/tokens.css        resting tones + @property --scroll-dim
-static/styles/design/components.css    universal 2px, morph wiring, padded-pane swaps
+static/styles/design/components.css    universal 3px, morph wiring, padded-pane swaps
 static/styles/design/generate.css      generate-form + chooser swaps
-static/styles/design/obs-dock.css      dock/keysheet 2px, swaps, morph wiring
-static/styles/design/projector.css     sheet/entry-list/find 2px, swaps, morph wiring
+static/styles/design/obs-dock.css      dock/keysheet 3px, swaps, morph wiring
+static/styles/design/projector.css     sheet/entry-list/find 3px, swaps, morph wiring
 static/web/scrollbars.js               NEW: delegated scroll-activity class
 multimedia/web/templates/reading/base.html          script tag
 multimedia/web/templates/reading/obs_dock.html      script tag
 multimedia/web/templates/reading/projector.html     script tag
 tests/test_design_scrollbars.py        pins updated + gutter/morph/find assertions
-tests/e2e/test_reading.py              spec-087 class: 2px pins + morph + drag scenarios
+tests/e2e/test_reading.py              spec-087 class: 3px pins + morph + drag scenarios
 tests/e2e/test_projector_keys.py       sheet width/thumb pins updated
 tests/e2e/test_picker_menu_scrollbar_edge.py   thickness pins (seating unchanged)
 ```

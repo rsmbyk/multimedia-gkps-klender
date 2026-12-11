@@ -40,6 +40,12 @@ Owner-requested again on the live server: idle window 300ms → 100ms. Live prob
 toward active at +50–100ms, fully dim by ~+250ms. Morph E2E asserts the pulse region and the
 return to rest; spec/research/plan/`reading/R77` updated. No other row changes.
 
+## Post-Fold revision 9 — 2026-12-11
+
+Owner decision on the live server: 2px → flat 3px. Padding compensation +3px → +2px; insets
+re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
+(326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
+
 ## Post-Fold revision 8 — 2026-12-10
 
 Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding

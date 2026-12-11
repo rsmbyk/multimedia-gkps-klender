@@ -3,39 +3,40 @@
 **Spec**: `specs/270-softer-scrollbars/spec.md` (Accepted at gate 1, 2026-12-10, revision 5)
 **Unknowns remaining**: 0
 
-## D001 — Flat 2px everywhere; the grab-strip revisions are reverted (revision 8)
+## D001 — Flat 3px everywhere; the grab-strip revisions are reverted (revisions 5–9)
 
-- **Decision**: the lane and the painted thumb are one flat 2px on every surface the shared
+- **Decision**: the lane and the painted thumb are one flat 3px on every surface the shared
   drawing covers. No transparent thumb borders, no centred painted strip, no hover widening.
-  (Originally flat 4px at revision 5; the owner moved to 2px at revision 8 after finding
-  even 4px hard to grab on the live server — wheel/keyboard are the practical paths.)
+  (Originally flat 4px at revision 5; 2px at revision 8 after finding even 4px hard to grab;
+  3px at revision 9 — 2px too thin to see confidently, wheel/keyboard the practical paths.)
 - **Rationale**: the owner iterated at gate 1 — 3px flat (ungrabbable in the preview), a 10px
   grab strip, a centred 3px-in-5px strip, then flat 4px — and at revision 8 chose flat 2px
   with the reserved-space float kept, accepting that a 2px thumb is effectively ungrabbable
   (synthetic-precision drags still register in Chromium: 60px drags moved `scrollTop`
   326/369/312/293, but a real pointer needs wheel/keyboard) in exchange for the softness
-  originally asked for.
+  originally asked for. Revision 9 moderated that to 3px (2px too thin to see confidently).
 - **Alternatives considered**: flat 3px — rejected by the owner after hitting the grab problem
   in the preview; 10px/8px and centred-5px strips — probed and reverted by the owner; flat 5px
   (today) and flat 4px — rejected as not soft enough once grabbing was given up.
 - **Provenance**: `owner decision` at gate 1 revisions 3–8; classic-mode drag probes on the
   preview panes.
 
-## D002 — Reserved-space float stays on padded panes (2px lane, +3px padding)
+## D002 — Reserved-space float stays on padded panes (3px lane, +2px padding)
 
-- **Decision**: each inventoried padded scroller reserves a stable 2px gutter inside its right
-  padding, set to today's padding + 3px (the lane's 5px→2px shrink returned): panel list
-  10→13px, editor body 22→25 (loading 24→27), date calendar 12→15, preview body 22→25 (audio
-  26→29, video 22→25; narrow 20→23 and 16→19), picker options right padding 8→11 (boxes per
-  spec 244), Transfers 22→25, rail menu 12→15, generate form 26→29 (narrow 16→19), chooser
-  12→15, dock body 8→11, keysheet 14→17, projector sheet 24→27, find panel 16→19. (At
-  revision 5 these were today's +1px for a 4px lane; revision 8's 2px lane makes it +3px.) The large-editor and generate-dialog `.editor__content` variants
+- **Decision**: each inventoried padded scroller reserves a stable 3px gutter inside its right
+  padding, set to today's padding + 2px (the lane's 5px→3px shrink returned): panel list
+  10→12px, editor body 22→24 (loading 24→26), date calendar 12→14, preview body 22→24 (audio
+  26→28, video 22→24; narrow 20→22 and 16→18), picker options right padding 8→10 (boxes per
+  spec 244), Transfers 22→24, rail menu 12→14, generate form 26→28 (narrow 16→18), chooser
+  12→14, dock body 8→10, keysheet 14→16, projector sheet 24→26, find panel 16→18. (At
+  revision 5 these were today's +1px for a 4px lane; revision 8's 2px lane made it +3px;
+  revision 9's 3px lane makes it +2px.) The large-editor and generate-dialog `.editor__content` variants
   (`overflow: hidden`) override the gutter back to `auto` so they reserve nothing.
 - **Rationale**: with the lane reserved inside existing padding, content boxes are identical
   whether or not a bar paints (probed: every pane's first-row inset Short vs Long is unchanged
   in both states; `clientWidth` is before−4 and constant). The +1 (not −4) arithmetic keeps
   today's *overflowing* boxes pixel-identical in classic browsers — today's padding + 5px lane
-  equals the new padding +3 + 2px lane — which is the geometry specs 152/244 and the existing
+  equals the new padding +2 + 3px lane — which is the geometry specs 152/244 and the existing
   E2E pins measure; a fitting pane sits 5px narrower than today's fitting layout, the reserved
   lane. (Corrected during Implement: the first build gave back only the new 4px, which widened
   overflowing panes by 5px against those pins — see converge.md F1.) This is the owner's
