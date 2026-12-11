@@ -35,7 +35,7 @@ DJANGO_DEVELOPMENT_MODE=True /home/rsmbyk/Projects/multimedia-gkps-klender/.venv
 
 | Check | Command | Expected |
 | --- | --- | --- |
-| Design pins | the `tests.test_design_scrollbars` command above | green: 3px bar, resting bands (1.35/1.34), gutter swaps, morph wiring, find-panel rules, hidden bars |
+| Design pins | the `tests.test_design_scrollbars` command above | green: 3px bar, resting bands (1.31/1.28), gutter swaps, morph wiring, find-panel rules, hidden bars |
 | Scroll morph + drag (new) | the targeted E2E command above | thumb strictly between tones mid-scroll, active after, rest after idle; drag on the panel thumb scrolls the list |
 | Picker seating (regression) | `tests.e2e.test_picker_menu_scrollbar_edge` in the same command | green with thickness pins at 4px; seating/boxes unchanged |
 | Projector sheet pins | `tests.e2e.test_projector_keys` in the same command | green; sheet bar reads 4px in the app's dark resting tone |

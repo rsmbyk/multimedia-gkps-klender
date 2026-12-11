@@ -87,6 +87,12 @@ Owner request: dimmer resting tones. Light `#C9C3B2` (1.62:1) → `#DAD5C7` (1.3
 ratios updated; design-band pins and morph E2E updated (computed rest probed live:
 light 0.855/0.835/0.780, dark 0.184/0.173/0.149).
 
+## Revision 15 (post-Fold tuning, 2026-12-11)
+
+Owner request: slightly dimmer resting tones. Light `#DAD5C7` (1.35:1) → `#DDD8CB` (1.31:1);
+dark `#2F2C26` (1.34:1) → `#2C2924` (1.28:1); hover/active unchanged. `reading/R77` hexes and
+ratios updated; design-band pins and morph E2E updated.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified
