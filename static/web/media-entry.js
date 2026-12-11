@@ -60,12 +60,22 @@
           if (!edit.isConnected) return;
           var found = (result.files || []).some(function (file) { return file.sha256 === edit.dataset.mediaEditHash; });
           edit.querySelector('[data-media-edit-availability]').textContent = found ? 'Available on this computer' : 'File missing on this computer';
+          edit.classList.toggle('is-available', found);
           edit.classList.toggle('is-missing', !found);
-        }).catch(function () { if (edit.isConnected) edit.querySelector('[data-media-edit-availability]').textContent = 'Local library unavailable'; });
+          edit.classList.toggle('is-unavailable', false);
+        }).catch(function () {
+          if (!edit.isConnected) return;
+          edit.querySelector('[data-media-edit-availability]').textContent = 'Local library unavailable';
+          edit.classList.remove('is-available', 'is-missing');
+          edit.classList.add('is-unavailable');
+        });
     }
-    var form = scope.querySelector('form[data-media-create]');
+    var form = scope.querySelector('form[data-media-create], form[data-media-edit]');
     if (!form || form.dataset.mediaWired) return;
     form.dataset.mediaWired = 'true';
+    var isEdit = form.hasAttribute('data-media-edit');
+    var currentStrip = form.querySelector('[data-media-edit-hash]');
+    var currentHash = isEdit ? (form.dataset.mediaCurrentHash || (currentStrip && currentStrip.dataset.mediaEditHash) || '') : '';
     var tabs = form.querySelector('.media-entry__tabs');
     var panels = form.querySelectorAll('[data-media-panel]');
     var drop = form.querySelector('[data-media-drop]');
@@ -77,10 +87,12 @@
     var files = [];
 
     function sync() {
-      var item = selected[active];
+      var item = selected[active] || (isEdit ? selected.library : null);
       save.disabled = !item;
-      form.querySelector('[data-media-prompt]').hidden = !!selected.upload;
-      form.querySelector('[data-media-selected]').hidden = !selected.upload;
+      var showSelected = !!selected.upload;
+      if (isEdit && selected.library && active !== 'library' && selected.library.sha256 !== currentHash) showSelected = true;
+      form.querySelector('[data-media-prompt]').hidden = showSelected;
+      form.querySelector('[data-media-selected]').hidden = !showSelected;
       if (selected.upload) {
         var uploaded = selected.upload;
         form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(uploaded.family);
@@ -93,6 +105,26 @@
         form.querySelector('[data-media-note]').textContent = uploaded.reused
           ? 'This entry will use ' + uploaded.name + '. No second file copy will be made.'
           : "The file will be copied to this computer's Media Library when the entry is saved.";
+        if (isEdit) form.querySelector('[data-media-note]').textContent += ' The current file stays in the library.';
+      } else if (isEdit && selected.library && selected.library.sha256 !== currentHash) {
+        var libraryItem = selected.library;
+        form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(libraryItem.family);
+        form.querySelector('[data-media-selected-name]').textContent = libraryItem.name;
+        form.querySelector('[data-media-selected-meta]').textContent = names[libraryItem.family] + ' · ' + formatSize(libraryItem.size) + ' · Library filename: ' + libraryItem.name;
+        form.querySelector('[data-media-existing]').hidden = false;
+        var libraryName = form.querySelector('[data-media-library-name]');
+        libraryName.hidden = false;
+        libraryName.textContent = 'Library filename: ' + libraryItem.name;
+        var replacing = form.querySelector('[data-media-replacing]');
+        if (replacing) {
+          replacing.hidden = false;
+          replacing.textContent = 'This entry will use ' + libraryItem.name + '. The current file stays in the library.';
+        }
+        form.querySelector('[data-media-note]').textContent = 'This entry will use ' + libraryItem.name + '. The current file stays in the library.';
+      } else if (isEdit && selected.library && selected.library.sha256 === currentHash && active !== 'library') {
+        form.querySelector('[data-media-note]').textContent = 'Currently in use. Choose another file to replace it.';
+      } else if (isEdit && !selected.upload && !selected.library && active !== 'library') {
+        form.querySelector('[data-media-note]').textContent = 'Choose a file from the Media Library or upload one to replace the current file.';
       }
       Array.prototype.forEach.call(libraryList.querySelectorAll('[data-media-hash]'), function (button) {
         button.setAttribute('aria-selected', selected.library && button.dataset.mediaHash === selected.library.sha256 ? 'true' : 'false');
@@ -164,6 +196,7 @@
       try {
         var result = await responseJson(await fetch(helper + '/files', { mode: 'cors', cache: 'no-store' }));
         files = result.files || [];
+        if (isEdit) selected.library = files.find(function (file) { return file.sha256 === currentHash; }) || null;
         if (form.isConnected) renderLibrary();
       } catch (problem) {
         if (form.isConnected) {
@@ -210,11 +243,11 @@
       if (form.dataset.mediaReady) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      var item = selected[active];
+      var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
       save.disabled = true;
       try {
-        if (active === 'upload') {
+        if (item.sourceFile) {
           var local = await status();
           var imported = await responseJson(await fetch(helper + '/import', {
             method: 'POST', mode: 'cors', body: item.sourceFile,

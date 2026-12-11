@@ -2420,3 +2420,36 @@ requirement.
 - **GIVEN** a rail button
 - **WHEN** it receives keyboard focus or a touch pointer
 - **THEN** keyboard focus opens the label immediately and touch raises no hover label
+
+### R77 — A media entry's file can be replaced
+
+A media entry's edit form SHALL offer the same Upload and Media Library picker as create,
+preselecting the current file. Saving a chosen file SHALL point the entry at that file and keep
+its title, position and kind; the entry remains kind MEDIA. The replaced file SHALL stay in this
+computer's Media Library, unused by this entry. A current file missing on this computer SHALL be
+shown missing and SHALL NOT block replacing it; a valid replacement clears the missing state.
+When the library is unavailable or the chosen file cannot be inspected, the save SHALL be refused
+with a clear error, the dialog SHALL stay open, and the entry SHALL be unchanged. The version
+guard SHALL still reject a stale replacement.
+
+#### Scenario: replace from the library
+- **GIVEN** a media entry with a title
+- **WHEN** the operator edits it, picks another library file and saves
+- **THEN** the entry keeps its title and position and points at the new file, and the old file is
+still in the library
+
+#### Scenario: replace by upload
+- **GIVEN** a media entry
+- **WHEN** the operator uploads a new file in Edit and saves
+- **THEN** the file is in this computer's Media Library and the entry points at it
+
+#### Scenario: missing current file
+- **GIVEN** a media entry whose file is missing on this computer
+- **WHEN** the operator opens Edit
+- **THEN** the current file shows as missing, Save is disabled until a replacement is chosen, and
+saving that replacement makes the entry available again
+
+#### Scenario: failed replacement
+- **GIVEN** a media entry
+- **WHEN** the library is unavailable or the chosen file cannot be inspected
+- **THEN** an error is shown, the dialog stays open, and the entry still points at its old file
