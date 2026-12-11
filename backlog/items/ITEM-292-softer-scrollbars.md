@@ -1,6 +1,6 @@
 ---
 id: ITEM-292
-status: in-review
+status: done
 title: 'Softer scrollbars: 3px, dim at rest, no content jump'
 type: feat
 priority: P2
@@ -11,9 +11,9 @@ spec: specs/270-softer-scrollbars/spec.md
 branch: feat/270-softer-scrollbars
 pr: 698
 issue: 699
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-11
+closed_reason: merged into develop (PR #698)
+bump: patch
 release_version:
 ---
 
