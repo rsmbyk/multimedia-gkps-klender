@@ -14,8 +14,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.http import HttpResponse
 from django.test import override_settings, tag
-from django.urls import reverse
+from django.urls import path, reverse
+from django.views.decorators.csrf import csrf_exempt
 
 from multimedia.tatib.models import TataIbadah, MediaIdentity, MediaShare, ServiceEntry, ServiceEntryKind
 
@@ -1466,9 +1468,32 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.close()
 
 
+# Slow PUT endpoint for the cancel tests: sleeping in a Playwright route
+# handler blocks the sync API thread, so the delay lives in the Django
+# server thread instead (this module doubles as the test ROOT_URLCONF).
+_SLOW_PUT_STATE = {'enabled': False, 'started': threading.Event(),
+                   'done': threading.Event(), 'bodies': {}}
+
+
+@csrf_exempt
+def _slow_put(request, key):
+    _SLOW_PUT_STATE['started'].set()
+    _SLOW_PUT_STATE['bodies'][key.rsplit('/', 1)[-1]] = request.body
+    if _SLOW_PUT_STATE['enabled']:
+        time.sleep(10)
+    _SLOW_PUT_STATE['done'].set()
+    return HttpResponse(status=200)
+
+
+from multimedia.urls import urlpatterns as _app_urlpatterns  # noqa: E402
+
+urlpatterns = [path('__slow_put__/<path:key>/', _slow_put)] + list(_app_urlpatterns)
+
+
 @tag('e2e')
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
-@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
+                   ROOT_URLCONF='tests.e2e.test_media_library')
 class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
     """Spec 273: the Upload tab works when the companion cannot be reached.
 
@@ -1486,9 +1511,16 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
             name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
         self.put_bodies = {}
         bodies = self.put_bodies
+        _SLOW_PUT_STATE['started'] = threading.Event()
+        _SLOW_PUT_STATE['done'] = threading.Event()
+        _SLOW_PUT_STATE['enabled'] = False
+        _SLOW_PUT_STATE['bodies'] = {}
+        server_url = self.live_server_url
 
         class FakeR2:
             def generate_presigned_url(self, operation, Params, ExpiresIn=0):
+                if _SLOW_PUT_STATE['enabled']:
+                    return server_url + '/__slow_put__/' + Params['Key'] + '/'
                 return 'https://r2.test/' + Params['Key']
 
             def head_object(self, Bucket, Key):
@@ -1521,7 +1553,7 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.env_patch.stop()
         super().tearDown()
 
-    def offline_page(self, path, fail_put=False, slow_put=False):
+    def offline_page(self, path, fail_put=False):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
         page.route('http://127.0.0.1:63174/**', lambda route: route.abort())
 
@@ -1537,13 +1569,6 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
                 return
             key = route.request.url.rsplit('/', 1)[-1]
             self.put_bodies[key] = route.request.post_data_buffer or b''
-            if slow_put:
-                time.sleep(3)
-                try:
-                    route.fulfill(status=200, headers=cors)
-                except Exception:
-                    pass  # the browser aborted in the meantime
-                return
             route.fulfill(status=200, headers=cors)
 
         page.route('https://r2.test/**', r2)
@@ -1583,6 +1608,20 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         if 'error' in outcome:
             raise outcome['error']
         return outcome['value']
+
+    def wait_put_started(self, page):
+        # Poll through Playwright (not threading.Event.wait): the sync API
+        # only runs route handlers while this thread pumps events.
+        deadline = time.time() + 10
+        while not _SLOW_PUT_STATE['started'].is_set() and time.time() < deadline:
+            page.wait_for_timeout(100)
+        self.assertTrue(_SLOW_PUT_STATE['started'].is_set())
+
+    def wait_put_done(self, page):
+        deadline = time.time() + 15
+        while not _SLOW_PUT_STATE['done'].is_set() and time.time() < deadline:
+            page.wait_for_timeout(100)
+        self.assertTrue(_SLOW_PUT_STATE['done'].is_set())
 
     def media_entry_count(self):
         return self.db(lambda: ServiceEntry.objects.filter(
@@ -1696,19 +1735,23 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.assertEqual(form.locator('[data-media-hash]').count(), 0)
 
     def test_cancel_during_online_upload_aborts_without_saving(self):
-        page = self.offline_page(self.service_url(), slow_put=True)
+        page = self.offline_page(self.service_url())
+        _SLOW_PUT_STATE['enabled'] = True
         form = self.open_create(page)
         self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
         expect(form.locator('.editor__save')).to_be_enabled()
         form.locator('.editor__save').click()
-        page.wait_for_timeout(800)  # PUT in flight (route holds it 3s)
+        self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
         form.locator('[data-editor-close]').click()
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        page.locator('#mediaCancelUploadYes').click()
         page.wait_for_function("() => !document.querySelector('#editorModal').open")
-        page.wait_for_timeout(3500)  # the held PUT would have completed by now
+        self.wait_put_done(page)  # the held PUT has run its course by now
         self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)
         self.assertEqual(self.media_entry_count(), 0)
 
         # A fresh attempt with the same file starts over and saves cleanly.
+        _SLOW_PUT_STATE['enabled'] = False
         form = self.open_create(page)
         self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
         expect(form.locator('.editor__save')).to_be_enabled()
@@ -1717,3 +1760,28 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.assertEqual(self.media_entry_count(), 1)
         sha = hashlib.sha256(self.JPEG).hexdigest()
         self.assertEqual(self.put_bodies.get(sha), self.JPEG)
+
+    def test_closing_during_online_upload_asks_for_confirmation(self):
+        page = self.offline_page(self.service_url())
+        _SLOW_PUT_STATE['enabled'] = True
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
+
+        form.locator('[data-editor-close]').click()
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+
+        page.locator('#mediaCancelUploadKeep').click()
+        self.assertEqual(page.locator('#mediaCancelUploadDialog[open]').count(), 0)
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        page.locator('#mediaCancelUploadYes').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        self.wait_put_done(page)  # the held PUT has run its course by now
+        self.assertEqual(self.media_entry_count(), 0)
+        self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)

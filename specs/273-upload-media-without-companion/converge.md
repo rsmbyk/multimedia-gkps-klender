@@ -33,3 +33,15 @@ No `missing`, `contradicts`, or `unrequested` findings. No new task was appended
 **Evidence**: new E2E `test_cancel_during_online_upload_aborts_without_saving` went red on the old code (entry created despite Cancel), then green after the fix; the full companion-free class passes 8/8. Node known-answer suites for identification still pass.
 
 **Outcome**: Converged (pass 2). R8's folded text is unaffected — cancellation behaviour sits under its refusal paragraph; pass 1's two accepted gaps stand unchanged.
+
+## Pass 3 — 2026-12-11
+
+**Trigger**: owner request during manual testing — prompt for confirmation when closing the modal while a file is uploading, instead of aborting immediately on Cancel.
+
+**Checked**: every close path of the editor modal (Cancel button and backdrop via `editors.js` `requestClose()`/`close()`, Escape via its document keydown handler, programmatic closes). Media forms bypass the generic leave dialog (`editors.js` media branch), so the prompt lives in the media layer: `mediaCancelUploadDialog` (following the `mediaRemoveDialog` pattern), a busy flag spanning identification and transfer, interception in the dialog `close()` override, and Escape captured before the editor's handler. Confirming aborts and saves nothing (pass 2 semantics); declining leaves the transfer untouched.
+
+**Finding**: `missing` (UX behaviour the owner asked for, absent) — now implemented under tasks T016/T017; FR-008 and R8 amended with the confirmation sentence and scenario. Test-harness note: the first E2E attempt held the PUT inside a Playwright route handler, which blocks the sync API thread and flakes; the hold now lives in a test-only Django slow endpoint (`__slow_put__`, module URLconf override for this test class).
+
+**Evidence**: `test_closing_during_online_upload_asks_for_confirmation` red before the fix (no prompt existed), green after; pass 2's abort test updated to confirm through the prompt and still green; full companion-free class 9/9.
+
+**Outcome**: Converged (pass 3). Pass 1's accepted gaps unchanged; R8 amended in place (not folded — accepted gap list in `fold.md` still stands for AC3/FR-005 verification depth).

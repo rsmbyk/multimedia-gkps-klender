@@ -430,6 +430,15 @@ dialog.editor .editor__content { padding: 22px; overflow-y: auto; min-height: 0;
   <button type="button" id="mediaErrorClose">OK</button>
 </dialog>
 
+<dialog class="media-error-dialog" id="mediaCancelConfirm" aria-labelledby="mediaCancelConfirmTitle">
+  <h2 id="mediaCancelConfirmTitle">Cancel this upload?</h2>
+  <p>The file is still being uploaded. Closing now will stop the transfer, and the entry will not be saved.</p>
+  <div class="media-library__dialog-actions">
+    <button type="button" id="mediaCancelKeep">Keep uploading</button>
+    <button type="button" class="editor__save" id="mediaCancelUploadYes">Cancel upload</button>
+  </div>
+</dialog>
+
 <div class="preview-controls" role="group" aria-label="Preview state">
   <button type="button" id="themeToggle" aria-pressed="false">Dark theme</button>
   <button type="button" id="missingToggle" aria-pressed="false">Current file missing</button>
@@ -712,6 +721,13 @@ dialog.editor .editor__content { padding: 22px; overflow-y: auto; min-height: 0;
     save.disabled = true;
     save.textContent = 'Saving…';
     setTimeout(function () {
+      if (previewCancelled) {
+        previewCancelled = false;
+        busy = false;
+        save.disabled = false;
+        save.textContent = 'Save';
+        return;
+      }
       var chosen = selected || current;
       var row = document.getElementById('mediaRow');
       document.getElementById('mediaTitle').textContent = chosen.name;
@@ -730,7 +746,18 @@ dialog.editor .editor__content { padding: 22px; overflow-y: auto; min-height: 0;
     }, 500);
   });
 
-  form.querySelector('[data-editor-close]').addEventListener('click', function () { dialog.close(); });
+  var cancelConfirm = document.getElementById('mediaCancelConfirm');
+  var previewCancelled = false;
+  form.querySelector('[data-editor-close]').addEventListener('click', function () {
+    if (busy) { cancelConfirm.showModal(); return; }
+    dialog.close();
+  });
+  document.getElementById('mediaCancelKeep').addEventListener('click', function () { cancelConfirm.close(); });
+  document.getElementById('mediaCancelUploadYes').addEventListener('click', function () {
+    cancelConfirm.close();
+    previewCancelled = true;
+    dialog.close();
+  });
   document.getElementById('mediaErrorClose').addEventListener('click', closeError);
   errorDialog.addEventListener('click', function (event) { if (event.target === errorDialog) closeError(); });
 

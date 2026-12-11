@@ -5,17 +5,48 @@
   var names = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
   var error = document.getElementById('mediaErrorDialog');
   var editorDialog = document.getElementById('editorModal');
+  var cancelConfirmDialog = document.getElementById('mediaCancelUploadDialog');
+  var cancelConfirmed = false;
+  function askCancelUpload() {
+    if (!cancelConfirmDialog || !editorDialog || !editorDialog._gkpsMediaBusyUpload ||
+        !editorDialog._gkpsMediaBusyUpload()) return false;
+    if (!cancelConfirmDialog.open) cancelConfirmDialog.showModal();
+    return true;
+  }
   if (editorDialog) {
     var nativeClose = editorDialog.close.bind(editorDialog);
     editorDialog.close = function (returnValue) {
-      if (!editorDialog.querySelector('form[data-entry-form="media"]') ||
-          matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!editorDialog.querySelector('form[data-entry-form="media"]')) {
+        nativeClose(returnValue); return;
+      }
+      if (!cancelConfirmed && askCancelUpload()) return;
+      cancelConfirmed = false;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         nativeClose(returnValue); return;
       }
       if (editorDialog.classList.contains('media-closing')) return;
       editorDialog.classList.add('media-closing');
       setTimeout(function () { nativeClose(returnValue); editorDialog.classList.remove('media-closing'); }, 150);
     };
+    /* Escape is intercepted here (capture) while a media transfer runs, so\n       the editor's own Escape handler never closes the dialog under the\n       confirmation; with the confirmation open, Escape is left to it. */
+    editorDialog.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (cancelConfirmDialog && cancelConfirmDialog.open) return;
+      if (askCancelUpload()) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+  }
+  if (cancelConfirmDialog) {
+    document.getElementById('mediaCancelUploadKeep').addEventListener('click', function () {
+      cancelConfirmDialog.close();
+    });
+    document.getElementById('mediaCancelUploadYes').addEventListener('click', function () {
+      cancelConfirmDialog.close();
+      if (editorDialog) {
+        if (editorDialog._gkpsMediaCancelUpload) editorDialog._gkpsMediaCancelUpload();
+        cancelConfirmed = true;
+        editorDialog.close();
+      }
+    });
   }
   if (editorDialog && !editorDialog._gkpsMediaCancelWired) {
     editorDialog._gkpsMediaCancelWired = true;
@@ -91,7 +122,7 @@
     var selected = { upload: null, library: null };
     var active = 'upload';
     var files = [];
-    var uploadState = { xhr: null, cancelled: false };
+    var uploadState = { xhr: null, cancelled: false, busy: false };
     function cancelUpload() {
       uploadState.cancelled = true;
       if (uploadState.xhr) {
@@ -238,6 +269,7 @@
       if (!file.size) return showError('File not supported', 'Choose a non-empty image, audio, video, PDF, or PPT/PPTX file.');
       cancelUpload();
       uploadState.cancelled = false;
+      uploadState.busy = true;
       save.disabled = true;
       try {
         var local = await status();
@@ -246,15 +278,19 @@
           headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': file.name }
         }));
         if (!form.isConnected) return;
+        if (uploadState.cancelled) { uploadState.busy = false; sync(); return; }
+        uploadState.busy = false;
         selected.upload = Object.assign({ chosenName: file.name, sourceFile: file }, result);
         selectTab('upload');
       } catch (problem) {
+        uploadState.busy = false;
         if (problem.cancelled) { sync(); return; }
         if (problem instanceof TypeError && form.isConnected) {
           /* The companion cannot be reached (a network failure, as opposed\n             to its refusal of the file): identify the file in the page and\n             share it online on save instead (spec 273). */
           try {
             var identified = await identifyLocal(file);
             if (!form.isConnected) return;
+            uploadState.busy = false;
             selected.upload = Object.assign({ chosenName: file.name, sourceFile: file, online: true }, identified);
             selectTab('upload');
             return;
@@ -327,9 +363,10 @@
       }
       return { sha256: item.sha256, size: item.size, family: item.family, name: item.name };
     }
-    var cancelButton = form.querySelector('[data-editor-close]');
-    if (cancelButton) cancelButton.addEventListener('click', cancelUpload);
-    if (editorDialog) editorDialog._gkpsMediaCancelUpload = cancelUpload;
+    if (editorDialog) {
+      editorDialog._gkpsMediaCancelUpload = cancelUpload;
+      editorDialog._gkpsMediaBusyUpload = function () { return uploadState.busy; };
+    }
     tabs.onclick = function (event) {
       var button = event.target.closest('[data-media-tab-button]');
       if (button) selectTab(button.dataset.mediaTabButton);
@@ -349,6 +386,7 @@
       var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
       uploadState.cancelled = false;
+      uploadState.busy = true;
       save.disabled = true;
       try {
         var registeredOnline = false;
@@ -379,6 +417,7 @@
             }
           }
         }
+        if (uploadState.cancelled) { save.textContent = 'Save'; uploadState.busy = false; return; }
         var registered = item;
         if (!registeredOnline) {
           registered = await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
@@ -388,7 +427,8 @@
                                    family: item.family, name: item.name })
           }));
         }
-        if (!form.isConnected || uploadState.cancelled) { save.textContent = 'Save'; return; }
+        if (!form.isConnected || uploadState.cancelled) { save.textContent = 'Save'; uploadState.busy = false; return; }
+        uploadState.busy = false;
         form.querySelector('[name="media"]').value = registered.sha256;
         form.querySelector('[name="media_filename"]').value = item.name;
         form.dataset.mediaReady = 'true';
@@ -397,6 +437,7 @@
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       } catch (problem) {
         save.textContent = 'Save';
+        uploadState.busy = false;
         if (problem.cancelled || uploadState.cancelled) { sync(); return; }
         showError(problem.unconfigured ? 'Online sharing is not configured' : 'Could not save media',
                   problem.message || 'Try again.');

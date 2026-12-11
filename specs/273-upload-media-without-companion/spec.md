@@ -71,7 +71,7 @@ The slice does not change what a media entry is, where the projector and dock re
 | FR-005 | The companion-free path SHALL enforce the same limits as the companion: five families (image, audio, video, PDF, PowerPoint), plain filename of at most 255 characters, and 1 byte to 200 MB inclusive. | `media-library/R8` (new) |
 | FR-006 | When the companion is reachable, the existing local flow SHALL be unchanged: inspection, copy-on-save into this computer's Media Library, the current note copy, and the Media Library tab inventory. The companion-free path SHALL engage on any companion failure during choose or save. | `media-library/R8` (new) |
 | FR-007 | The Media Library tab SHALL keep showing "Local library unavailable." and offering no pick while the companion is unreachable. | `media-library/R8` (new) |
-| FR-008 | A failed companion-free save (destination unconfigured, upload failed, identity mismatch) SHALL refuse with a clear error naming the cause, keep the dialog open with the chosen file intact, and create no half-saved entry. | `media-library/R8` (new) |
+| FR-008 | A failed companion-free save (destination unconfigured, upload failed, identity mismatch) SHALL refuse with a clear error naming the cause, keep the dialog open with the chosen file intact, and create no half-saved entry. Closing the dialog while identification or a transfer is running SHALL ask for confirmation first; confirming cancels the operation and saves nothing, declining keeps it running. | `media-library/R8` (new) |
 | FR-009 | Edit's file replacement (spec 271) SHALL work through the companion-free path on the same terms as create, keeping the entry's title, position and kind. | `media-library/R8` (new) |
 
 ### Key Entities
