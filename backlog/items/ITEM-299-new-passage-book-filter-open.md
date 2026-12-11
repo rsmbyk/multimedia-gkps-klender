@@ -1,6 +1,6 @@
 ---
 id: ITEM-299
-status: in-review
+status: done
 title: 'The new passage modal opens with the Bible book filter open'
 type: feat
 priority: P2
@@ -11,8 +11,8 @@ spec: specs/272-open-book-filter-on-new-passage/spec.md
 branch: feat/272-open-book-filter-on-new-passage
 pr: 702
 issue: 701
-closed_at: —
-closed_reason: —
+closed_at: 2026-12-11
+closed_reason: merged into develop (PR #702)
 bump: minor
 release_version:
 ---
