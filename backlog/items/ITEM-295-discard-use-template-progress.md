@@ -1,5 +1,5 @@
 ---
-id: ITEM-293
+id: ITEM-295
 status: in-progress
 title: 'Discard Use template progress from the leave confirmation'
 type: feat
@@ -17,7 +17,7 @@ bump:
 release_version:
 ---
 
-# ITEM-293: Discard Use template progress from the leave confirmation
+# ITEM-295: Discard Use template progress from the leave confirmation
 
 ## Summary
 

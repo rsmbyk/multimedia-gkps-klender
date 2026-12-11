@@ -151,7 +151,7 @@ Measured from the project's own CSS (`components.css` confirm card, `generate.cs
 - Discard appears exactly when the leave confirmation appears (dirty modal closed by Cancel,
   backdrop or Escape); there is no separate discard affordance on the Generate modal itself.
 - Storage failure stays best-effort: if the browser refuses storage, Discard still closes.
-- Bump is declared at Plan (VER-03); the card is `ITEM-293`, the slice `274` — 272 and 273 were
+- Bump is declared at Plan (VER-03); the card is `ITEM-295`, the slice `274` — 272 and 273 were
   already claimed by in-flight branches when this slice opened, so 274 is the next free number.
 
 ## Clarifications

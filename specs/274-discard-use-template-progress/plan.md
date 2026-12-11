@@ -103,7 +103,7 @@ static/web/generate.js                                  one click branch in bind
 tests/e2e/test_use_template_progress.py                 two new tests
 docs/spec/reading.md                                    R67 modified at Fold
 CHANGELOG.md                                            one Unreleased line at delivery
-backlog/                                                ITEM-293 card + board row (this slice)
+backlog/                                                ITEM-295 card + board row (this slice)
 ```
 
 ### Structure Decision
