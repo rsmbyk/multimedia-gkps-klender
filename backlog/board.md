@@ -27,6 +27,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | The migrate step ran a job pinned to an old image tag, so it no-opped and the deploy served columns that did not exist; the repaired triggers live only in GCP | fix | P1 | M | — | 2026-11-29 |
+| [ITEM-294](./items/ITEM-294-use-template-escape-leave-confirm.md) | Use template leave confirmation does not appear on Escape | The Escape route of the leave-confirm E2E fails on unmodified develop (layer stays hidden) while Cancel and backdrop pass; spec 274's Converge gap G1 | fix | P1 | S | — | 2026-12-11 |
 | [ITEM-175](./items/ITEM-175-section-break-divider-box.md) | The section-break divider measures 8px where its test expects 0px | `test_the_divider_takes_the_same_box_as_the_entries` reads `['8px', '8px']` against `['0px', '0px']`; identical on `3e005688^` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-185](./items/ITEM-185-preview-viewport-e2e.md) | Three preview E2E tests cannot hover their entry after the viewport shrinks to 900×380 | At 900×380 the chapter drawer covers the pane, so `item.hover()` retries 62 times and times out; identical on unmodified develop at `24a6d6d2` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
@@ -48,6 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-293](./items/ITEM-293-discard-use-template-progress.md) | Discard Use template progress from the leave confirmation | A danger Discard button left of Stay in the Generate leave confirmation clears the seven-day saved draft instead of keeping it | feat | P2 | S | [274](../specs/274-discard-use-template-progress/spec.md) | 2026-12-11 |
 
 
 ## In review

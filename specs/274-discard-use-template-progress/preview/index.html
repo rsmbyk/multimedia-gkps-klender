@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spec 274 preview — Discard in the Use template leave confirmation</title>
+<!-- Static preview (spec 274, SDD-06): the real leave card from
+     _generate_modal.html ([data-generate-leave]) with the real classes, tokens
+     and geometry from components.css / generate.css, plus the one new button.
+     Nothing fetches; button presses only change the caption so the owner can
+     see each answer's effect shape. Opened directly — no server. -->
+<style>
+  /* tokens.css (light values; dark overrides in [data-theme="dark"]) */
+  :root {
+    --canvas: #F7F5F1; --ink: #1F1F1D; --head-ink: #646357; --divider: #D9D6CD;
+    --active-bg: #1C5C3C; --active-ink: #FFFFFF; --focus: #1C5C3C;
+    --danger: #B3261E; --danger-ink: #FFFFFF; --danger-hover: #BB463E; --danger-press: #8E1D18;
+    --shadow-dialog: 0 18px 50px -12px rgba(20,20,18,.45);
+    --ease: .18s ease;
+  }
+  :root[data-theme="dark"] {
+    --canvas: #171713; --ink: #F1EFE6; --head-ink: #B9B4A4; --divider: #3A382F;
+    --active-bg: #7C9CF0; --active-ink: #0D1838; --focus: #7C9CF0;
+    --danger: #FF9E9A; --danger-ink: #0D1838; --danger-hover: #FFC1BF; --danger-press: #C77B78;
+  }
+  body { margin: 0; font: 400 14px/1.45 ui-sans-serif, system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
+  /* the dimmed Generate modal behind the card (editor__confirm-layer scrim) */
+  .veil { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.26); }
+  .behind { position: absolute; inset: 0; display: grid; place-items: center; color: var(--head-ink); font-size: 13px; letter-spacing: .04em; }
+  /* components.css: the confirm card */
+  .editor__confirm {
+    box-sizing: border-box; display: block; width: min(448px, 100%);
+    padding: 22px 22px 20px; border-radius: 14px;
+    background: var(--canvas); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+  }
+  .editor__confirm h3 { margin: 0 0 14px; font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.005em; }
+  .editor__confirm p { margin: 0 0 14px; color: var(--head-ink); font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif; }
+  .editor__confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  /* components.css: the shared 38px button box */
+  .editor__save, .editor__cancel, .editor__danger {
+    height: 38px; padding: 0 18px; border-radius: 9px;
+    font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer;
+  }
+  .editor__save { border: 0; background: var(--active-bg); color: var(--active-ink); }
+  .editor__cancel { border: 1px solid var(--divider); background: none; color: var(--ink); }
+  .editor__save:focus-visible, .editor__cancel:focus-visible, .editor__danger:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+  /* generate.css P2: final confirmations are filled danger */
+  .editor__danger--confirm {
+    background: var(--danger); color: var(--danger-ink); border: 0; border-radius: 9px;
+    box-shadow: none; font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif;
+    transition: background var(--ease), color var(--ease);
+  }
+  .editor__danger--confirm:hover:not(:disabled) { background: var(--danger-hover); color: var(--danger-ink); }
+  .editor__danger--confirm:active:not(:disabled) { background: var(--danger-press); color: var(--danger-ink); }
+  .bar { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; }
+  .bar button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--divider); background: var(--canvas); color: var(--ink); font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+  .caption { position: fixed; bottom: 0; left: 0; right: 0; padding: 10px; text-align: center; color: var(--head-ink); font-size: 12.5px; background: var(--canvas); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button type="button" id="themeToggle">Toggle dark</button>
+    <button type="button" id="reopen">Show the card again</button>
+  </div>
+  <div class="veil">
+    <p class="behind">Use template modal, dimmed behind its leave confirmation</p>
+    <div class="editor__confirm" id="card" role="alertdialog" aria-modal="true" aria-labelledby="t">
+      <h3 id="t">Leave this template?</h3>
+      <p>Your progress is saved on this browser for seven days. Discard clears the saved
+        progress. Reopen <strong>Skeleton A</strong> to pick up where you left off.</p>
+      <div class="editor__confirm-actions">
+        <button type="button" class="editor__danger editor__danger--confirm" data-answer="Discard">Discard</button>
+        <button type="button" class="editor__cancel" data-answer="Stay">Stay</button>
+        <button type="button" class="editor__save" data-answer="Leave">Leave</button>
+      </div>
+    </div>
+  </div>
+  <p class="caption" id="caption">Static preview — the real card and classes; presses here change nothing but this caption.</p>
+<script>
+  var card = document.getElementById('card'), caption = document.getElementById('caption');
+  document.querySelectorAll('[data-answer]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      card.style.visibility = 'hidden';
+      caption.textContent = b.dataset.answer + ' pressed (preview only — in the product: ' +
+        (b.dataset.answer === 'Discard' ? 'record cleared, modal closes, reopen starts empty' :
+         b.dataset.answer === 'Stay' ? 'card closes, modal stays open' :
+         'record kept, modal closes, reopen restores') + ').';
+    });
+  });
+  document.getElementById('reopen').addEventListener('click', function () { card.style.visibility = ''; });
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === 'dark' ? '' : 'dark';
+  });
+</script>
+</body>
+</html>
