@@ -269,6 +269,21 @@
 - **Provenance**: research probes page270f (wall-time isolation), dragfine270/assistfine270
   (lag exoneration); owner report localising friction to tatib sidebar + page.
 
+## D018 — Song-mode second sidebar paints its bar (revision 13)
+
+- **Decision**: scoped override `:root[data-ch-mode="song"] .ch__body` shows the shared 3px
+  bar (`display: block` + `scrollbar-width: thin` for the standard-properties path); chapter
+  mode keeps the hidden bar + chevron buttons; song-mode chevrons stay off as today.
+- **Rationale**: measured live on a tatib service: the entries list (`.ch__body`, song mode)
+  scrolls 3158px behind a 720px pane with computed scrollbar `display: none` and both
+  chevrons `display: none !important` despite carrying `show` — the spec-004 combination of
+  chapter-rail bar suppression + song-mode chevron suppression left no affordance. Both rules
+  date to spec 004 (#261); not a spec-270 regression. The owner chose the real bar (matching
+  the first sidebar) over restored chevrons.
+- **Alternatives considered**: chevrons in song mode — declined by the owner; leaving
+  wheel-only — declined (the report that prompted this).
+- **Provenance**: `owner decision` at revision 13; live computed-style probe (chbar270).
+
 ## Open
 
 None. Thickness (4px), reserved-space float, morph, thumb-hover trigger and the strip revert

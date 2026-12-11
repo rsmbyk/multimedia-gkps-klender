@@ -2794,6 +2794,24 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertGreater(scrolled, 50, 'dragging the grab strip did not scroll the list')
         self.assertLess(scrolled, 400, 'the grab strip page-jumped instead of dragging')
 
+    def test_the_song_list_sidebar_paints_its_scrollbar(self):
+        """Spec 270 revision 13: in song mode the second sidebar (song lists, tatib
+        entries) paints the shared 3px bar — its chevrons stay off in this mode."""
+        page = self._page()
+        page.locator('#panelBody .book').first.click()
+        page.wait_for_function(
+            "() => document.documentElement.dataset.chMode === 'song'")
+        metrics = page.evaluate("""() => {
+          const body = document.getElementById('chBody');
+          const bar = getComputedStyle(body, '::-webkit-scrollbar');
+          const ind = document.querySelector('.ch__ind');
+          return {display: bar.display, width: bar.width,
+                  indDisplay: ind ? getComputedStyle(ind).display : null};
+        }""")
+        self.assertEqual(metrics['display'], 'block', 'the song-mode sidebar hides its bar')
+        self.assertEqual(metrics['width'], '3px')
+        self.assertEqual(metrics['indDisplay'], 'none', 'the chevrons returned in song mode')
+
     def test_the_panel_thumb_snaps_bright_while_being_dragged(self):
         """Spec 270 revision 11: during a drag the thumb snaps to the active tone instead
         of morphing (the colour trail reads as friction); the morph resumes on release."""

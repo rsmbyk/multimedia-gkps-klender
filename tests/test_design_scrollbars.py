@@ -225,3 +225,15 @@ class SheetDrawingTests(SimpleTestCase):
         for selector in ('.dock__body::-webkit-scrollbar { width: 3px; height: 3px; }',
                          '.keysheet__body::-webkit-scrollbar { width: 3px; height: 3px; }'):
             self.assertIn(selector, dock)
+
+    def test_the_song_mode_sidebar_shows_its_bar(self):
+        # Revision 13: chapter mode keeps the hidden bar + chevrons, but song mode
+        # (song lists and tatib service entries) suppressed the chevrons too, leaving
+        # that sidebar with no scroll affordance — it paints the shared bar instead.
+        css = COMPONENTS_CSS.read_text(encoding='utf-8')
+        self.assertIn('.ch__body::-webkit-scrollbar { display: none; }', css)
+        # the standard-property suppression must not match in song mode, or Blink would
+        # paint its native bar over the custom one there (spec 087 mechanism)
+        self.assertIn(':root:not([data-ch-mode="song"]) .ch__body { scrollbar-width: none; }', css)
+        self.assertIn(':root[data-ch-mode="song"] .ch__body::-webkit-scrollbar { display: block; }',
+                      css)

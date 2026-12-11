@@ -2041,9 +2041,17 @@ dialog[open],
   /* spec 223: reserve room for the browser's outline above the first row —
      a 1px ring at a 1px offset needs 2px outside the row's box */
   padding: 3px 0 8px;
-  scrollbar-width: none;
 }
+/* Hidden in chapter mode (chevrons instead, spec 004); in song mode the bar paints
+   (revision 13 below), so the standard-property suppression must not match there —
+   in Blink any scrollbar-width on the element would override the custom bar. */
+:root:not([data-ch-mode="song"]) .ch__body { scrollbar-width: none; }
 .ch__body::-webkit-scrollbar { display: none; }
+/* Spec 270 revision 13 (owner: the service entry sidebar has no scrollbar): in song mode —
+   the wide pane holding song lists and tatib service entries — the chevrons are suppressed
+   too (below), so hiding the bar left that sidebar with no scroll affordance at all. Show
+   the shared flat 3px bar there instead; chapter mode keeps the chevron rail as designed. */
+:root[data-ch-mode="song"] .ch__body::-webkit-scrollbar { display: block; }
 .ch__body ul {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; align-items: center;

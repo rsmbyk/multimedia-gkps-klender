@@ -71,6 +71,15 @@ document thumb snaps via a direct background rule (no morph at the root). Re-pro
 (parity with JS blocked). Drag class renamed `is-scrolldragging` to avoid the tatib reorder's
 `is-dragging` hook. `reading/R77` amended accordingly.
 
+## Revision 13 (post-Fold fix, 2026-12-11)
+
+Owner report: the service entry sidebar has no scrollbar. Diagnosed live: tatib entries run
+in the chapters column in song mode, where the spec-004 base rule hides the bar (chevron
+design) and song mode also forces chevrons off — neither affordance (3158px of entries behind
+a 720px pane, computed `display: none`, chevrons `show` but suppressed). Owner chose the real
+bar: scoped song-mode override paints the shared 3px bar there; chapter mode unchanged.
+`reading/R77` amended; design pin + E2E scenario added.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

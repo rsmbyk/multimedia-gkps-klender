@@ -2434,7 +2434,7 @@ that padding (right padding today's + 2px), so the pane's content boxes do not m
 bar appears or disappears and keep the places they had under the old 5px bar; a pane without
 such padding SHALL paint its lane only while overflowing, shifting by at most the 3px lane.
 The deliberately hidden bars (mini sidebar, chapter rail, bait strip, preview tabs, edit
-toasts) SHALL stay hidden and reserve no lane. Engines without the custom scrollbar path SHALL
+toasts) SHALL stay hidden and reserve no lane; in song mode the second sidebar (song lists and tatib service entries) SHALL paint the shared bar instead of its chevrons. Engines without the custom scrollbar path SHALL
 paint the resting tone at their thin width. (spec 270)
 
 #### Scenario: scrolling morphs the thumb

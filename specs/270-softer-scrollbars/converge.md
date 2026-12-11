@@ -96,3 +96,12 @@ snaps via direct background rule. Re-probed: 1008ms (parity with blocked). Class
 `is-scrolldragging` (reorder's `is-dragging` untouched, verified by specificity/order).
 Spec/research/`reading/R77` updated; panemorph E2E still green (scoped transition).
 
+## Post-Fold revision 13 — 2026-12-11
+
+Owner: service entry sidebar has no scrollbar. Live probe: entries list is `.ch__body` in
+song mode (3158px/720px), computed bar `display: none`, chevrons carry `show` but are forced
+off in song mode — both rules from spec 004 (#261), not a slice regression. Owner chose the
+real bar: scoped song-mode override (`display: block` + `scrollbar-width: thin`), verified
+live (block/3px, chevrons still off). Spec/research/`reading/R77` updated; FR-007 exception
+recorded for song mode.
+

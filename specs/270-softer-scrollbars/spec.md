@@ -90,6 +90,8 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 
 - **When** the mini sidebar or chapter rail is shown **Then** their bars stay hidden (chevrons
   as today), no lane is reserved for them, and the mini tiles stay centred.
+- **When** the second sidebar runs in song mode (song lists, tatib service entries) **Then**
+  the shared 3px bar paints there and the chevrons stay off (revision 13).
 - **When** the dock's bait strip, the preview tabs strip or the edit toasts overflow **Then**
   their bars stay hidden exactly as today.
 - **When** a panel is swapped in by fetch after page load **Then** scrolling it still brightens
@@ -117,13 +119,13 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R77` (new) |
+| FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the second sidebar in song mode (song lists and tatib service entries, revision 13), the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R77` (new) |
 | FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#C9C3B2` 1.62:1, dark `#3A372F` 1.56:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
 | FR-003 | While its pane — or the document — scrolls, and for 100 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. The transition SHALL be scoped to the inventoried scrollers; the document thumb SHALL snap via a direct background rule instead of morphing (revision 12: animating the inherited property at the root restyles the whole document per frame — measured 6.6× drag wall time on the tatib reading page). | `reading/R77` (new) |
 | FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 3px lane inside its right padding (padding-right = today's padding + 2px — the lane's 5px→3px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R77` (new) |
 | FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R77` (new) |
 | FR-006 | The picker menus' and Transfers list's edge seating and content boxes SHALL be preserved (specs 244/152), with the lane thinned to 3px under FR-004's swap. | `reading/R59` (modified), media-library Transfers rule (modified) |
-| FR-007 | The deliberately hidden bars (mini sidebar, chapter rail, bait strip, preview tabs, edit toasts) SHALL stay hidden and SHALL reserve no lane. | `reading/R77` (new) |
+| FR-007 | The deliberately hidden bars (mini sidebar, chapter rail in chapter mode, bait strip, preview tabs, edit toasts) SHALL stay hidden and SHALL reserve no lane; in song mode the second sidebar SHALL paint its bar instead (revision 13). | `reading/R77` (new) |
 | FR-008 | Scrolling mechanics SHALL NOT change, with one exception: the grab assist (FR-004/US2-AC4) — a primary-button press in the 10px strip beside the thumb, level with it and not on interactive content (mouse/pen only, LTR only), drags proportionally via `scrollbars.js`. On the painted lane the native drag is untouched; wheel, keyboard, touch and programmatic scrolling behave as today everywhere. | `reading/R77` (new) |
 | FR-009 | The projector shortcut sheet and entry list SHALL follow the same flat 3px drawing in their own sheet (no shared stylesheet is loaded there), replacing R9's 5px; the find panel, which carried no scrollbar rules and painted the platform bar, SHALL join the shared drawing. | `projector/R9` (modified) |
 
@@ -340,4 +342,11 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   scrollers (panes still morph), document thumb snaps via a direct rule. Re-probed: 1008ms —
   parity with JS blocked. Class renamed `is-scrolldragging` to avoid the tatib reorder's
   existing `is-dragging` hook in `reading.js`.
+- Gate 1 revision 13 2026-12-11 (post-Fold fix, owner report): the service entry sidebar
+  showed no scrollbar. Diagnosed live: tatib entries run in the chapters column in song mode,
+  where the base `.ch__body` rule hides the bar (chevron design, spec 004) and song mode also
+  forces the chevrons off — neither affordance. The owner chose the real bar over restored
+  chevrons. Scoped override paints the shared 3px bar in song mode only; chapter mode and
+  the mini sidebar are unchanged. Verified live (computed display block/3px, chevrons still
+  off) and pinned in the design + E2E suites.
 - Zero open clarification markers remain; no question was skipped.
