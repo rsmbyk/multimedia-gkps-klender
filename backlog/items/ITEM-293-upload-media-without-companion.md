@@ -1,6 +1,6 @@
 ---
 id: ITEM-293
-status: in-progress
+status: in-review
 title: 'Upload a media entry file without the companion'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-11
 updated: 2026-12-11
 spec: specs/273-upload-media-without-companion/spec.md
 branch: feat/273-upload-media-without-companion
-pr:
+pr: 703
 issue: 700
 closed_at:
 closed_reason:
