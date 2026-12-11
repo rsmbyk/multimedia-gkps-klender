@@ -1,6 +1,6 @@
 ---
 id: ITEM-301
-status: In review
+status: done
 title: "Picker menus inside the entry modal get the modal's backdrop"
 type: fix
 priority: P2
@@ -9,11 +9,11 @@ created: 2026-12-11
 updated: 2026-12-11
 spec: 277
 branch: feat/277-picker-menu-backdrop
-pr:
-issue:
-closed_at:
-closed_reason:
-bump:
+pr: #711
+issue: #710
+closed_at: 2026-12-11
+closed_reason: merged into develop (PR #711)
+bump: patch
 release_version:
 ---
 

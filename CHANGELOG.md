@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dock item clicks keep the words hidden.** Clicking a screen row inside an entry (or the sticky
   Next band) in the OBS dock moves the live screen but keeps the eye button's shown/hidden state,
   instead of flashing the words back on after they were hidden. (spec 275, ITEM-300)
+- **Picker menus fade out with the entrance.** Closing a picker now runs the same 190ms
+  modal-out morph on the panel and modal-backdrop-out fade on the scrim while the popover stays
+  open, then hides it; reduced motion closes instantly. (spec 277, ITEM-301)
+
 ## [1.37.22] - 2026-11-30
 
 ### Added
