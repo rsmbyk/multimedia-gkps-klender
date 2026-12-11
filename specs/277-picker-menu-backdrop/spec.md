@@ -4,7 +4,7 @@
 **Branch**: `feat/277-picker-menu-backdrop`
 **Card**: ITEM-301
 **Created**: 2026-12-11
-**Status**: Accepted — gate 2, rev. 2 half-strength
+**Status**: Accepted — gate 2, rev. 3 with exit
 **Input**: "can you add similar backdrop as the modal's when a dropdown or filter dropdown opens inside it?"
 
 The entry modal's pickers are popovers in the top layer with a transparent `::backdrop`, so the
@@ -93,8 +93,8 @@ the menu and leave exactly one open dialog.
 | --- | --- | --- |
 | FR-001 | Every `.editor__picker-menu` opened inside the passage entry modal SHALL paint the modal's scrim at half strength behind it. | `modified: reading/R59` |
 | FR-002 | The menu's `::backdrop` SHALL be the dialog's scrim at half strength — same RGB, half alpha (`color-mix(in srgb, var(--backdrop) 50%, transparent)`) — in light and dark. | `modified: reading/R59` |
-| FR-003 | The menu's `::backdrop` SHALL use `modal-backdrop-in` at 190ms ease both; under `prefers-reduced-motion: reduce` it SHALL NOT animate. | `modified: reading/R59` |
-| FR-004 | The change SHALL be visual only: menu geometry, options, keyboard behaviour, Escape and outside-click dismissal SHALL be unchanged, and the modal SHALL stay open when a menu closes. | `modified: reading/R59` |
+| FR-003 | The menu's `::backdrop` SHALL use `modal-backdrop-in` at 190ms `cubic-bezier(.2,.8,.2,1)` both; the menu panel SHALL share the curve with `modal-in`, and its exit SHALL run `modal-out` on the panel and `modal-backdrop-out` on the scrim while the popover is still open. Under `prefers-reduced-motion: reduce` the menu SHALL NOT animate in either direction. | `modified: reading/R59` |
+| FR-004 | The change SHALL be visual only: menu geometry, options, keyboard behaviour, Escape and outside-click dismissal SHALL be unchanged, and the modal SHALL stay open when a menu closes. The exit SHALL keep the popover open until its 190ms animation ends (then `closeMenu` hides it); the trigger switch SHALL close the old menu immediately and open the new one. | `modified: reading/R59` |
 | FR-005 | The date calendar and other popovers outside `.editor__picker-menu` SHALL be unchanged. | `modified: reading/R59` |
 | FR-006 | The backdrop SHALL NOT add pointer handling; the browser's existing popover dismissal SHALL still close the menu on an outside click. | `modified: reading/R59` |
 
@@ -114,6 +114,7 @@ the menu and leave exactly one open dialog.
 | SC-002 | The picker's dismissal and the modal's stay-open are unchanged. | Existing E2E `test_outside_click_closes_only_the_book_menu` and `test_new_passage_opens_with_the_book_filter_open` stay green; the new test opens/closes menus and leaves exactly one dialog. |
 | SC-003 | Reduced motion removes the fade but keeps the half scrim. | Playwright `reduced_motion="reduce"` probe: `::backdrop` reports `animation: none`, `duration: 0s`, and the half scrim colour. |
 | SC-004 | The visual region behind the menu is dimmed by half the modal's scrim while the menu panel is unchanged. | Inspection: screenshots before/after in light and dark; measured modal-region luminance dark `7812.6` (no backdrop) → `2638.93` (full, d1d07caa) → `3443.08` (half, rev. 2); light `59765.6` → `33115.9` → `39667.3`. The scrim covers the modal panel, so the drop is not linear in alpha. |
+| SC-005 | The exit is the morph the entrance promised: the panel and scrim animate out together, while the popover stays open, then hide. | E2E `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_menu_exit_fades_with_the_modal_curve` samples `::backdrop`/panel opacity and `scale` from before the Escape keypress: an open sample with opacity 0.02–0.7, an open sample with backdrop opacity < 0.7, and an open sample with `scale` < 0.99, then closed. Red with the old instant hide (no open sample); green with `modal-out`/`modal-backdrop-out`. Live 8766 probe: Escape, outside click and chapter switch all pass; reduced motion closes immediately with `animation: none`. |
 
 ## UI/UX
 
@@ -134,8 +135,7 @@ Measured at 1440×900, light and dark:
 - **States**: open — scrim + menu; closed — neither; light / dark; reduced motion — scrim, no
   fade. The menu's own hover / active / focus / selected states are unchanged. An outside click
   or Escape removes the scrim with the menu and leaves the modal open.
-- **Motion**: `modal-backdrop-in` 190ms ease both; reduced motion `animation: none`. The menu and
-  scrim appear together; no added delay.
+- **Motion**: `modal-in`/`modal-out` 190ms `cubic-bezier(.2,.8,.2,1)` on the panel, `modal-backdrop-in`/`modal-backdrop-out` 190ms on the scrim; the exit runs while the popover is open, then `closeMenu` hides it. Reduced motion `animation: none`. The menu and scrim appear together on open; the trigger switch closes the old menu immediately and opens the new one; no added delay.
 - **Responsive**: the scrim is the viewport at every width; the menu's existing viewport cap is
   unchanged. No new breakpoint.
 
@@ -174,3 +174,7 @@ dismissal behaviour are unchanged.
 ## Open questions
 
 - None.
+
+### Revision 2026-12-11 — exit morph
+
+The entrance was `modal-in`/half scrim, but the picker closed instantly: `closeMenu` called `hidePopover()` on the Escape/outside click, so the exit had no state. Added the matching exit: `modal-out` (opacity 1→0, scale 1→.97) on the panel and `modal-backdrop-out` (opacity 1→0) on the scrim, both 190ms `cubic-bezier(.2,.8,.2,1)`, while the popover is still open; `closeMenu(menu, false)` adds `.closing`, hides after the animation, and the trigger switch uses `closeMenus(scope, true)` to swap immediately. The panel's `transform-origin` is the trigger (`--picker-origin-x/y` from `placeMenu`), so the scale reads as a morph from the picker. The E2E samples the exit from before the keypress (the old code hid on the keydown); red with the instant hide, green with `modal-out`. Live 8766 probe: Escape, outside click and chapter switch pass; reduced motion closes immediately with `animation: none`. The full-strength `d1d07caa` remains superseded by the half `f6e70a3b`.

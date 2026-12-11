@@ -1962,9 +1962,13 @@ verse cascade, the translation toggle, stored edit values and the original butto
 hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. A picker menu's `::backdrop` SHALL be the
 modal's scrim at half strength — the `--backdrop` token at 50% (`color-mix(in srgb, var(--backdrop) 50%, transparent)`) and the `modal-backdrop-in` 190ms animation — and SHALL
 NOT animate under `prefers-reduced-motion: reduce`; the menu's geometry, options and dismissal are
-unchanged. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`;
+unchanged. The exit SHALL run `modal-out` on the panel and `modal-backdrop-out` on the scrim at
+190ms `cubic-bezier(.2,.8,.2,1)` while the popover is still open, and `closeMenu` SHALL hide the
+popover only after that animation; the trigger switch SHALL close the old menu immediately and
+open the new one. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`;
 modified 2026-12-10 by `272-open-book-filter-on-new-passage`; modified 2026-12-11 rev. 2 half by
-`277-picker-menu-backdrop`)
+`277-picker-menu-backdrop`; modified 2026-12-11 rev. 3 with the exit morph by
+`277-picker-menu-backdrop`.
 
 #### Scenario: Book is searched
 - WHEN the operator focuses Book and types `mat`

@@ -401,6 +401,53 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self.assertTrue(pair['alphaHalf'])
         self.assertTrue(pair['rgbSame'])
 
+    def test_picker_menu_exit_fades_with_the_modal_curve(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+        self._open_picker(page, 'book')
+        page.wait_for_timeout(350)  # the entrance is finished before the exit starts
+
+        # Sample from before the keypress, so the exit cannot be missed
+        # between the Escape dispatch and the first read.
+        page.evaluate("""() => {
+          const menu = document.querySelector('#entry-book-menu');
+          const start = performance.now();
+          const samples = [];
+          window.__pickerExit = samples;
+          (function tick() {
+            const cs = getComputedStyle(menu);
+            const bs = getComputedStyle(menu, '::backdrop');
+            samples.push({
+              t: Math.round(performance.now() - start),
+              open: menu.matches(':popover-open'),
+              opacity: parseFloat(cs.opacity),
+              scale: parseFloat(cs.scale),
+              transform: cs.transform,
+              backdropOpacity: parseFloat(bs.opacity),
+            });
+            if (performance.now() - start < 400) requestAnimationFrame(tick);
+          })();
+        }""")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+        samples = page.evaluate("() => window.__pickerExit")
+
+        # The exit must keep the menu in the top layer while it fades and
+        # scales down to the .97 of modal-out; the old code hid it on the
+        # Escape keydown, so no open sample existed after the keypress.
+        def scale(sample):
+            return sample.get('scale', 1.0)
+
+        open_samples = [s for s in samples if s['open']]
+        self.assertTrue(open_samples, samples[:3])
+        self.assertTrue(
+            any(0.02 < s['opacity'] < 0.7 for s in open_samples), open_samples)
+        self.assertTrue(
+            any(s['backdropOpacity'] < 0.7 for s in open_samples), open_samples)
+        self.assertTrue(
+            any(scale(s) < 0.99 for s in open_samples), open_samples)
+        self.assertFalse(samples[-1]['open'], samples[-1])
+
     def test_narrow_viewport_caps_the_open_book_menu(self):
         page = self._page(width=320, height=900)
         self._open_modal(page, 'scripture')
