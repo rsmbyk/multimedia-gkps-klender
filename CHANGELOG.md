@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 1px `--divider` ring and keeps the dimmed dialog shadow, so the strong edge is the top card's.
 - **Escape / overlay click inside a modal closes only the open picker** (book / chapter / verse /
   date / choice chooser), never the modal.
+
+### Fixed
+
+- **Dock item clicks keep the words hidden.** Clicking a screen row inside an entry (or the sticky
+  Next band) in the OBS dock moves the live screen but keeps the eye button's shown/hidden state,
+  instead of flashing the words back on after they were hidden. (spec 275, ITEM-300)
 ## [1.37.22] - 2026-11-30
 
 ### Added
