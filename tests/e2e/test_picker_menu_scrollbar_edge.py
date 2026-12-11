@@ -188,11 +188,14 @@ class PickerMenuScrollbarEdgeE2ETests(StaticLiveServerTestCase):
         self.assertAlmostEqual(chapter['filter']['y'], 510.1, delta=1)
         self.assertAlmostEqual(chapter['filter']['bottom'], 548.1, delta=1)
 
-    def test_one_option_menu_has_no_scrollbar_lane(self):
+    def test_one_option_menu_reserves_its_lane_inside_the_inset(self):
+        # Spec 270: the stable gutter always reserves the flat 4px lane inside the menu's
+        # 8px inset, so a one-option menu measures gutter 3 while its boxes and edge
+        # seating stay exactly spec 244's.
         page = self._page()
         self._choose_book(page, 'Obaja')
         self._open_range(page, 'chapter')
         measured = self._measure(page)
         self.assertEqual(measured['options']['sh'], measured['options']['ch'])
-        self.assertEqual(measured['options']['gutter'], 0)
+        self.assertEqual(measured['options']['gutter'], 3)
         self.assert_menu_edge(measured)

@@ -25,7 +25,7 @@
    `scrollbar-color` makes the standard properties win: the platform's thin bar
    is painted (stepper buttons and all) and every ::-webkit-scrollbar rule here
    is ignored, the button suppression included. Measured on Chromium 145, that
-   native bar is 10px wide with a stepper glyph; the custom one is 5px and bare.
+   native bar is 10px wide with a stepper glyph; the custom one is 3px and bare (spec 270).
    So the standard properties are gated to the engines that have no
    ::-webkit-scrollbar at all (spec 087). */
 @supports not selector(::-webkit-scrollbar) {
@@ -35,8 +35,8 @@
   }
 }
 :root::-webkit-scrollbar, :root *::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
 }
 /* no stepper buttons, and a track that never paints */
 :root::-webkit-scrollbar-button, :root *::-webkit-scrollbar-button {
@@ -48,13 +48,61 @@
 :root::-webkit-scrollbar-corner, :root *::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* Spec 270: the thumb's tone morphs between the dim resting tone and the active tone.
+   Blink runs no transitions on the scrollbar pseudo-elements themselves (measured: colour,
+   opacity and pseudo-set custom properties all snap), so the transition lives on the
+   scroller element and drives the registered --scroll-dim that the thumb's color-mix reads:
+   100% paints the resting tone, 0% the active one. The transition is scoped to the
+   inventoried scrollers (revision 12): declaring it universally made every descendant of a
+   scrolling pane restyle per frame while the inherited property animated — on the document
+   that is the whole page, measured at 6.6x drag wall time on the tatib reading page. The
+   document thumb therefore snaps via the direct rule below instead of morphing. Reduced
+   motion makes the morph instant. */
+.panel__body, .editor__content, .editor__date-calendar, .preview__body,
+.editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+.choose__list, .service-media__list, .media-entry__panel--library, textarea {
+  transition: --scroll-dim var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel__body, .editor__content, .editor__date-calendar, .preview__body,
+  .editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+  .choose__list, .service-media__list, .media-entry__panel--library, textarea {
+    transition: --scroll-dim 0ms;
+  }
+}
+/* Spec 270 revision 11: while a drag is in progress the thumb snaps bright instead of
+   morphing (scrollbars.js toggles the class); the morph resumes on release. */
+.is-scrolldragging { transition-duration: 0ms; }
 :root::-webkit-scrollbar-thumb, :root *::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
+  background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover));
   border-radius: 999px;
 }
+/* Brighten while scrolling: scrollbars.js marks the scrolling pane (or the root for the
+   document) for its activity window; the element transition morphs the thumb both ways.
+   The document thumb snaps instead (revision 12): animating an inherited custom property
+   on <html> restyles the whole document per frame, so the root rule sets its background
+   directly and no property animates at the root. */
+:root *.is-scrolling { --scroll-dim: 0%; }
+:root.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+/* Hovering the thumb itself brightens it instantly, exactly as before spec 270: Blink runs
+   no transition on the pseudo-element, so a thumb-specific morph would need JS hit-testing
+   (owner's gate-1 choice: instant thumb hover, morphing scroll). Pointer elsewhere in the
+   pane does not brighten the thumb. */
 :root::-webkit-scrollbar-thumb:hover, :root *::-webkit-scrollbar-thumb:hover {
   background: var(--scroll-thumb-hover);
 }
+/* Engines without color-mix keep today's instant hover/scroll swap instead of a morph. */
+@supports not (background: color-mix(in srgb, red, blue)) {
+  :root.is-scrolling::-webkit-scrollbar-thumb,
+  :root *.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+}
+/* Spec 270 revision 5 (owner: revert the strip, flat 4px): no grab strip and no transparent
+   thumb borders — the inventoried padded scrollers simply reserve their flat 3px lane inside
+   their padding (stable gutter; padding-right = today's + 2px, below per pane), so the
+   painted thumb fills the lane and nothing shifts. The earlier 10px/5px centred-strip
+   revisions are gone; flat 4px (revision 5) gave way to 2px at revision 8 (too thin to
+   grab at all) and then to this flat 3px at revision 9 (owner). */
 
 :root[data-nav="open"] { --books-w: var(--panel-w); }
 :root[data-nav="mini"] { --books-w: var(--mini-w); }
@@ -403,6 +451,7 @@ body {
 [data-nav="mini"] .panel__body {
   padding: 0 0 8px;
   scrollbar-width: none;
+  scrollbar-gutter: auto;   /* spec 270: the hidden mini bar reserves no lane */
 }
 [data-nav="mini"] .panel__body::-webkit-scrollbar { display: none; }
 [data-nav="mini"] .group ul {
@@ -660,11 +709,13 @@ dialog[open],
 /* The scroll belongs in here, not on the page behind: a dialog taller than the
    viewport scrolls the document it sits over, which is the scrollbar everybody
    notices and nobody wants. */
-.editor__content { padding: 22px; overflow-y: auto; min-height: 0; }
+/* Spec 270: the stable gutter reserves the flat 3px lane; right padding is today's 22px + 2px,
+   so the form's boxes keep today's overflowing places and never move. */
+.editor__content { padding: 22px; padding-right: 24px; scrollbar-gutter: stable; overflow-y: auto; min-height: 0; }
 .editor:has([data-editor-size="large"]) { width: min(840px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); max-height: min(760px, calc(100dvh - 32px)); }
 .editor[open]:has([data-entry-form="media"]) { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
 .editor[open].media-closing:has([data-entry-form="media"]) { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
-.editor:has([data-editor-size="large"]) .editor__content { padding: 0; overflow: hidden; display: flex; flex-direction: column; flex: 1; }
+.editor:has([data-editor-size="large"]) .editor__content { padding: 0; scrollbar-gutter: auto; overflow: hidden; display: flex; flex-direction: column; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 /* The header row carries the inset and the one divider. The title's own padding and
    border were moved here: the large selector (0,3,0) outranks `.editor__head .editor__title`
@@ -678,6 +729,7 @@ dialog[open],
 }
 .editor:has([data-editor-size="large"]) .editor__form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__form > .editor__field,
+.editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly,
 .editor:has([data-editor-size="large"]) .editor__form > .editor__screen-mode-wrap { margin: 0 26px 14px; }
 .editor:has([data-editor-size="large"]) .editor__actions { margin: 0 26px 20px; border: 0; padding: 0; }
 /* the one field that takes the leftover height: the text box is the modal's subject,
@@ -722,8 +774,23 @@ dialog[open],
 .media-entry__panel--library button[aria-selected="true"] { border: 1px solid var(--focus); border-radius: 8px; background: color-mix(in srgb, var(--focus) 10%, var(--canvas)); }
 .media-entry__panel--library button:hover { background: var(--icon-hover-bg); }
 .media-entry__panel--library button small { display: block; margin-top: 3px; color: var(--head-ink); }
-.media-entry__readonly { padding: 12px; border: 1px solid var(--divider); border-radius: 9px; background: var(--icon-hover-bg); }
+.media-entry__readonly { padding: 12px; margin: 0 0 10px; border: 1px solid var(--divider); border-radius: 9px; background: var(--icon-hover-bg); }
+.media-entry__readonly strong { display: block; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .media-entry__readonly p { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__readonly [data-media-edit-availability] { font-weight: 400; }
+.media-entry__drop > .media-entry__readonly { display: block; width: 100%; text-align: left; }
+.media-entry__drop > .media-entry__readonly strong { font-size: 14px; }
+.media-entry__drop > .media-entry__readonly p { margin: 3px 0 0; text-align: left; }
+.media-entry__picker { min-height: 0; }
+.media-entry__scroll { min-height: 0; overflow-y: auto; }
+.media-entry__selected-main { min-width: 0; }
+.media-entry__replacing { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__readonly.is-available { border-color: color-mix(in srgb, #17804d 45%, var(--divider)); background: color-mix(in srgb, #17804d 10%, var(--canvas)); }
+.media-entry__readonly.is-available p { color: var(--head-ink); }
+.media-entry__readonly.is-available [data-media-edit-availability] { color: #17804d; font-weight: 650; }
+.media-entry__readonly.is-unavailable { border-color: var(--divider); background: var(--icon-hover-bg); }
+.media-entry__readonly.is-unavailable p { color: var(--head-ink); }
+.media-entry__readonly.is-unavailable [data-media-edit-availability] { color: var(--head-ink); }
 .media-error-dialog { width: min(410px, calc(100vw - 32px)); height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 0; border-radius: 14px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
 .media-error-dialog::backdrop { background: var(--backdrop); }
 .media-error-dialog h2 { margin: 0 0 14px; font-size: 18px; }
@@ -885,6 +952,8 @@ dialog[open],
 #mediaSettingsDialog .media-library__dialog-actions { border-top: 0; }
 .media-library__dialog[open] { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
 .media-library__dialog[open].closing { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.media-entry__readonly.is-missing { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--canvas)); }
+.media-entry__readonly.is-missing p { color: var(--danger); }
 .media-entry__readonly.is-missing [data-media-edit-availability] { color: var(--danger); }
 @keyframes media-library-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
 @keyframes media-library-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
@@ -913,7 +982,7 @@ dialog[open],
 @media (prefers-reduced-motion: reduce) { .media-library__dialog[open], .media-library__dialog[open].closing, .media-library__dialog[open]::backdrop, .media-library__status:not([hidden]), .media-library__status.closing:not([hidden]), .editor[open]:has([data-entry-form="media"]), .editor[open].media-closing:has([data-entry-form="media"]), .editor[open]:has([data-entry-form="media"])::backdrop, .editor[open].media-closing::backdrop { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .editor[open]:not(:has([data-entry-form="media"])), .editor[open].closing:not(:has([data-entry-form="media"])), .editor[open]:not(:has([data-entry-form="media"]))::backdrop, .preview[open], .preview[open].closing, .preview[open]::backdrop, .media-error-dialog[open], .media-error-dialog[open].closing, .media-error-dialog[open]::backdrop { animation: none; } }
 @media (max-width: 700px) { .media-library__options { grid-template-columns: repeat(2, minmax(0, 1fr)); } .media-library__sort { width: 100%; } .media-library__sort > button { width: 100%; text-align: left; } }
-@media (max-width: 650px) { .editor:has([data-editor-size="large"]) .editor__title { padding: 16px 18px; } .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title { padding: 16px 18px; } .media-entry__panel { padding: 0 18px; } .editor:has([data-editor-size="large"]) .editor__form > .editor__field, .editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin-inline: 18px; } .editor:has([data-editor-size="large"]) .editor__actions { margin-inline: 18px; } }
+@media (max-width: 650px) { .editor:has([data-editor-size="large"]) .editor__title { padding: 16px 18px; } .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title { padding: 16px 18px; } .media-entry__panel { padding: 0 18px; } .editor:has([data-editor-size="large"]) .editor__form > .editor__field, .editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly, .editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin-inline: 18px; } .editor:has([data-editor-size="large"]) .editor__actions { margin-inline: 18px; } }
 /* The reference note keeps its one line and drops above the buttons when the row is tight (spec 232). */
 @media (max-width: 650px) {
   .editor__actions:has(.editor__refnote) { flex-wrap: wrap; row-gap: 10px; }
@@ -924,7 +993,7 @@ dialog[open],
   width: min(490px, calc(100vw - 32px));
   max-height: min(calc(100dvh - 40px), 46rem);
 }
-.editor.is-loading .editor__content { padding: 24px; }
+.editor.is-loading .editor__content { padding: 24px; padding-right: 26px; }
 /* The modal's header row: the title and, on a Tata Ibadah, Copy as template
    (spec 167) share one line -- the numbers come from the slice's accepted
    preview, which the product sheet never received (spec 195). */
@@ -1032,7 +1101,7 @@ dialog[open],
   position: fixed; inset: auto; top: 0; left: 0; z-index: 20; margin: 0;
   width: min(320px, calc(100vw - 64px)); max-height: calc(100vh - 16px);
   overflow-y: auto; box-sizing: border-box;
-  padding: 12px; border: 1px solid var(--divider); border-radius: 11px;
+  padding: 12px; padding-right: 14px; scrollbar-gutter: stable; border: 1px solid var(--divider); border-radius: 11px;
   background: var(--canvas); color: var(--ink); box-shadow: var(--shadow);
 }
 .editor__date-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1243,7 +1312,11 @@ dialog[open],
   /* the browser's own scroll anchoring drifts ~16px at mode switches because
      sticky headers appear/disappear above the anchor; we manage anchoring */
   overflow-anchor: none;
-  padding: 0 10px 20px;
+  /* Spec 270: stable gutter reserves the flat 3px lane; right padding is today's 10px + 2px
+     (the 5px→4px shrink returned), so rows keep today's overflowing boxes exactly and never
+     move when the bar appears or disappears. */
+  scrollbar-gutter: stable;
+  padding: 0 10px 20px; padding-right: 12px;
   /* no `scrollbar-width` here: the standard property would force Blink onto the
      native bar (steppers included) for this list alone -- the shared block above
      already covers engines that have no ::-webkit-scrollbar (spec 087) */
@@ -1986,9 +2059,17 @@ dialog[open],
   /* spec 223: reserve room for the browser's outline above the first row —
      a 1px ring at a 1px offset needs 2px outside the row's box */
   padding: 3px 0 8px;
-  scrollbar-width: none;
 }
+/* Hidden in chapter mode (chevrons instead, spec 004); in song mode the bar paints
+   (revision 13 below), so the standard-property suppression must not match there —
+   in Blink any scrollbar-width on the element would override the custom bar. */
+:root:not([data-ch-mode="song"]) .ch__body { scrollbar-width: none; }
 .ch__body::-webkit-scrollbar { display: none; }
+/* Spec 270 revision 13 (owner: the service entry sidebar has no scrollbar): in song mode —
+   the wide pane holding song lists and tatib service entries — the chevrons are suppressed
+   too (below), so hiding the bar left that sidebar with no scroll affordance at all. Show
+   the shared flat 3px bar there instead; chapter mode keeps the chevron rail as designed. */
+:root[data-ch-mode="song"] .ch__body::-webkit-scrollbar { display: block; }
 .ch__body ul {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; align-items: center;
@@ -2512,7 +2593,7 @@ kbd {
   .preview__head { padding: 12px 16px; }
   .preview__versetabs { padding: 0 16px 12px; }
 }
-.preview__body { padding: 22px; overflow-y: auto; min-height: 0; }
+.preview__body { padding: 22px; padding-right: 24px; scrollbar-gutter: stable; overflow-y: auto; min-height: 0; }
 .preview__body:focus { outline: none; }
 .preview__body:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* A key that operates the player is not the keyboard moving through the dialog (spec 159): the body
@@ -2539,7 +2620,7 @@ kbd {
 .preview__pdf-preparing[hidden] { display: none; }
 .preview__pdf-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .preview.is-audio-preview { width: min(620px, calc(100vw - 32px)); }
-.preview.is-audio-preview .preview__body { padding: 28px 26px; }
+.preview.is-audio-preview .preview__body { padding: 28px 26px; padding-right: 28px; }
 .preview__audio { min-height: 48px; display: flex; align-items: center; }
 .preview__audio .audio-player { width: 100%; display: flex; align-items: center; gap: 16px; }
 .preview__audio .audio-player[hidden], .preview__audio-unavailable[hidden] { display: none; }
@@ -2562,9 +2643,9 @@ kbd {
 .audio-player__times { display: flex; justify-content: flex-end; align-items: baseline; gap: 5px; margin-top: 7px; font-size: 12px; color: var(--head-ink); }
 .preview__audio-unavailable { width: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: var(--head-ink); font-size: 13px; }
 .preview__audio-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 560px) { .preview.is-audio-preview .preview__body { padding: 24px 20px; } }
+@media (max-width: 560px) { .preview.is-audio-preview .preview__body { padding: 24px 20px; padding-right: 22px; } }
 .preview.is-video-preview { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
-.preview.is-video-preview .preview__body { padding: 22px; }
+.preview.is-video-preview .preview__body { padding: 22px; padding-right: 24px; }
 .preview__video { width: 100%; }
 .preview__video-frame {
   position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9;
@@ -2608,7 +2689,7 @@ kbd {
 .preview__video-unavailable { min-height: 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: var(--head-ink); font-size: 13px; }
 .preview__video-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 560px) {
-  .preview.is-video-preview .preview__body { padding: 16px; }
+  .preview.is-video-preview .preview__body { padding: 16px; padding-right: 18px; }
   .preview__video-meta { font-size: 11px; }
   .preview__video-controls { gap: 9px; }
 }
@@ -3008,7 +3089,9 @@ kbd {
    old box. The bottom extends too, so the bar's lane ends at the border. */
 .editor__picker-options {
   min-height: 0; overflow: auto;
-  margin: 0 -8px -8px; padding: 0 8px 8px;
+  /* Spec 270: the flat 3px lane sits inside the menu's 8px right inset (10px padding - 8px margin extension + lane);
+     the stable gutter reserves it, so option boxes keep spec 244's places. */
+  margin: 0 -8px -8px; padding: 0 8px 8px; padding-right: 10px; scrollbar-gutter: stable;
 }
 .editor__picker-group[hidden] { display: none; }
 .editor__picker-options .editor__hint { margin: 6px 8px; }
@@ -3604,7 +3687,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
    scroll container's bottom padding is part of its scrollable area, so the last row still ends 22px
    above the dialog's border when the list is scrolled to its end. The top is deliberately not extended
    — that would put the scroll area over the `Transfers` title. */
-.media-transfers__list { min-height: 0; overflow-y: auto; margin: 0 -22px -22px; padding: 0 22px 22px; }
+.media-transfers__list { min-height: 0; overflow-y: auto; margin: 0 -22px -22px; padding: 0 22px 22px; padding-right: 24px; scrollbar-gutter: stable; }
 /* The transfer history's age headings — the Media Library list's own numbers (spec 146, FR-013), tuned for
    a 22px-padded dialog: 20px of air above a shelf, 4px above the first. */
 .media-transfers__group { margin: 20px 0 2px; color: var(--head-ink); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
@@ -3808,6 +3891,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
     gap: 2px;
     margin: 0;
     padding: 10px 12px;
+    padding-right: 14px; scrollbar-gutter: stable;
     overflow-y: auto;
   }
   .rail__menu li { width: 100%; }

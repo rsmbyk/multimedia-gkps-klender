@@ -265,12 +265,6 @@ class ServiceEntry(models.Model):
                 errors['media'] = 'A media entry needs a file reference.'
             if not self.media_filename:
                 errors['media_filename'] = 'A media entry needs a filename.'
-            if self.pk:
-                saved = type(self).objects.filter(pk=self.pk).values(
-                    'media_id', 'media_filename').first()
-                if saved and (saved['media_id'] != self.media_id
-                              or saved['media_filename'] != self.media_filename):
-                    errors['media'] = 'The file reference cannot change after creation.'
         elif self.pk and type(self).objects.filter(pk=self.pk, kind=ServiceEntryKind.MEDIA).exists():
             errors['kind'] = 'A media entry cannot change its kind after creation.'
         if errors:

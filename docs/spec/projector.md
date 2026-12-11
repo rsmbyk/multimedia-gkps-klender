@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-11-30
-**slices**: `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-11
+**slices**: `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -292,9 +292,9 @@ unaffected: `T` still flips a passage's TB/SIM. (spec 158)
 The projector's shortcut sheet SHALL carry a group naming images and PDFs, whose one row gives `T` for
 fit width and fit height. The sheet's frame SHALL follow its tallest column rather than a fixed
 height — 686 px at 1080p, measured on the running page — and SHALL never clip a row: where the content
-outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (5 px, `--scroll-thumb`,
+outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (flat 3 px, `--scroll-thumb`,
 a transparent track, no platform steppers, the standard properties gated behind
-`@supports not selector(::-webkit-scrollbar)`). (specs 187, 158)
+`@supports not selector(::-webkit-scrollbar)`). (specs 187, 158; modified 2026-12-10 by `270-softer-scrollbars`)
 
 #### Scenario: the sheet is opened
 - WHEN `K` opens the sheet at 1920×1080

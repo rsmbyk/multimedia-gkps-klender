@@ -264,8 +264,10 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
                   thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor,
                   standard: getComputedStyle(el).scrollbarWidth};
         }""")
-        self.assertEqual(bar['width'], '5px', 'the sheet paints the platform scrollbar')
-        self.assertEqual(bar['thumb'], 'rgb(69, 65, 58)', 'the thumb is not the app token')
+        self.assertEqual(bar['width'], '3px', 'the sheet paints the platform scrollbar')
+        self.assertIn(bar['thumb'],
+                      ('rgb(58, 55, 47)', 'color(srgb 0.227451 0.215686 0.184314)'),
+                      'the thumb is not the app token (spec 270 resting dark)')
         self.assertEqual(bar['standard'], 'auto',
                          'the standard property must stay gated off in Blink')
         context.close()

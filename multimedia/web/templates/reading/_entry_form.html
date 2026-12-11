@@ -1,6 +1,6 @@
 {% comment %}One kind's fields (spec 006, slice 2). The modal posts this fragment back.{% endcomment %}
 <h2 class="editor__title" id="editorTitle">{{ title }}</h2>
-<form class="editor__form" data-entry-form="{{ kind }}" data-entry-mode="{% if entry %}edit{% else %}new{% endif %}"{% if kind == 'text' or kind == 'media' and not entry %} data-editor-size="large"{% endif %}{% if kind == 'media' and not entry %} data-media-create data-media-register-url="{% url 'web-media-register' %}"{% endif %} action="{{ save_url }}" method="post">
+<form class="editor__form" data-entry-form="{{ kind }}" data-entry-mode="{% if entry %}edit{% else %}new{% endif %}"{% if kind == 'media' %} data-editor-size="large" data-media-{% if entry %}edit{% else %}create{% endif %} data-media-register-url="{% url 'web-media-register' %}"{% if entry %} data-media-current-hash="{{ entry.media_id }}" data-media-current-name="{{ entry.media_filename }}"{% endif %}{% elif kind == 'text' %} data-editor-size="large"{% endif %} action="{{ save_url }}" method="post">
   {% csrf_token %}
   {% if entry %}<input type="hidden" name="expected_version" value="{{ entry.version }}">{% endif %}
   <input type="hidden" name="expected_parent_version" value="{{ tatib.version }}">
@@ -23,7 +23,12 @@
   {% endif %}
 
   {% if kind == 'media' %}
-  {% if not entry %}
+  {% if entry %}
+  <div class="media-entry__readonly" data-media-edit-hash="{{ entry.media_id }}">
+    <strong data-media-current-name>{{ entry.media_filename }}</strong>
+    <p>{{ entry.media.get_family_display }} · {{ entry.media.byte_count|filesizeformat }} · <span data-media-edit-availability>Checking this computer…</span></p>
+  </div>
+  {% endif %}
   <div class="media-entry__tabs" role="tablist" aria-label="Choose media source" data-media-tab="upload">
     <span class="media-entry__tab-thumb" aria-hidden="true"></span>
     <button type="button" role="tab" data-media-tab-button="upload" aria-selected="true">Upload</button>
@@ -38,9 +43,6 @@
     <input type="file" data-media-file accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.avif,.heic,.mp3,.flac,.ogg,.oga,.wav,.m4a,.mp4,.webm,.ogv,.avi,.mpeg,.mpg,.mov,.pdf,.ppt,.pptx" hidden>
   </div>
   <div class="media-entry__panel media-entry__panel--library" data-media-panel="library" role="tabpanel" hidden><div data-media-library-list></div></div>
-  {% else %}
-  <div class="editor__field"><label>File</label><div class="media-entry__readonly" data-media-edit-hash="{{ entry.media_id }}"><strong>{{ entry.media_filename }}</strong><p>{{ entry.media.get_family_display }} · <span data-media-edit-availability>Checking this computer…</span></p></div><p class="editor__hint">The file reference cannot be changed after this entry is created.</p></div>
-  {% endif %}
   <input type="hidden" name="media" value="{{ form.media.value|default:'' }}">
   <input type="hidden" name="media_filename" value="{{ form.media_filename.value|default:'' }}">
   {% for error in form.media.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}

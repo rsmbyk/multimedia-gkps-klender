@@ -31,9 +31,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.service = TataIbadah.objects.create(name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
         if self._testMethodName in ('test_service_entry_distinguishes_disconnected_and_missing',
                                     'test_service_media_status_dialog_has_ordered_availability',
-                                    'test_edit_media_only_exposes_title',
                                     'test_titled_media_entry_heading_aligns_with_file_icon',
-                                    'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen'):
+                                    'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen',
+                                    'test_edit_media_replaces_the_file_from_the_library_and_keeps_the_old',
+                                    'test_edit_media_replaces_the_file_by_upload_and_keeps_the_old',
+                                    'test_edit_media_replaces_a_missing_current_file',
+                                    'test_edit_media_failed_replacement_leaves_the_entry_unchanged'):
             filename = ('Invoice-AATTCSTN-0002-with-a-long-filename-for-narrow-screens.pdf'
                         if self._testMethodName == 'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen'
                         else 'service.pdf')
@@ -776,12 +779,18 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
         self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
-        self.assertAlmostEqual(measured['right'], 22 + measured['bar'], delta=0.6,
+        # Spec 270: right padding is today's 22px + 2px and the lane is 3px (was 5px), so the
+        # row's inset from the dialog edge is today's overflowing 27px, lane included.
+        self.assertEqual(measured['bar'], 3, 'the lane is not the flat 3px one (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
         page.close()
 
-    def test_a_short_transfer_list_has_no_reserved_gutter(self):
+    def test_a_short_transfer_list_reserves_its_lane_inside_its_padding(self):
+        # Spec 270: the stable gutter always reserves the flat 4px lane, taken from the
+        # list's 22px right padding — so the lane is "reserved" in the gutter measure
+        # while every row keeps its spec-152 inset, short list or long.
         jobs = [self.transfer_job(index, f'notes-{index}.pdf') for index in range(1, 3)]
         page = self.transfer_list_page(jobs)
         page.locator('#mediaTransfersButton').click()
@@ -797,9 +806,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10,
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
-        self.assertEqual(measured['bar'], 0, 'a short list reserves a scrollbar lane')
-        self.assertAlmostEqual(measured['right'], 22, delta=0.6,
-                               msg='a short list moved its rows inward')
+        self.assertEqual(measured['bar'], 3, 'a short list does not reserve its 3px lane (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
+                               msg='a short list moved its rows inward (spec 270: 24px padding + 3px lane)')
         page.close()
 
     def test_the_dialog_frame_and_scroll_end_do_not_move(self):
@@ -1087,17 +1096,101 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertGreaterEqual(page.locator('[data-media-drop]').bounding_box()['height'], 220)
         self.assertEqual(dialog.evaluate('el => getComputedStyle(el).animationName'), 'none')
 
-    def test_edit_media_only_exposes_title(self):
-        page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
+    def _replacement_page(self, files, inspect_payload=None, abort_inspect=False):
+        """A service page whose companion answers with the given library files.
+
+        The page intercepts the companion's JSON API, so the test controls what the
+        picker sees and what /inspect and /import return without a real library.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': len(files),
+                           'total_size': sum(item['size'] for item in files),
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': files}
+            elif url.endswith('/inspect') or url.endswith('/import'):
+                if abort_inspect:
+                    route.abort()
+                    return
+                payload = inspect_payload or files[0]
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json',
+                          body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.pk]))
+        return page
+
+    def _library_file(self, sha, name, size=2048, when='2026-10-17T12:00:00+00:00'):
+        return {'sha256': sha, 'name': name, 'family': 'pdf', 'size': size,
+                'uploaded_at': when, 'unused_since': None, 'delete_at': None}
+
+    def test_edit_media_replaces_the_file_from_the_library_and_keeps_the_old(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        replacement = self._library_file('a' * 64, 'notes.pdf', when='2026-10-18T12:00:00+00:00')
+        page = self._replacement_page([current, replacement])
         page.locator('[data-entry-edit]').first.dispatch_event('click')
         form = page.locator('form[data-entry-form="media"]')
         expect(form).to_be_visible()
-        self.assertEqual(form.locator('[data-media-file]').count(), 0)
-        expect(form.locator('[data-media-edit-availability]')).to_have_text('Local library unavailable')
-        form.locator('[name="title"]').fill('Changed title')
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'Available on this computer')
+        page.locator('[data-media-tab-button="library"]').click()
+        page.locator(f'[data-media-hash="{replacement["sha256"]}"]').click()
+        expect(form.locator('.editor__save')).to_be_enabled()
         form.locator('.editor__save').click()
-        expect(page.locator('.tatib__item--media')).to_contain_text('Changed title')
-        expect(page.locator('.tatib__item--media')).to_contain_text('service.pdf')
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(replacement['name'])
+
+    def test_edit_media_replaces_the_file_by_upload_and_keeps_the_old(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        uploaded = self._library_file('c' * 64, 'uploaded.pdf', when='2026-10-19T12:00:00+00:00')
+        page = self._replacement_page([current, uploaded], inspect_payload=uploaded)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        form.locator('input[data-media-file]').set_input_files(self.local_media_file('uploaded.pdf'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('uploaded.pdf')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(uploaded['name'])
+
+    def test_edit_media_replaces_a_missing_current_file(self):
+        replacement = self._library_file('a' * 64, 'notes.pdf', when='2026-10-18T12:00:00+00:00')
+        page = self._replacement_page([replacement], inspect_payload=replacement)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'File missing on this computer')
+        expect(form.locator('.editor__save')).to_be_disabled()
+        page.locator('[data-media-tab-button="library"]').click()
+        page.locator(f'[data-media-hash="{replacement["sha256"]}"]').click()
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(replacement['name'])
+
+    def test_edit_media_failed_replacement_leaves_the_entry_unchanged(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        page = self._replacement_page([current], abort_inspect=True)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        form.locator('input[data-media-file]').set_input_files(self.local_media_file('broken.pdf'))
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorDialog')).to_be_visible()
+        expect(page.locator('.tatib__item--media').first).to_contain_text(current['name'])
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
 
     def test_every_transfer_row_shares_one_icon_column(self):
         page = self.transfers_page()

@@ -9,12 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
+  bright while scrolling and snap bright while dragging; padded panes reserve the lane in
+  their padding so content never jumps, the grab-assist strip absorbs near-misses beside
+  the thumb, and the service entries sidebar gained its missing bar. (spec 270, ITEM-292)
 - **Production and staging move to Render Free.** The Cloud Run services are replaced by two Render Free web services (production on `main`, staging on `develop`) built from `Dockerfile.cloudrun`. GitHub Actions applies the Neon migrations before triggering the Render deploy, waits for `live`, and smoke-checks `/` and `/api/songs/books/`; auto-deploy is off. The daily media cleanup runs as a GitHub Actions schedule. The old Cloud Run workflows and DuckDNS names are retired after the Render smoke. See ITEM-290.
 
 ### Added
 
 - **The new passage modal opens with the Bible book filter open.** Add Passage opens with the
   book list open and Book focused; Edit stays closed and keeps the stored book. See ITEM-299.
+- **A media entry's file can be replaced.** Editing a media entry now offers the same Upload and
+  Media Library picker as create: the current file is preselected, a replacement from the library
+  or a fresh upload repoints the entry while keeping its title and position, a missing current file
+  can be recovered the same way, and the old file stays in the library, unused. The title-only edit
+  rule from spec 103 is superseded (spec 271, ITEM-291).
 - **Enter takes the modal's primary action.** Pressing Enter when a confirmation (leave / copy as
   template / generate confirm or leave) is open activates that confirmation's primary button
   wherever focus sits, and pressing Enter in a field of a form inside a modal submits the modal's
