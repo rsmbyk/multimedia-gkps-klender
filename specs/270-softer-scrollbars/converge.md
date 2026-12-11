@@ -46,6 +46,19 @@ Owner decision on the live server: 2px → flat 3px. Padding compensation +3px �
 re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
 (326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
 
+## Post-Fold diagnosis — drag friction on tatib surfaces (2026-12-11, no code change)
+
+Owner reported snap/friction when grabbing the thumb, localised to the Tata Ibadah (service)
+sidebar and reading page. Measured on the branch server (classic forced): tatib panel thumb
+drag lag ≤1px at 16ms sampling (identical to songbook/native/assist modes); ramp frame times
+tatib panel 20.3ms avg / 0 over 34ms vs songbooks 16.3ms (software rendering). The
+differentiator is amplification: tatib panel thumb 105px of travel maps 3612px of range
+(6×, vs songbooks 3×), worse on long service pages — thumb-length geometry, identical at any
+thumb width, with no CSS remedy (no minimum-thumb-length or drag-gain property; assist gain
+reduction would detach thumb from pointer). Owner confirmed classic always-visible painting
+(no Fluent overlay physics). Disposition by owner decision: leave as is — wheel/keyboard are
+the smooth paths on long tatib lists. No code change.
+
 ## Post-Fold revision 11 — 2026-12-11
 
 Owner reported persistent grab friction. Diagnosis: tracking lag ≤1px at 16ms sampling in all
