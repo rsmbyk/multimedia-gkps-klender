@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-11
-**slices**: `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2499,3 +2499,204 @@ paint the resting tone at their thin width. (spec 270)
 #### Scenario: hover is the thumb's alone
 - WHEN the pointer rests on the thumb itself / elsewhere in the pane
 - THEN the thumb paints the active tone instantly / stays at its resting tone
+
+### R79 — The rail is one stop, and the arrows move inside it
+
+The rail (`aside.rail`) SHALL be exactly one stop in the document's Tab order. Its painted tiles — the
+home tile, the five section tiles, the transfer tile while it shows, and the day/night tile — SHALL be
+reachable only through the rail's arrows, never by Tab themselves. The stop SHALL sit on the tile the
+page marks `aria-current="page"`; with no tile marked, on the rail's first tile. Arrow Down/Up SHALL
+move the ring to the next/previous painted tile, holding at the ends rather than wrapping; Home/End
+SHALL take its ends. The stop SHALL follow the ring: exactly one tile SHALL carry a non-negative
+`tabindex` at any moment, and it SHALL be the tile that holds the stop. Arrow keys SHALL NOT activate,
+select, focus a panel, or fetch anything; Enter and Space SHALL keep the native activation of the
+tile's own element. Every tile that can hold the stop SHALL paint the same 2px `--focus` outline at
+3px offset when focused by the keyboard, including the home tile and the day/night tile, which carried
+none before. Pointer behaviour SHALL be unchanged; a tile with nothing to show SHALL take no place in
+the ring, and the transfer tile SHALL take its place in DOM order only while it shows.
+
+#### Scenario: one stop from the top
+- GIVEN a reading page at 1440 × 900
+- WHEN the operator presses Tab from the top of the document
+- THEN exactly one press lands inside `.rail` and the next leaves it; on `/tatib/100/` the page's
+  tabbable total falls from 1037 to 1031
+
+#### Scenario: the ring carries the stop
+- GIVEN the rail's stop is on a tile
+- WHEN the operator presses Arrow Down three times
+- THEN the ring moves home → Search → Alkitab → Kidung, the stop is on the focused tile at every
+  step, and a Tab away and back returns to the tile they left
+
+#### Scenario: the ends hold, nothing wraps
+- GIVEN the ring is on the rail's first or last tile
+- WHEN the operator presses the arrow that would leave the rail
+- THEN the ring holds on that tile; Home/End take the first/last
+
+#### Scenario: activation stays native
+- GIVEN the ring is on a tile
+- WHEN the operator presses Enter (link or button) or Space (button)
+- THEN the tile opens exactly as a pointer click opens it — the rail's in-place fetch on a reading
+  page, or the route itself elsewhere — and arrows never open, select or fetch
+
+#### Scenario: the ring paints
+- GIVEN any tile that can hold the stop is focused by the keyboard
+- THEN it paints the 2px `--focus` outline at 3px offset, including the home and day/night tiles
+
+#### Scenario: the transfer tile takes its place only while it shows
+- GIVEN the transfer tile while no transfer runs (`hidden`)
+- WHEN the operator arrows through the rail
+- THEN it takes no place in the ring; when it shows, it sits between the section tiles and the
+  day/night tile
+
+### R80 — Sidebar lists are one stop, and the ring's row actions are the next
+
+Each sidebar list (`#panelBody`, and `#chBody` outside the Tata Ibadah contents) SHALL be exactly one
+stop in the Tab order, held by one row; no row is reachable by Tab directly, and the list container
+SHALL NOT be a stop of its own. Arrow Down/Up SHALL walk the list's rows, holding at the ends; Home/End
+SHALL take the first and last; the stop SHALL follow the ring. The actions of the row holding the stop
+(its Edit/Delete pair, or the reorder grip where a row has one) SHALL form the next stop, held by the
+first action; Arrow Right/Left SHALL move within it, and a further Tab SHALL leave it. Actions of
+every other row SHALL NOT be Tab stops. The stop SHALL sit on the row the page marks `aria-current`,
+else the first row; a pointer landing on a row SHALL lend that row the stop from then on. The lists
+SHALL keep one stop each across in-place re-renders (filter, save, freshness poll, stage swap) without
+re-wiring per row: the shell reconciles a swapped page into the live rows and drops every attribute the
+fresh markup lacks (`reconcileNode`), so the holder SHALL be re-applied when `tabindex` itself changes.
+The sidebar's scroll indicators (`#indUp`, `#indDown`, `#chUp`, `#chDown`) SHALL NOT be Tab stops. The
+service order's entries list (`#chBody` on a service) SHALL be one stop of its own, arrow-walked like
+the other lists, with a row's reorder grip as the next stop; on a grip Arrow Up/Down SHALL keep moving
+the row (reorder) rather than the ring, and a row whose only control is its grip SHALL take the ring
+on that grip.
+
+#### Scenario: the service sidebar is six presses for 278 rows
+- GIVEN the service sidebar on `/tatib/100/`
+- WHEN the operator Tabs from the rail
+- THEN the order is filter, template/dated toggle, chevron, add, list, and the actions of the ring's
+  row — six presses, and the page's tabbable total falls from 1037 to 198
+
+#### Scenario: the other sidebars keep their owner's order
+- GIVEN the Bible book sidebar / the Bible chapter sidebar / the songbook sidebar / the song sidebar
+- WHEN the operator Tabs from the rail
+- THEN the book sidebar answers three (filter, chevron, list; 69 before), the chapter sidebar two
+  (chevron, list; 53 before), the songbook sidebar filter, chevron, add, list, group (38 before; 4
+  when the held row is a hymn songbook with no actions, 5 otherwise), and the song sidebar filter,
+  sort, chevron, add, list, group
+
+#### Scenario: arrows walk the rows and the action group follows
+- GIVEN the ring is on a row that has actions
+- WHEN the operator presses Tab
+- THEN focus lands on that row's Edit, Arrow Right reaches its Delete and Arrow Left returns, and a
+  second Tab leaves the list; a row with no actions offers no group
+
+#### Scenario: a re-render keeps one stop
+- GIVEN a row opens a page in place
+- WHEN the shell arrives and the next Tab is pressed
+- THEN the list is still one stop, the ring is on the destination's row, and the next Tab leaves the
+  list rather than walking the next row — the `reconcileNode` case pinned by
+  `test_the_list_keeps_one_stop_after_a_row_opens_a_page`
+
+#### Scenario: the entries list and its grip
+- GIVEN a service order's entries list
+- WHEN the operator Tabs into it
+- THEN it is one stop (24 row stops before), Tab from an entry lands on its reorder grip, and a
+  further Tab leaves; Arrow Up/Down on the grip moves the row and keeps the ring on the grip as the
+  row travels
+
+### R81 — Stage clusters are one stop each
+
+A stage cluster marked `role="group"` or `data-nav-group` SHALL be exactly one stop in the document's
+Tab order: one of its links, buttons or fields holds it, the rest take `tabindex="-1"`, and Arrow
+Left/Right (Home/End) SHALL move the ring inside the cluster. The stop SHALL open on the member that
+carries the current choice (`aria-pressed` or `aria-checked` = true), else its first member, and SHALL
+follow the member that last took focus. Clusters SHALL keep one stop each across in-place re-renders
+and stage swaps, re-applied when the member set, `tabindex`, `hidden`, `disabled`, `aria-pressed` or
+`aria-checked` changes. The stage rules SHALL apply only outside a `<dialog>`; the dialog rules (R82)
+SHALL apply only inside one. The song page's verse actions SHALL NOT be a cluster: each verse's grip
+and edit SHALL be a stop of its own, in that order, alternating down the page. A verse's grip SHALL
+move that verse with Arrow Up/Down, one place per press, repainting the verse numbers and writing the
+order once (`/editor/verse/reorder/`), and SHALL keep the ring; a song with a single verse SHALL keep
+the grip disabled, as today.
+
+#### Scenario: the Bible stage is two presses
+- GIVEN a Bible chapter
+- WHEN the operator Tabs into the stage
+- THEN it answers two presses — the TB/SIM toggle (one stop for its two buttons, opening on the
+  edition the page shows) and the Project button, in that order
+
+#### Scenario: the service stage groups its rows and actions
+- GIVEN a service order with three entries
+- WHEN the operator Tabs into the stage
+- THEN the media-files button, the projector-window button and Project each take one press, then the
+  add row (four tiles, walked with Left/Right) and each entry's actions (Preview/Edit/Delete, walked
+  with Left/Right); a three-entry service costs nine presses where it cost twenty-seven, and
+  `/tatib/327/` answers 9 stage stops (27 before) with the page at 20
+
+#### Scenario: the song page alternates grip and edit
+- GIVEN a song with three verses whose book allows editing
+- WHEN the operator Tabs into the stage
+- THEN the order is Add verse, Project, then grip/edit alternating per verse — six stops for the
+  verses — and the Media Library answers Transfers, Settings, local media status, the six filter pills
+  as one stop, sort, and each file row's buttons as one stop, with the service links still their own
+
+#### Scenario: the grip reorders and keeps the ring
+- GIVEN focus is on a verse's grip
+- WHEN the operator presses Arrow Up or Arrow Down
+- THEN that verse moves one place, the verse numbers repaint, the order is written once, and the ring
+  stays on the grip; verified live on `/songs/1817/` (1,2,3 → 2,1,3 → back, persisted across a
+  reload)
+
+#### Scenario: a modal keeps the stage out
+- GIVEN a `<dialog>` is open
+- WHEN the operator Tabs through it
+- THEN the reading surface's stage clusters (R81) do not reach into it, and R82 defines the dialog's
+  own choice groups and pickers
+
+### R82 — Dialog choice groups and pickers
+
+Inside an open dialog, each choice group SHALL be exactly one stop: the text form's screen mode
+(`[data-create-screen-mode]`), the media form's source tabs (`[role="tablist"]` with
+`[data-media-tab-button]`) and the song form's verse grid (`[data-verse-tiles]`). All members but one
+SHALL carry `tabindex="-1"`; the holder SHALL be the member with `aria-pressed`/`aria-selected` true,
+else a checked verse, else the first. Arrow Left/Right (Home/End) within a horizontal group SHALL move
+the ring to the next/previous/first/last member and SHALL activate it the way a click does — the hidden
+field, `aria-pressed`/`aria-selected`, the visible panel and the helper text all follow. The verse grid
+SHALL be arrowed in two dimensions: Left/Right along the row, Up/Down to the row above or below the
+same column, Home/End to the first/last square, holding at the ends; arrows SHALL NOT toggle a square.
+Space or Enter on the held verse square SHALL toggle it and leave the ring on it; the summary and the
+live readout SHALL repaint as a click does. A picker trigger (`[data-picker-trigger]`) in a dialog SHALL
+open its menu when keyboard focus arrives on it — Tab or Shift+Tab, no Enter or Space — and SHALL leave
+the ring on the trigger. Arrow Down/Up, Enter or Space on the trigger SHALL move into the list (first
+option when nothing is chosen, the next after the current choice otherwise), where typing, arrows, Enter
+(commit) and Tab (commit and close) behave as today; Escape on the trigger SHALL close the menu without
+changing the value, and Tab away SHALL leave without committing. The dialog rules SHALL re-apply when
+the form's content is replaced — a song picked re-renders the verse grid, a 400 re-fetches the form —
+keeping exactly one stop per group and the ring on the same verse or the first. All/Clear SHALL use
+`aria-disabled` instead of `disabled`, so All stays a stop when every verse is ticked.
+
+#### Scenario: the screen-mode pair is one stop
+- GIVEN a new text entry
+- WHEN the operator Tabs to the default screen mode
+- THEN Multi-line and Single-screen are one stop, opening on the mode the form will save; ArrowRight
+  switches to Single-screen and the hidden field, `aria-pressed` and the helper line all change as a
+  click would; the next Tab leaves the pair
+
+#### Scenario: the verse grid is one stop in two dimensions
+- GIVEN a new or edited song entry
+- WHEN the operator Tabs to the verse squares
+- THEN the whole grid is one stop, opening on a picked verse or the first; arrows move along the row
+  and down the column without toggling; Space or Enter toggles the square under the ring and the
+  summary and live readout repaint; the ring stays; picking another song re-renders the grid and it is
+  still one stop
+
+#### Scenario: a picker opens on focus and commits on Tab
+- GIVEN a new or edited passage entry
+- WHEN the operator Tabs to Chapter
+- THEN its menu is already open with the ring still on the trigger — no Enter or Space was pressed;
+  ArrowDown enters the list; Tab commits the highlighted option and closes; Escape closes without
+  changing; Tab away commits nothing; and Tab right after closing (Escape) leaves the trigger instead
+  of reopening the same dropdown
+
+#### Scenario: All stays a stop when every verse is ticked
+- GIVEN the song form with every verse ticked
+- WHEN the operator Tabs through the verse grid and the All/Clear pair
+- THEN All is `aria-disabled` but focusable and the ring reaches All before Clear; the song-picker Tab
+  commit focuses All even when it is aria-disabled, waiting for the verse panel to reveal

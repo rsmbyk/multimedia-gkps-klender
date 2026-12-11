@@ -156,7 +156,8 @@ class SidebarDateRevealE2ETests(StaticLiveServerTestCase):
         self.assertTrue(on_pencil['activeFocusVisible'])
         self.assertEqual(on_pencil['date'], 'none', on_pencil)
 
-        self.page.keyboard.press('Tab')
+        # The pair is one stop walked with Left/Right (spec 273, US2); Tab leaves it.
+        self.page.keyboard.press('ArrowRight')
         on_trash = self.probe(name)
         self.assertEqual(on_trash['active'], 'row-delete', on_trash)
         self.assertEqual(on_trash['date'], 'none', on_trash)
