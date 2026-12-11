@@ -338,6 +338,54 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         expect(page.locator('dialog[open]')).to_have_count(1)
         self.assertEqual(page.locator('[name=book_translation]').input_value(), before)
 
+    def _open_picker(self, page, picker):
+        trigger = page.locator(
+            f'[data-entry-picker="{picker}"] [data-menu-anchor], '
+            f'[data-entry-picker="{picker}"] [data-picker-trigger]'
+        ).first
+        trigger.click()
+        expect(page.locator(f'[data-entry-picker="{picker}"] .editor__picker-menu')).to_be_visible()
+
+    def _picker_backdrop_pair(self, page, picker):
+        return page.evaluate("""picker => {
+          const menu = document.querySelector(
+            `[data-entry-picker="${picker}"] .editor__picker-menu`);
+          const dialog = document.querySelector('dialog.editor');
+          return {
+            menu: getComputedStyle(menu, '::backdrop').backgroundColor,
+            dialog: getComputedStyle(dialog, '::backdrop').backgroundColor,
+          };
+        }""", picker)
+
+    def test_picker_menu_backdrop_matches_the_modal_scrim(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+
+        # The filter dropdown: its backdrop is the dialog's own scrim, not none.
+        self._open_picker(page, 'book')
+        pair = self._picker_backdrop_pair(page, 'book')
+        self.assertEqual(pair['menu'], pair['dialog'])
+
+        # A plain dropdown (chapter) matches it too.
+        page.locator('#entry-book-menu [data-book]').first.click()
+        page.wait_for_timeout(300)
+        self._open_picker(page, 'chapter')
+        pair = self._picker_backdrop_pair(page, 'chapter')
+        self.assertEqual(pair['menu'], pair['dialog'])
+
+        # The same in the dark theme, where the scrim token is darker.
+        dark = self._page(width=1440)
+        for _ in range(5):
+            if dark.evaluate("() => document.documentElement.dataset.theme") == 'dark':
+                break
+            dark.locator('.rail__theme').first.click()
+            dark.wait_for_timeout(250)
+        self.assertEqual(dark.evaluate("() => document.documentElement.dataset.theme"), 'dark')
+        self._open_modal(dark, 'scripture')
+        self._open_picker(dark, 'book')
+        pair = self._picker_backdrop_pair(dark, 'book')
+        self.assertEqual(pair['menu'], pair['dialog'])
+
     def test_narrow_viewport_caps_the_open_book_menu(self):
         page = self._page(width=320, height=900)
         self._open_modal(page, 'scripture')

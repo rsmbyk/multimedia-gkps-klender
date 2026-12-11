@@ -1,0 +1,55 @@
+# Preview — picker menu backdrop
+
+Live preview: `http://127.0.0.1:8766/tatib/332/` — the worktree `feat/277-picker-menu-backdrop`
+served with the patch and a fresh `collectstatic`. The page is the real Tata Ibadah service page
+with the real entry modal and picker code; the change is the only difference from `develop`.
+
+## How to drive it
+
+1. Open the URL above. The service is on the dark rail by default.
+2. Click **Add Passage** to open the entry modal; the Book filter is already open for a new
+   passage (spec 272).
+3. **Book** — the filter menu opens with the modal's scrim behind it.
+4. Choose **Matius** (or type in the filter), then open **Chapter** — the plain dropdown carries
+   the same scrim.
+5. Open **Song** — the same component and scrim.
+6. Click the rail **Day/night mode** button to compare light. In light the scrim is
+   `rgba(20, 20, 18, .52)`; in dark it is `rgba(0, 0, 0, .68)`, identical to the modal's own
+   `::backdrop`.
+7. For reduced motion, set the OS/browser to reduce motion and reopen a picker: the scrim appears
+   with no fade.
+8. Press **Escape** or click outside a menu: only the menu closes; the modal stays open. Click
+   an option: the menu closes and the field updates.
+
+## States in this preview
+
+- Book filter (search) — open and closed.
+- Chapter dropdown — open and closed.
+- Song picker — open and closed.
+- Light theme and dark theme.
+- Reduced motion (`animation: none` on the scrim; the scrim colour is unchanged).
+- Narrow viewport (the menu is capped to the viewport by the existing rule; the scrim covers the
+  viewport).
+- Menu flipped above the trigger (the scrim still covers the viewport).
+
+The menu's own hover / active / focus / selected states are the picker's existing states; this
+slice does not change them.
+
+## Measured numbers
+
+At 1440×900, before/after (same clip, modal region):
+
+- Light: mean luminance `59765.6 → 33115.9`.
+- Dark: mean luminance `7812.6 → 2638.9`.
+- The book menu box is unchanged: `431 × 462.125` at `(502, 429.875)`; the dialog is
+  `480 × 388.75` at `(480, 255.625)`.
+- The menu's computed `::backdrop` equals `dialog.editor::backdrop` in both themes; reduced motion
+  reports `animation: none`, `duration: 0s`.
+
+## Files
+
+- `static/styles/design/components.css` — `.editor__picker-menu::backdrop` rule and the
+  reduced-motion override.
+- `tests/e2e/test_entry_pickers.py` — `test_picker_menu_backdrop_matches_the_modal_scrim`.
+
+The preview is live, so it shows the real fetch/render path; nothing here is a static replica.
