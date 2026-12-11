@@ -37,7 +37,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-299](./items/ITEM-299-new-passage-book-filter-open.md) | The new passage modal opens with the Bible book filter open | Add Passage opens with the book filter dropdown already open and Book focused; Edit stays closed and keeps the stored book | feat | P2 | S | [272](../specs/272-open-book-filter-on-new-passage/spec.md) | 2026-12-11 |
 
 ## Ready
 
@@ -52,6 +51,10 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 
 ## In review
+
+| ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-299](./items/ITEM-299-new-passage-book-filter-open.md) | The new passage modal opens with the Bible book filter open | Add Passage opens with the book filter dropdown already open and Book focused; Edit stays closed and keeps the stored book | feat | P2 | S | [272](../specs/272-open-book-filter-on-new-passage/spec.md) | [#702](https://github.com/rsmbyk/multimedia-gkps-klender/pull/702) | 2026-12-11 |
 
 ## Done
 
