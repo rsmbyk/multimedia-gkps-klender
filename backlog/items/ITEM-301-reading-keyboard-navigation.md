@@ -1,5 +1,5 @@
 ---
-id: ITEM-300
+id: ITEM-301
 status: in-progress
 title: 'Keyboard navigation: one Tab stop per control group, arrows inside it'
 type: feat
@@ -7,8 +7,8 @@ priority: P1
 effort: L
 created: 2026-12-11
 updated: 2026-12-11
-spec: specs/273-reading-keyboard-navigation/spec.md
-branch: feat/273-reading-keyboard-navigation
+spec: specs/276-reading-keyboard-navigation/spec.md
+branch: feat/276-reading-keyboard-nav
 pr:
 issue: 708
 closed_at:
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-300: Keyboard navigation in the reading surface
+# ITEM-301: Keyboard navigation in the reading surface
 
 ## Summary
 
@@ -97,6 +97,6 @@ The behaviour is being defined with the owner one surface at a time, in this ord
 
 ## Links
 
-- Spec: [273 — reading keyboard navigation](../../specs/273-reading-keyboard-navigation/spec.md)
+- Spec: [276 — reading keyboard navigation](../../specs/276-reading-keyboard-navigation/spec.md)
 - Related: [ITEM-174](../ITEM-174-drawer-backdrop-pointer-events.md) (the drawer backdrop that
   swallows pointer events in the browser suite)

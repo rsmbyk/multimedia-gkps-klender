@@ -1,8 +1,8 @@
-# Converge — spec 273 (reading keyboard navigation)
+# Converge — spec 276 (reading keyboard navigation)
 
 **Pass**: 1
 **Date**: 2026-12-11
-**Artifacts read**: `specs/273-reading-keyboard-navigation/spec.md` (29,373 bytes at the pass start),
+**Artifacts read**: `specs/276-reading-keyboard-navigation/spec.md` (29,373 bytes at the pass start),
 `tests/e2e/test_{rail,sidebar,stage,modal}_keyboard.py`, `static/web/{rail-nav,list-nav,stage-nav,modal-nav,entries,media-library,songs_verse}.js`,
 `multimedia/web/templates/reading/{_entry_acts,_entry_form,base}.html`, `static/styles/design/components.css`.
 

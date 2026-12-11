@@ -303,6 +303,55 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_a.pk)) \
             .to_contain_text(self.fill_a.title)
 
+    # ------------------------------------------------- spec 274: discard
+
+    def test_discard_clears_the_saved_progress_and_closes(self):
+        self.open(self.template_a)
+        self.settle_fill(self.fill_a)
+        self.assertIsNotNone(self.record(self.template_a))
+        self.close_via('cancel')
+        expect(self.page.locator('[data-generate-leave]')).to_be_visible()
+        leave = self.page.locator('[data-generate-leave]')
+        self.assertIn('Discard clears the saved progress.', leave.inner_text())
+        discard = leave.locator('[data-leave-discard]')
+        stay = leave.locator('[data-leave-stay]')
+        self.assertTrue(
+            discard.is_visible(),
+            'no Discard button in the leave confirmation: %r' % leave.inner_text())
+        self.assertEqual(discard.inner_text().strip(), 'Discard')
+        face = discard.evaluate(
+            "el => ({cls: el.className, bg: getComputedStyle(el).backgroundColor})")
+        self.assertIn('editor__danger', face['cls'])
+        self.assertIn('editor__danger--confirm', face['cls'])
+        self.assertNotIn(face['bg'], ('rgba(0, 0, 0, 0)', 'transparent'))
+        boxes = self.page.evaluate(
+            """() => { const d = document.querySelector('[data-leave-discard]').getBoundingClientRect();
+                const s = document.querySelector('[data-leave-stay]').getBoundingClientRect();
+                return {discardLeft: d.left, stayLeft: s.left}; }""")
+        self.assertLess(boxes['discardLeft'], boxes['stayLeft'],
+                        'Discard is not left of the cancel (Stay) button')
+        discard.click()
+        expect(self.page.locator('#generateModal')).to_be_hidden()
+        self.assertIsNone(self.record(self.template_a))
+        self.open(self.template_a)
+        self.assertEqual(self.page.locator('.g-row--slot[data-set="true"]').count(), 0)
+
+    def test_discard_leaves_another_templates_progress_untouched(self):
+        self.open(self.template_b)
+        self.settle_fill(self.fill_b)
+        self.leave()
+        self.assertIsNotNone(self.record(self.template_b))
+        self.open(self.template_a)
+        self.settle_fill(self.fill_a)
+        self.close_via('cancel')
+        expect(self.page.locator('[data-generate-leave]')).to_be_visible()
+        discard = self.page.locator('[data-generate-leave] [data-leave-discard]')
+        self.assertTrue(discard.is_visible(), 'no Discard button in the leave confirmation')
+        discard.click()
+        expect(self.page.locator('#generateModal')).to_be_hidden()
+        self.assertIsNone(self.record(self.template_a))
+        self.assertIsNotNone(self.record(self.template_b))
+
     # ------------------------------------------------- Create consumes it
 
     def test_a_successful_create_clears_that_templates_progress(self):

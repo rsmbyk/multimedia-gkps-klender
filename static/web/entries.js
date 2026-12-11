@@ -227,6 +227,14 @@
   }, true);
 
   function focusFirst(scope) {
+    /* A new passage opens on its Book field: the first control is the hidden book
+       select, which cannot take focus, so the search field is the real first stop
+       (spec 272). Edit keeps the stored book and does not move focus. */
+    var scripture = scope.querySelector('form[data-entry-form="scripture"]');
+    if (scripture && scripture.dataset.entryMode !== 'edit') {
+      var bookSearch = scripture.querySelector('#entry-book-search');
+      if (bookSearch) { bookSearch.focus(); return; }
+    }
     var first = scope.querySelector(
       '.editor__picker-trigger:not([disabled]), input[type="text"]:not([disabled]), ' +
       'textarea:not([disabled]), select:not([disabled])');
@@ -244,7 +252,7 @@
       onLoad: function (html) {
         content.innerHTML = html;
         markOrigin();
-        wire(content);
+        wire(content, { openBookFilter: true });
         if (slotTarget) {
           /* A slot is validated, never saved: the form posts to the validate endpoint
              with the slot's id, and generate.js paints the row from the answer. */
@@ -697,7 +705,7 @@
      still end a range, and turns the control off (with its hover note) when the
      start verse is the last one in the chapter. */
 
-  function wireScripture(scope) {
+  function wireScripture(scope, options) {
     var picker = pickerOf(scope, 'book');
     if (!picker) return;
     var select = scope.querySelector('[name=book_translation]');
@@ -1032,6 +1040,12 @@
       to.disabled = true;
       [chapter, from, to].forEach(renderRangeControl);
       filterBooks('');
+    }
+    /* A new passage opens with the book filter already open (spec 272), like the song
+       picker's add form. A 400 re-render wires without the flag, so an edited-in error
+       does not yank the menu open under the operator. Edit never opens it. */
+    if (options && options.openBookFilter && form.dataset.entryMode !== 'edit') {
+      bookCombo.show();
     }
 
     chapter.addEventListener('change', function () {
@@ -1457,9 +1471,9 @@
     });
   }
 
-  function wire(scope) {
+  function wire(scope, options) {
     wirePickerMenus(scope);
-    wireScripture(scope);
+    wireScripture(scope, options);
     wireSongPicker(scope);
     wireTextSave(scope);
     wireScriptureSave(scope);

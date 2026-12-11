@@ -122,24 +122,26 @@
 
   /* ---------- the verbs (spec 119) ------------------------------------------ */
 
-  /* Put a service's screen on air — from its start, or at the given screen. */
-  function show(service, screen) {
+  /* Put a service's screen on air — from its start, or at the given screen.
+     `shown` (spec 275): omitted means the words come up, as every caller but the dock's
+     item clicks expects; `false` moves the place and keeps them hidden. */
+  function show(service, screen, shown) {
     var id = Number(service);
     if (!id) return;
     /* "The service is on air" is one statement, whichever act produces it (FR-002). */
-    write({service: id, screen: Number(screen) || 0, on: true,
+    write({service: id, screen: Number(screen) || 0, on: shown !== false,
            translation: state.service === id ? state.translation : null, goto: null});
-    post({type: 'show', service: state.service, screen: state.screen});
+    post({type: 'show', service: state.service, screen: state.screen, on: state.on});
   }
 
-  /* Move the live screen, keeping the service on air. */
-  function moveTo(screen) {
+  /* Move the live screen, keeping the service on air. `shown` as in `show` above. */
+  function moveTo(screen, shown) {
     if (state.service == null) return;
     /* A service screen going on air ends a go to, or the service would move invisibly
        underneath it (FR-009, FR-015, D008). */
-    write({service: state.service, screen: Number(screen) || 0, on: true,
+    write({service: state.service, screen: Number(screen) || 0, on: shown !== false,
            translation: state.translation, goto: null});
-    post({type: 'show', service: state.service, screen: state.screen});
+    post({type: 'show', service: state.service, screen: state.screen, on: state.on});
   }
 
   /* Words off; the service and screen stay for a resume in place. A go to with no
@@ -351,7 +353,9 @@
     channel.addEventListener('message', function (event) {
       var message = event.data || {};
       if (message.type === 'show') {
-        write({service: message.service, screen: message.screen, on: true,
+        /* The sender's flag rides the message (spec 275); a sender that does not
+           carry one means shown, as every `show` before it did. */
+        write({service: message.service, screen: message.screen, on: message.on !== false,
                translation: state.service === Number(message.service) ? state.translation : null});
       } else if (message.type === 'hide') {
         if (state.service != null) {

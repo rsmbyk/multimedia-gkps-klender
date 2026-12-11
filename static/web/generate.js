@@ -46,6 +46,12 @@
         leaveLayer.hidden = true;
         close();
       }
+      if (event.target.closest('[data-leave-discard]') && leaveLayer) {
+        clearSaved();
+        settled = {};
+        leaveLayer.hidden = true;
+        close();
+      }
       var accept = event.target.closest('[data-generate-accept]');
       if (accept) submit(accept);
     });
@@ -500,7 +506,8 @@
   }
 
   /* Cancel, the backdrop and the cancel event all ask here before dismissal. The
-     record is already written, so Leave only closes; Stay keeps the dialog in place. */
+     record is already written, so Leave only closes; Stay keeps the dialog in place,
+     and Discard clears the record before closing. */
   function attemptClose() {
     hideChooser();
     if (confirmLayer) confirmLayer.hidden = true;

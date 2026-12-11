@@ -27,6 +27,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | The migrate step ran a job pinned to an old image tag, so it no-opped and the deploy served columns that did not exist; the repaired triggers live only in GCP | fix | P1 | M | — | 2026-11-29 |
+| [ITEM-294](./items/ITEM-294-use-template-escape-leave-confirm.md) | Use template leave confirmation does not appear on Escape | The Escape route of the leave-confirm E2E fails on unmodified develop (layer stays hidden) while Cancel and backdrop pass; spec 274's Converge gap G1 | fix | P1 | S | — | 2026-12-11 |
 | [ITEM-175](./items/ITEM-175-section-break-divider-box.md) | The section-break divider measures 8px where its test expects 0px | `test_the_divider_takes_the_same_box_as_the_entries` reads `['8px', '8px']` against `['0px', '0px']`; identical on `3e005688^` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-185](./items/ITEM-185-preview-viewport-e2e.md) | Three preview E2E tests cannot hover their entry after the viewport shrinks to 900×380 | At 900×380 the chapter drawer covers the pane, so `item.hover()` retries 62 times and times out; identical on unmodified develop at `24a6d6d2` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
@@ -42,7 +43,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-300](./items/ITEM-300-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [273](../specs/273-reading-keyboard-navigation/spec.md) | 2026-12-11 |
+| [ITEM-301](./items/ITEM-301-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [276](../specs/276-reading-keyboard-navigation/spec.md) | 2026-12-11 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
 ## Ready
@@ -51,12 +52,19 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
 
+
 ## In review
 
+| ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | develop via [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
+| [ITEM-295](./items/ITEM-295-discard-use-template-progress.md) | Discard Use template progress from the leave confirmation | A danger Discard button left of Stay in the Generate leave confirmation clears the seven-day saved draft instead of keeping it | feat | P2 | S | [274](../specs/274-discard-use-template-progress/spec.md) | develop via [#705](https://github.com/rsmbyk/multimedia-gkps-klender/pull/705) | 2026-12-11 |
+| [ITEM-293](./items/ITEM-293-upload-media-without-companion.md) | Upload a media entry file without the companion | The Upload tab works when the companion is unreachable, so a media entry can be created — and its file replaced — from a computer without the local library | feat | P1 | L | [273](../specs/273-upload-media-without-companion/spec.md) | develop via [#703](https://github.com/rsmbyk/multimedia-gkps-klender/pull/703) | 2026-12-11 |
+| [ITEM-299](./items/ITEM-299-new-passage-book-filter-open.md) | The new passage modal opens with the Bible book filter open | Add Passage opens with the book filter dropdown already open and Book focused; Edit stays closed and keeps the stored book | feat | P2 | S | [272](../specs/272-open-book-filter-on-new-passage/spec.md) | develop via [#702](https://github.com/rsmbyk/multimedia-gkps-klender/pull/702) | 2026-12-11 |
 | [ITEM-292](./items/ITEM-292-softer-scrollbars.md) | Softer scrollbars: 3px, dim at rest, no content jump | The shared 5px bar becomes 3px with a dimmer resting thumb, brightening on hover/scroll; padded panes float the lane over their padding so content never jumps | feat | P2 | M | [270](../specs/270-softer-scrollbars/spec.md) | develop via [#698](https://github.com/rsmbyk/multimedia-gkps-klender/pull/698) | 2026-12-11 |
 | [ITEM-291](./items/ITEM-291-replace-media-entry-file.md) | Replace the file on a media entry | Replace the file a media entry points to, from the same Upload/Media Library sources as create; the old file stays in the library, unused. | feat | P1 | M | [271](../specs/271-replace-media-entry-file/spec.md) | develop via [#697](https://github.com/rsmbyk/multimedia-gkps-klender/pull/697) | 2026-12-11 |
 | [ITEM-290](./items/ITEM-290-render-hosting.md) | Move production and staging from Cloud Run to Render Free | The free-tier host change: two Render services, a GitHub Actions migration-before-deploy, no committed secrets, and a smoke/rollback check | chore | P0 | L | [269](../specs/269-render-hosting/spec.md) | develop via [#695](https://github.com/rsmbyk/multimedia-gkps-klender/pull/695) | 2026-12-10 |

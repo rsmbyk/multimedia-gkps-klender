@@ -1,7 +1,7 @@
 # Feature Specification: Keyboard navigation in the reading surface
 
-**Slice**: `specs/273-reading-keyboard-navigation`
-**Branch**: `feat/273-reading-keyboard-navigation`
+**Slice**: `specs/276-reading-keyboard-navigation`
+**Branch**: `feat/276-reading-keyboard-nav`
 **Created**: 2026-12-11
 **Status**: Draft — Clarify open. The behaviour is being defined with the owner one surface at a
 time; US1 (the rail) is settled and built, the rest is listed under *Not yet specified*.

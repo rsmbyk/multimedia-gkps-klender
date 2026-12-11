@@ -1,8 +1,8 @@
 # dock
 
 **capability**: `dock`
-**last folded**: 2026-11-28
-**slices**: `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
+**last folded**: 2026-12-11
+**slices**: `275-dock-item-click-keeps-hidden`, `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
 
 The OBS dock — the operator's surface for running a Tata Ibadah from inside OBS. Its earlier
 behaviour (spec 119's runner and picker, spec 132's buckets, spec 164's fluid width) is recorded in
@@ -303,7 +303,12 @@ where the operator already is (R11's rule). (spec 195)
 The entry list's headers are disclosure controls, never projection controls. A header click SHALL toggle only
 its own block — morphing its height over 230 ms on the shared ease — and SHALL NOT write the display state,
 move the selection, scroll the list or select a screen; an item inside the block remains the only projection
-path from the list. Every header with a block to open SHALL carry one stroked chevron at its trailing end,
+path from the list. An item click SHALL also keep the display state's shown/hidden flag — the eye button's
+state (`display-state/R2`): when a service is on air the move writes `on` unchanged, in the same single
+write that moves the screen, so clicking a row while the words are hidden never flashes them onto a
+surface; from idle (nothing on air) the click starts the display shown, as it always did. The sticky
+Next band is an item click for this too (R15). Every other projection path keeps its own flag behaviour
+(spec 275; jump and toggle rules from specs 198, 204, 206).
 centred vertically on the line: right-pointing at rest, rotated 90° down when open. The live entry's header
 SHALL render no chevron and SHALL NOT collapse; a section break or an entry whose block is empty SHALL render
 no chevron and its click SHALL be a no-op. Hand-opened blocks SHALL survive a live-entry crossing and a
@@ -329,6 +334,11 @@ ease and adds none of its own, and the live row's selected fill always outranks 
 #### Scenario: an item inside the block jumps
 - WHEN the operator clicks a screen row inside an open block
 - THEN exactly that screen goes on air — the header click never does
+
+#### Scenario: an item click keeps the words hidden
+- GIVEN a service is on air with its words hidden (the eye pressed)
+- WHEN the operator clicks a screen row inside an open block, or the sticky Next band
+- THEN that screen becomes the live screen, the words stay hidden on every surface, and the eye stays pressed (spec 275)
 
 #### Scenario: the live header stays locked open
 - WHEN the live entry's header is clicked
@@ -357,7 +367,8 @@ the operator put it, and the transport's Next and Back buttons never change the 
 
 Four acts bring following back: a new centre control in the transport between Previous and Next;
 a click on an item inside an entry — which includes the sticky **Next** band, whose screen belongs
-to the **next** entry, so that click also moves the live pointer and marks that entry's first row;
+to the **next** entry, so that click also moves the live pointer and marks that entry's first row,
+and keeps the shown/hidden flag as R14 now states (spec 275);
 a successful 15 s idle re-centre; and nothing else. The centre control is disabled with no live row
 and centres the go to's marked row when a go to is up. The idle clock is restarted by a scroll, a
 click or a press held down — a drag included — and by a key press, never by plain pointer movement;
