@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Keyboard navigation follows the eye's groups.** Tab now costs one stop per composite control —
+  the rail, each sidebar list and its row actions, each stage cluster, and each dialog choice group
+  or picker — with arrows moving inside the group and no stop that paints nothing; the song's verse
+  grip reorders with the arrow keys and persists. (spec 276, ITEM-301)
 - **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
   bright while scrolling and snap bright while dragging; padded panes reserve the lane in
   their padding so content never jumps, the grab-assist strip absorbs near-misses beside
