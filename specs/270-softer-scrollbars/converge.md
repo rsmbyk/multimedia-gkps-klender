@@ -101,7 +101,15 @@ Spec/research/`reading/R77` updated; panemorph E2E still green (scoped transitio
 Owner: service entry sidebar has no scrollbar. Live probe: entries list is `.ch__body` in
 song mode (3158px/720px), computed bar `display: none`, chevrons carry `show` but are forced
 off in song mode — both rules from spec 004 (#261), not a slice regression. Owner chose the
-real bar: scoped song-mode override (`display: block` + `scrollbar-width: thin`), verified
-live (block/3px, chevrons still off). Spec/research/`reading/R77` updated; FR-007 exception
-recorded for song mode.
+real bar: scoped song-mode override (`display: block`; the `scrollbar-width: none` suppression
+scoped to non-song mode so Blink keeps the custom path), verified
+live (block/3px painted pixels differ from beside-clips, chevrons still off).
+Spec/research/`reading/R77` updated; FR-007 exception recorded for song mode.
+
+## Post-Fold revision 14 — 2026-12-11
+
+Owner request: dimmer resting state. Light `#C9C3B2` (1.62:1) → `#DAD5C7` (1.35:1); dark
+`#3A372F` (1.56:1) → `#2F2C26` (1.34:1). Probed computed rest colours live (light
+0.855/0.835/0.780, dark 0.184/0.173/0.149); design-band pins + morph E2E updated.
+Spec/research/plan/`reading/R77` updated; no other row changes.
 

@@ -2424,8 +2424,8 @@ requirement.
 ### R77 — Scrollbars are soft: flat 3px, dim at rest, morphing on scroll
 
 The shared scrollbar SHALL paint a flat 3px thumb with no stepper buttons and a transparent
-track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#C9C3B2`,
-1.62:1 against `--canvas`; dark `#3A372F`, 1.56:1); the active tone SHALL be the hover tone
+track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#DAD5C7`,
+1.35:1 against `--canvas`; dark `#2F2C26`, 1.34:1); the active tone SHALL be the hover tone
 unchanged. While its pane — or the document — scrolls, and for 100ms after the last
 scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
 itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT

@@ -80,6 +80,13 @@ a 720px pane, computed `display: none`, chevrons `show` but suppressed). Owner c
 bar: scoped song-mode override paints the shared 3px bar there; chapter mode unchanged.
 `reading/R77` amended; design pin + E2E scenario added.
 
+## Revision 14 (post-Fold tuning, 2026-12-11)
+
+Owner request: dimmer resting tones. Light `#C9C3B2` (1.62:1) → `#DAD5C7` (1.35:1); dark
+`#3A372F` (1.56:1) → `#2F2C26` (1.34:1); hover/active tones unchanged. `reading/R77` hexes and
+ratios updated; design-band pins and morph E2E updated (computed rest probed live:
+light 0.855/0.835/0.780, dark 0.184/0.173/0.149).
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

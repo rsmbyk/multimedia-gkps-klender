@@ -25,7 +25,7 @@ and again after it expires.
 
 1. **Given** the reading shell in the light theme at rest **When** a sidebar list, dialog body or
    the document overflows **Then** the thumb is a flat 3px bar with stepper buttons suppressed
-   and a transparent track, painting the resting tone (`--scroll-thumb` `#C9C3B2`, 1.62:1
+   and a transparent track, painting the resting tone (`--scroll-thumb` `#DAD5C7`, 1.35:1
    against `--canvas`). On the inventoried padded panes the 3px lane is reserved inside the
    padding (US2), so the thumb paints at the pane's edge with no content shift.
 2. **Given** the same pane **When** the operator scrolls it by wheel, keyboard, touch or
@@ -38,7 +38,7 @@ and again after it expires.
    the thumb paints the stronger tone instantly, as today; moving the pointer elsewhere in
    the pane does not brighten it.
 4. **Given** the dark theme **When** the same observations are made **Then** the resting tone is
-   `#3A372F` (1.56:1 against the dark canvas) and hover/scroll keep today's dark hover tone.
+   `#2F2C26` (1.34:1 against the dark canvas) and hover/scroll keep today's dark hover tone.
 
 ### US2 — Padded panes never jump when the bar appears (P1)
 
@@ -120,7 +120,7 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 | ID | Requirement | Capability |
 | --- | --- | --- |
 | FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the second sidebar in song mode (song lists and tatib service entries, revision 13), the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R77` (new) |
-| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#C9C3B2` 1.62:1, dark `#3A372F` 1.56:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
+| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#DAD5C7` 1.35:1, dark `#2F2C26` 1.34:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
 | FR-003 | While its pane — or the document — scrolls, and for 100 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. The transition SHALL be scoped to the inventoried scrollers; the document thumb SHALL snap via a direct background rule instead of morphing (revision 12: animating the inherited property at the root restyles the whole document per frame — measured 6.6× drag wall time on the tatib reading page). | `reading/R77` (new) |
 | FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 3px lane inside its right padding (padding-right = today's padding + 2px — the lane's 5px→3px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R77` (new) |
 | FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R77` (new) |
@@ -187,9 +187,9 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   classic-world jump is 5px → 3px. Bottom insets of picker/Transfers unchanged. Grab,
   classic-scrollbar Chromium on the preview panes: a 60px drag on the flat 3px thumb moved
   `scrollTop` by 326 (panel list), 369 (editor body), 312 (dock body) and 293 (projector sheet).
-- **Colour / typography**: resting thumb light `#C9C3B2` (1.62:1; was `#B4B0A6`, 1.99:1), dark
-  `#3A372F` (1.56:1; was `#45413A`, 1.83:1) — computed by Blink now in `color(srgb …)` form from
-  the `color-mix()` (rest light `0.788/0.765/0.698`, rest dark `0.227/0.216/0.184`). Active tone
+- **Colour / typography**: resting thumb light `#DAD5C7` (1.35:1; was `#B4B0A6`, 1.99:1), dark
+  `#2F2C26` (1.34:1; was `#45413A`, 1.83:1) — computed by Blink now in `color(srgb …)` form from
+  the `color-mix()` (rest light `0.855/0.835/0.780`, rest dark `0.184/0.173/0.149`). Active tone
   is today's hover `#948F85` (computed `0.580/0.561/0.522`) / dark `#65615A`, unchanged.
 - **States**: rest (dim) · scrolling and 100ms after (bright, morphing) · pointer over the
   thumb itself (bright, instantly, as today) · pointer elsewhere in the pane (unchanged dim) ·
@@ -200,7 +200,7 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   Blink animates no property on the scrollbar pseudo-element, measured three ways, so a
   thumb-specific morph would need JS hit-testing the owner declined, and pane-wide hover
   brightened too early). Measured on all twelve probed panes: at +100 ms into a scroll the
-  thumb is strictly between the tones (`0.581–0.613` red channel vs rest `0.788` and active
+  thumb is strictly between the tones (red channel between rest `0.855` and active
   `0.580` — the fast ease is most of the way by then); with the 100ms window (revision 7) it
   peaks part-way (~75% toward active at +50–100ms on the live page) and is fully back at rest
   within ~300ms of stopping; the transition runs on the scroller element's
@@ -238,8 +238,9 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
 - The grab assist (revision 10) is deliberately narrow: LTR, mouse/pen, primary button,
   level with the thumb, never on interactive descendants, never on the painted lane — every
   other press keeps today's behaviour byte-for-byte.
-- The resting tone's contrast band drops from spec 087's 1.99/1.83 to 1.62 (light) / 1.56
-  (dark) — still clearly visible, deliberately quieter; hexes `#C9C3B2` / `#3A372F`.
+- The resting tone's contrast band drops from spec 087's 1.99/1.83 to 1.35 (light) / 1.34
+  (dark) at revision 14 (owner: dimmer still) — still findable at 3px, deliberately quieter;
+  hexes `#DAD5C7` / `#2F2C26`.
 - Pages and sheets that do not load the design tokens (legacy Fomantic surfaces) keep their
   current drawing, as under spec 087.
 - The preview's CSS/JS edit is made in this worktree first and measured live; it stays
@@ -349,4 +350,8 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   chevrons. Scoped override paints the shared 3px bar in song mode only; chapter mode and
   the mini sidebar are unchanged. Verified live (computed display block/3px, chevrons still
   off) and pinned in the design + E2E suites.
+- Gate 1 revision 14 2026-12-11 (post-Fold tuning, owner request): dimmer resting tones —
+  light `#C9C3B2` (1.62:1) → `#DAD5C7` (1.35:1), dark `#3A372F` (1.56:1) → `#2F2C26` (1.34:1);
+  hover/active tones unchanged. Probed computed rest colours live (light 0.855/0.835/0.780,
+  dark 0.184/0.173/0.149); design-band pins and morph E2E updated.
 - Zero open clarification markers remain; no question was skipped.

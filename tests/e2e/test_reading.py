@@ -2745,7 +2745,7 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
         page.wait_for_timeout(300)
         resting = self._thumb_channels(page)
-        self.assertAlmostEqual(resting[0], 0.788, places=2)
+        self.assertAlmostEqual(resting[0], 0.855, places=2)
 
         page.evaluate("() => { document.getElementById('panelBody').scrollTop += 140; }")
         page.wait_for_timeout(60)
@@ -2837,4 +2837,4 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertFalse(page.evaluate(
             "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
         back = self._thumb_channels(page)
-        self.assertAlmostEqual(back[0], 0.788, places=2)
+        self.assertAlmostEqual(back[0], 0.855, places=2)

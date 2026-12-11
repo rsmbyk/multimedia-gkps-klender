@@ -48,12 +48,14 @@
 - **Provenance**: `owner decision` at the revision-5 fork; preview probes (insets + client
   widths on twelve panes); spec 152/244 precedent for the already-floated surfaces.
 
-## D003 — Resting tones: `#C9C3B2` (1.62:1) light, `#3A372F` (1.56:1) dark; hover unchanged
+## D003 — Resting tones: `#DAD5C7` (1.35:1) light, `#2F2C26` (1.34:1) dark; hover unchanged (revision 14)
 
-- **Decision**: `--scroll-thumb` becomes `#C9C3B2` / `#3A372F`; `--scroll-thumb-hover` keeps
+- **Decision**: `--scroll-thumb` becomes `#DAD5C7` / `#2F2C26` (revision 14; originally
+  `#C9C3B2` / `#3A372F` at revision 1); `--scroll-thumb-hover` keeps
   `#948F85` / `#65615A`.
 - **Rationale**: spec 087's resting band (1.99/1.83) was "softer, but still visible"; the owner
-  asked for dimmer at rest, and 1.62/1.56 keeps the capsule clearly readable against canvas
+  asked for dimmer at rest, and 1.62/1.56 (later 1.35/1.34 at revision 14, owner-requested
+  dimmer still) keeps the capsule clearly readable against canvas
   while visibly quieter. Ratios computed from the tokens (WCAG luminance, same formula as
   `tests/test_design_scrollbars.py`).
 - **Alternatives considered**: keeping today's resting hex and dimming by opacity — rejected
@@ -154,7 +156,7 @@
 ## D010 — Tests: design-contract pins updated, E2E pins updated, morph/drag proven in browser
 
 - **Decision**: `tests/test_design_scrollbars.py` pins move to the new drawing (4px, new resting
-  hexes and ratios 1.62/1.56) and gain assertions for the gutter swaps, the morph wiring
+  hexes and ratios 1.35/1.34) and gain assertions for the gutter swaps, the morph wiring
   (`@property`, element transition, `color-mix`, `is-scrolling`, no pane-hover rule) and the
   find panel's rules. E2E updates: the spec-087 scrollbar class in `test_reading.py` (occupied
   width 5→4, surface-probe column 5px→4px), the projector sheet assertions in
