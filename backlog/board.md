@@ -54,12 +54,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | develop via [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
 | [ITEM-295](./items/ITEM-295-discard-use-template-progress.md) | Discard Use template progress from the leave confirmation | A danger Discard button left of Stay in the Generate leave confirmation clears the seven-day saved draft instead of keeping it | feat | P2 | S | [274](../specs/274-discard-use-template-progress/spec.md) | develop via [#705](https://github.com/rsmbyk/multimedia-gkps-klender/pull/705) | 2026-12-11 |
 | [ITEM-293](./items/ITEM-293-upload-media-without-companion.md) | Upload a media entry file without the companion | The Upload tab works when the companion is unreachable, so a media entry can be created — and its file replaced — from a computer without the local library | feat | P1 | L | [273](../specs/273-upload-media-without-companion/spec.md) | develop via [#703](https://github.com/rsmbyk/multimedia-gkps-klender/pull/703) | 2026-12-11 |
 | [ITEM-299](./items/ITEM-299-new-passage-book-filter-open.md) | The new passage modal opens with the Bible book filter open | Add Passage opens with the book filter dropdown already open and Book focused; Edit stays closed and keeps the stored book | feat | P2 | S | [272](../specs/272-open-book-filter-on-new-passage/spec.md) | develop via [#702](https://github.com/rsmbyk/multimedia-gkps-klender/pull/702) | 2026-12-11 |
