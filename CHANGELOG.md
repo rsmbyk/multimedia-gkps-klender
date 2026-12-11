@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
+  bright while scrolling and snap bright while dragging; padded panes reserve the lane in
+  their padding so content never jumps, the grab-assist strip absorbs near-misses beside
+  the thumb, and the service entries sidebar gained its missing bar. (spec 270, ITEM-292)
 - **Production and staging move to Render Free.** The Cloud Run services are replaced by two Render Free web services (production on `main`, staging on `develop`) built from `Dockerfile.cloudrun`. GitHub Actions applies the Neon migrations before triggering the Render deploy, waits for `live`, and smoke-checks `/` and `/api/songs/books/`; auto-deploy is off. The daily media cleanup runs as a GitHub Actions schedule. The old Cloud Run workflows and DuckDNS names are retired after the Render smoke. See ITEM-290.
 
 ### Added

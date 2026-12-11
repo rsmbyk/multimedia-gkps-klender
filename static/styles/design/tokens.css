@@ -11,6 +11,15 @@
  * rules (open / mini / song-list modes) live in components.css.
  */
 
+/* Scrollbar thumb morph (spec 270): how much of the dim resting tone the thumb paints
+   (100% = fully dim, 0% = fully active). Registered so it can transition; inherited so a
+   scroller's transition drives its thumb pseudo-element, which Blink will not transition. */
+@property --scroll-dim {
+  syntax: '<percentage>';
+  initial-value: 100%;
+  inherits: true;
+}
+
 :root {
   --rail-w: 80px;              /* matches the reference rail */
   --logo: 40px;
@@ -30,8 +39,8 @@
   --p-press: color-mix(in srgb, var(--active-bg) 55%, var(--ink));    /* #1D412E; 11.36:1 white */
   --sidebar-selected-bg: #B9D7C9; /* selected rows only; keep action accents */
   --divider: #D9D6CD;
-  --scroll-thumb: #B4B0A6;
-  --scroll-thumb-hover: #948F85;
+  --scroll-thumb: #E0DBCF;  /* resting tone (spec 270 rev. 16): 1.27:1 on canvas, slightly dimmer again; hover/active tone below unchanged */
+  --scroll-thumb-hover: #918B82;  /* active tone (spec 270 rev. 17): 3.10:1 on canvas, slightly brighter at the owner's request */
   --tip-bg: #1F1F1D;
   --tip-ink: #FFFFFF;
   --head-ink: #646357;           /* group headers + meta on canvas */
@@ -109,8 +118,8 @@
   --sidebar-selected-bg: #393F4F;
   --active-flash: rgba(124, 156, 240, .22);
   --divider: #3A362F;
-  --scroll-thumb: #45413A;
-  --scroll-thumb-hover: #65615A;
+  --scroll-thumb: #2A2721;  /* resting tone (spec 270 rev. 16): 1.25:1 on canvas; hover/active tone below unchanged */
+  --scroll-thumb-hover: #69645A;  /* active tone (spec 270 rev. 17): 3.16:1 on canvas */
   --tip-bg: #EDEBE5;
   --tip-ink: #16150F;
   --head-ink: #9C9A91;

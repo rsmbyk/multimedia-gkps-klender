@@ -779,12 +779,18 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
         self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
-        self.assertAlmostEqual(measured['right'], 22 + measured['bar'], delta=0.6,
+        # Spec 270: right padding is today's 22px + 2px and the lane is 3px (was 5px), so the
+        # row's inset from the dialog edge is today's overflowing 27px, lane included.
+        self.assertEqual(measured['bar'], 3, 'the lane is not the flat 3px one (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
         page.close()
 
-    def test_a_short_transfer_list_has_no_reserved_gutter(self):
+    def test_a_short_transfer_list_reserves_its_lane_inside_its_padding(self):
+        # Spec 270: the stable gutter always reserves the flat 4px lane, taken from the
+        # list's 22px right padding — so the lane is "reserved" in the gutter measure
+        # while every row keeps its spec-152 inset, short list or long.
         jobs = [self.transfer_job(index, f'notes-{index}.pdf') for index in range(1, 3)]
         page = self.transfer_list_page(jobs)
         page.locator('#mediaTransfersButton').click()
@@ -800,9 +806,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10,
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
-        self.assertEqual(measured['bar'], 0, 'a short list reserves a scrollbar lane')
-        self.assertAlmostEqual(measured['right'], 22, delta=0.6,
-                               msg='a short list moved its rows inward')
+        self.assertEqual(measured['bar'], 3, 'a short list does not reserve its 3px lane (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
+                               msg='a short list moved its rows inward (spec 270: 24px padding + 3px lane)')
         page.close()
 
     def test_the_dialog_frame_and_scroll_end_do_not_move(self):

@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-06
-**slices**: `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-11
+**slices**: `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -23,12 +23,14 @@ text below it. Every other row boundary SHALL remain a single 1px `--divider` bo
 When the rows are taller than the dialog's `max-height`, the list SHALL be the element that scrolls,
 the `Transfers` title SHALL stay in place above it, and no row SHALL paint outside the dialog: at the
 end of the scroll the last row's border sits 22px above the dialog's own border. A list short enough
-to fit SHALL take the dialog's natural height, show no scrollbar and reserve no lane for one.
+to fit SHALL take the dialog's natural height and show no scrollbar; its flat 3px lane stays
+reserved inside its padding, so no row moves when it starts or stops scrolling (modified
+2026-12-10 by `270-softer-scrollbars`).
 
 The list's scroll area SHALL span the dialog's inner box on the right and the bottom: its scrollbar
 paints against the dialog's right border with no canvas between them, and its lane ends at the
 dialog's bottom border. The rows, the title, the age headings and the list's top SHALL NOT move, and
-the bar SHALL keep the app's shared drawing — 5px, `--scroll-thumb`, rounded, no stepper buttons. The
+the bar SHALL keep the app's shared drawing — flat 3px, `--scroll-thumb`, rounded, no stepper buttons (modified 2026-12-10 by `270-softer-scrollbars`). The
 dialog SHALL clip its content to its rounded border, so the bar's bottom end is cut by the 12px corner
 instead of painting over it.
 
