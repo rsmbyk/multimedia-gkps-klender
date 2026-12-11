@@ -1960,10 +1960,10 @@ number does not contain the query, with an empty hint when none match. Opening a
 focus its filter. The hidden selects SHALL remain the posted values, so the book → chapter →
 verse cascade, the translation toggle, stored edit values and the original button geometry and
 hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. A picker menu's `::backdrop` SHALL be the
-modal's own scrim — the `--backdrop` token and the `modal-backdrop-in` 190ms animation — and SHALL
+modal's scrim at half strength — the `--backdrop` token at 50% (`color-mix(in srgb, var(--backdrop) 50%, transparent)`) and the `modal-backdrop-in` 190ms animation — and SHALL
 NOT animate under `prefers-reduced-motion: reduce`; the menu's geometry, options and dismissal are
 unchanged. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`;
-modified 2026-12-10 by `272-open-book-filter-on-new-passage`; modified 2026-12-11 by
+modified 2026-12-10 by `272-open-book-filter-on-new-passage`; modified 2026-12-11 rev. 2 half by
 `277-picker-menu-backdrop`)
 
 #### Scenario: Book is searched
@@ -1987,8 +1987,7 @@ modified 2026-12-10 by `272-open-book-filter-on-new-passage`; modified 2026-12-1
 
 #### Scenario: A picker carries the modal's scrim
 - WHEN a Book, Chapter or Song menu opens
-- THEN its `::backdrop` equals the dialog's `::backdrop` in light and dark, and under reduced
-  motion it appears without the fade
+- THEN its `::backdrop` is half the dialog's `::backdrop` in light and dark (same RGB, half alpha), and under reduced motion it appears without the fade
 - WHEN Escape or an outside click closes the menu
 - THEN only the menu closes and the dialog stays open
 

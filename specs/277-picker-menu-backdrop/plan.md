@@ -6,6 +6,7 @@
 **Preview**: live at `http://127.0.0.1:8766/tatib/332/` (the worktree with the patch and a fresh
 `collectstatic`); steps and states in `specs/277-picker-menu-backdrop/preview/README.md`
 **Gate 1**: Accepted, 2026-12-11
+**Gate 2**: Accepted, 2026-12-11; rev. 2 half-strength
 
 ## Technical Context
 
@@ -30,7 +31,7 @@ delivery commit (C-SDD-VER), with one `### Fixed` line in `## [Unreleased]`.
 No `CONSTITUTION.md` exists (`ls` confirms); SDD-01 says it is never auto-created. The check
 passes by absence. The repo bars that matter here — no new dependency, no new token or component,
 no JS/HTML change, no server write, no visual-only scope creep — are held by research
-D001–D008.
+D001–D009.
 
 Re-checked after Phase 1: still passes. Phase 1 adds no dependency, endpoint, entity or stored
 shape; the only new state is a painted pseudo-element and an override in the existing reduced-motion
@@ -38,9 +39,9 @@ block.
 
 ## Phase 0 — Research
 
-See `research.md` (D001–D008: CSS-only `::backdrop`, reuse `--backdrop`, reuse
+See `research.md` (D001–D009: CSS-only `::backdrop`, reuse `--backdrop`, reuse
 `modal-backdrop-in`, dedicated reduced-motion placement because the existing blocks precede the
-picker rule, scope, no pointer handling, verification, no interface). **Unknowns remaining: 0.**
+picker rule, scope, no pointer handling, verification, no interface; D009 adds the half via `color-mix` 50%). **Unknowns remaining: 0.**
 
 ## Phase 1 — Design
 
@@ -52,13 +53,13 @@ picker rule, scope, no pointer handling, verification, no interface). **Unknowns
 
 ## Traceability
 
-New test: `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_menu_backdrop_matches_the_modal_scrim`.
+New test: `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_menu_backdrop_is_half_the_modal_scrim` (the full-strength `matches_the_modal_scrim` test was removed with the revision).
 
 | Requirement / scenario | Component / file | Verified by | Notes |
 | --- | --- | --- | --- |
-| US1/AC1, FR-001/002/003, SC-001 — Book light + dark | `components.css` `.editor__picker-menu::backdrop` | `test` — new E2E (Book, light/dark) | computed `::backdrop` equals `dialog.editor::backdrop`; red with the rule removed (`rgba(0,0,0,0)` vs `rgba(20,20,18,.52)`), green with it |
-| US1/AC2, FR-001/002/003, SC-001 — Chapter light + dark | same rule | `test` — new E2E (Chapter, light/dark) | same equality; plain dropdown |
-| US1/AC3, FR-001/002/003, SC-001 — Song | same rule (same class) | `inspection` — live probe on 8766 | Song opens with `rgba(0,0,0,.68)` in dark; the E2E does not open Song, so this row is probe evidence, not a test |
+| US1/AC1, FR-001/002/003, SC-001 — Book light + dark | `components.css` `.editor__picker-menu::backdrop` | `test` — new E2E (Book, light/dark) | computed `::backdrop` is half the dialog's — alpha half, RGB same; red with the full-strength rule (`rgba(20,20,18,.52)` vs `rgba(20,20,18,.26)`), green with the half rule |
+| US1/AC2, FR-001/002/003, SC-001 — Chapter light + dark | same rule | `test` — new E2E (Chapter, light/dark) | same half rule; plain dropdown |
+| US1/AC3, FR-001/002/003, SC-001 — Song | same rule (same class) | `inspection` — live probe on 8766 | Song opens with `rgba(0,0,0,.339216)` in dark (half of `.68`); the E2E does not open Song, so this row is probe evidence, not a test |
 | US1/AC4, FR-001 — closed menu | same rule | `inspection` — probe | closed menu paints no picker backdrop; the dialog scrim is unchanged |
 | US2/AC1, FR-004/006, SC-002 — Escape | `entries.js` + popover dismissal | `test` — existing `test_outside_click_closes_only_the_book_menu`, new test | menu closes, one dialog remains, draft unchanged |
 | US2/AC2, FR-004/006, SC-002 — outside click | same | `test` — existing outside-click test + new test | outside click closes only the menu; modal stays; no new pointer handler |
@@ -66,7 +67,7 @@ New test: `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_men
 | US3/AC1, FR-003, SC-003 — reduced motion | `components.css` reduced-motion override | `inspection` — Playwright `reduced_motion="reduce"` probe | `animation: none`, `duration: 0s`, scrim colour kept |
 | US3/AC2, FR-003 — no preference | same rule | `inspection` — computed style | `modal-backdrop-in 190ms ease both` |
 | Edge narrow/flip, FR-004/005, SC-002/004 | same rule; existing menu cap | `inspection` — live probe | menu box unchanged (`431 × 462.125` at `(502, 429.875)`); scrim full viewport; date calendar untouched by the diff |
-| SC-004, FR-004 — visual region / menu unchanged | `components.css` | `inspection` + `manual` — before/after screenshots and luminance; owner visual check of the preview | dark `7812.6 → 2638.9`, light `59765.6 → 33115.9`; no vision tool in this environment, so numeric inspection stands until the owner looks |
+| SC-004, FR-004 — visual region / menu unchanged | `components.css` | `inspection` + `manual` — before/after screenshots and luminance; owner visual check of the preview | dark `7812.6` (none) → `2638.93` (full, d1d07caa) → `3443.08` (half, rev. 2), light `59765.6` → `33115.9` → `39667.3`; no vision tool in this environment, so numeric inspection stands until the owner looks |
 
 **Verification split**: 4 test · 6 inspection · 1 manual (rows above; the manual row is the
 owner's visual check of the live preview, since the vision tool is unavailable here).
@@ -115,11 +116,10 @@ calendar is not that class.
 | Requirement coverage | FR-001…FR-006, SC-001…SC-004 and every US scenario in the traceability table |
 | Entity coverage | `data-model.md` states no entity changes |
 | Interface coverage | `contracts/none.md` states none explicitly |
-| Decision provenance | `research.md` D001–D008, each Decision/Rationale/Alternatives/Provenance |
+| Decision provenance | `research.md` D001–D009, each Decision/Rationale/Alternatives/Provenance |
 | Constitution conformance | No constitution exists; repo bars checked before and after Phase 1 |
 | Zero unknowns | `research.md` ends with zero unknowns |
 | Verification declared | Every row names `test` (with its file/function) or `inspection` (what to look for); quickstart commands run, no not-yet-runnable claims |
 
-Plan exit passes. The worktree carries the preview implementation (uncommitted, as the live
-preview requires); `tasks.md` is created in the Tasks stage, not here (SDD-14). Tasks follows as
+Plan exit passed at Gate 1; rev. 2 passes the same exit gate with the half rule, and the full-strength d1d07caa is superseded. The worktree carries the preview implementation (committed in rev. 2, not pushed; the live preview requires it); `tasks.md` is created in the Tasks stage, not here (SDD-14). Tasks follows as
 its own stage before Analyze and Gate 2.

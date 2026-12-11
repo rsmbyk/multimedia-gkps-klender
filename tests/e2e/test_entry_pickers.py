@@ -346,32 +346,46 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         trigger.click()
         expect(page.locator(f'[data-entry-picker="{picker}"] .editor__picker-menu')).to_be_visible()
 
-    def _picker_backdrop_pair(self, page, picker):
-        return page.evaluate("""picker => {
+    def _picker_backdrop_half(self, page, picker):
+        return page.evaluate(r"""picker => {
           const menu = document.querySelector(
             `[data-entry-picker="${picker}"] .editor__picker-menu`);
           const dialog = document.querySelector('dialog.editor');
+          const parts = value => {
+                      const nums = value.match(/[\d.]+/g).map(Number);
+                      const scale = value.startsWith('color(srgb') ? 255 : 1;
+                      return {
+                        r: nums[0] * scale, g: nums[1] * scale, b: nums[2] * scale,
+                        a: nums.length > 3 ? nums[3] : 1,
+                      };
+                    };
+          const d = parts(getComputedStyle(dialog, '::backdrop').backgroundColor);
+          const m = parts(getComputedStyle(menu, '::backdrop').backgroundColor);
+          const half = { r: d.r, g: d.g, b: d.b, a: d.a / 2 };
           return {
-            menu: getComputedStyle(menu, '::backdrop').backgroundColor,
-            dialog: getComputedStyle(dialog, '::backdrop').backgroundColor,
+            dialog: d, menu: m,
+            alphaHalf: Math.abs(m.a - half.a) < 0.002,
+            rgbSame: ['r', 'g', 'b'].every(k => Math.abs(m[k] - half[k]) < 1),
           };
         }""", picker)
 
-    def test_picker_menu_backdrop_matches_the_modal_scrim(self):
+    def test_picker_menu_backdrop_is_half_the_modal_scrim(self):
         page = self._page(width=1440)
         self._open_modal(page, 'scripture')
 
-        # The filter dropdown: its backdrop is the dialog's own scrim, not none.
+        # The filter dropdown: half the dialog's scrim, same hue — not full, not none.
         self._open_picker(page, 'book')
-        pair = self._picker_backdrop_pair(page, 'book')
-        self.assertEqual(pair['menu'], pair['dialog'])
+        pair = self._picker_backdrop_half(page, 'book')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
 
-        # A plain dropdown (chapter) matches it too.
+        # A plain dropdown (chapter) is half too.
         page.locator('#entry-book-menu [data-book]').first.click()
         page.wait_for_timeout(300)
         self._open_picker(page, 'chapter')
-        pair = self._picker_backdrop_pair(page, 'chapter')
-        self.assertEqual(pair['menu'], pair['dialog'])
+        pair = self._picker_backdrop_half(page, 'chapter')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
 
         # The same in the dark theme, where the scrim token is darker.
         dark = self._page(width=1440)
@@ -383,8 +397,9 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self.assertEqual(dark.evaluate("() => document.documentElement.dataset.theme"), 'dark')
         self._open_modal(dark, 'scripture')
         self._open_picker(dark, 'book')
-        pair = self._picker_backdrop_pair(dark, 'book')
-        self.assertEqual(pair['menu'], pair['dialog'])
+        pair = self._picker_backdrop_half(dark, 'book')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
 
     def test_narrow_viewport_caps_the_open_book_menu(self):
         page = self._page(width=320, height=900)

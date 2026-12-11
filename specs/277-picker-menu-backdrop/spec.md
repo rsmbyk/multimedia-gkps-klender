@@ -4,15 +4,15 @@
 **Branch**: `feat/277-picker-menu-backdrop`
 **Card**: ITEM-301
 **Created**: 2026-12-11
-**Status**: Draft — gate 1 acceptance pending
+**Status**: Accepted — gate 2, rev. 2 half-strength
 **Input**: "can you add similar backdrop as the modal's when a dropdown or filter dropdown opens inside it?"
 
 The entry modal's pickers are popovers in the top layer with a transparent `::backdrop`, so the
 book filter and the chapter / verse menus read as panels floating inside the modal rather than
-as a layer above the sheet they opened from. This slice paints the modal's own scrim behind every
-`.editor__picker-menu`: the same `--backdrop` token and the same `modal-backdrop-in` animation as
-`dialog.editor::backdrop`. The menu's geometry, options and behaviour are unchanged; only the
-layer behind it gains the modal's scrim.
+as a layer above the sheet they opened from. This slice paints half the modal's scrim behind every
+`.editor__picker-menu`: the same `--backdrop` token at 50% and the same
+`modal-backdrop-in` animation as `dialog.editor::backdrop`. The menu's geometry, options and
+behaviour are unchanged; only the layer behind it gains the modal's scrim, at half strength.
 
 This slice modifies `reading/R59` (spec 238, modified 2026-11-26 by `244-picker-menu-scrollbar-edge`,
 modified 2026-12-10 by `272-open-book-filter-on-new-passage`). R59 covers Book as a search field
@@ -20,24 +20,26 @@ and the chapter / verse popovers; the song picker shares the same `.editor__pick
 
 ## User Scenarios & Testing
 
-### US1 — A picker menu carries the modal's scrim (P1)
+### US1 — A picker menu carries half the modal's scrim (P1)
 
 **Why this priority**: the owner's request is the whole of it; today the menu sits on the modal's
 existing scrim with nothing of its own, so the modal reads as a sheet with a transparent panel
-inside it.
+inside it. The menu should read as a layer above the modal, but half as strong.
 
 **Independent Test**: open the passage entry modal, open Book and Chapter, and compare the
-computed `::backdrop` of the menu with the dialog's `::backdrop`; the colours must match in both
-themes, and the menu must still close only itself on Escape or an outside click.
+computed `::backdrop` of the menu with the dialog's `::backdrop`; the menu must be half the
+dialog's — same RGB, half alpha — in both themes, and the menu must still close only itself on
+Escape or an outside click.
 
 **Acceptance scenarios**
 1. **Given** the passage entry modal is open and the Book picker is open, **When** the menu is
-   observed, **Then** its `::backdrop` is `rgba(20, 20, 18, .52)` in light and `rgba(0, 0, 0, .68)`
-   in dark — the dialog's own values — and it uses the 190ms `modal-backdrop-in` animation.
+   observed, **Then** its `::backdrop` is `rgba(20, 20, 18, .26)` in light and `rgba(0, 0, 0, .34)`
+   in dark — the dialog's `.52`/`.68` at half alpha, same RGB (8-bit quantized) — and it uses the
+   190ms `modal-backdrop-in` animation.
 2. **Given** the Chapter picker is open, **When** the menu is observed, **Then** it carries the
-   same scrim and animation as Book.
+   same half scrim and animation as Book.
 3. **Given** the Song picker is open, **When** the menu is observed, **Then** it carries the same
-   scrim and animation, because it uses the same `.editor__picker-menu` rule.
+   half scrim and animation, because it uses the same `.editor__picker-menu` rule.
 4. **Given** the menu is closed, **When** it is observed, **Then** no backdrop is painted; the
    modal's own scrim is unchanged.
 
@@ -89,8 +91,8 @@ the menu and leave exactly one open dialog.
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | Every `.editor__picker-menu` opened inside the passage entry modal SHALL paint the modal's `::backdrop` behind it. | `modified: reading/R59` |
-| FR-002 | The menu's `::backdrop` SHALL use `--backdrop` and equal the dialog's computed background in light and dark. | `modified: reading/R59` |
+| FR-001 | Every `.editor__picker-menu` opened inside the passage entry modal SHALL paint the modal's scrim at half strength behind it. | `modified: reading/R59` |
+| FR-002 | The menu's `::backdrop` SHALL be the dialog's scrim at half strength — same RGB, half alpha (`color-mix(in srgb, var(--backdrop) 50%, transparent)`) — in light and dark. | `modified: reading/R59` |
 | FR-003 | The menu's `::backdrop` SHALL use `modal-backdrop-in` at 190ms ease both; under `prefers-reduced-motion: reduce` it SHALL NOT animate. | `modified: reading/R59` |
 | FR-004 | The change SHALL be visual only: menu geometry, options, keyboard behaviour, Escape and outside-click dismissal SHALL be unchanged, and the modal SHALL stay open when a menu closes. | `modified: reading/R59` |
 | FR-005 | The date calendar and other popovers outside `.editor__picker-menu` SHALL be unchanged. | `modified: reading/R59` |
@@ -108,10 +110,10 @@ the menu and leave exactly one open dialog.
 
 | ID | Criterion | How it is measured |
 | --- | --- | --- |
-| SC-001 | The menu's scrim equals the dialog's in light and dark, for Book and Chapter (and the Song picker through the same rule). | E2E `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_menu_backdrop_matches_the_modal_scrim`: asserts the computed `::backdrop` colours for Book and Chapter in light and dark; red with the rule removed (`rgba(0, 0, 0, 0)` vs `rgba(20, 20, 18, 0.52)`) and green with it. |
+| SC-001 | The menu's scrim is half the dialog's in light and dark — same RGB, half alpha — for Book and Chapter (and the Song picker through the same rule). | E2E `tests/e2e/test_entry_pickers.py::EntryPickerE2ETests::test_picker_menu_backdrop_is_half_the_modal_scrim`: asserts alpha is half and RGB same for Book and Chapter in light and dark; red with the full-strength rule (`rgba(20, 20, 18, 0.52)` / `rgba(0, 0, 0, 0.68)`) and green with the half rule (`rgba(20, 20, 18, 0.26)` / `rgba(0, 0, 0, 0.34)`, 8-bit quantized). |
 | SC-002 | The picker's dismissal and the modal's stay-open are unchanged. | Existing E2E `test_outside_click_closes_only_the_book_menu` and `test_new_passage_opens_with_the_book_filter_open` stay green; the new test opens/closes menus and leaves exactly one dialog. |
-| SC-003 | Reduced motion removes the fade but keeps the scrim. | Playwright `reduced_motion="reduce"` probe: `::backdrop` reports `animation: none`, `duration: 0s`, and the dialog's colour. |
-| SC-004 | The visual region behind the menu is dimmed by the modal's scrim while the menu panel is unchanged. | Inspection: screenshots before/after in light and dark; measured modal-region luminance dark `7812.6 → 2638.9`, light `59765.6 → 33115.9` (the scrim's coverage includes the modal panel, so the drop is less than the token's alpha). |
+| SC-003 | Reduced motion removes the fade but keeps the half scrim. | Playwright `reduced_motion="reduce"` probe: `::backdrop` reports `animation: none`, `duration: 0s`, and the half scrim colour. |
+| SC-004 | The visual region behind the menu is dimmed by half the modal's scrim while the menu panel is unchanged. | Inspection: screenshots before/after in light and dark; measured modal-region luminance dark `7812.6` (no backdrop) → `2638.93` (full, d1d07caa) → `3443.08` (half, rev. 2); light `59765.6` → `33115.9` → `39667.3`. The scrim covers the modal panel, so the drop is not linear in alpha. |
 
 ## UI/UX
 
@@ -126,9 +128,9 @@ Measured at 1440×900, light and dark:
   `(502, 429.875)`; dialog `480 × 388.75` at `(480, 255.625)`; the scrim covers the full
   `1440 × 900` viewport. The scrim has no box.
 - **Size / spacing**: no change; the menu's rows, padding, radius and scrollport are untouched.
-- **Colour / typography**: light scrim `rgba(20, 20, 18, .52)`; dark scrim `rgba(0, 0, 0, .68)`,
-  identical to `dialog.editor::backdrop` and sourced from `--backdrop`. The menu panel, text and
-  border are unchanged.
+- **Colour / typography**: menu scrim light `rgba(20, 20, 18, .26)`; dark `rgba(0, 0, 0, .34)` —
+  half the dialog's `.52`/`.68`, same RGB via `color-mix(in srgb, var(--backdrop) 50%,
+  transparent)`. The dialog's own scrim stays full. The menu panel, text and border are unchanged.
 - **States**: open — scrim + menu; closed — neither; light / dark; reduced motion — scrim, no
   fade. The menu's own hover / active / focus / selected states are unchanged. An outside click
   or Escape removes the scrim with the menu and leaves the modal open.
@@ -157,6 +159,17 @@ Measured at 1440×900, light and dark:
 
 - No question was needed: the request names dropdowns and filter dropdowns; the date calendar is
   a calendar and is recorded as out of scope. No `[NEEDS CLARIFICATION]` marker remains.
+
+## Revision 2026-12-11 — half strength
+
+The owner asked for the picker scrim to be half as strong as the modal's. The rule is now
+`color-mix(in srgb, var(--backdrop) 50%, transparent)`, which keeps the RGB and halves the alpha:
+computed dark `rgba(0, 0, 0, 0.339216)` against the dialog's `0.68`, light `rgba(20, 20, 18, 0.260784)`
+against `0.52` (8-bit quantized). The full-strength version committed at `d1d07caa` is superseded;
+its red/green evidence stays in the plan/history as the "before", and the current target is half.
+The E2E is renamed `test_picker_menu_backdrop_is_half_the_modal_scrim` and is red with the full
+rule, green with the half rule. The live 8766 server serves the half rule; the menu box and the
+dismissal behaviour are unchanged.
 
 ## Open questions
 

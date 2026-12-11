@@ -62,3 +62,18 @@ pointer handling.
 
 - [ ] Converge pass 1 after Implement: every row of Plan's traceability table checked by its
   declared method; outcome recorded in `converge.md`. Pending.
+
+## Rev 2 — half strength (2026-12-11)
+
+**Goal**: the picker scrim is half the modal's — same RGB, half alpha — and the full-strength
+d1d07caa is superseded. No token, HTML or JS change.
+
+- [X] T010 [US1] Change the rule to `color-mix(in srgb, var(--backdrop) 50%, transparent)`; rename
+  the E2E to `test_picker_menu_backdrop_is_half_the_modal_scrim` and assert alpha half / RGB same;
+  red with the full rule, green with the half rule. Done 2026-12-11.
+- [X] T011 [US1] Restart 8766 and collectstatic; probe dark/light/reduced: dark
+  `rgba(0,0,0,0.339216)` vs dialog `0.68`, light `rgba(20,20,18,0.260784)` vs `0.52`; luminance
+  dark `3443.08` / light `39667.3` (full `2638.93` / `33115.9`; none `7812.6` / `59765.6`); menu
+  box unchanged. Done 2026-12-11.
+- [ ] T012 [Polish] Update spec/plan/research/analysis/converge/fold/preview README for rev. 2;
+  commit the revision; update the card/board to half. Nothing pushed; delivery still held.
