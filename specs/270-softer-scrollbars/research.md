@@ -207,6 +207,27 @@
   rule; moving the card to Ready at gate 1 — rejected because only the owner promotes it.
 - **Provenance**: research (`docs/PROCESS.md`, C-SDD-GIT, C-SDD-BOARD; spec 268 D008).
 
+## D014 — Grab assist: a 10px strip beside the thumb drags proportionally (revision 10)
+
+- **Decision**: `scrollbars.js` also handles primary-button pointerdowns in the 10px strip at a
+  scroller's right edge (left of the painted lane), level with the thumb, not on interactive
+  descendants, mouse/pen only, LTR only: it captures the pointer on the scroller and maps
+  pointer travel through the thumb's travel range to `scrollTop`. Presses on the painted lane
+  are left to the native drag; a `mousedown` guard suppresses the native track-click under an
+  assisted grab.
+- **Rationale**: the owner reported snappy friction when grabbing/moving the 3px thumb on the
+  live preview. Measured: positional tracking is exact (≤1px lag at 15px steps, with/without
+  morph and JS), and the owner's browser paints classic (always-visible) thumbs, ruling out
+  Fluent overlay spring physics — leaving near-misses on the 3px target (track-click page
+  jumps) as the cause. Probed on the preview: strip drag → `scrollTop` 326 (identical to the
+  native lane drag), press-only in the strip → 0 (no jump), painted-lane drag → 326 (native
+  intact). On padded panes the strip sits in padding clear of row buttons.
+- **Alternatives considered**: widening the painted thumb — rejected repeatedly by the owner
+  (3px settled at revision 9); accepting wheel/keyboard only — the owner's fallback, declined
+  in favour of the assist when offered at revision 10; full custom scrollbar — priced at
+  Clarify, rejected.
+- **Provenance**: `owner decision` at revision 10; lag/assist probes on preview + live shell.
+
 ## Open
 
 None. Thickness (4px), reserved-space float, morph, thumb-hover trigger and the strip revert

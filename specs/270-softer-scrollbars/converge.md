@@ -46,6 +46,17 @@ Owner decision on the live server: 2px → flat 3px. Padding compensation +3px �
 re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
 (326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
 
+## Post-Fold revision 10 — 2026-12-11
+
+Owner reported snappy friction when grabbing/moving the thumb. Diagnosis measured: drag
+tracking lag ≤1px in all conditions (morph on/off, JS on/off) on the preview; owner's browser
+paints classic always-visible thumbs (their answer), ruling out overlay spring physics — the
+remaining cause is 3px-target misses resolving as track-click page jumps. Fix chosen by the
+owner: JS grab-assist strip (10px beside the painted lane, level with thumb, off interactive
+content, mouse/pen, LTR). Probed: strip drag 326 = native drag, strip press-only 0 (no jump),
+painted-lane drag 326 (native intact). FR-008 amended with the exception; verification split
+moves FR-008 inspection → test (28 test · 7 inspection).
+
 ## Post-Fold revision 8 — 2026-12-10
 
 Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding

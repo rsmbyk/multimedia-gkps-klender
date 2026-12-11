@@ -193,6 +193,13 @@ class MorphWiringTests(SimpleTestCase):
         self.assertIn('var IDLE_MS = 100;', script)
         self.assertIn('}, true);', script)
         self.assertIn('is-scrolling', script)
+        # Revision 10 grab assist: delegated pointerdown, strip width, pointer capture;
+        # the painted lane itself is excluded (native drag), touch and RTL bail out.
+        self.assertIn("addEventListener('pointerdown'", script)
+        self.assertIn('var GRAB_STRIP_PX = 10;', script)
+        self.assertIn('setPointerCapture', script)
+        self.assertIn("event.pointerType === 'touch'", script)
+        self.assertIn("'rtl'", script)
 
 
 class SheetDrawingTests(SimpleTestCase):

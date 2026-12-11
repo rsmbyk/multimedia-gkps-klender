@@ -62,7 +62,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | FR-005 — edge panes lane-only at 3px (≤3px toggle shift) | universal rule (service-media list, entry list, textareas) | `test` → updated spec-087 E2E occupied-width assertions (3px) |
 | FR-006 — picker/Transfers seating preserved at 3px | `.editor__picker-options`, `.media-transfers__list` rules | `test` → `tests/e2e/test_picker_menu_scrollbar_edge.py` and the Transfers scenarios in `tests/e2e/test_media_library.py`, run with thickness pins updated to 3px |
 | FR-007 — hidden bars stay hidden, reserve nothing | mini/chapter/bait/toast/tab rules (untouched) + mini `gutter: auto` | `test` → existing `test_the_deliberately_hidden_bars_stay_hidden` |
-| FR-008 — native mechanics unchanged; no custom element | diff surface (CSS + one class-toggling script) | `inspection` — `git diff` contains no scrollbar element, drag handler or scroll interception |
+| FR-008 — native mechanics unchanged except the grab assist; no custom element | diff surface (CSS + one class-toggling script with assist) | `test` → `test_the_panel_thumb_can_be_dragged` + `test_the_panel_can_be_dragged_by_its_grab_strip`; painted-lane path by `inspection` (assist bypasses the lane) |
 | FR-009 — projector sheet/entry list/find panel at 3px in their own sheet | `projector.css` blocks | `test` → `test_the_sheet_and_find_panel_join_the_shared_drawing` + updated `test_projector_keys` sheet assertions |
 | SC-001 — flat 3px everywhere, buttonless, transparent-tracked | universal + sheet blocks | `test` → design pins above |
 | SC-002 — padded content boxes Δ0 across overflow toggle | gutter/padding swaps | `test` → spec-087 E2E class (panel occupied width) + preview probe numbers in UI/UX |
@@ -91,7 +91,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | Edge — textarea/field scroll uses shared drawing | universal rule | `inspection` — no per-field rules added (D008) |
 | Edge — no server/template surface beyond script tags | changed-file list | `inspection` — `git diff --name-only` shows stylesheets, one JS module, three script tags, tests, pack |
 
-**Verification split**: 27 test · 8 inspection · 0 manual. The full browser suite is deferred to
+**Verification split**: 28 test · 7 inspection · 0 manual (FR-008 moved to test at revision 10). The full browser suite is deferred to
 the push step per the standing owner preference; the targeted modules are the in-between evidence.
 
 ## Complexity Tracking
@@ -110,7 +110,7 @@ the push step per the standing owner preference; the targeted modules are the in
 | Decision provenance | pass — D001–D013 each carry rationale, alternatives and provenance |
 | Constitution conformance | pass — no constitution exists at the repo root |
 | Zero unknowns | pass — `research.md` ends with no open item |
-| Verification declared + quickstart runnable | pass — 27/8/0 split declared; previews open directly and the targeted commands run with the repo's dev-mode sqlite |
+| Verification declared + quickstart runnable | pass — 28/7/0 split declared; previews open directly and the targeted commands run with the repo's dev-mode sqlite |
 
 ## Project Structure
 

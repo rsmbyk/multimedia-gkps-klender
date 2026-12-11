@@ -2,7 +2,7 @@
 
 **Spec**: `specs/270-softer-scrollbars/spec.md`
 **Plan**: `specs/270-softer-scrollbars/plan.md`
-**Verification split**: 27 test · 8 inspection · 0 manual
+**Verification split**: 28 test · 7 inspection · 0 manual
 
 The preview's CSS/JS is already in this tree, uncommitted, as gate-1 measurement material (the
 spec 244 precedent). Implement therefore writes the tests against the accepted drawing and
@@ -64,3 +64,4 @@ in `tests.test_design_scrollbars`), which is the TDD red evidence.
 - [X] T021 Revision 7 (2026-12-10): shorten again, 300ms → 100ms at the owner's request; re-probe live (pulse peak ~75% toward active, dim by ~250ms), adjust morph E2E + design pin, update spec/plan/research and folded `reading/R77`; own revision commit.
 - [X] T022 Revision 8 (2026-12-10): flat 4px → flat 2px at the owner's decision (4px still ungrabbable; spend the thinness); padding compensation +1px → +3px, design/E2E pins to 2px, spec/plan/research and folded `reading/R77`/`R9`/`R1` updated; re-probed insets + drags; own revision commit.
 - [X] T023 Revision 9 (2026-12-11): flat 2px → flat 3px at the owner's decision (2px too thin to see confidently); padding compensation +3px → +2px, design/E2E pins to 3px, spec/plan/research and folded `reading/R77`/`R9`/`R1` updated; re-probed insets + drags; own revision commit.
+- [X] T024 Revision 10 (2026-12-11): JS grab-assist strip at the owner's decision (3px-target misses read as snappy friction; lag measured ≤1px, classic painting confirmed); `scrollbars.js` assist + E2E strip-drag/no-jump scenarios + design pin; spec/plan/research and folded `reading/R77` updated (FR-008 exception); own revision commit.

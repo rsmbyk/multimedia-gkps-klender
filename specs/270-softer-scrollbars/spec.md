@@ -61,10 +61,11 @@ and again with content overflowing; the boxes are pixel-identical.
 3. **Given** a pane whose content fits **When** it is observed in either theme **Then** no bar is
    painted and no extra inset appears beyond the padding swap the lane will use.
 4. **Given** an overflowing padded pane in a classic-scrollbar browser **When** the operator
-   presses on the flat 3px thumb and drags **Then** the pane scrolls with the pointer, as a
-   native thumb drag does (owner, gate-1 revisions 5–9: grab strips reverted for flat 4px,
-   then 2px accepted as effectively ungrabbable, then 3px — too thin to see confidently at
-   2px, still hard to grab at 4px; synthetic drags register but wheel/keyboard remain primary).
+   presses on the flat 3px thumb and drags, **or** presses in the 10px strip beside the pane's
+   right edge level with the thumb (away from interactive content) and drags **Then** the pane
+   scrolls with the pointer — natively on the painted thumb, and by grab assist in the strip
+   (revisions 5–10: flat 3px settled; the assist absorbs the near-misses a 3px target causes,
+   which otherwise read as snappy friction from track-click page jumps).
 
 ### US3 — Edge-to-edge panes jump by 3px, never 5px; seated bars keep their seats (P2)
 
@@ -106,6 +107,9 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
   brightens while it moves and dims after it settles; the scroll position itself is untouched.
 - **When** a form field or textarea scrolls **Then** the shared drawing applies (3px, rested dim,
   bright while scrolling) with no per-field wiring.
+- **When** a press lands in the grab-assist strip on interactive content (a row button or link),
+  or by touch, or in an RTL pane **Then** no assist engages — the press behaves exactly as
+  today (native click/scroll); a press on the painted lane likewise keeps the native drag.
 
 ## Requirements
 
@@ -120,7 +124,7 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 | FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R77` (new) |
 | FR-006 | The picker menus' and Transfers list's edge seating and content boxes SHALL be preserved (specs 244/152), with the lane thinned to 3px under FR-004's swap. | `reading/R59` (modified), media-library Transfers rule (modified) |
 | FR-007 | The deliberately hidden bars (mini sidebar, chapter rail, bait strip, preview tabs, edit toasts) SHALL stay hidden and SHALL reserve no lane. | `reading/R77` (new) |
-| FR-008 | Scrolling mechanics SHALL NOT change: native drag, wheel, keyboard, touch and programmatic scrolling behave as today on every surface; the change is tokens, stylesheet rules and one small scroll-activity script. | `reading/R77` (new) |
+| FR-008 | Scrolling mechanics SHALL NOT change, with one exception: the grab assist (FR-004/US2-AC4) — a primary-button press in the 10px strip beside the thumb, level with it and not on interactive content (mouse/pen only, LTR only), drags proportionally via `scrollbars.js`. On the painted lane the native drag is untouched; wheel, keyboard, touch and programmatic scrolling behave as today everywhere. | `reading/R77` (new) |
 | FR-009 | The projector shortcut sheet and entry list SHALL follow the same flat 3px drawing in their own sheet (no shared stylesheet is loaded there), replacing R9's 5px; the find panel, which carried no scrollbar rules and painted the platform bar, SHALL join the shared drawing. | `projector/R9` (modified) |
 
 ### Key Entities
@@ -138,6 +142,9 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 - **Padded scroller** — a scroll container whose right padding is at least 3px of empty space
   the lane can borrow (inventoried in US2); the gutter/padding swap keeps its content boxes
   fixed while the flat 3px lane paints inside that padding.
+- **Grab-assist strip** — the 10px zone at a scroller's right edge (the 3px painted lane plus
+  7px beside it): a press there, level with the thumb and off interactive content, drags the
+  pane proportionally; on the painted lane itself the native drag handles it.
 - **Edge-to-edge scroller** — a scroll container with no borrowable right padding; it keeps a
   lane only while overflowing, now 3px instead of 5px.
 - **Scroll-activity state** — a transient marker class a pane (or the root) carries from its last
@@ -152,7 +159,7 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 | SC-003 | Resting thumb is dimmer than today's in both themes; scrolling morphs to today's hover tone and back (never instant, except reduced-motion/no-`color-mix` fallbacks), while hovering the thumb itself paints the active tone instantly as today. | Computed thumb background at rest, ~100 ms into the scroll morph (strictly between the tones), ~350 ms (active), after idle+morph (rest again), and with the pointer over the thumb, light and dark (numbers in UI/UX). |
 | SC-004 | Picker-menu and Transfers seating and row boxes are unchanged from specs 244/152. | Same measurements as those specs, thinned lane (numbers in UI/UX). |
 | SC-005 | Hidden bars stay hidden and reserve nothing; existing scrollbar-adjacent behaviour stays green. | Computed pseudo display on the FR-007 surfaces; targeted existing E2E scrollbar scenarios at the push step. |
-| SC-006 | The flat 3px thumb drags (synthetic precision) natively in a classic-scrollbar browser. | Simulated 60px drag on the thumb of panel list, editor body, dock body and projector sheet (classic scrollbars forced): `scrollTop` 326/369/312/293 (UI/UX). |
+| SC-006 | The thumb drags natively, and its grab-assist strip drags proportionally, in a classic-scrollbar browser. | Simulated 60px drag on the thumb of panel list, editor body, dock body and projector sheet (classic scrollbars forced): `scrollTop` 326/369/312/293 (UI/UX). |
 
 ## UI/UX
 
@@ -226,6 +233,9 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   the owner at revision 5 in favour of a flat 4px thumb with the reserved-space float kept —
   no transparent thumb borders, no hover widening. Edge-to-edge panes stay flat 3px
   lane-only — padded out only if the owner later asks.
+- The grab assist (revision 10) is deliberately narrow: LTR, mouse/pen, primary button,
+  level with the thumb, never on interactive descendants, never on the painted lane — every
+  other press keeps today's behaviour byte-for-byte.
 - The resting tone's contrast band drops from spec 087's 1.99/1.83 to 1.62 (light) / 1.56
   (dark) — still clearly visible, deliberately quieter; hexes `#C9C3B2` / `#3A372F`.
 - Pages and sheets that do not load the design tokens (legacy Fomantic surfaces) keep their
@@ -305,4 +315,12 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   compensation +3px → +2px keeps today's overflowing boxes exact; re-probed insets unchanged,
   synthetic drags still register (326/369/312/293). FR-001/004/005, SC-001/006, UI/UX,
   research D001/D002 and folded `reading/R77` updated.
+- Gate 1 revision 10 2026-12-11 (post-Fold tuning, owner decision): the owner reported the
+  grabbed thumb feeling frictional/snappy. Measured: positional lag ≤1px with/without morph
+  and JS (classic Chromium), and the owner's browser paints classic always-visible thumbs —
+  so the cause is near-misses on the 3px target reading as track-click page jumps. The owner
+  chose a JS grab-assist strip (10px beside the painted thumb, level with it, off interactive
+  content) over accepting thin-only scrolling or widening back to 5px. Probed: strip drag →
+  `scrollTop` 326 (identical to native), strip press-only → 0 (no jump), painted-lane drag →
+  326 (native intact). FR-008 amended with the assist exception; `reading/R77` updated.
 - Zero open clarification markers remain; no question was skipped.

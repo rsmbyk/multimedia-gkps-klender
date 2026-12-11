@@ -2773,3 +2773,23 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page.mouse.up()
         scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
         self.assertGreater(scrolled, 50, 'dragging the thumb did not scroll the list')
+
+    def test_the_panel_can_be_dragged_by_its_grab_strip(self):
+        """Spec 270 revision 10: a press in the 10px strip beside the painted thumb,
+        level with it, drags proportionally instead of track-clicking a page jump."""
+        page = self._page()
+        page.wait_for_timeout(600)  # panel clip-wipe settled, as in the native drag test
+        box = page.locator('#panelBody').bounding_box()
+        x = box['x'] + box['width'] - 6  # assist zone: left of the painted 3px lane
+        y0 = box['y'] + 14
+        page.mouse.move(x, y0)
+        page.mouse.down()
+        page.wait_for_timeout(200)
+        self.assertEqual(page.evaluate("() => document.getElementById('panelBody').scrollTop"), 0,
+                         'a press in the grab strip page-jumped instead of arming a drag')
+        page.mouse.move(x, y0 + 60, steps=12)
+        page.wait_for_timeout(150)
+        page.mouse.up()
+        scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
+        self.assertGreater(scrolled, 50, 'dragging the grab strip did not scroll the list')
+        self.assertLess(scrolled, 400, 'the grab strip page-jumped instead of dragging')

@@ -46,6 +46,14 @@ Owner decision on the live branch server: 2px → flat **3px** (too thin to see 
 boxes exact; `reading/R77`, `projector/R9` and media-library `R1` thicknesses updated;
 synthetic drags still register (326/369/312/293).
 
+## Revision 10 (post-Fold tuning, 2026-12-11)
+
+Owner decision after reporting snappy grab friction on the live preview (measured: positional
+lag ≤1px; classic always-visible thumbs; cause = 3px-target misses reading as track-click
+jumps): `reading/R77` gains the grab assist — a press in the 10px strip beside the painted
+thumb, level with it and off interactive content, drags proportionally; the painted lane
+keeps its native drag. `scrollbars.js` implements it; E2E covers strip drag + no-jump press.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified
