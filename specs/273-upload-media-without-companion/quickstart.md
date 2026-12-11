@@ -5,7 +5,7 @@
 ## Prerequisites
 
 - The existing local stack (see `README.md`): Python 3.12 environment with dependencies installed; Playwright Chromium installed for E2E (`python -m playwright install chromium`).
-- For a *manual* companion-free upload from a real browser: the `GKPS_R2_*` variables set on the Django deployment (production already has them, spec 112), **and** the bucket CORS rule from research D007 — allow `PUT` with `Content-Type` from the app origins (`https://<production-host>`, `http://localhost:<WEB_PORT>`, `http://127.0.0.1:<WEB_PORT>`) on the private bucket. Without it the browser blocks the transfer even though the signed URL is valid.
+- For a *manual* companion-free upload from a real browser: the `GKPS_R2_*` variables set on the Django deployment (production already has them, spec 112), **and** the bucket CORS rule from research D007 — allow `PUT` with `Content-Type` on the private bucket. Permanent origins (owner ruling, 2026-12-11): the Compose port `http://localhost:63404` and `http://127.0.0.1:63404`, production `https://multimedia-gkps-klender.onrender.com`, staging `https://multimedia-gkps-klender-staging.onrender.com`. Any test-port origins added for local verification (e.g. `http://localhost:63505`) are temporary and **must be removed from the policy when this slice's branch/worktree is finished**. Without the rule the browser blocks the transfer even though the signed URL is valid.
 - To verify the *refusal* path manually, point a local Django at an env without `GKPS_R2_*`.
 
 ## Setup
