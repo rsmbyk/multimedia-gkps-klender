@@ -2429,7 +2429,7 @@ track. Its resting tone SHALL be dimmer than its active tone in both themes (lig
 unchanged. While its pane — or the document — scrolls, and for 100ms after the last
 scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
 itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT
-brighten it. While the thumb is being dragged (lane or grab strip) it SHALL snap to the active tone instead of morphing. A press in the 10px strip beside the painted thumb, level with it and away from interactive content, SHALL drag the pane proportionally (grab assist; the painted thumb keeps its native drag). On a pane whose right padding can carry it, the 3px lane SHALL be reserved inside
+brighten it. While the thumb is being dragged (lane or grab strip) it SHALL snap to the active tone instead of morphing, and the document's own thumb SHALL snap instead of morphing (animating the inherited morph property at the root would restyle the whole page per frame). A press in the 10px strip beside the painted thumb, level with it and away from interactive content, SHALL drag the pane proportionally (grab assist; the painted thumb keeps its native drag). On a pane whose right padding can carry it, the 3px lane SHALL be reserved inside
 that padding (right padding today's + 2px), so the pane's content boxes do not move when the
 bar appears or disappears and keep the places they had under the old 5px bar; a pane without
 such padding SHALL paint its lane only while overflowing, shifting by at most the 3px lane.

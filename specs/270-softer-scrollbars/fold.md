@@ -61,6 +61,16 @@ classic painting confirmed): while dragging — lane or grab strip — the thumb
 (morph duration 0 via `is-dragging`) instead of morphing; morph resumes on release.
 `reading/R77` updated; E2E snap scenario added.
 
+## Revision 12 (post-Fold tuning, 2026-12-11)
+
+Owner reported friction persisting on the tatib sidebar and reading page. Measured: tracking
+lag ≤1px everywhere, but a tatib page drag took 6853ms wall vs ~1040ms with our JS blocked or
+transitions killed — the universal `--scroll-dim` transition plus the morph at `<html>`
+restyled the whole document per frame. Fix: transition scoped to inventoried scrollers;
+document thumb snaps via a direct background rule (no morph at the root). Re-probed: 1008ms
+(parity with JS blocked). Drag class renamed `is-scrolldragging` to avoid the tatib reorder's
+`is-dragging` hook. `reading/R77` amended accordingly.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

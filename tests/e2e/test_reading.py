@@ -2811,12 +2811,12 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertAlmostEqual(snapped[0], 0.580, places=2,
                                msg='the thumb morphed during the drag instead of snapping bright')
         self.assertTrue(page.evaluate(
-            "() => document.getElementById('panelBody').classList.contains('is-dragging')"))
+            "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
         page.mouse.move(x, y0 + 60, steps=6)
         page.mouse.up()
         page.mouse.move(5, 5)
         page.wait_for_timeout(700)
         self.assertFalse(page.evaluate(
-            "() => document.getElementById('panelBody').classList.contains('is-dragging')"))
+            "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
         back = self._thumb_channels(page)
         self.assertAlmostEqual(back[0], 0.788, places=2)

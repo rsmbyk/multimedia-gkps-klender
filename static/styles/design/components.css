@@ -52,24 +52,39 @@
    Blink runs no transitions on the scrollbar pseudo-elements themselves (measured: colour,
    opacity and pseudo-set custom properties all snap), so the transition lives on the
    scroller element and drives the registered --scroll-dim that the thumb's color-mix reads:
-   100% paints the resting tone, 0% the active one. Every element carries the transition
-   declaration (only scrollers ever change the property); component rules below that set
-   their own `transition` still win theirs by order. Reduced motion makes the morph instant. */
-:root, :root * { transition: --scroll-dim var(--ease); }
+   100% paints the resting tone, 0% the active one. The transition is scoped to the
+   inventoried scrollers (revision 12): declaring it universally made every descendant of a
+   scrolling pane restyle per frame while the inherited property animated — on the document
+   that is the whole page, measured at 6.6x drag wall time on the tatib reading page. The
+   document thumb therefore snaps via the direct rule below instead of morphing. Reduced
+   motion makes the morph instant. */
+.panel__body, .editor__content, .editor__date-calendar, .preview__body,
+.editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+.choose__list, .service-media__list, .media-entry__panel--library, textarea {
+  transition: --scroll-dim var(--ease);
+}
 @media (prefers-reduced-motion: reduce) {
-  :root, :root * { transition: --scroll-dim 0ms; }
+  .panel__body, .editor__content, .editor__date-calendar, .preview__body,
+  .editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+  .choose__list, .service-media__list, .media-entry__panel--library, textarea {
+    transition: --scroll-dim 0ms;
+  }
 }
 /* Spec 270 revision 11: while a drag is in progress the thumb snaps bright instead of
    morphing (scrollbars.js toggles the class); the morph resumes on release. */
-.is-dragging { transition-duration: 0ms; }
+.is-scrolldragging { transition-duration: 0ms; }
 :root::-webkit-scrollbar-thumb, :root *::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover));
   border-radius: 999px;
 }
 /* Brighten while scrolling: scrollbars.js marks the scrolling pane (or the root for the
-   document) for its activity window; the element transition morphs the thumb both ways. */
-:root.is-scrolling, :root *.is-scrolling { --scroll-dim: 0%; }
+   document) for its activity window; the element transition morphs the thumb both ways.
+   The document thumb snaps instead (revision 12): animating an inherited custom property
+   on <html> restyles the whole document per frame, so the root rule sets its background
+   directly and no property animates at the root. */
+:root *.is-scrolling { --scroll-dim: 0%; }
+:root.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
 /* Hovering the thumb itself brightens it instantly, exactly as before spec 270: Blink runs
    no transition on the pseudo-element, so a thumb-specific morph would need JS hit-testing
    (owner's gate-1 choice: instant thumb hover, morphing scroll). Pointer elsewhere in the

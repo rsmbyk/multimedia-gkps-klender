@@ -248,6 +248,27 @@
 - **Provenance**: `owner decision` at revision 11; lag probes (draglag270, dragfine270,
   assistfine270, snap270) + owner's classic-painting confirmation.
 
+## D017 — Scope the morph transition to scrollers; document thumb snaps (revision 12)
+
+- **Decision**: `transition: --scroll-dim` is declared only on the inventoried scrollers
+  (shell list in `components.css`, dock pair, projector trio), never universally and never on
+  `:root`. The document thumb brightens via a direct `background` rule under
+  `:root.is-scrolling` (snap, no animated inherited property at the root).
+- **Rationale**: measured on the tatib reading page (16008px document, 2134 stage elements):
+  a 20-step thumb drag took 6853ms wall with the universal transition + root morph, vs 1040ms
+  with `scrollbars.js` blocked and 1037ms with all transitions killed — the inherited
+  property animated on `<html>` restyled the entire document every frame of the 200ms morph.
+  After scoping: 1008ms (parity with blocked). Panes keep the morph (their transition lives
+  on the scroller element, subtree-sized restyle only). This, plus 20× amplification on the
+  page (40px thumb over 15208px range) and 6× on the tatib panel, is the localised friction
+  the owner reported; tracking lag itself measured ≤1px in all modes.
+- **Alternatives considered**: keeping document morph with a cheaper trigger — none exists:
+  any inherited-property animation at the root has whole-document subtree scope; a
+  JS-rAF colour lerp for the document thumb only — rejected as machinery for one bar that
+  snaps acceptably (it brightens on scroll and dims after the window, just instantly).
+- **Provenance**: research probes page270f (wall-time isolation), dragfine270/assistfine270
+  (lag exoneration); owner report localising friction to tatib sidebar + page.
+
 ## Open
 
 None. Thickness (4px), reserved-space float, morph, thumb-hover trigger and the strip revert

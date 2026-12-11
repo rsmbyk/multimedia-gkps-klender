@@ -553,7 +553,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
     .sheet, .entry-list, .projector-find { transition: --scroll-dim 0ms; }
   }
   .sheet.is-scrolling, .entry-list.is-scrolling, .projector-find.is-scrolling { --scroll-dim: 0%; }
-  .sheet.is-dragging, .entry-list.is-dragging, .projector-find.is-dragging { transition-duration: 0ms; }
+  .sheet.is-scrolldragging, .entry-list.is-scrolldragging, .projector-find.is-scrolldragging { transition-duration: 0ms; }
   .sheet::-webkit-scrollbar-thumb:hover, .entry-list::-webkit-scrollbar-thumb:hover,
   .projector-find::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 

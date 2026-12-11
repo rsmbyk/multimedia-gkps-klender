@@ -62,7 +62,7 @@
   /* Snap while dragging (revision 11, owner: the 200ms colour morph trails the grab and
      reads as friction even though measured tracking lag is ~0px). A pointerdown on the
      painted lane (native drag, untouched) or an assisted grab marks the scroller
-     `is-dragging`, whose CSS zeroes the morph duration for the drag's length; release,
+     `is-scrolldragging`, whose CSS zeroes the morph duration for the drag's length; release,
      cancel or window blur clears it and the normal morph resumes. */
   var nativeDrag = null;
 
@@ -85,7 +85,7 @@
     if (relY < geo.top || relY > geo.top + geo.thumbH) return;  // level with the thumb only
     if (fromRight < laneW) {
       nativeDrag = { el: scroller, id: event.pointerId };
-      scroller.classList.add('is-dragging');
+      scroller.classList.add('is-scrolldragging');
       return;
     }
     if (fromRight > GRAB_STRIP_PX) return;
@@ -93,9 +93,9 @@
       el: scroller, id: event.pointerId, offset: relY - geo.top,
       top0: rect.top + borderT, startScrollTop: scroller.scrollTop
     };
-    scroller.classList.add('is-dragging');
+    scroller.classList.add('is-scrolldragging');
     try { scroller.setPointerCapture(event.pointerId); }
-    catch (err) { grab = null; scroller.classList.remove('is-dragging'); return; }
+    catch (err) { grab = null; scroller.classList.remove('is-scrolldragging'); return; }
     event.preventDefault();
   }, true);
 
@@ -118,11 +118,11 @@
   function clearDragging() {
     if (grab) {
       try { grab.el.releasePointerCapture(grab.id); } catch (err) { /* already gone */ }
-      grab.el.classList.remove('is-dragging');
+      grab.el.classList.remove('is-scrolldragging');
       grab = null;
     }
     if (nativeDrag) {
-      nativeDrag.el.classList.remove('is-dragging');
+      nativeDrag.el.classList.remove('is-scrolldragging');
       nativeDrag = null;
     }
   }

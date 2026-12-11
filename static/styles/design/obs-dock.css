@@ -268,7 +268,7 @@ body.obs-dock {
   .dock__body, .keysheet__body { transition: --scroll-dim 0ms; }
 }
 .dock__body.is-scrolling, .keysheet__body.is-scrolling { --scroll-dim: 0%; }
-.dock__body.is-dragging, .keysheet__body.is-dragging { transition-duration: 0ms; }
+.dock__body.is-scrolldragging, .keysheet__body.is-scrolldragging { transition-duration: 0ms; }
 .dock__body::-webkit-scrollbar-thumb:hover,
 .keysheet__body::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 

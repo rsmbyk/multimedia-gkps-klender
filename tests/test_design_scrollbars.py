@@ -174,9 +174,14 @@ class MorphWiringTests(SimpleTestCase):
         self.assertIn('@property --scroll-dim', tokens)
         self.assertIn('inherits: true;', tokens)
         self.assertIn('transition: --scroll-dim var(--ease);', components)
+        # Revision 12: the transition is scoped to scrollers, never universal — a universal
+        # declaration (and any morph at the root) restyles the whole document per frame.
+        self.assertNotIn(':root, :root * { transition: --scroll-dim', components)
+        self.assertIn(':root.is-scrolling::-webkit-scrollbar-thumb '
+                      '{ background: var(--scroll-thumb-hover); }', components)
         self.assertIn('color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), '
                       'var(--scroll-thumb-hover))', components)
-        self.assertIn(':root.is-scrolling, :root *.is-scrolling { --scroll-dim: 0%; }', components)
+        self.assertIn(':root *.is-scrolling { --scroll-dim: 0%; }', components)
         for sheet in ('components.css', 'generate.css', 'obs-dock.css', 'projector.css'):
             css = (DESIGN / sheet).read_text(encoding='utf-8')
             self.assertNotIn(':hover { --scroll-dim', css,
@@ -186,7 +191,7 @@ class MorphWiringTests(SimpleTestCase):
             css = (DESIGN / sheet).read_text(encoding='utf-8')
             self.assertIn('::-webkit-scrollbar-thumb:hover', css,
                           f'{sheet} lost the instant thumb-hover rule')
-            self.assertIn('.is-dragging', css,
+            self.assertIn('.is-scrolldragging', css,
                           f'{sheet} lost the snap-while-dragging duration override (rev. 11)')
 
     def test_the_scroll_activity_listener_is_delegated_and_capture_phase(self):
@@ -200,7 +205,7 @@ class MorphWiringTests(SimpleTestCase):
         self.assertIn("addEventListener('pointerdown'", script)
         self.assertIn('var GRAB_STRIP_PX = 10;', script)
         self.assertIn('setPointerCapture', script)
-        self.assertIn('is-dragging', script)
+        self.assertIn('is-scrolldragging', script)
         self.assertIn("event.pointerType === 'touch'", script)
         self.assertIn("'rtl'", script)
 

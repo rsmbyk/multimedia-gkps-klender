@@ -40,11 +40,28 @@ Owner-requested again on the live server: idle window 300ms → 100ms. Live prob
 toward active at +50–100ms, fully dim by ~+250ms. Morph E2E asserts the pulse region and the
 return to rest; spec/research/plan/`reading/R77` updated. No other row changes.
 
+## Post-Fold revision 8 — 2026-12-10
+
+Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding
+compensation +1px → +3px keeps today's overflowing boxes exact; insets re-probed unchanged
+Short vs Long, lanes compute 2px, synthetic drags still register (326/369/312/293).
+Spec/research/plan/`reading/R77` updated; no other row changes method or outcome.
 ## Post-Fold revision 9 — 2026-12-11
 
 Owner decision on the live server: 2px → flat 3px. Padding compensation +3px → +2px; insets
 re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
 (326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
+
+## Post-Fold revision 10 — 2026-12-11
+
+Owner reported snappy friction when grabbing/moving the thumb. Diagnosis measured: drag
+tracking lag ≤1px in all conditions (morph on/off, JS on/off) on the preview; owner's browser
+paints classic always-visible thumbs (their answer), ruling out overlay spring physics — the
+remaining cause is 3px-target misses resolving as track-click page jumps. Fix chosen by the
+owner: JS grab-assist strip (10px beside the painted lane, level with thumb, off interactive
+content, mouse/pen, LTR). Probed: strip drag 326 = native drag, strip press-only 0 (no jump),
+painted-lane drag 326 (native intact). FR-008 amended with the exception; verification split
+moves FR-008 inspection → test (28 test · 7 inspection).
 
 ## Post-Fold diagnosis — drag friction on tatib surfaces (2026-12-11, no code change)
 
@@ -68,20 +85,14 @@ thumbs confirmed by the owner — leaving the 200ms colour trail plus inherent a
 (`is-dragging` zeroes morph duration). Probed: full active within 30ms of drag start, class
 cleared on release, rest restored after idle+morph. Spec/research/`reading/R77` updated.
 
-## Post-Fold revision 10 — 2026-12-11
+## Post-Fold revision 12 — 2026-12-11
 
-Owner reported snappy friction when grabbing/moving the thumb. Diagnosis measured: drag
-tracking lag ≤1px in all conditions (morph on/off, JS on/off) on the preview; owner's browser
-paints classic always-visible thumbs (their answer), ruling out overlay spring physics — the
-remaining cause is 3px-target misses resolving as track-click page jumps. Fix chosen by the
-owner: JS grab-assist strip (10px beside the painted lane, level with thumb, off interactive
-content, mouse/pen, LTR). Probed: strip drag 326 = native drag, strip press-only 0 (no jump),
-painted-lane drag 326 (native intact). FR-008 amended with the exception; verification split
-moves FR-008 inspection → test (28 test · 7 inspection).
+Owner: friction persists on tatib sidebar + page after revision 11. Isolation probes on the
+tatib reading page (16008px document): 20-step thumb drag wall time 6853ms normal vs 1040ms
+with `scrollbars.js` blocked vs 1037ms with all transitions killed. Cause: universal
+`transition: --scroll-dim` + morph at `<html>` animating the inherited property restyled the
+entire document per frame. Fix: transition scoped to inventoried scrollers; document thumb
+snaps via direct background rule. Re-probed: 1008ms (parity with blocked). Class renamed
+`is-scrolldragging` (reorder's `is-dragging` untouched, verified by specificity/order).
+Spec/research/`reading/R77` updated; panemorph E2E still green (scoped transition).
 
-## Post-Fold revision 8 — 2026-12-10
-
-Owner decision on the live server: flat 2px (4px still ungrabbable in practice). Padding
-compensation +1px → +3px keeps today's overflowing boxes exact; insets re-probed unchanged
-Short vs Long, lanes compute 2px, synthetic drags still register (326/369/312/293).
-Spec/research/plan/`reading/R77` updated; no other row changes method or outcome.
