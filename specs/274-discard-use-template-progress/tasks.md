@@ -58,10 +58,12 @@ empty, other template's record intact.
 - [X] T008 Fold (SDD-23): write the `modified: reading/R67` delta into `docs/spec/reading.md`
   with scenarios, only once Converged; declare the `reading/R65` clean-close behaviour unchanged.
   Done 2026-12-11 — see `fold.md` (G1 not folded, tracked as ITEM-294).
-- [ ] T009 Delivery bookkeeping after the closing report and the owner's word to push (GIT-07):
+- [X] T009 Delivery bookkeeping after the closing report and the owner's word to push (GIT-07):
   draft PR, board `In review` commit, then the pre-merge commit applying `bump: patch`
   (`VERSION` + one `[Unreleased]` line) and board `Done` (C-SDD-VER, C-BOARD-GIT). Nothing is
-  pushed before that word.
+  pushed before that word. Done: owner word 2026-12-11 ("push and merge, then cleanup");
+  PR #705, anchor #704 (retitled ITEM-295 after the origin renumber), in-review commit pushed
+  and PR marked ready, this pre-merge commit stamps 1.40.1 + Done; squash merge follows.
 
 ## Phase 6 — Convergence
 

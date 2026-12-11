@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Use template progress can be discarded.** The leave confirmation gained a danger Discard
+  button left of Stay: it clears the saved seven-day draft and closes, so reopening starts
+  empty, instead of keeping the progress for later as Leave does. (spec 274, ITEM-295)
 - **A media entry's file can now be uploaded without the local Media Library companion.** When the
   companion is unreachable, the browser identifies the file itself, uploads it to temporary online
   storage, and saves the entry pointing at it, so media can be prepared from any computer. Closing
