@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-11
-**slices**: `272-open-book-filter-on-new-passage`, `271-replace-media-entry-file`, `270-softer-scrollbars`, `268-rail-tooltip-delay`
+**slices**: `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2222,8 +2222,12 @@ live record as R64 did, dropping slot ids that no longer exist, and a successful
 it. A template page with a live record SHALL mark its **Use template** button with a 7 × 7 px corner
 dot inset 4px from the button's top-right border box; the label and width SHALL not change, and the
 button's accessible name SHALL state that a draft is saved, so the mark is never colour-only. The
-leave confirmation SHALL say the progress is saved on this browser for seven days. Saving, restoring,
-expiring and abandoning SHALL leave the template byte-identical, as R36 requires. (spec 255)
+leave confirmation SHALL say the progress is saved on this browser for seven days and that Discard
+clears the saved progress, and SHALL offer **Discard** — a filled danger button immediately left of
+the cancel (**Stay**) button — which clears the template's whole record and closes the modal, so
+reopening starts empty and the button loses its mark; **Leave** keeps the record. Saving, restoring,
+expiring, discarding and abandoning SHALL leave the template byte-identical, as R36 requires.
+(specs 255, 274)
 
 #### Scenario: a new browser session resumes the work
 - WHEN the browser is closed and reopened within seven days and the template's **Use template** is opened
@@ -2240,6 +2244,10 @@ expiring and abandoning SHALL leave the template byte-identical, as R36 requires
 #### Scenario: Create consumes the draft
 - WHEN **Create** succeeds
 - THEN the record is cleared and the button loses its mark
+
+#### Scenario: Discard throws the draft away
+- WHEN the leave confirmation's **Discard** is chosen
+- THEN the record is cleared, the modal closes, and reopening starts empty
 
 ### R68 — Enter accepts an open delete confirmation
 
