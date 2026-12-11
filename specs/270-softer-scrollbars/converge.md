@@ -120,3 +120,10 @@ Owner request: slightly dimmer still. Light `#DAD5C7` (1.35:1) → `#DDD8CB` (1.
 0.867/0.847/0.796, dark 0.173/0.161/0.141); design-band pins + morph E2E updated.
 Spec/research/plan/`reading/R77` updated; no other row changes.
 
+## Post-Fold revision 16 — 2026-12-11
+
+Owner request: slightly dimmer again. Light `#DDD8CB` (1.31:1) → `#E0DBCF` (1.27:1); dark
+`#2C2924` (1.28:1) → `#2A2721` (1.25:1). Probed computed rest colours live (light
+0.878/0.859/0.812, dark 0.165/0.153/0.129); design-band pins + morph E2E updated.
+Spec/research/plan/`reading/R77` updated; no other row changes.
+

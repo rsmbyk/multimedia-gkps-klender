@@ -11,8 +11,8 @@ These assertions parse the stylesheets, so a later edit cannot quietly put both
 mechanisms back in play, and they keep the thumb inside the contrast band the
 "softer, but still visible" change was chosen for.
 
-Spec 270 thins the bar to a flat 3px (revision 9), dims the resting tone (1.31:1 light /
-1.28:1 dark, revision 15), reserves the lane inside padded panes' own padding so content
+Spec 270 thins the bar to a flat 3px (revision 9), dims the resting tone (1.27:1 light /
+1.25:1 dark, revision 16), reserves the lane inside padded panes' own padding so content
 never shifts, and morphs the thumb's tone on scroll through the registered
 --scroll-dim property (Blink transitions no scrollbar-pseudo property).
 """
@@ -114,19 +114,19 @@ class ScrollbarThumbTests(SimpleTestCase):
 
     def test_the_light_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, LIGHT)
-        self.assertEqual(block['--scroll-thumb'], '#DDD8CB')
+        self.assertEqual(block['--scroll-thumb'], '#E0DBCF')
         self.assertEqual(block['--scroll-thumb-hover'], '#948F85')
         resting, hover = self._ratios(LIGHT, '--canvas')
-        self.assertAlmostEqual(resting, 1.31, places=2)
+        self.assertAlmostEqual(resting, 1.27, places=2)
         self.assertAlmostEqual(hover, 2.95, places=2)
         self.assertGreater(hover, resting)
 
     def test_the_dark_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, DARK)
-        self.assertEqual(block['--scroll-thumb'], '#2C2924')
+        self.assertEqual(block['--scroll-thumb'], '#2A2721')
         self.assertEqual(block['--scroll-thumb-hover'], '#65615A')
         resting, hover = self._ratios(DARK, '--canvas')
-        self.assertAlmostEqual(resting, 1.28, places=2)
+        self.assertAlmostEqual(resting, 1.25, places=2)
         self.assertAlmostEqual(hover, 3.02, places=2)
         self.assertGreater(hover, resting)
 

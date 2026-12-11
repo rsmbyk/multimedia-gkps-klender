@@ -39,7 +39,7 @@
   --p-press: color-mix(in srgb, var(--active-bg) 55%, var(--ink));    /* #1D412E; 11.36:1 white */
   --sidebar-selected-bg: #B9D7C9; /* selected rows only; keep action accents */
   --divider: #D9D6CD;
-  --scroll-thumb: #DDD8CB;  /* resting tone (spec 270 rev. 15): 1.31:1 on canvas, slightly dimmer again; hover/active tone below unchanged */
+  --scroll-thumb: #E0DBCF;  /* resting tone (spec 270 rev. 16): 1.27:1 on canvas, slightly dimmer again; hover/active tone below unchanged */
   --scroll-thumb-hover: #948F85;
   --tip-bg: #1F1F1D;
   --tip-ink: #FFFFFF;
@@ -118,7 +118,7 @@
   --sidebar-selected-bg: #393F4F;
   --active-flash: rgba(124, 156, 240, .22);
   --divider: #3A362F;
-  --scroll-thumb: #2C2924;  /* resting tone (spec 270 rev. 15): 1.28:1 on canvas; hover/active tone below unchanged */
+  --scroll-thumb: #2A2721;  /* resting tone (spec 270 rev. 16): 1.25:1 on canvas; hover/active tone below unchanged */
   --scroll-thumb-hover: #65615A;
   --tip-bg: #EDEBE5;
   --tip-ink: #16150F;
