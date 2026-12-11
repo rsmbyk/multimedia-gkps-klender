@@ -1,6 +1,6 @@
 ---
 id: ITEM-300
-status: in-progress
+status: in-review
 title: 'A dock item click keeps the words hidden'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-11
 updated: 2026-12-11
 spec: specs/275-dock-item-click-keeps-hidden/spec.md
 branch: fix/275-dock-item-click-keeps-hidden
-pr:
+pr: 707
 issue: 706
 closed_at:
 closed_reason:

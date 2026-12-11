@@ -47,13 +47,14 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | 2026-12-11 |
+
 
 
 ## In review
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
 
 ## Done
 

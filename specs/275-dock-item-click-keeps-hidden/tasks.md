@@ -41,7 +41,7 @@
 
 - [X] T013 Converge against the traceability table and Fold the `dock/R14`, `dock/R15` and `display-state/R2` modifications; write `converge.md` and `fold.md`; make the first commit only when green.
 - [X] T014 Pre-merge delivery commit: re-read `origin/develop:VERSION`, stamp the next patch (retake if taken), add the `CHANGELOG.md` line, set the card's `bump: patch`, close `ITEM-300` and move its board row.
-- [ ] T015 On the `push` word: open the PR as a draft, write the card's `pr:` and move it to `In review` in its own commit.
+- [X] T015 On the `push` word: open the PR as a draft, write the card's `pr:` and move it to `In review` in its own commit.
 - [ ] T016 On the `merge` word: update the PR body to the card's `Done` state and squash-merge with the explicit body.
 
 ## Phase 7 — Convergence
