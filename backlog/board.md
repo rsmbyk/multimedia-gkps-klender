@@ -35,10 +35,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 ## Speccing
 
-| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-291](./items/ITEM-291-replace-media-entry-file.md) | Replace the file on a media entry | Replace the file a media entry points to, from the same Upload/Media Library sources as create; the old file stays in the library, unused. | feat | P1 | M | [271](../specs/271-replace-media-entry-file/spec.md) | 2026-12-10 |
-
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
@@ -52,6 +48,10 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 
 ## In review
+
+| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-291](./items/ITEM-291-replace-media-entry-file.md) | Replace the file on a media entry | Replace the file a media entry points to, from the same Upload/Media Library sources as create; the old file stays in the library, unused. | feat | P1 | M | [271](../specs/271-replace-media-entry-file/spec.md) | 2026-12-11 |
 
 ## Done
 
