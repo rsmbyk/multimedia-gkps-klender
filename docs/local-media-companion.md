@@ -76,6 +76,31 @@ inventory is received.
 The first version stores images, audio, video, PDF, PPT, and PPTX files. It does
 not render file contents in Preview, the projector, or OBS.
 
+## Uploading without the companion
+
+If the companion cannot be reached from the browser — not running, not
+installed on this computer, or unreachable — the media entry dialog's Upload
+tab still works. The browser identifies the file itself (SHA-256 fingerprint
+and content-signature family, the same checks the companion performs),
+registers the identity with Django, uploads the bytes directly to the
+temporary online store with a signed URL, and only then saves the entry. The
+fallback engages on any companion failure during choosing or saving; a file
+the companion *refuses* (unsupported or malformed) is still refused.
+
+The entry's file then lives in the temporary store for seven days, like any
+shared file. A companion-equipped computer (for example the projector
+computer) acquires it by fingerprint on its next visit under the existing
+rules; if no companion fetches it within seven days, the temporary copy
+expires and the entry shows the usual missing-file state until the same
+bytes are uploaded again.
+
+Two operational notes: the fallback needs the bucket CORS rule described in
+spec 273's quickstart (browsers block the direct PUT without it), and a local
+setup without the `GKPS_R2_*` variables refuses the save with a named-cause
+error instead of saving an entry whose bytes exist nowhere. The Media
+Library tab still requires the companion — picking an existing local file is
+impossible while it is unreachable; upload instead.
+
 ## PowerPoint conversion and fonts
 
 A PowerPoint file is converted to a PDF by the companion's own LibreOffice when

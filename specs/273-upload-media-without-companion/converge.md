@@ -1,0 +1,23 @@
+# Converge: upload a media entry file without the companion
+
+## Pass 1 — 2026-12-11
+
+**Checked**: every row of the plan's traceability table (23 rows: 9 FR, 6 SC, 7 story scenarios, 1 preview-parity), each by its declared method. Code compared against `spec.md` as Accepted at gate 1; no spec statement was found contradicted by the implementation.
+
+**Evidence**
+
+- `test` rows: the 7 new companion-down E2E cases pass (`MediaEntryWithoutCompanionTests`, 20.5s OK in the `gkps273` container) — create, content families (PDF/PPTX/JPEG fixtures), unsupported/empty refusal, unconfigured refusal, failed-transfer refusal, Edit replacement, unavailable Library tab. SC-002's byte-integrity assertion compares the captured PUT bytes against an independent Python SHA-256.
+- Regression suites, each also run against the unmodified code (tracked changes stashed) to separate pre-existing reds from this slice: `multimedia.web.test_media` 24/26 (2 failures identical on baseline: rest-payload keys, video heading); `tests.e2e.test_media_library` 54/57 (3 identical on baseline: ITEM-156 spacing, two spec-147 transfer-column cases); `tests.e2e.test_projector` + `test_obs_dock` 85/98 (6 failures + 7 errors, identical counts and names on baseline). **No regression attributable to this slice.**
+- Supporting `inspection` evidence for FR-001/FR-004: the identification module was executed under Node against known-answer vectors — SHA-256 of `abc`, empty, and a 1 MiB pattern (all matching `crypto`), and family detection for PNG, PDF-as-`.jpg`, JPEG-as-`.png`, a stored-entry PPTX zip, an OLE `.ppt` with the marker, and an OLE header without it (refused). All pass.
+- Preview parity (`inspection` row): live note copy asserted in E2E (`shared online for seven days`); dialog geometry covered by the existing created-dialog E2E cases in the full-file run.
+
+**Findings**
+
+| Row | Type | Finding | Evidence / disposition |
+| --- | --- | --- | --- |
+| FR-005 | partial | The 200 MB literal bound is not exercised end to end (a 201 MB browser payload is impractical in E2E); the empty-file case exercises the same pre-branch guard in `choose()`. | Accepted: guard inspected in shared code before the companion/online branch; companion path has relied on the identical line since spec 103. |
+| US1/AC3 | partial | The live manual re-check (companion computer acquires and projects the file) was not performed: it needs the real bucket CORS rule (analysis A2, owner-operated). | Accepted gap: acquisition machinery is spec 112's existing, tested behaviour and SC-002 proves byte integrity into the temporary store. Listed as not folded in `fold.md`; re-check when the CORS rule lands. |
+
+No `missing`, `contradicts`, or `unrequested` findings. No new task was appended: both partials are verification-depth limits recorded here, not code gaps.
+
+**Outcome**: Converged with accepted gaps (pass 1). Fold writes `media-library/R8` for the converged behaviour and lists the two partials as not folded — accepted gaps.

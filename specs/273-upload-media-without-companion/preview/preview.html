@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload a media entry file without the companion — preview</title>
+<style>
+/* Design tokens (static subset of static/styles/design/tokens.css) */
+:root {
+  --rail-w: 80px; --btn: 44px; --r-btn: 8px;
+  --canvas: #F7F5F1; --rail-bg: #EDEAE3; --ink: #1F1F1D; --icon: #222220;
+  --icon-hover-bg: rgba(31,31,29,.08); --row-press-wash: rgba(31,31,29,.12);
+  --active-bg: #1C5C3C; --active-ink: #FFFFFF;
+  --p-hover: color-mix(in srgb, var(--active-bg) 85%, var(--canvas));
+  --p-press: color-mix(in srgb, var(--active-bg) 55%, var(--ink));
+  --sidebar-selected-bg: #B9D7C9; --divider: #D9D6CD;
+  --scroll-thumb: #B4B0A6; --scroll-thumb-hover: #948F85;
+  --tip-bg: #1F1F1D; --tip-ink: #FFFFFF;
+  --head-ink: #646357; --danger: #B3261E; --danger-ink: #FFFFFF;
+  --danger-hover: #BB463E; --danger-press: #8E1D18;
+  --danger-wash: color-mix(in srgb, var(--danger) 12%, transparent);
+  --danger-press-wash: color-mix(in srgb, var(--danger) 20%, transparent);
+  --link: #1C5C3C; --focus: #1C5C3C; --active-flash: rgba(28,92,60,.16);
+  --shadow: 0 6px 18px -10px rgba(20,20,18,.5);
+  --backdrop: rgba(20,20,18,.52);
+  --shadow-dialog: 0 18px 48px -20px rgba(20,20,18,.55), 0 2px 8px -4px rgba(20,20,18,.3);
+  --ease: 200ms cubic-bezier(.32,.72,.28,1);
+  --ease-timing: cubic-bezier(.32,.72,.28,1);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: ui-serif, Georgia, "Times New Roman", serif;
+}
+:root[data-theme="dark"] {
+  --canvas: #14130F; --rail-bg: #232019; --ink: #F5F3EE; --icon: #E8E6E0;
+  --icon-hover-bg: rgba(255,255,255,.09); --row-press-wash: rgba(255,255,255,.10);
+  --active-bg: #7C9CF0; --active-ink: #0D1838;
+  --p-hover: color-mix(in srgb, var(--active-bg) 70%, var(--ink));
+  --p-press: color-mix(in srgb, var(--active-bg) 85%, var(--canvas));
+  --sidebar-selected-bg: #393F4F; --divider: #3A362F;
+  --scroll-thumb: #45413A; --scroll-thumb-hover: #65615A;
+  --tip-bg: #EDEBE5; --tip-ink: #16150F; --head-ink: #9C9A91;
+  --danger: #FF9E9A; --danger-ink: #0D1838; --danger-hover: #FFC1BF;
+  --danger-press: #C77B78; --danger-wash: color-mix(in srgb, var(--danger) 18%, transparent);
+  --danger-press-wash: color-mix(in srgb, var(--danger) 26%, transparent);
+  --link: #7C9CF0; --focus: #7C9CF0; --active-flash: rgba(124,156,240,.22);
+  --shadow-dialog: 0 18px 48px -20px rgba(0,0,0,.75), 0 2px 8px -4px rgba(0,0,0,.5);
+  --backdrop: rgba(0,0,0,.6);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink);
+  font: 14px/1.45 var(--font-sans); }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* App shell */
+.app { display: flex; min-height: 100vh; }
+.rail { width: var(--rail-w); flex: none; background: var(--rail-bg);
+  border-right: 1px solid var(--divider); padding: 20px 0;
+  display: flex; align-items: center; flex-direction: column; gap: 12px; }
+.logo { width: 40px; height: 40px; border-radius: 9px; background: var(--active-bg);
+  color: var(--active-ink); display: grid; place-items: center; font-size: 11px;
+  font-weight: 800; text-align: center; margin-bottom: 20px; }
+.rail button { width: 44px; height: 44px; border: 0; border-radius: 8px;
+  background: transparent; font-size: 22px; }
+.rail button.active { background: var(--active-bg); color: var(--active-ink); }
+main { width: min(980px, calc(100% - var(--rail-w))); margin: 0 auto;
+  padding: 40px clamp(18px, 5vw, 62px); }
+.page-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; margin: 0 0 18px; }
+.page-head h1 { margin: 0; font-size: 30px; letter-spacing: -.03em; }
+.page-head .date { color: var(--head-ink); font-size: 14px; }
+.stage { border: 1px solid var(--divider); border-radius: 12px; background: var(--canvas);
+  padding: 26px; min-height: 380px; }
+.stage-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0;
+  border-bottom: 1px solid var(--divider); }
+.stage-item:last-child { border-bottom: 0; }
+.stage-item .media-mark { width: 42px; height: 42px; flex: none; border-radius: 9px;
+  display: grid; place-items: center; color: var(--focus);
+  background: color-mix(in srgb, var(--focus) 12%, var(--canvas)); }
+.stage-item .media-mark svg { width: 24px; height: 24px; fill: none;
+  stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stage-item .body { min-width: 0; flex: 1; }
+.stage-item .title { margin: 0; font: 650 20px/1.2 var(--font-sans); }
+.stage-item .sub { margin: 3px 0 0; color: var(--head-ink); font-size: 14px; }
+.stage-item .acts { display: flex; gap: 6px; flex: none; }
+.ctrl { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid transparent;
+  border-radius: 8px; background: transparent; color: var(--head-ink); }
+.ctrl:hover { background: var(--icon-hover-bg); color: var(--ink); }
+.ctrl svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.add-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 18px; }
+.add-row button { border: 1px solid var(--divider); border-radius: 9px; background: var(--canvas);
+  padding: 8px 12px; color: var(--ink); }
+
+/* The editor dialog (mirrors .editor in components.css) */
+dialog.editor { position: fixed; inset: auto; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: min(840px, calc(100vw - 32px)); max-width: min(840px, calc(100vw - 32px));
+  height: min(760px, calc(100dvh - 32px)); max-height: min(760px, calc(100dvh - 32px)); padding: 0; border: 0;
+  border-radius: 14px; background: var(--canvas); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+  display: flex; flex-direction: column; overflow: clip; }
+dialog.editor::backdrop { background: var(--backdrop); }
+dialog.editor .editor__content { flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden; }
+dialog.editor .editor__form { flex: 1 1 auto; min-height: 0; }
+.media-entry__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.editor__actions { flex: none; }
+dialog.editor[open] { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes media-library-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes media-library-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+dialog.editor.closing { animation: media-library-out 150ms ease-in both; }
+dialog.editor .editor__content { padding: 22px; overflow-y: auto; min-height: 0; }
+.editor__title { margin: 0 0 14px; padding: 0; border: 0; font: 650 20px/1.25 var(--font-sans); }
+.editor__form { display: flex; flex-direction: column; min-height: 0; }
+.editor__field { margin: 0 0 14px; }
+.editor__field > label { display: block; margin-bottom: 5px;
+  font: 560 12.5px/1.3 var(--font-sans); color: var(--head-ink); }
+.editor__field input[type=text] { width: 100%; min-height: 38px; padding: 8px 10px;
+  border: 1px solid var(--divider); border-radius: 9px; background: var(--rail-bg);
+  color: var(--ink); font: 500 14px/1.35 var(--font-sans); }
+.editor__hint { font-weight: 400; color: var(--head-ink); }
+.editor__actions { display: flex; justify-content: flex-end; gap: 8px;
+  margin: 0 0 4px; padding: 0; border: 0; }
+.editor__save, .editor__cancel { min-height: 38px; padding: 0 18px; border-radius: 9px;
+  font-weight: 600; cursor: pointer; }
+.editor__save { border: 1px solid var(--active-bg); background: var(--active-bg);
+  color: var(--active-ink); }
+.editor__save:disabled { opacity: .45; cursor: not-allowed; }
+.editor__cancel { border: 1px solid var(--divider); background: transparent; }
+
+/* The current file inside the file picker (mirrors .media-entry__readonly) */
+.media-entry__readonly { padding: 12px; margin: 0 0 10px;
+  border: 1px solid var(--divider);
+  border-radius: 9px; background: var(--icon-hover-bg); }
+.media-entry__readonly strong { display: block; font-size: 14px; font-weight: 650;
+  overflow-wrap: anywhere; }
+.media-entry__readonly p { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__readonly [data-media-edit-availability] { font-weight: 400; }
+.media-entry__readonly.is-available {
+  border-color: color-mix(in srgb, #17804d 45%, var(--divider));
+  background: color-mix(in srgb, #17804d 10%, var(--canvas));
+}
+.media-entry__readonly.is-available p { color: var(--head-ink); }
+.media-entry__readonly.is-available [data-media-edit-availability] {
+  color: #17804d; font-weight: 650;
+}
+.media-entry__readonly.is-unavailable {
+  border-color: var(--divider);
+  background: var(--icon-hover-bg);
+}
+.media-entry__readonly.is-unavailable p { color: var(--head-ink); }
+.media-entry__readonly.is-unavailable [data-media-edit-availability] {
+  color: var(--head-ink);
+}
+.media-entry__readonly.is-missing {
+  border-color: var(--danger);
+  background: var(--danger-wash);
+}
+.media-entry__readonly.is-missing p { color: var(--danger); }
+.media-entry__readonly.is-missing [data-media-edit-availability] {
+  color: var(--danger);
+}
+.media-entry__picker { min-height: 0; }
+
+/* The picker, tabs and library (mirrors media-entry.css) */
+.media-entry__tabs { position: relative; align-self: center; display: grid;
+  grid-template-columns: 1fr 1fr; width: min(320px, calc(100% - 36px));
+  margin: 0 auto 14px; padding: 3px; border: 1px solid var(--divider);
+  border-radius: 9px; background: var(--rail-bg); }
+.media-entry__tab-thumb { position: absolute; z-index: 0; top: 3px; left: 3px;
+  width: calc((100% - 8px) / 2); height: 36px; border-radius: 6px;
+  background: var(--active-bg); pointer-events: none;
+  transition: transform var(--ease); }
+.media-entry__tabs button { position: relative; z-index: 1; min-height: 36px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--head-ink);
+  font: 600 13px/1 var(--font-sans); cursor: pointer;
+  transition: background var(--ease), color var(--ease); }
+.media-entry__tabs button:hover:not([aria-selected="true"]) {
+  background: var(--icon-hover-bg); color: var(--ink); }
+.media-entry__tabs button[aria-selected="true"] { background: transparent;
+  color: var(--active-ink); }
+.media-entry__tabs[data-media-tab="library"] .media-entry__tab-thumb { transform: translateX(100%); }
+@media (prefers-reduced-motion: reduce) {
+  .media-entry__tab-thumb, .media-entry__tabs button { transition: none !important; }
+}
+.media-entry__panel { min-height: 0; flex: 1; margin: 0 0 14px; padding: 0 26px;
+  display: flex; flex-direction: column; }
+.media-entry__panel[data-media-panel="upload"] { padding: 0; }
+.media-entry__panel[hidden] { display: none; }
+.media-entry__panel--library { padding: 0; border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider); overflow: hidden; }
+.media-entry__library-list { overflow-y: auto; min-height: 0; max-height: 240px;
+  overscroll-behavior: contain; }
+.media-entry__panel--library button { width: 100%; display: flex; align-items: center;
+  gap: 12px; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--divider);
+  background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.media-entry__panel--library button:last-of-type { border-bottom: 0; }
+.media-entry__panel--library button[aria-selected="true"] {
+  border: 1px solid var(--focus); border-radius: 8px;
+  background: color-mix(in srgb, var(--focus) 10%, var(--canvas)); }
+.media-entry__panel--library button:hover { background: var(--icon-hover-bg); }
+.media-entry__panel--library button:active { background: var(--row-press-wash); }
+.media-entry__panel--library button:focus-visible { outline: 2px solid var(--focus);
+  outline-offset: -2px; }
+.media-entry__panel--library button small { display: block; margin-top: 3px;
+  color: var(--head-ink); }
+.media-entry__panel--library button .media-entry__file-icon { width: 36px; height: 36px;
+  border-radius: 7px; }
+.media-entry__panel--library button .media-entry__file-icon svg { width: 21px; height: 21px; }
+.media-entry__panel--library .row-name { min-width: 0; flex: 1; }
+.media-entry__panel--library .row-name strong { display: block; font-size: 14px;
+  font-weight: 600; overflow-wrap: anywhere; }
+.media-entry__panel--library .row-meta { display: block; margin-top: 3px;
+  color: var(--head-ink); font-size: 12px; }
+.media-entry__panel--library .row-badge { flex: none; align-self: start; margin-top: 2px;
+  padding: 2px 7px; border-radius: 999px; border: 1px solid var(--divider);
+  color: var(--head-ink); font-size: 11px; font-weight: 650; }
+.media-entry__panel--library .row-badge.is-current { border-color: var(--focus);
+  color: var(--focus); }
+.media-entry__empty { width: min(440px, 100%); padding: 32px 24px; display: flex;
+  flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.media-entry__empty-icon { width: 52px; height: 52px; flex: none; color: var(--focus); }
+.media-entry__empty-icon svg { display: block; width: 100%; height: 100%; }
+.media-entry__panel--library .media-entry__empty h3 { margin: 0; color: var(--ink);
+  font-size: 17px; font-weight: 650; line-height: 1.25; }
+.media-entry__panel--library .media-entry__empty p { margin: 0; color: var(--head-ink);
+  font-size: 13px; line-height: 1.45; }
+.media-entry__drop { min-height: 270px; flex: 1; border: 2px dashed var(--divider);
+  border-radius: 13px; background: color-mix(in srgb, var(--focus) 3%, var(--canvas));
+  display: grid; place-items: center; text-align: center; padding: 25px; }
+.media-entry__drop.is-dragging { border-color: var(--focus);
+  background: color-mix(in srgb, var(--focus) 10%, var(--canvas)); }
+.media-entry__drop > div { display: flex; flex-direction: column; align-items: center;
+  gap: 9px; }
+.media-entry__drop > .media-entry__readonly { display: block; width: 100%;
+  align-items: initial; }
+.media-entry__drop > .media-entry__readonly strong,
+.media-entry__drop > .media-entry__readonly p { text-align: left; }
+.media-entry__drop [hidden] { display: none; }
+.media-entry__drop strong { font-size: 17px; }
+.media-entry__drop p, .media-entry__note { margin: 0; font-size: 12px; color: var(--head-ink); }
+.media-entry__drop p strong { font-size: inherit; color: var(--ink); font-weight: 650; }
+.media-entry__upload-icon { font-size: 36px; color: var(--focus); line-height: 1; }
+.media-entry__upload-btn { margin-top: 5px; padding: 9px 15px;
+  border: 1px solid var(--active-bg); border-radius: 9px; background: var(--active-bg);
+  color: var(--active-ink); font-weight: 600; cursor: pointer; }
+.media-entry__upload-btn:hover { filter: brightness(1.12); box-shadow: 0 4px 12px #0002; }
+.media-entry__note { padding: 12px 0 0; }
+.media-entry__existing { color: var(--focus) !important; font-weight: 650; }
+.media-entry__selected { display: flex; align-items: center; gap: 12px;
+  padding: 12px; border: 1px solid var(--divider); border-radius: 9px;
+  background: var(--icon-hover-bg); }
+.media-entry__selected-main { min-width: 0; flex: 1; }
+.media-entry__selected-main strong { display: block; font-size: 14px; font-weight: 650;
+  overflow-wrap: anywhere; }
+.media-entry__selected-main p { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__selected .media-entry__upload-btn { margin-top: 0; flex: none; }
+.media-entry__replacing { margin: 10px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__replacing strong { color: var(--ink); }
+
+/* Error dialog */
+.media-error-dialog { position: fixed; inset: auto; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: min(410px, calc(100vw - 32px));
+  height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 0;
+  border-radius: 14px; background: var(--canvas); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
+.media-error-dialog::backdrop { background: var(--backdrop); }
+.media-error-dialog h2 { margin: 0 0 10px; font-size: 18px; }
+.media-error-dialog p { margin: 0 0 14px; color: var(--head-ink); line-height: 1.45; }
+.media-error-dialog button { display: block; margin-left: auto; min-height: 38px;
+  padding: 0 16px; border: 0; border-radius: 9px; background: var(--active-bg);
+  color: var(--active-ink); font-weight: 600; cursor: pointer; }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  padding: 10px 16px; border-radius: 9px; background: var(--active-bg);
+  color: var(--active-ink); font-weight: 600; box-shadow: var(--shadow-dialog);
+  z-index: 20; }
+
+/* Preview controls */
+.preview-controls { position: fixed; right: 14px; bottom: 14px; display: flex;
+  gap: 7px; flex-wrap: wrap; justify-content: flex-end; z-index: 30; }
+.preview-controls button { font-size: 12px; padding: 8px 11px;
+  border: 1px solid var(--divider); border-radius: 8px; background: var(--canvas);
+  box-shadow: 0 5px 20px #0002; }
+.preview-controls button[aria-pressed="true"] { border-color: var(--focus);
+  background: color-mix(in srgb, var(--focus) 12%, var(--canvas)); }
+.preview-note { max-width: 62ch; margin: 0 0 18px; color: var(--head-ink);
+  font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 650px) {
+  dialog.editor { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  dialog.editor .editor__content { padding: 18px; }
+  .media-entry__panel { padding: 0 18px; }
+  .media-entry__drop { min-height: 220px; }
+  .media-entry__panel--library { padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.editor[open] { animation: none; }
+  dialog.editor.closing { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="logo">GKPS</div>
+    <button aria-label="Bible">▤</button>
+    <button aria-label="Songs">♫</button>
+    <button class="active" aria-label="Tata Ibadah">≡</button>
+    <button aria-label="Media Library">▣</button>
+  </aside>
+  <main>
+    <p class="preview-note">
+      Static preview of the real Edit media dialog and media picker (one form serves create and Edit) with the companion-free upload path (spec 273). The dialog uses the app's editor and media-entry classes and layout; only the companion reachability check, in-browser identification, the online transfer and the server save are simulated. Check those against the live app after implementation. Use the controls bottom-right: theme, current file missing, empty library, library unavailable (upload goes online instead), and online sharing unconfigured (the save is refused).
+    </p>
+    <div class="page-head">
+      <h1>Ibadah Minggu</h1>
+      <span class="date">25 Oktober 2026</span>
+    </div>
+    <section class="stage" aria-label="Tata Ibadah">
+      <div class="stage-item">
+        <div class="media-mark" data-mark="text" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h9"/></svg>
+        </div>
+        <div class="body">
+          <h2 class="title">Pembukaan</h2>
+          <p class="sub">Text · Pembukaan</p>
+        </div>
+      </div>
+      <div class="stage-item" id="mediaRow">
+        <div class="media-mark" data-mark="image" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3.5 3.5 2.5-2.5 5 5"/></svg>
+        </div>
+        <div class="body">
+          <h2 class="title" id="mediaTitle">random.jpg</h2>
+          <p class="sub" id="mediaSub">Image · random.jpg</p>
+        </div>
+        <div class="acts">
+          <button class="ctrl" data-edit-media aria-label="Edit this media entry" title="Edit">
+            <svg viewBox="0 0 20 20"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-3z"/><path d="M11.6 5.4l3 3"/></svg>
+          </button>
+          <button class="ctrl" aria-label="Delete this media entry" title="Delete">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="add-row">
+        <button>+ Text</button><button>+ Song</button><button>+ Passage</button><button>+ Media</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog class="editor" id="editMedia" aria-labelledby="editMediaTitle">
+  <div class="editor__content">
+    <h2 class="editor__title" id="editMediaTitle">Edit media</h2>
+    <form class="editor__form" id="editForm" data-entry-form="media" data-entry-mode="edit"
+          data-media-edit data-media-current-hash="current-image" data-media-current-name="random.jpg">
+      <div class="media-entry__scroll">
+      <div class="editor__field">
+        <label id="editFileLabel">File</label>
+        <div class="media-entry__picker">
+
+          <div class="media-entry__tabs" role="tablist" aria-label="Choose media source" data-media-tab="upload">
+        <span class="media-entry__tab-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" data-media-tab-button="upload" aria-selected="true">Upload</button>
+        <button type="button" role="tab" data-media-tab-button="library" aria-selected="false">Media Library</button>
+      </div>
+
+      <div class="media-entry__panel" data-media-panel="upload">
+        <div class="media-entry__drop" data-media-drop>
+          <div class="media-entry__readonly" id="currentStrip" data-media-edit-hash="current-image">
+            <strong id="currentName">random.jpg</strong>
+            <p id="currentMeta">Image · 2.8 MB · <span data-media-edit-availability>Available on this computer</span></p>
+          </div>
+
+          <div data-media-prompt>
+            <span class="media-entry__upload-icon" aria-hidden="true">⇧</span>
+            <strong>Drop a file here</strong>
+            <span>or</span>
+            <button type="button" class="media-entry__upload-btn" data-media-choose>Choose file to upload</button>
+            <p><strong>Supported files:</strong> images, audio, video, PDF, and PPT/PPTX<br><strong>Maximum 200 MB</strong> per file</p>
+          </div>
+          <div data-media-selected hidden>
+            <span class="media-entry__file-icon" data-media-selected-icon aria-hidden="true"></span>
+            <div class="media-entry__selected-main">
+              <strong data-media-selected-name></strong>
+              <p data-media-selected-meta></p>
+              <p class="media-entry__existing" data-media-existing hidden>Already in Media Library</p>
+              <p class="media-entry__replacing" data-media-replacing hidden></p>
+            </div>
+            <button type="button" class="media-entry__upload-btn" data-media-choose>Choose another file</button>
+          </div>
+        </div>
+        <p class="media-entry__note" data-media-note>The new file will be copied to this computer's Media Library when the entry is saved. The current file stays in the library.</p>
+        <input type="file" data-media-file accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.avif,.heic,.mp3,.flac,.ogg,.oga,.wav,.m4a,.mp4,.webm,.ogv,.avi,.mpeg,.mpg,.mov,.pdf,.ppt,.pptx" hidden>
+      </div>
+
+      <div class="media-entry__panel media-entry__panel--library" data-media-panel="library" hidden>
+        <div class="media-entry__library-list" data-media-library-list></div>
+      </div>
+
+        </div><!-- .media-entry__picker -->
+      </div><!-- file field -->
+
+      <div class="editor__field">
+        <label for="editTitleInput">Entry title <span class="editor__hint">(optional)</span></label>
+        <input type="text" id="editTitleInput" name="title" maxlength="64"
+               placeholder="If blank, the file name is shown" value="">
+      </div>
+      </div>
+
+      <div class="editor__actions">
+        <button class="editor__save" type="submit">Save</button>
+        <button class="editor__cancel" type="button" data-editor-close>Cancel</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog class="media-error-dialog" id="mediaError" aria-labelledby="mediaErrorTitle">
+  <h2 id="mediaErrorTitle">Could not replace the file</h2>
+  <p id="mediaErrorMessage">The local library is unavailable. Try again when it is reachable.</p>
+  <button type="button" id="mediaErrorClose">OK</button>
+</dialog>
+
+<div class="preview-controls" role="group" aria-label="Preview state">
+  <button type="button" id="themeToggle" aria-pressed="false">Dark theme</button>
+  <button type="button" id="missingToggle" aria-pressed="false">Current file missing</button>
+  <button type="button" id="emptyToggle" aria-pressed="false">Empty library</button>
+  <button type="button" id="unavailableToggle" aria-pressed="false">Library unavailable</button>
+  <button type="button" id="onlineToggle" aria-pressed="false">Online sharing unconfigured</button>
+  <button type="button" id="resetPreview">Reset</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var icons = {
+    image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3.5 3.5 2.5-2.5 5 5"/></svg>',
+    audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+    video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 5l3 5m4-5 3 5"/><path d="m10 12 5 3-5 3z"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v5h5M8 16h8M8 19h6"/></svg>',
+    slides: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 18v3m-4 0h8M7 9h10M7 12h7"/></svg>',
+    missing: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v8M14 2v5h5M4 5v15a2 2 0 0 0 2 2h7"/><circle cx="18" cy="18" r="4"/><path d="M18 16v2m0 2h.01"/></svg>'
+  };
+
+  var names = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
+  var files = [
+    { sha: 'current-image', name: 'random.jpg', family: 'image', size: '2.8 MB', when: '12 Oct 2026' },
+    { sha: 'video-1', name: 'Choir video.mp4', family: 'video', size: '186 MB', when: '17 Oct 2026' },
+    { sha: 'slides-1', name: 'Sunday slides.pptx', family: 'slides', size: '6.8 MB', when: '16 Oct 2026' },
+    { sha: 'image-2', name: 'Opening image.jpg', family: 'image', size: '3.2 MB', when: '14 Oct 2026' },
+    { sha: 'pdf-1', name: 'Sermon notes.pdf', family: 'pdf', size: '2.4 MB', when: '10 Oct 2026' },
+    { sha: 'audio-1', name: 'Instrumental prelude.mp3', family: 'audio', size: '69.4 MB', when: '8 Oct 2026' }
+  ];
+
+  var current = { sha: 'current-image', name: 'random.jpg', family: 'image', size: '2.8 MB' };
+  var selected = null;          // {kind:'library'|'upload', file, sha, name, family, size, reused}
+  var libraryEmpty = false;
+  var libraryUnavailable = false;
+  var onlineUnconfigured = false;
+  var currentMissing = false;
+  var busy = false;
+  var dialog = document.getElementById('editMedia');
+  var form = document.getElementById('editForm');
+  var strip = document.getElementById('currentStrip');
+  var currentName = document.getElementById('currentName');
+  var currentMeta = document.getElementById('currentMeta');
+  var tabs = form.querySelector('.media-entry__tabs');
+  var panels = form.querySelectorAll('[data-media-panel]');
+  var libraryList = form.querySelector('[data-media-library-list]');
+  var drop = form.querySelector('[data-media-drop]');
+  var prompt = form.querySelector('[data-media-prompt]');
+  var selectedBox = form.querySelector('[data-media-selected]');
+  var selectedIcon = form.querySelector('[data-media-selected-icon]');
+  var selectedName = form.querySelector('[data-media-selected-name]');
+  var selectedMeta = form.querySelector('[data-media-selected-meta]');
+  var existing = form.querySelector('[data-media-existing]');
+  var replacing = form.querySelector('[data-media-replacing]');
+  var note = form.querySelector('[data-media-note]');
+  var fileInput = form.querySelector('[data-media-file]');
+  var save = form.querySelector('.editor__save');
+  var titleInput = document.getElementById('editTitleInput');
+  var errorDialog = document.getElementById('mediaError');
+  var errorTitle = document.getElementById('mediaErrorTitle');
+  var errorText = document.getElementById('mediaErrorMessage');
+  var toast = null;
+
+  function iconHTML(family) { return icons[family] || icons.missing; }
+  function mark(family) {
+    document.querySelectorAll('[data-mark]').forEach(function (el) {
+      el.innerHTML = family === 'text' ? '<svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h9"/></svg>'
+        : icons[family] || icons.missing;
+    });
+  }
+  function setBusy(state) {
+    busy = state;
+    save.disabled = busy || (!selected && !currentMissing);
+    save.textContent = busy ? 'Saving…' : 'Save';
+  }
+  function showToast(message) {
+    if (toast) toast.remove();
+    toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(function () { if (toast && toast.isConnected) toast.remove(); }, 2600);
+  }
+  function showError(title, message) {
+    errorTitle.textContent = title;
+    errorText.textContent = message;
+    if (!errorDialog.open) errorDialog.showModal();
+  }
+  function closeError() { if (errorDialog.open) errorDialog.close(); }
+
+  function renderCurrent() {
+    strip.classList.toggle('is-available', !libraryUnavailable && !currentMissing);
+    strip.classList.toggle('is-unavailable', libraryUnavailable);
+    strip.classList.toggle('is-missing', !libraryUnavailable && currentMissing);
+    currentName.textContent = current.name;
+    var availability = libraryUnavailable ? 'Local library unavailable'
+      : currentMissing ? 'File missing on this computer'
+      : 'Available on this computer';
+    currentMeta.innerHTML = (names[current.family] || 'Media') + ' · ' + current.size +
+      ' · <span data-media-edit-availability>' + availability + '</span>';
+  }
+
+  function currentSelection() {
+    return {
+      kind: 'library', sha: current.sha, name: current.name, family: current.family,
+      size: current.size, reused: true, isCurrent: !currentMissing
+    };
+  }
+
+  function renderLibrary() {
+    libraryList.replaceChildren();
+    if (libraryUnavailable) {
+      var empty = document.createElement('div');
+      empty.className = 'media-entry__empty';
+      empty.setAttribute('role', 'status');
+      var icon = document.createElement('span');
+      icon.className = 'media-entry__empty-icon';
+      icon.innerHTML = icons.missing;
+      var h = document.createElement('h3');
+      h.textContent = 'Local library unavailable';
+      var p = document.createElement('p');
+      p.textContent = 'Upload a file instead — it will be shared online for seven days.';
+      empty.append(icon, h, p);
+      libraryList.appendChild(empty);
+      return;
+    }
+    var listed = (libraryEmpty ? [] : files.slice())
+      .filter(function (file) { return !(file.sha === current.sha && currentMissing); });
+    if (!currentMissing && !libraryUnavailable &&
+        !listed.some(function (file) { return file.sha === current.sha; })) {
+      listed.unshift({ sha: current.sha, name: current.name, family: current.family,
+        size: current.size, when: 'Current file' });
+    }
+    if (!listed.length) {
+      var empty2 = document.createElement('div');
+      empty2.className = 'media-entry__empty';
+      empty2.setAttribute('role', 'status');
+      var icon2 = document.createElement('span');
+      icon2.className = 'media-entry__empty-icon';
+      icon2.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="38" height="38" rx="4"/><circle cx="17" cy="16" r="3.5"/><path d="m6 36 12-12 8 8 7-7 9 9"/></svg>';
+      var h2 = document.createElement('h3');
+      h2.textContent = 'No media in this library yet';
+      var p2 = document.createElement('p');
+      p2.textContent = 'Upload a file to add it to this computer’s Media Library.';
+      empty2.append(icon2, h2, p2);
+      libraryList.appendChild(empty2);
+      return;
+    }
+    listed.forEach(function (file) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', String(selected && selected.sha === file.sha));
+      var icon = document.createElement('span');
+      icon.className = 'media-entry__file-icon';
+      icon.innerHTML = iconHTML(file.family);
+      var text = document.createElement('span');
+      text.className = 'row-name';
+      var strong = document.createElement('strong');
+      strong.textContent = file.name;
+      var meta = document.createElement('small');
+      meta.textContent = names[file.family] + ' · ' + file.size + ' · ' + file.when;
+      text.append(strong, meta);
+      button.append(icon, text);
+      if (file.sha === current.sha && !currentMissing) {
+        var badge = document.createElement('span');
+        badge.className = 'row-badge is-current';
+        badge.textContent = 'Current';
+        button.appendChild(badge);
+      }
+      button.addEventListener('click', function () {
+        selected = { kind: 'library', sha: file.sha, name: file.name, family: file.family, size: file.size, reused: true };
+        renderSelection();
+        renderLibrary();
+      });
+      libraryList.appendChild(button);
+    });
+  }
+
+  function renderSelection() {
+    note.textContent = libraryUnavailable
+      ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer. The current file stays in the library.'
+      : 'The new file will be copied to this computer\'s Media Library when the entry is saved. The current file stays in the library.';
+    if (!selected) {
+      selectedBox.hidden = true;
+      prompt.hidden = false;
+      save.disabled = busy || currentMissing;
+      return;
+    }
+    if (selected.isCurrent && tabs.dataset.mediaTab === 'upload') {
+      prompt.hidden = false;
+      selectedBox.hidden = true;
+      save.disabled = busy;
+      return;
+    }
+    prompt.hidden = true;
+    selectedBox.hidden = false;
+    selectedIcon.innerHTML = iconHTML(selected.family);
+    selectedName.textContent = selected.name;
+    selectedMeta.textContent = names[selected.family] + ' · ' + selected.size +
+      (selected.reused ? ' · Library filename' : '');
+    existing.hidden = !selected.reused;
+    replacing.hidden = false;
+    if (selected.isCurrent) {
+      replacing.innerHTML = 'Currently in use. Choose another file to replace it.';
+    } else {
+      replacing.innerHTML = 'This entry will use <strong>' + selected.name +
+        '</strong>. The current file stays in the library.';
+    }
+    save.disabled = busy;
+  }
+
+  function render() {
+    renderCurrent();
+    renderLibrary();
+    renderSelection();
+    selectTab(tabs.dataset.mediaTab || 'library');
+  }
+
+  function selectTab(tab) {
+    tabs.dataset.mediaTab = tab;
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-media-tab-button]'), function (button) {
+      button.setAttribute('aria-selected', String(button.dataset.mediaTabButton === tab));
+    });
+    Array.prototype.forEach.call(panels, function (panel) {
+      panel.hidden = panel.dataset.mediaPanel !== tab;
+    });
+    if (tab === 'library') {
+      var row = libraryList.querySelector('[aria-selected="true"]');
+      if (row) row.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  tabs.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-media-tab-button]');
+    if (button) selectTab(button.dataset.mediaTabButton);
+  });
+
+  form.querySelectorAll('[data-media-choose]').forEach(function (button) {
+    button.addEventListener('click', function () { fileInput.value = ''; fileInput.click(); });
+  });
+
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var family = /\.(png|jpe?g|gif|webp|bmp|tiff?|avif|heic)$/i.test(file.name) ? 'image'
+      : /\.(mp3|flac|ogg|oga|wav|m4a)$/i.test(file.name) ? 'audio'
+      : /\.(mp4|webm|ogv|avi|mpeg|mpg|mov)$/i.test(file.name) ? 'video'
+      : /\.pdf$/i.test(file.name) ? 'pdf'
+      : /\.(ppt|pptx)$/i.test(file.name) ? 'slides' : 'image';
+    selected = {
+      kind: 'upload', sha: 'upload-' + file.name, name: file.name, family: family,
+      size: Math.max(1, Math.round(file.size / 1048576 * 10) / 10) + ' MB', reused: false
+    };
+    renderSelection();
+  });
+
+  drop.addEventListener('dragover', function (event) { event.preventDefault(); drop.classList.add('is-dragging'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('is-dragging'); });
+  drop.addEventListener('drop', function (event) {
+    event.preventDefault();
+    drop.classList.remove('is-dragging');
+    var file = event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (busy) return;
+    if (!selected && currentMissing) {
+      showError('No replacement chosen', 'Choose a file from the Media Library or upload one before saving.');
+      return;
+    }
+    if (libraryUnavailable && onlineUnconfigured) {
+      showError('Online sharing is not configured', 'The local library is unavailable and online sharing is not configured on this server, so the file was not uploaded and the entry was not saved.');
+      return;
+    }
+    busy = true;
+    save.disabled = true;
+    save.textContent = 'Saving…';
+    setTimeout(function () {
+      var chosen = selected || current;
+      var row = document.getElementById('mediaRow');
+      document.getElementById('mediaTitle').textContent = chosen.name;
+      document.getElementById('mediaSub').textContent = (names[chosen.family] || 'Media') + ' · ' + chosen.name;
+      document.querySelectorAll('[data-mark]').forEach(function (el) {
+        el.innerHTML = icons[chosen.family] || icons.missing;
+      });
+      current = { sha: chosen.sha, name: chosen.name, family: chosen.family, size: chosen.size };
+      selected = null;
+      currentMissing = false;
+      busy = false;
+      dialog.close();
+      renderCurrent();
+      renderLibrary();
+      showToast(libraryUnavailable ? 'Media entry updated — file shared online for seven days' : 'Media entry updated');
+    }, 500);
+  });
+
+  form.querySelector('[data-editor-close]').addEventListener('click', function () { dialog.close(); });
+  document.getElementById('mediaErrorClose').addEventListener('click', closeError);
+  errorDialog.addEventListener('click', function (event) { if (event.target === errorDialog) closeError(); });
+
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    this.setAttribute('aria-pressed', String(!dark));
+    this.textContent = dark ? 'Dark theme' : 'Light theme';
+  });
+  document.getElementById('missingToggle').addEventListener('click', function () {
+    currentMissing = !currentMissing;
+    if (currentMissing) selected = null;
+    this.setAttribute('aria-pressed', String(currentMissing));
+    render();
+  });
+  document.getElementById('emptyToggle').addEventListener('click', function () {
+    libraryEmpty = !libraryEmpty;
+    this.setAttribute('aria-pressed', String(libraryEmpty));
+    renderLibrary();
+  });
+  document.getElementById('unavailableToggle').addEventListener('click', function () {
+    libraryUnavailable = !libraryUnavailable;
+    this.setAttribute('aria-pressed', String(libraryUnavailable));
+    renderLibrary();
+    renderCurrent();
+    renderSelection();
+  });
+  document.getElementById('onlineToggle').addEventListener('click', function () {
+    onlineUnconfigured = !onlineUnconfigured;
+    if (onlineUnconfigured) libraryUnavailable = true;
+    this.setAttribute('aria-pressed', String(onlineUnconfigured));
+    document.getElementById('unavailableToggle').setAttribute('aria-pressed', String(libraryUnavailable));
+    render();
+  });
+  document.getElementById('resetPreview').addEventListener('click', function () {
+    currentMissing = false; libraryEmpty = false; libraryUnavailable = false; onlineUnconfigured = false; selected = null;
+    ['missingToggle', 'emptyToggle', 'unavailableToggle', 'onlineToggle'].forEach(function (id) {
+      document.getElementById(id).setAttribute('aria-pressed', 'false');
+    });
+    render();
+  });
+
+  dialog.addEventListener('close', function () {
+    if (!busy) { selected = null; renderSelection(); }
+  });
+
+  // Open from the row's Edit button.
+  document.querySelector('[data-edit-media]').addEventListener('click', function () {
+    selected = currentMissing ? null : currentSelection();
+    render();
+    selectTab('upload');
+    if (!dialog.open) dialog.showModal();
+    var active = tabs.querySelector('[aria-selected="true"]');
+    if (active) active.focus();
+  });
+
+  // Open on load so the preview shows the dialog without a click.
+  if (!dialog.open) {
+    selected = currentMissing ? null : currentSelection();
+    render();
+    selectTab('upload');
+    dialog.showModal();
+  }
+
+  // A demo of the missing-file state starts with the current file present.
+  render();
+})();
+</script>
+</body>
+</html>

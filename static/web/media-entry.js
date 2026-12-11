@@ -1,4 +1,4 @@
-/* Media entry creation: binary bytes go to the loopback companion, metadata to Django. */
+/* Media entry creation: binary bytes go to the loopback companion — or, when\n   it cannot be reached, to the temporary online store — metadata to Django. */
 (function () {
   'use strict';
   var helper = 'http://127.0.0.1:63174/v1';
@@ -104,7 +104,9 @@
         filename.textContent = uploaded.reused ? 'Library filename: ' + uploaded.name : '';
         form.querySelector('[data-media-note]').textContent = uploaded.reused
           ? 'This entry will use ' + uploaded.name + '. No second file copy will be made.'
-          : "The file will be copied to this computer's Media Library when the entry is saved.";
+          : uploaded.online
+            ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
+            : "The file will be copied to this computer's Media Library when the entry is saved.";
         if (isEdit) form.querySelector('[data-media-note]').textContent += ' The current file stays in the library.';
       } else if (isEdit && selected.library && selected.library.sha256 !== currentHash) {
         var libraryItem = selected.library;
@@ -202,7 +204,15 @@
         if (form.isConnected) {
           libraryList.replaceChildren();
           libraryList.classList.remove('is-empty');
-          libraryList.textContent = 'Local library unavailable.';
+          var unavailable = document.createElement('div');
+          unavailable.className = 'media-entry__empty';
+          unavailable.setAttribute('role', 'status');
+          var unavailableHeading = document.createElement('h3');
+          unavailableHeading.textContent = 'Local library unavailable';
+          var unavailableHelper = document.createElement('p');
+          unavailableHelper.textContent = 'Local library unavailable on this computer. Upload a file instead — it will be shared online for seven days.';
+          unavailable.append(unavailableHeading, unavailableHelper);
+          libraryList.appendChild(unavailable);
         }
       }
     }
@@ -221,11 +231,73 @@
         selected.upload = Object.assign({ chosenName: file.name, sourceFile: file }, result);
         selectTab('upload');
       } catch (problem) {
+        if (problem instanceof TypeError && form.isConnected) {
+          /* The companion cannot be reached (a network failure, as opposed\n             to its refusal of the file): identify the file in the page and\n             share it online on save instead (spec 273). */
+          try {
+            var identified = await window.gkpsMediaIdentify.identify(file);
+            if (!form.isConnected) return;
+            selected.upload = Object.assign({ chosenName: file.name, sourceFile: file, online: true }, identified);
+            selectTab('upload');
+            return;
+          } catch (localProblem) {
+            problem = localProblem;
+          }
+        }
         var unsupported = /not supported|malformed|file ended|plain filename/i.test(problem.message || '');
         showError(unsupported ? 'File not supported' : 'Could not add file',
                   problem.message || 'The local library is unavailable.');
         sync();
       }
+    }
+    async function identifyLocal(file) {
+      return window.gkpsMediaIdentify.identify(file);
+    }
+    function putOnline(url, file) {
+      return new Promise(function (resolve, reject) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('PUT', url);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable && event.total) {
+            save.textContent = 'Uploading… ' + Math.round(event.loaded / event.total * 100) + '%';
+          }
+        };
+        xhr.onload = function () {
+          if (xhr.status >= 200 && xhr.status < 300) resolve();
+          else reject(new Error('The online upload could not be completed. Try again.'));
+        };
+        xhr.onerror = function () {
+          reject(new Error('The online upload could not be completed. Try again.'));
+        };
+        xhr.send(file);
+      });
+    }
+    async function uploadOnline(item) {
+      await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ sha256: item.sha256, size: item.size,
+                               family: item.family, name: item.name })
+      }));
+      var beginResponse = await fetch('/media-library/cloud/' + item.sha256 + '/begin/', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRFToken': csrf() }
+      });
+      var begin = await beginResponse.json();
+      if (!beginResponse.ok) {
+        var refusal = new Error(begin.error || 'Online sharing is unavailable.');
+        if (beginResponse.status === 503) refusal.unconfigured = true;
+        throw refusal;
+      }
+      if (!begin.online) {
+        await putOnline(begin.url, item.sourceFile);
+        var completed = await responseJson(await fetch(begin.complete_url, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + begin.completion_token }
+        }));
+        if (!completed.online) throw new Error('The online upload could not be verified. Try again.');
+      }
+      return { sha256: item.sha256, size: item.size, family: item.family, name: item.name };
     }
     tabs.onclick = function (event) {
       var button = event.target.closest('[data-media-tab-button]');
@@ -247,31 +319,54 @@
       if (!item) return;
       save.disabled = true;
       try {
+        var registeredOnline = false;
         if (item.sourceFile) {
-          var local = await status();
-          var imported = await responseJson(await fetch(helper + '/import', {
-            method: 'POST', mode: 'cors', body: item.sourceFile,
-            headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': item.sourceFile.name }
-          }));
-          if (imported.sha256 !== item.sha256 || imported.family !== item.family) {
-            throw new Error('The selected file changed since inspection. Choose it again.');
+          if (item.online) {
+            item = await uploadOnline(item);
+            registeredOnline = true;
+          } else {
+            try {
+              var local = await status();
+              var imported = await responseJson(await fetch(helper + '/import', {
+                method: 'POST', mode: 'cors', body: item.sourceFile,
+                headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': item.sourceFile.name }
+              }));
+              if (imported.sha256 !== item.sha256 || imported.family !== item.family) {
+                throw new Error('The selected file changed since inspection. Choose it again.');
+              }
+              item = imported;
+            } catch (problem) {
+              if (!(problem instanceof TypeError)) throw problem;
+              /* The companion went away after inspection: identify the file\n                 again here, compare, and share it online instead (spec 273). */
+              var identified = await identifyLocal(item.sourceFile);
+              if (identified.sha256 !== item.sha256 || identified.family !== item.family) {
+                throw new Error('The selected file changed since inspection. Choose it again.');
+              }
+              item = await uploadOnline(Object.assign({}, item, identified, { sourceFile: item.sourceFile }));
+              registeredOnline = true;
+            }
           }
-          item = imported;
         }
-        var registered = await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-          body: JSON.stringify({ sha256: item.sha256, size: item.size,
-                                 family: item.family, name: item.name })
-        }));
+        var registered = item;
+        if (!registeredOnline) {
+          registered = await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+            body: JSON.stringify({ sha256: item.sha256, size: item.size,
+                                   family: item.family, name: item.name })
+          }));
+        }
         if (!form.isConnected) return;
         form.querySelector('[name="media"]').value = registered.sha256;
         form.querySelector('[name="media_filename"]').value = item.name;
         form.dataset.mediaReady = 'true';
+        save.textContent = 'Save';
         save.disabled = false;
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       } catch (problem) {
-        showError('Could not save media', problem.message || 'Try again.');
+        save.textContent = 'Save';
+        showError(problem.unconfigured ? 'Online sharing is not configured' : 'Could not save media',
+                  problem.message || 'Try again.');
         sync();
       }
     }, true);

@@ -1,11 +1,15 @@
 """Browser acceptance for the local Media Library shell and media entry picker."""
 from datetime import date, datetime, timezone
+import hashlib
+import io
 import json
 import os
 import shutil
 import tempfile
+import threading
 import time
 import unittest
+import zipfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -13,7 +17,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
 from django.urls import reverse
 
-from multimedia.tatib.models import TataIbadah, MediaIdentity, ServiceEntry, ServiceEntryKind
+from multimedia.tatib.models import TataIbadah, MediaIdentity, MediaShare, ServiceEntry, ServiceEntryKind
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -1460,3 +1464,226 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.wait_for_timeout(2500)  # one 2s poll
         self._assert_no_row_moved(page, 'a status poll')
         page.close()
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
+    """Spec 273: the Upload tab works when the companion cannot be reached.
+
+    The companion host is aborted at the browser network layer; the R2 host
+    the browser PUTs to is faked by a Playwright route, and the server-side
+    boto3 client is faked in-process so the real begin/complete endpoints run.
+    """
+
+    JPEG = b'\xff\xd8\xff\xe0' + b'\x00' * 200 + b'\xff\xd9'
+    PDF = b'%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n'
+
+    def setUp(self):
+        super().setUp()
+        self.service = TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
+        self.put_bodies = {}
+        bodies = self.put_bodies
+
+        class FakeR2:
+            def generate_presigned_url(self, operation, Params, ExpiresIn=0):
+                return 'https://r2.test/' + Params['Key']
+
+            def head_object(self, Bucket, Key):
+                return {'ContentLength': len(bodies[Key.rsplit('/', 1)[-1]])}
+
+        self.env_patch = patch.dict(os.environ, {
+            'GKPS_R2_ACCOUNT_ID': 'testacct', 'GKPS_R2_BUCKET': 'test-bucket',
+            'GKPS_R2_ACCESS_KEY_ID': 'testkey', 'GKPS_R2_SECRET_ACCESS_KEY': 'testsecret',
+            'GKPS_R2_PREFIX': 'temporary-media/test'})
+        self.env_patch.start()
+        self.client_patch = patch('multimedia.media_handoff.client', lambda: FakeR2())
+        self.client_patch.start()
+        if self._testMethodName == 'test_replace_entry_file_by_upload_when_companion_unreachable':
+            old = MediaIdentity.objects.create(sha256='b' * 64, byte_count=2048, family='pdf',
+                                               display_filename='service.pdf')
+            self.old_entry = ServiceEntry.objects.create(
+                tatib=self.service, order_number=1, kind=ServiceEntryKind.MEDIA, media=old,
+                media_filename='service.pdf', title='Opening')
+        self.playwright = sync_playwright().start()
+        try:
+            self.browser = self.playwright.chromium.launch()
+        except Exception as error:
+            self.playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+
+    def tearDown(self):
+        self.browser.close()
+        self.playwright.stop()
+        self.client_patch.stop()
+        self.env_patch.stop()
+        super().tearDown()
+
+    def offline_page(self, path, fail_put=False):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.route('http://127.0.0.1:63174/**', lambda route: route.abort())
+
+        def r2(route):
+            cors = {'Access-Control-Allow-Origin': '*',
+                    'Access-Control-Allow-Methods': 'PUT, OPTIONS',
+                    'Access-Control-Allow-Headers': 'content-type'}
+            if fail_put:
+                route.abort()
+                return
+            if route.request.method == 'OPTIONS':
+                route.fulfill(status=204, headers=cors)
+                return
+            key = route.request.url.rsplit('/', 1)[-1]
+            self.put_bodies[key] = route.request.post_data_buffer or b''
+            route.fulfill(status=200, headers=cors)
+
+        page.route('https://r2.test/**', r2)
+        page.goto(self.live_server_url + path)
+        return page
+
+    def open_create(self, page):
+        page.locator('[data-entry-open="media"]').first.dispatch_event('click')
+        form = page.locator('form[data-media-create]')
+        expect(form).to_be_visible()
+        return form
+
+    def choose(self, page, name, buffer, mime='application/octet-stream'):
+        page.locator('[data-media-file]').set_input_files(
+            {'name': name, 'mimeType': mime, 'buffer': buffer})
+
+    def service_url(self):
+        return reverse('web-tatib-service', args=[self.service.pk])
+
+    def db(self, fn):
+        """Run an ORM query on a plain thread: Playwright's sync bridge marks
+        this thread async-capable, where Django refuses synchronous ORM use."""
+        outcome = {}
+
+        def run():
+            from django.db import connection
+            try:
+                outcome['value'] = fn()
+            except BaseException as exc:
+                outcome['error'] = exc
+            finally:
+                connection.close()
+
+        worker = threading.Thread(target=run)
+        worker.start()
+        worker.join()
+        if 'error' in outcome:
+            raise outcome['error']
+        return outcome['value']
+
+    def media_entry_count(self):
+        return self.db(lambda: ServiceEntry.objects.filter(
+            tatib=self.service, kind=ServiceEntryKind.MEDIA).count())
+
+    def test_create_entry_by_upload_when_companion_unreachable(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        expect(form.locator('[data-media-selected-meta]')).to_contain_text('Image')
+        expect(form.locator('[data-media-note]')).to_contain_text('shared online for seven days')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text('choir.jpg')
+        sha = hashlib.sha256(self.JPEG).hexdigest()
+        entry = self.db(lambda: ServiceEntry.objects.get(
+            tatib=self.service, kind=ServiceEntryKind.MEDIA))
+        self.assertEqual(entry.media_id, sha)
+        self.assertEqual(self.put_bodies.get(sha), self.JPEG)
+        share = self.db(lambda: MediaShare.objects.get(pk=sha))
+        self.assertEqual(share.status, 'available')
+
+    def test_families_detected_from_content_without_companion(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('[Content_Types].xml',
+                             '<Types><Override PartName="/ppt/presentation.xml" '
+                             'ContentType="application/vnd.openxmlformats-officedocument.'
+                             'presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                             '<p:presentation xmlns:p="urn:x"></p:presentation>')
+        cases = [
+            ('notes.jpg', self.PDF, 'PDF'),
+            ('deck.pptx', buffer.getvalue(), 'PowerPoint'),
+            ('photo.png', self.JPEG, 'Image'),
+        ]
+        for name, data, family in cases:
+            with self.subTest(name=name):
+                page = self.offline_page(self.service_url())
+                form = self.open_create(page)
+                self.choose(page, name, data)
+                expect(form.locator('[data-media-selected-meta]')).to_contain_text(family)
+                page.close()
+
+    def test_unsupported_and_empty_files_refused_when_companion_unreachable(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'notes.png', b'definitely not an image')
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorTitle')).to_have_text('File not supported')
+        page.locator('#mediaErrorClose').click()
+        self.choose(page, 'blank.png', b'')
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorTitle')).to_have_text('File not supported')
+        self.assertEqual(self.media_entry_count(), 0)
+        self.assertEqual(self.db(lambda: MediaIdentity.objects.count()), 0)
+
+    def test_unconfigured_online_sharing_refuses_save_and_keeps_file(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        with patch.dict(os.environ, {'GKPS_R2_BUCKET': ''}):
+            form.locator('.editor__save').click()
+            page.wait_for_selector('#mediaErrorDialog[open]')
+            expect(page.locator('#mediaErrorTitle')).to_have_text('Online sharing is not configured')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        self.assertEqual(self.media_entry_count(), 0)
+
+    def test_failed_transfer_creates_no_entry(self):
+        page = self.offline_page(self.service_url(), fail_put=True)
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        self.assertEqual(self.media_entry_count(), 0)
+
+    def test_replace_entry_file_by_upload_when_companion_unreachable(self):
+        entry = self.old_entry
+        page = self.offline_page(self.service_url())
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'Local library unavailable')
+        self.choose(page, 'new.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('[data-media-selected-name]')).to_have_text('new.jpg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        entry = self.db(lambda: ServiceEntry.objects.get(pk=entry.pk))
+        self.assertEqual(entry.media_id, hashlib.sha256(self.JPEG).hexdigest())
+        self.assertEqual(entry.title, 'Opening')
+        self.assertTrue(self.db(lambda: MediaIdentity.objects.filter(pk='b' * 64).exists()))
+        expect(page.locator('.tatib__item--media').first).to_contain_text('Opening')
+
+    def test_library_tab_stays_unavailable_without_companion(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        page.locator('[data-media-tab-button="library"]').click()
+        expect(form.locator('[data-media-library-list]')).to_contain_text('Local library unavailable')
+        expect(form.locator('[data-media-library-list]')).to_contain_text('Upload a file instead')
+        self.assertEqual(form.locator('[data-media-hash]').count(), 0)

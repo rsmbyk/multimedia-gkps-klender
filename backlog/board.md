@@ -37,17 +37,16 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
 ## In progress
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-293](./items/ITEM-293-upload-media-without-companion.md) | Upload a media entry file without the companion | The Upload tab works when the companion is unreachable, so a media entry can be created — and its file replaced — from a computer without the local library | feat | P1 | L | [273](../specs/273-upload-media-without-companion/spec.md) | 2026-12-11 |
 
 
 ## In review
