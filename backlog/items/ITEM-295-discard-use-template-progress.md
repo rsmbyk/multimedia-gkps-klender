@@ -1,6 +1,6 @@
 ---
 id: ITEM-295
-status: in-progress
+status: in-review
 title: 'Discard Use template progress from the leave confirmation'
 type: feat
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-11
 updated: 2026-12-11
 spec: specs/274-discard-use-template-progress/spec.md
 branch: feat/274-discard-use-template-progress
-pr:
-issue:
+pr: 705
+issue: 704
 closed_at:
 closed_reason:
 bump:
