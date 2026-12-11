@@ -17,12 +17,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A media entry's file can now be uploaded without the local Media Library companion.** When the
+  companion is unreachable, the browser identifies the file itself, uploads it to temporary online
+  storage, and saves the entry pointing at it, so media can be prepared from any computer. Closing
+  the dialog mid-upload asks for confirmation first, and a cancelled upload saves nothing. The
+  projector computer acquires the file from temporary online storage as usual. (spec 273, ITEM-293)
+
+- **The new passage modal opens with the Bible book filter open.** Add Passage opens with the
+  book list open and Book focused; Edit stays closed and keeps the stored book. See ITEM-299.
 - **A media entry's file can be replaced.** Editing a media entry now offers the same Upload and
   Media Library picker as create: the current file is preselected, a replacement from the library
   or a fresh upload repoints the entry while keeping its title and position, a missing current file
   can be recovered the same way, and the old file stays in the library, unused. The title-only edit
   rule from spec 103 is superseded (spec 271, ITEM-291).
-
 - **Enter takes the modal's primary action.** Pressing Enter when a confirmation (leave / copy as
   template / generate confirm or leave) is open activates that confirmation's primary button
   wherever focus sits, and pressing Enter in a field of a form inside a modal submits the modal's

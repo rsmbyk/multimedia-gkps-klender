@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-11
-**slices**: `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -92,6 +92,18 @@ revision SHALL still key it. (spec 166)
 - **Given** neither changes, **When** the same deck is requested twice, **Then** it is converted once.
 - **Given** a derivative produced by an older renderer, **When** the new one is written, **Then** the
   library's own record — the deck's SHA, name, family, references and deadline — is unchanged.
+
+### R8 — A media entry's file can be uploaded when the companion is unavailable
+
+When the browser cannot reach the local companion — a network failure at any step of choosing or saving, as opposed to the companion refusing the file — the media entry dialog's Upload tab SHALL still work, for creating an entry and for replacing its file (spec 271): the browser SHALL identify the file in the page (streaming SHA-256 over the whole file, and family from content signatures mirroring the companion's five-family checks, under the same limits — plain filename, 1 byte to 200 MB), register its `MediaIdentity`, upload the bytes directly to the temporary online store under a signed one-object URL, and complete the handoff before saving the entry. An entry SHALL NOT be saved pointing at bytes that exist nowhere reachable: when online sharing is unconfigured or the transfer fails, the save SHALL be refused with an error naming the cause, the dialog SHALL stay open with the chosen file intact, and no entry SHALL be created. Bytes uploaded this way live in the temporary store for the same seven days as any share; a companion-equipped computer acquires them by SHA-256 under the existing rules, and an unfetched copy expires to the existing missing-file state. When the companion is reachable, the existing local flow is unchanged, and the Media Library tab still offers no pick while the companion is unreachable. Closing the dialog while identification or a transfer is running asks for confirmation first; confirming cancels the operation and saves nothing, declining keeps it running. (spec 273)
+
+**Scenarios**
+
+- **Given** the companion is unreachable, **When** the operator uploads a supported file in New media and saves, **Then** the entry is created pointing at the file's identity, its bytes are in the temporary store under that fingerprint, and the stage shows the entry.
+- **Given** the companion is unreachable and the entry is edited, **When** a replacement file is uploaded and saved, **Then** the entry points at the new file keeping its title and position, and the old identity is untouched.
+- **Given** the companion is unreachable and online sharing is unconfigured, **When** the operator saves, **Then** the refusal names the missing configuration, the dialog stays open with the file chosen, and no entry is created.
+- **Given** a companion-free upload no companion fetches within seven days, **When** the temporary copy expires, **Then** the entry shows the existing missing-file state, and uploading the same bytes again restores it.
+- **Given** a transfer in flight, **When** the operator tries to close the dialog, **Then** a confirmation asks first; confirming stops the transfer and saves nothing, declining keeps the upload running.
 
 ### R4 — The converter draws the faces the computer has, and the folder an operator adds
 
