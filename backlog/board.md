@@ -37,7 +37,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-292](./items/ITEM-292-softer-scrollbars.md) | Softer scrollbars: 3px, dim at rest, no content jump | The shared 5px bar becomes 3px with a dimmer resting thumb, brightening on hover/scroll; padded panes float the lane over their padding so content never jumps | feat | P2 | M | [270](../specs/270-softer-scrollbars/spec.md) | 2026-12-11 |
 
 ## Ready
 
@@ -52,6 +51,10 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 
 ## In review
+
+| ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-292](./items/ITEM-292-softer-scrollbars.md) | Softer scrollbars: 3px, dim at rest, no content jump | The shared 5px bar becomes 3px with a dimmer resting thumb, brightening on hover/scroll; padded panes float the lane over their padding so content never jumps | feat | P2 | M | [270](../specs/270-softer-scrollbars/spec.md) | [#698](https://github.com/rsmbyk/multimedia-gkps-klender/pull/698) | 2026-12-11 |
 
 ## Done
 
