@@ -21,3 +21,15 @@
 No `missing`, `contradicts`, or `unrequested` findings. No new task was appended: both partials are verification-depth limits recorded here, not code gaps.
 
 **Outcome**: Converged with accepted gaps (pass 1). Fold writes `media-library/R8` for the converged behaviour and lists the two partials as not folded — accepted gaps.
+
+## Pass 2 — 2026-12-11
+
+**Trigger**: owner manual test on the local stack — pressing Cancel during an online upload did not stop the transfer; a retry with the same file appeared to continue the old progress.
+
+**Checked**: the cancel path end to end. Root cause: the dialog closed, but the submit sequence (`putOnline` XHR, then register/begin/complete) ran to completion in the background and could still dispatch the entry save; identification slices likewise had no cancellation check.
+
+**Finding**: `contradicts` (code at fault vs FR-008's "dialog stays open with the chosen file intact" refusal semantics, read with the dialog's own Cancel contract) — now fixed under tasks T014/T015: Cancel and dialog close abort the in-flight XHR and stop identification between slices; a cancelled attempt never saves an entry and shows no error; a fresh attempt starts at 0%.
+
+**Evidence**: new E2E `test_cancel_during_online_upload_aborts_without_saving` went red on the old code (entry created despite Cancel), then green after the fix; the full companion-free class passes 8/8. Node known-answer suites for identification still pass.
+
+**Outcome**: Converged (pass 2). R8's folded text is unaffected — cancellation behaviour sits under its refusal paragraph; pass 1's two accepted gaps stand unchanged.

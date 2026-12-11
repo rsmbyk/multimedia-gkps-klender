@@ -48,4 +48,5 @@ Run order (one agent, one thread; `[P]` = order-independent, not concurrent): T0
 
 ## Phase 7 — Convergence
 
-<!-- written by Converge only; absent until it runs -->
+- [X] T014 [US1] Write the failing E2E test `test_cancel_during_online_upload_aborts_without_saving` (owner manual-test finding: Cancel during an online upload did not stop it; a retry continued the old progress). Run red.
+- [X] T015 [US1] Make T014 green: abort the in-flight transfer and identification on Cancel/dialog close in `static/web/media-entry.js` + `static/web/media-identify.js`, and never save an entry from a cancelled attempt. Recorded as Converge pass 2 in `converge.md`.

@@ -80,10 +80,18 @@
       }
     };
   }
-  async function hashBlob(blob) {
+  function checkCancelled(isCancelled) {
+    if (isCancelled && isCancelled()) {
+      var err = new Error('Cancelled.');
+      err.cancelled = true;
+      throw err;
+    }
+  }
+  async function hashBlob(blob, isCancelled) {
     var hasher = createHasher();
     var offset = 0;
     while (offset < blob.size) {
+      checkCancelled(isCancelled);
       var end = Math.min(offset + SLICE, blob.size);
       hasher.update(new Uint8Array(await blob.slice(offset, end).arrayBuffer()));
       offset = end;
@@ -190,7 +198,7 @@
     if (!/<(?:[A-Za-z_][\w.-]*:)?presentation(?=[\s/>])/.test(latin1(presentationBytes.subarray(0, 4096)))) return null;
     return 'slides';
   }
-  async function scanOleSlides(file) {
+  async function scanOleSlides(file, isCancelled) {
     var markerText = 'PowerPoint Document';
     var marker = new Uint8Array(markerText.length * 2);
     for (var i = 0; i < markerText.length; i++) {
@@ -200,6 +208,7 @@
     var overlap = new Uint8Array(0);
     var offset = 0;
     while (offset < file.size) {
+      checkCancelled(isCancelled);
       var end = Math.min(offset + SLICE, file.size);
       var chunk = new Uint8Array(await file.slice(offset, end).arrayBuffer());
       var joined = new Uint8Array(overlap.length + chunk.length);
@@ -213,7 +222,7 @@
   }
 
   /* --- detect_family port: same order, same signature table --- */
-  async function detectFamily(head, tail, file) {
+  async function detectFamily(head, tail, file, isCancelled) {
     var size = file.size;
     var tailEnd = trimmedEnd(tail);
     if (hasPrefix(head, [0x25, 0x50, 0x44, 0x46, 0x2d]) && findBytes(tail, [0x25, 0x25, 0x45, 0x4f, 0x46])) return 'pdf';
@@ -240,12 +249,12 @@
       if (slides) return slides;
     }
     if (hasPrefix(head, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
-      if (await scanOleSlides(file)) return 'slides';
+      if (await scanOleSlides(file, isCancelled)) return 'slides';
     }
     return null;
   }
 
-  async function identify(file) {
+  async function identify(file, isCancelled) {
     if (!file || !file.name || file.name === '.' || file.name === '..' ||
         file.name.indexOf('/') >= 0 || file.name.indexOf('\\') >= 0) {
       throw new Error('A plain filename is required.');
@@ -256,9 +265,9 @@
     }
     var head = new Uint8Array(await file.slice(0, 256).arrayBuffer());
     var tail = new Uint8Array(await file.slice(Math.max(0, file.size - 4096)).arrayBuffer());
-    var family = await detectFamily(head, tail, file);
+    var family = await detectFamily(head, tail, file, isCancelled);
     if (!family) throw new Error('This file type is not supported or the file is malformed.');
-    var sha256 = await hashBlob(file);
+    var sha256 = await hashBlob(file, isCancelled);
     return { sha256: sha256, family: family, size: file.size, name: file.name };
   }
 

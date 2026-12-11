@@ -1521,7 +1521,7 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.env_patch.stop()
         super().tearDown()
 
-    def offline_page(self, path, fail_put=False):
+    def offline_page(self, path, fail_put=False, slow_put=False):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
         page.route('http://127.0.0.1:63174/**', lambda route: route.abort())
 
@@ -1537,6 +1537,13 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
                 return
             key = route.request.url.rsplit('/', 1)[-1]
             self.put_bodies[key] = route.request.post_data_buffer or b''
+            if slow_put:
+                time.sleep(3)
+                try:
+                    route.fulfill(status=200, headers=cors)
+                except Exception:
+                    pass  # the browser aborted in the meantime
+                return
             route.fulfill(status=200, headers=cors)
 
         page.route('https://r2.test/**', r2)
@@ -1687,3 +1694,26 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         expect(form.locator('[data-media-library-list]')).to_contain_text('Local library unavailable')
         expect(form.locator('[data-media-library-list]')).to_contain_text('Upload a file instead')
         self.assertEqual(form.locator('[data-media-hash]').count(), 0)
+
+    def test_cancel_during_online_upload_aborts_without_saving(self):
+        page = self.offline_page(self.service_url(), slow_put=True)
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_timeout(800)  # PUT in flight (route holds it 3s)
+        form.locator('[data-editor-close]').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        page.wait_for_timeout(3500)  # the held PUT would have completed by now
+        self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)
+        self.assertEqual(self.media_entry_count(), 0)
+
+        # A fresh attempt with the same file starts over and saves cleanly.
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        self.assertEqual(self.media_entry_count(), 1)
+        sha = hashlib.sha256(self.JPEG).hexdigest()
+        self.assertEqual(self.put_bodies.get(sha), self.JPEG)

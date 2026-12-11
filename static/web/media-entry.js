@@ -17,6 +17,12 @@
       setTimeout(function () { nativeClose(returnValue); editorDialog.classList.remove('media-closing'); }, 150);
     };
   }
+  if (editorDialog && !editorDialog._gkpsMediaCancelWired) {
+    editorDialog._gkpsMediaCancelWired = true;
+    editorDialog.addEventListener('close', function () {
+      if (editorDialog._gkpsMediaCancelUpload) editorDialog._gkpsMediaCancelUpload();
+    });
+  }
   function showError(title, message) {
     if (!error) return;
     error.querySelector('#mediaErrorTitle').textContent = title;
@@ -85,6 +91,16 @@
     var selected = { upload: null, library: null };
     var active = 'upload';
     var files = [];
+    var uploadState = { xhr: null, cancelled: false };
+    function cancelUpload() {
+      uploadState.cancelled = true;
+      if (uploadState.xhr) {
+        var xhr = uploadState.xhr;
+        uploadState.xhr = null;
+        xhr.abort();
+      }
+      save.textContent = 'Save';
+    }
 
     function sync() {
       var item = selected[active] || (isEdit ? selected.library : null);
@@ -220,6 +236,8 @@
       if (!file) return;
       if (file.size > 200000000) return showError('File too large', 'The maximum file size is 200 MB. Choose a smaller file.');
       if (!file.size) return showError('File not supported', 'Choose a non-empty image, audio, video, PDF, or PPT/PPTX file.');
+      cancelUpload();
+      uploadState.cancelled = false;
       save.disabled = true;
       try {
         var local = await status();
@@ -231,10 +249,11 @@
         selected.upload = Object.assign({ chosenName: file.name, sourceFile: file }, result);
         selectTab('upload');
       } catch (problem) {
+        if (problem.cancelled) { sync(); return; }
         if (problem instanceof TypeError && form.isConnected) {
           /* The companion cannot be reached (a network failure, as opposed\n             to its refusal of the file): identify the file in the page and\n             share it online on save instead (spec 273). */
           try {
-            var identified = await window.gkpsMediaIdentify.identify(file);
+            var identified = await identifyLocal(file);
             if (!form.isConnected) return;
             selected.upload = Object.assign({ chosenName: file.name, sourceFile: file, online: true }, identified);
             selectTab('upload');
@@ -250,11 +269,12 @@
       }
     }
     async function identifyLocal(file) {
-      return window.gkpsMediaIdentify.identify(file);
+      return window.gkpsMediaIdentify.identify(file, function () { return uploadState.cancelled; });
     }
     function putOnline(url, file) {
       return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest();
+        uploadState.xhr = xhr;
         xhr.open('PUT', url);
         xhr.setRequestHeader('Content-Type', 'application/octet-stream');
         xhr.upload.onprogress = function (event) {
@@ -263,11 +283,19 @@
           }
         };
         xhr.onload = function () {
+          uploadState.xhr = null;
           if (xhr.status >= 200 && xhr.status < 300) resolve();
           else reject(new Error('The online upload could not be completed. Try again.'));
         };
         xhr.onerror = function () {
+          uploadState.xhr = null;
           reject(new Error('The online upload could not be completed. Try again.'));
+        };
+        xhr.onabort = function () {
+          uploadState.xhr = null;
+          var err = new Error('Upload cancelled.');
+          err.cancelled = true;
+          reject(err);
         };
         xhr.send(file);
       });
@@ -299,6 +327,9 @@
       }
       return { sha256: item.sha256, size: item.size, family: item.family, name: item.name };
     }
+    var cancelButton = form.querySelector('[data-editor-close]');
+    if (cancelButton) cancelButton.addEventListener('click', cancelUpload);
+    if (editorDialog) editorDialog._gkpsMediaCancelUpload = cancelUpload;
     tabs.onclick = function (event) {
       var button = event.target.closest('[data-media-tab-button]');
       if (button) selectTab(button.dataset.mediaTabButton);
@@ -317,6 +348,7 @@
       event.stopImmediatePropagation();
       var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
+      uploadState.cancelled = false;
       save.disabled = true;
       try {
         var registeredOnline = false;
@@ -356,7 +388,7 @@
                                    family: item.family, name: item.name })
           }));
         }
-        if (!form.isConnected) return;
+        if (!form.isConnected || uploadState.cancelled) { save.textContent = 'Save'; return; }
         form.querySelector('[name="media"]').value = registered.sha256;
         form.querySelector('[name="media_filename"]').value = item.name;
         form.dataset.mediaReady = 'true';
@@ -365,6 +397,7 @@
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       } catch (problem) {
         save.textContent = 'Save';
+        if (problem.cancelled || uploadState.cancelled) { sync(); return; }
         showError(problem.unconfigured ? 'Online sharing is not configured' : 'Could not save media',
                   problem.message || 'Try again.');
         sync();
