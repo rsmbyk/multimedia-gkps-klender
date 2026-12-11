@@ -448,16 +448,98 @@
       trigger.addEventListener('click', function (event) {
         event.preventDefault();
         if (trigger.disabled) return;
-        var opening = menu.hidden;
-        closeMenus(scope);
-        if (!opening) return;
-        openMenu(menu);
-        trigger.setAttribute('aria-expanded', 'true');
+        if (!menu.hidden) { closeMenus(scope); return; }
+        showPicker(trigger);
         var field = menu.querySelector('input[type="search"]');
         if (field) field.focus();
       });
+      /* The keyboard path: Tab lands on the trigger and opens the menu without
+         moving the ring (spec 273, US5); ArrowDown/Up, Enter or Space then enter
+         the list. Tab away closes it and commits nothing. */
+      trigger.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp'
+            || event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          enterPicker(trigger, event.key);
+          return;
+        }
+        if (event.key === 'Tab') {
+          /* Tab away closes the list and lets the browser move to the next
+             control. Landing on the trigger is the focusin opener's job: it
+             fires when the browser moves focus there, so this handler must
+             not reopen a list the operator just closed (otherwise the first
+             Tab after closing re-opens the same dropdown). */
+          if (!menu.hidden) closeMenus(scope);
+          return;
+        }
+        if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeMenus(scope);
+        }
+      });
     });
   }
+
+  /* Open a picker's menu and leave the ring on its trigger. The list is built
+     with its current choice active, the way a click leaves it. */
+  function showPicker(trigger) {
+    var picker = trigger.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    if (!trigger || trigger.disabled || !menu) return false;
+    closeMenus(trigger.closest('#editorContent') || document);
+    openMenu(menu);
+    trigger.setAttribute('aria-expanded', 'true');
+    var list = picker.querySelector('[data-picker-options]');
+    if (list) {
+      var options = [].slice.call(list.querySelectorAll('[data-picker-option]'))
+        .filter(function (option) { return !option.hidden && !option.disabled; });
+      var chosen = options.findIndex(function (option) {
+        return option.getAttribute('aria-selected') === 'true';
+      });
+      setActiveOption(list, chosen >= 0 ? chosen : 0);
+    }
+    return true;
+  }
+
+  /* Move into the menu from its trigger: the filter takes the ring and the list
+     lands on the first (ArrowDown) or last (ArrowUp) option when nothing is
+     chosen, one past the current choice otherwise. */
+  function enterPicker(trigger, key) {
+    var picker = trigger.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    var list = picker && picker.querySelector('[data-picker-options]');
+    var filter = menu && menu.querySelector('input[type="search"]');
+    if (!filter || !list) return false;
+    if (menu.hidden) showPicker(trigger);
+    var options = [].slice.call(list.querySelectorAll('[data-picker-option]'))
+      .filter(function (option) { return !option.hidden && !option.disabled; });
+    if (!options.length) { filter.focus(); return true; }
+    var chosen = options.findIndex(function (option) {
+      return option.getAttribute('aria-selected') === 'true';
+    });
+    var target;
+    if (key === 'ArrowUp') target = chosen >= 0 ? Math.max(0, chosen - 1) : options.length - 1;
+    else if (key === 'ArrowDown') target = chosen >= 0 ? Math.min(options.length - 1, chosen + 1) : 0;
+    else target = chosen >= 0 ? chosen : 0;
+    setActiveOption(list, target);
+    filter.focus();
+    return true;
+  }
+
+  /* Tab arriving at a trigger opens its menu (spec 273, US5). A mouse click or
+     the dialog opening on its own must not: the click path keeps its own focus
+     into the filter, and a programmatic focus opens nothing. */
+  var lastTabAt = 0;
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Tab') lastTabAt = Date.now();
+  }, true);
+  document.addEventListener('focusin', function (event) {
+    var trigger = event.target.closest && event.target.closest('[data-picker-trigger]');
+    if (!trigger || trigger.disabled) return;
+    if (Date.now() - lastTabAt > 1200) return;
+    showPicker(trigger);
+  }, true);
 
   /* A click outside every picker closes what is open. */
   document.addEventListener('click', function (event) {
@@ -1011,8 +1093,11 @@
     var form = picker.closest('form');
     var all = form && form.querySelector('[data-verse-all]');
     var clear = form && form.querySelector('[data-verse-clear]');
-    if (all) all.disabled = !boxes.length || checked.length === boxes.length;
-    if (clear) clear.disabled = !checked.length;
+    /* All/Clear stay tab stops even when they do nothing, so the ring order is
+       always All → Clear → tiles → Save → Cancel; unavailability is aria-disabled,
+       which keeps them focusable (a disabled button would be skipped). */
+    if (all) all.setAttribute('aria-disabled', (!boxes.length || checked.length === boxes.length) ? 'true' : 'false');
+    if (clear) clear.setAttribute('aria-disabled', checked.length ? 'false' : 'true');
     if (panel) {
       /* A picked song with no verses keeps the section and shows only its summary row
          (spec 235); only "no song at all" collapses the whole field. */
@@ -1156,6 +1241,39 @@
         choose(options[active]);
       } else if (event.key === 'Tab' && !menu.hidden) {
         var tabbed = active >= 0 && options[active] ? options[active] : options[0];
+        var form = search.closest('form');
+        var panel = form && form.querySelector('[data-verse-panel]');
+        var collapsed = !!(panel && panel.hidden);
+        if (tabbed && panel && collapsed) {
+          /* Choosing a song loads its verses, which reveals the verse panel
+             after the fetch. The Tab that commits it must not land on the
+             field after the panel (Cancel) while the panel is still hidden:
+             wait for the panel and its All button, then put the ring there. */
+          event.preventDefault();
+          choose(tabbed);
+          var tries = 0;
+          var timer = window.setInterval(function () {
+            tries += 1;
+            if (!panel.hidden && panel.dataset.empty === 'true') {
+              window.clearInterval(timer);
+              tabToNextField(event, search, null);
+              return;
+            }
+            var all = panel.querySelector('[data-verse-all]');
+            /* Focus All even when every verse is ticked (it is aria-disabled but
+               still a stop); the panel with no verses at all has no quick row. */
+            if (!panel.hidden && panel.dataset.empty !== 'true' && all) {
+              window.clearInterval(timer);
+              all.focus();
+              return;
+            }
+            if (tries > 25) {
+              window.clearInterval(timer);
+              tabToNextField(event, search, null);
+            }
+          }, 60);
+          return;
+        }
         tabToNextField(event, search, function () {
           if (tabbed) choose(tabbed);
         });
@@ -1240,10 +1358,12 @@
     var allButton = scope.querySelector('[data-verse-all]');
     var clearButton = scope.querySelector('[data-verse-clear]');
     if (allButton) allButton.addEventListener('click', function () {
+      if (allButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = true; });
       syncVerse();
     });
     if (clearButton) clearButton.addEventListener('click', function () {
+      if (clearButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = false; });
       syncVerse();
     });

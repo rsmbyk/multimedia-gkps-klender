@@ -220,7 +220,11 @@ body {
   background: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 .rail__btn:disabled { opacity: .45; cursor: not-allowed; }
-.rail__menu .rail__btn:focus-visible {
+/* Every tile of the rail is one stop now (spec 273, US1), so the ring the menu
+   kept for itself belongs to the logo and the foot tiles too. */
+.rail__menu .rail__btn:focus-visible,
+.rail__logo:focus-visible,
+.rail__foot .rail__btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -610,6 +614,13 @@ body {
 li:hover > .row-edit,
 .row-edit:focus-visible { opacity: 1; pointer-events: auto; }
 .row-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* The row's actions are one stop walked with Left/Right (spec 273, US2), so the
+   pair is revealed together while the ring is on either of them. */
+li:has(> .row-edit:focus-visible, > .row-delete:focus-visible) > .row-edit,
+li:has(> .row-edit:focus-visible, > .row-delete:focus-visible) > .row-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
 /* Delete (spec 190) takes the trailing edge; the pencil sits left of it: the
    same box and the same reveal, in the danger colour only on its own hover. */
 .row-delete {
@@ -3209,8 +3220,8 @@ kbd {
   background: transparent; color: var(--ink); font: 600 12px/1.2 ui-sans-serif, system-ui, sans-serif;
   cursor: pointer;
 }
-.editor__verse-actions button:hover:not(:disabled) { border-color: var(--focus); }
-.editor__verse-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.editor__verse-actions button:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--focus); }
+.editor__verse-actions button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .editor__verse-readout { margin: 8px 0 0; color: var(--head-ink); font-size: 12px; min-height: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .editor__verse-panel { transition: none; }
@@ -4125,7 +4136,7 @@ li.gkps-pending-row [data-editor-delete] {
 .editor__songoption:active:not(:disabled),
 .editor__verses label:active:not(:disabled),
 .editor__verses label:has(:active):not(:disabled),
-.editor__verse-actions button:active:not(:disabled),
+.editor__verse-actions button:active:not(:disabled):not([aria-disabled="true"]),
 .preview__tab:active:not(:disabled),
 .preview__pdf-controls button:active:not(:disabled),
 .screen-mode button:active:not(:disabled),

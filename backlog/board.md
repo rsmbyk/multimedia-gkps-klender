@@ -38,16 +38,17 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-## Ready
-
-| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
 ## In progress
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-300](./items/ITEM-300-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [273](../specs/273-reading-keyboard-navigation/spec.md) | 2026-12-11 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+
+## Ready
+
+| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 
 ## In review
