@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The new passage modal opens with the Bible book filter open.** Add Passage opens with the
+  book list open and Book focused; Edit stays closed and keeps the stored book. See ITEM-299.
 - **Enter takes the modal's primary action.** Pressing Enter when a confirmation (leave / copy as
   template / generate confirm or leave) is open activates that confirmation's primary button
   wherever focus sits, and pressing Enter in a field of a form inside a modal submits the modal's

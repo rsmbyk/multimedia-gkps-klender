@@ -156,8 +156,8 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self._playwright.stop()
         super().tearDown()
 
-    def _page(self, height=900):
-        context = self.browser.new_context(viewport={'width': 1200, 'height': height})
+    def _page(self, height=900, width=1200):
+        context = self.browser.new_context(viewport={'width': width, 'height': height})
         page = context.new_page()
         page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.tatib.pk]))
         page.wait_for_load_state('networkidle')
@@ -307,6 +307,60 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
                                          content_viewport['bottom'] + 1)
                 finally:
                     context.close()
+
+    def test_new_passage_opens_with_the_book_filter_open(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+        menu = page.locator('[data-entry-picker="book"] .editor__picker-menu')
+        expect(menu).to_be_visible()
+        expect(page.locator('#entry-book-search')).to_be_focused()
+        expect(page.locator('[data-book-name-tb="Matius"]')).to_be_visible()
+        self.assertEqual(page.locator('#entry-book-search').input_value(), '')
+        self.assertEqual(page.locator('[name=book_translation]').input_value(), '')
+        self.assertEqual(page.locator('[name=chapter]').input_value(), '')
+        self.assertEqual(page.locator('[name=verse_start]').input_value(), '')
+        before = page.locator('[name=book_translation]').input_value()
+        page.keyboard.press('Escape')
+        expect(menu).to_be_hidden()
+        expect(page.locator('dialog[open]')).to_have_count(1)
+        self.assertEqual(page.locator('[name=book_translation]').input_value(), before)
+        self.assertEqual(page.locator('[name=chapter]').input_value(), '')
+        self.assertEqual(page.locator('[name=verse_start]').input_value(), '')
+
+    def test_outside_click_closes_only_the_book_menu(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+        menu = page.locator('[data-entry-picker="book"] .editor__picker-menu')
+        expect(menu).to_be_visible()
+        before = page.locator('[name=book_translation]').input_value()
+        page.locator('#editorModal').click(position={'x': 20, 'y': 20})
+        expect(menu).to_be_hidden()
+        expect(page.locator('dialog[open]')).to_have_count(1)
+        self.assertEqual(page.locator('[name=book_translation]').input_value(), before)
+
+    def test_narrow_viewport_caps_the_open_book_menu(self):
+        page = self._page(width=320, height=900)
+        self._open_modal(page, 'scripture')
+        menu = page.locator('[data-entry-picker="book"] .editor__picker-menu')
+        expect(menu).to_be_visible()
+        box = menu.bounding_box()
+        self.assertIsNotNone(box)
+        self.assertGreaterEqual(box['x'], 0)
+        self.assertLessEqual(box['x'] + box['width'], 320 + 1)
+        self.assertGreaterEqual(box['y'], 0)
+        self.assertLessEqual(box['y'] + box['height'], 900 + 1)
+
+    def test_edit_passage_leaves_the_book_filter_closed(self):
+        page = self._page(width=1440)
+        edit = page.locator(f'[data-entry-edit="{self.sim_entry.pk}"]')
+        edit.hover()
+        edit.click()
+        page.wait_for_selector('dialog[open]')
+
+        menu = page.locator('[data-entry-picker="book"] .editor__picker-menu')
+        expect(menu).to_be_hidden()
+        expect(page.locator('#entry-book-search')).not_to_be_focused()
+        expect(page.locator('#entry-book-search')).to_have_value('Mateus')
 
     def test_book_picker_filter_hides_nonmatching_books_and_restores_all(self):
         page = self._page()
