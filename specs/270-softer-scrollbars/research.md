@@ -228,6 +228,26 @@
   Clarify, rejected.
 - **Provenance**: `owner decision` at revision 10; lag/assist probes on preview + live shell.
 
+## D016 — Snap bright while dragging (revision 11)
+
+- **Decision**: a pointerdown on the painted lane or in the grab strip marks the scroller
+  `is-dragging`; CSS zeroes `--scroll-dim`'s transition duration under that class, so the
+  thumb is instantly at the active tone for the drag's length. Release/cancel/blur clears it;
+  wheel/keyboard scrolling keeps the 200ms morph.
+- **Rationale**: the owner reported persistent snappy friction when grabbing/moving the thumb
+  even with the assist. Measured exhaustively: positional lag ≤1px at 16ms sampling in every
+  mode (native/assist × morph on/off/no-JS), zero spring drift after release, and the owner's
+  browser confirmed classic always-visible thumbs (no Fluent overlay physics). The remaining
+  app-side effect is the 200ms colour morph trailing the movement, which reads as resistance.
+  Probed: thumb at full active (`rgb(148,143,133)`) within 30ms of an assist drag start,
+  `is-dragging` cleared on release, resting tone restored after idle+morph.
+- **Alternatives considered**: shortening the morph globally to 120ms — offered, not chosen
+  (trail remains, just shorter); accepting measured-exact mechanics — declined by the owner.
+  Residual feel after this change, if any, is pointer amplification (long-list thumb travel)
+  and OS pointer acceleration, neither stylesheet-addressable.
+- **Provenance**: `owner decision` at revision 11; lag probes (draglag270, dragfine270,
+  assistfine270, snap270) + owner's classic-painting confirmation.
+
 ## Open
 
 None. Thickness (4px), reserved-space float, morph, thumb-hover trigger and the strip revert

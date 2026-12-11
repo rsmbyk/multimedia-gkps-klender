@@ -46,6 +46,15 @@ Owner decision on the live server: 2px → flat 3px. Padding compensation +3px �
 re-probed unchanged Short vs Long, lanes compute 3px, synthetic drags register
 (326/369/312/293). Spec/research/plan/`reading/R77` updated; no other row changes.
 
+## Post-Fold revision 11 — 2026-12-11
+
+Owner reported persistent grab friction. Diagnosis: tracking lag ≤1px at 16ms sampling in all
+modes (native/assist × morph on/off/no-JS), zero post-release drift, classic always-visible
+thumbs confirmed by the owner — leaving the 200ms colour trail plus inherent amplification
+(long-list thumb travel) and OS pointer acceleration. Fix chosen: snap bright while dragging
+(`is-dragging` zeroes morph duration). Probed: full active within 30ms of drag start, class
+cleared on release, rest restored after idle+morph. Spec/research/`reading/R77` updated.
+
 ## Post-Fold revision 10 — 2026-12-11
 
 Owner reported snappy friction when grabbing/moving the thumb. Diagnosis measured: drag

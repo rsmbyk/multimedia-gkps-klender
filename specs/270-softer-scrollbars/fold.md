@@ -54,6 +54,13 @@ jumps): `reading/R77` gains the grab assist — a press in the 10px strip beside
 thumb, level with it and off interactive content, drags proportionally; the painted lane
 keeps its native drag. `scrollbars.js` implements it; E2E covers strip drag + no-jump press.
 
+## Revision 11 (post-Fold tuning, 2026-12-11)
+
+Owner decision after reporting persistent drag friction (measured lag ≤1px in every mode;
+classic painting confirmed): while dragging — lane or grab strip — the thumb snaps bright
+(morph duration 0 via `is-dragging`) instead of morphing; morph resumes on release.
+`reading/R77` updated; E2E snap scenario added.
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

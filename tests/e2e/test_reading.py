@@ -2793,3 +2793,30 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
         self.assertGreater(scrolled, 50, 'dragging the grab strip did not scroll the list')
         self.assertLess(scrolled, 400, 'the grab strip page-jumped instead of dragging')
+
+    def test_the_panel_thumb_snaps_bright_while_being_dragged(self):
+        """Spec 270 revision 11: during a drag the thumb snaps to the active tone instead
+        of morphing (the colour trail reads as friction); the morph resumes on release."""
+        page = self._page()
+        page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
+        page.wait_for_timeout(900)  # light theme settled + panel clip-wipe settled
+        box = page.locator('#panelBody').bounding_box()
+        x = box['x'] + box['width'] - 6  # grab-assist strip, left of the painted lane
+        y0 = box['y'] + 14
+        page.mouse.move(x, y0)
+        page.mouse.down()
+        page.mouse.move(x, y0 + 30, steps=3)
+        page.wait_for_timeout(30)
+        snapped = self._thumb_channels(page)
+        self.assertAlmostEqual(snapped[0], 0.580, places=2,
+                               msg='the thumb morphed during the drag instead of snapping bright')
+        self.assertTrue(page.evaluate(
+            "() => document.getElementById('panelBody').classList.contains('is-dragging')"))
+        page.mouse.move(x, y0 + 60, steps=6)
+        page.mouse.up()
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(700)
+        self.assertFalse(page.evaluate(
+            "() => document.getElementById('panelBody').classList.contains('is-dragging')"))
+        back = self._thumb_channels(page)
+        self.assertAlmostEqual(back[0], 0.788, places=2)

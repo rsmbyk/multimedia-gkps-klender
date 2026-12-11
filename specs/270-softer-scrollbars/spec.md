@@ -118,7 +118,7 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 | ID | Requirement | Capability |
 | --- | --- | --- |
 | FR-001 | The shared bar — reading shell including dialogs, pickers, textareas and document scrolling, the dock body and shortcut sheet body, and the projector sheet, entry list and find panel — SHALL be a flat 3px lane and thumb with no stepper buttons, a transparent track and corner, and rounded ends. On the inventoried padded scrollers (FR-004) the 3px lane SHALL be reserved inside the pane's padding; elsewhere it SHALL appear only while overflowing. Horizontal lanes SHALL be 3px high. | `reading/R77` (new) |
-| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#C9C3B2` 1.62:1, dark `#3A372F` 1.56:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back. Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
+| FR-002 | The resting thumb SHALL paint a dimmer resting tone in both themes (light `#C9C3B2` 1.62:1, dark `#3A372F` 1.56:1 against `--canvas`). Hovering the thumb itself SHALL paint today's hover hexes instantly, as today; scrolling SHALL morph to the same active hexes over 200 ms (`var(--ease)`) and back — except while a drag is in progress (lane or grab strip), where the thumb SHALL snap to the active tone with morph duration 0 and resume morphing on release (revision 11). Under `prefers-reduced-motion` the morph duration SHALL be 0 ms. Pointer elsewhere in a pane SHALL NOT brighten its thumb. | `reading/R77` (new) |
 | FR-003 | While its pane — or the document — scrolls, and for 100 ms after the last scroll event, a pane SHALL be in the active state; this SHALL be driven by one delegated capture-phase scroll listener on `document`, with no per-panel wiring and no custom scrollbar element. The morph SHALL be driven by the registered `--scroll-dim` custom property transitioned on the scroller element (Blink transitions no scrollbar-pseudo property — measured), with an instant-swap `@supports` fallback where `color-mix()` is unavailable. | `reading/R77` (new) |
 | FR-004 | Each padded scroller inventoried in US2 SHALL reserve a stable gutter equal to the flat 3px lane inside its right padding (padding-right = today's padding + 2px — the lane's 5px→3px shrink returned — so today's overflowing content boxes keep their exact places), making its content boxes identical whether or not it overflows. | `reading/R77` (new) |
 | FR-005 | Each scroller without right padding to borrow SHALL keep today's lane-only-when-overflowing behaviour at 3px, so its content shift on toggle is at most 3px. | `reading/R77` (new) |
@@ -156,7 +156,7 @@ overflow is 3px; on a picker menu the option boxes are unchanged from spec 244's
 | --- | --- | --- |
 | SC-001 | The bar is a flat 3px lane and thumb everywhere the shared drawing applies, buttonless, transparent-tracked. | Computed `::-webkit-scrollbar` width/height on the components, obs-dock and projector sheets (3px on every probed surface); `tests/test_design_scrollbars.py` updated and green. |
 | SC-002 | Padded panes' content boxes do not move when overflow starts or stops (Δ0). | First-row box measured fits vs overflowing on panel list, editor body, chooser and dock body in the preview probe (numbers in UI/UX). |
-| SC-003 | Resting thumb is dimmer than today's in both themes; scrolling morphs to today's hover tone and back (never instant, except reduced-motion/no-`color-mix` fallbacks), while hovering the thumb itself paints the active tone instantly as today. | Computed thumb background at rest, ~100 ms into the scroll morph (strictly between the tones), ~350 ms (active), after idle+morph (rest again), and with the pointer over the thumb, light and dark (numbers in UI/UX). |
+| SC-003 | Resting thumb is dimmer than today's in both themes; scrolling morphs to today's hover tone and back (never instant, except reduced-motion/no-`color-mix` fallbacks and the snap-while-dragging of revision 11), while hovering the thumb itself paints the active tone instantly as today. | Computed thumb background at rest, ~100 ms into the scroll morph (strictly between the tones), ~350 ms (active), after idle+morph (rest again), with the pointer over the thumb, and 30 ms into a strip drag (already active), light and dark (numbers in UI/UX). |
 | SC-004 | Picker-menu and Transfers seating and row boxes are unchanged from specs 244/152. | Same measurements as those specs, thinned lane (numbers in UI/UX). |
 | SC-005 | Hidden bars stay hidden and reserve nothing; existing scrollbar-adjacent behaviour stays green. | Computed pseudo display on the FR-007 surfaces; targeted existing E2E scrollbar scenarios at the push step. |
 | SC-006 | The thumb drags natively, and its grab-assist strip drags proportionally, in a classic-scrollbar browser. | Simulated 60px drag on the thumb of panel list, editor body, dock body and projector sheet (classic scrollbars forced): `scrollTop` 326/369/312/293 (UI/UX). |
@@ -193,7 +193,7 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   thumb itself (bright, instantly, as today) · pointer elsewhere in the pane (unchanged dim) ·
   hidden-bar exceptions (unchanged rules, no lane) · light and dark — all reachable by hand in
   the preview (Short/Long/Scroll per pane, theme toggle).
-- **Motion**: scroll-driven dim↔active morphs over 200 ms on `var(--ease)` both ways
+- **Motion**: scroll-driven dim↔active morphs over 200 ms on `var(--ease)` both ways — suspended while dragging (revision 11: `is-dragging` zeroes the duration, thumb snaps bright on grab, morph resumes on release)
   (owner-requested at gate 1); thumb hover stays instant (owner's second gate-1 revision —
   Blink animates no property on the scrollbar pseudo-element, measured three ways, so a
   thumb-specific morph would need JS hit-testing the owner declined, and pane-wide hover
@@ -323,4 +323,12 @@ the computed 3px lane; insets below are pane-right-edge to first-row-right-edge.
   content) over accepting thin-only scrolling or widening back to 5px. Probed: strip drag →
   `scrollTop` 326 (identical to native), strip press-only → 0 (no jump), painted-lane drag →
   326 (native intact). FR-008 amended with the assist exception; `reading/R77` updated.
+- Gate 1 revision 11 2026-12-11 (post-Fold tuning, owner decision): the owner reported the
+  grabbed thumb still feeling snappy/frictional after the assist. Measured lag is ≤1px in
+  every mode (native, assist, morph on/off) and the owner's browser paints classic
+  always-visible thumbs, ruling out overlay spring physics; the remaining app-side cause is
+  the 200ms colour morph trailing the drag. The owner chose snap-while-dragging: pointerdown
+  on lane or strip marks the pane `is-dragging` (morph duration 0) until release. Probed:
+  thumb at full active within 30ms of an assist drag start; morph and rest return intact
+  after release. FR-002 updated; `reading/R77` updated.
 - Zero open clarification markers remain; no question was skipped.

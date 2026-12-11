@@ -186,6 +186,8 @@ class MorphWiringTests(SimpleTestCase):
             css = (DESIGN / sheet).read_text(encoding='utf-8')
             self.assertIn('::-webkit-scrollbar-thumb:hover', css,
                           f'{sheet} lost the instant thumb-hover rule')
+            self.assertIn('.is-dragging', css,
+                          f'{sheet} lost the snap-while-dragging duration override (rev. 11)')
 
     def test_the_scroll_activity_listener_is_delegated_and_capture_phase(self):
         script = (DESIGN.parent.parent / 'web' / 'scrollbars.js').read_text(encoding='utf-8')
@@ -198,6 +200,7 @@ class MorphWiringTests(SimpleTestCase):
         self.assertIn("addEventListener('pointerdown'", script)
         self.assertIn('var GRAB_STRIP_PX = 10;', script)
         self.assertIn('setPointerCapture', script)
+        self.assertIn('is-dragging', script)
         self.assertIn("event.pointerType === 'touch'", script)
         self.assertIn("'rtl'", script)
 

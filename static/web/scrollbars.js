@@ -59,8 +59,15 @@
     return { thumbH: thumbH, travel: travel, top: top, range: range };
   }
 
+  /* Snap while dragging (revision 11, owner: the 200ms colour morph trails the grab and
+     reads as friction even though measured tracking lag is ~0px). A pointerdown on the
+     painted lane (native drag, untouched) or an assisted grab marks the scroller
+     `is-dragging`, whose CSS zeroes the morph duration for the drag's length; release,
+     cancel or window blur clears it and the normal morph resumes. */
+  var nativeDrag = null;
+
   document.addEventListener('pointerdown', function (event) {
-    if (grab || event.button !== 0 || event.pointerType === 'touch') return;
+    if (grab || nativeDrag || event.button !== 0 || event.pointerType === 'touch') return;
     var scroller = scrollableAncestor(event.target);
     if (!scroller) return;
     var style = getComputedStyle(scroller);
@@ -73,16 +80,22 @@
     var borderT = parseFloat(style.borderTopWidth) || 0;
     var fromRight = (rect.right - borderR) - event.clientX;
     var laneW = parseFloat(getComputedStyle(scroller, '::-webkit-scrollbar').width) || 3;
-    if (fromRight > GRAB_STRIP_PX || fromRight < laneW) return; // on the lane: native drag
     var geo = thumbGeometry(scroller);
     var relY = event.clientY - rect.top - borderT;
     if (relY < geo.top || relY > geo.top + geo.thumbH) return;  // level with the thumb only
+    if (fromRight < laneW) {
+      nativeDrag = { el: scroller, id: event.pointerId };
+      scroller.classList.add('is-dragging');
+      return;
+    }
+    if (fromRight > GRAB_STRIP_PX) return;
     grab = {
       el: scroller, id: event.pointerId, offset: relY - geo.top,
       top0: rect.top + borderT, startScrollTop: scroller.scrollTop
     };
+    scroller.classList.add('is-dragging');
     try { scroller.setPointerCapture(event.pointerId); }
-    catch (err) { grab = null; return; }
+    catch (err) { grab = null; scroller.classList.remove('is-dragging'); return; }
     event.preventDefault();
   }, true);
 
@@ -102,11 +115,23 @@
     event.preventDefault();
   });
 
+  function clearDragging() {
+    if (grab) {
+      try { grab.el.releasePointerCapture(grab.id); } catch (err) { /* already gone */ }
+      grab.el.classList.remove('is-dragging');
+      grab = null;
+    }
+    if (nativeDrag) {
+      nativeDrag.el.classList.remove('is-dragging');
+      nativeDrag = null;
+    }
+  }
+
   function endGrab(event) {
-    if (!grab || event.pointerId !== grab.id) return;
-    try { grab.el.releasePointerCapture(event.pointerId); } catch (err) { /* already gone */ }
-    grab = null;
+    if ((grab && event.pointerId === grab.id) ||
+        (nativeDrag && event.pointerId === nativeDrag.id)) clearDragging();
   }
   document.addEventListener('pointerup', endGrab);
   document.addEventListener('pointercancel', endGrab);
+  window.addEventListener('blur', clearDragging);
 })();

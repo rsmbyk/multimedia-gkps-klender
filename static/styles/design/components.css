@@ -59,6 +59,9 @@
 @media (prefers-reduced-motion: reduce) {
   :root, :root * { transition: --scroll-dim 0ms; }
 }
+/* Spec 270 revision 11: while a drag is in progress the thumb snaps bright instead of
+   morphing (scrollbars.js toggles the class); the morph resumes on release. */
+.is-dragging { transition-duration: 0ms; }
 :root::-webkit-scrollbar-thumb, :root *::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover));
