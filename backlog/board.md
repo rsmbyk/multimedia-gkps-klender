@@ -49,14 +49,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 ## In review
 
-| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-291](./items/ITEM-291-replace-media-entry-file.md) | Replace the file on a media entry | Replace the file a media entry points to, from the same Upload/Media Library sources as create; the old file stays in the library, unused. | feat | P1 | M | [271](../specs/271-replace-media-entry-file/spec.md) | 2026-12-11 |
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-291](./items/ITEM-291-replace-media-entry-file.md) | Replace the file on a media entry | Replace the file a media entry points to, from the same Upload/Media Library sources as create; the old file stays in the library, unused. | feat | P1 | M | [271](../specs/271-replace-media-entry-file/spec.md) | develop via [#697](https://github.com/rsmbyk/multimedia-gkps-klender/pull/697) | 2026-12-11 |
 | [ITEM-290](./items/ITEM-290-render-hosting.md) | Move production and staging from Cloud Run to Render Free | The free-tier host change: two Render services, a GitHub Actions migration-before-deploy, no committed secrets, and a smoke/rollback check | chore | P0 | L | [269](../specs/269-render-hosting/spec.md) | develop via [#695](https://github.com/rsmbyk/multimedia-gkps-klender/pull/695) | 2026-12-10 |
 | [ITEM-287](./items/ITEM-287-button-family-states.md) | UI consistency revamp — sequential preview approvals | One umbrella slice for the four areas the owner reported: button families, modals, list borders and centring; Enter now takes the modal's primary action, nested dialogs recess with a shadow, and Escape/overlay close only an open picker | feat | P1 | L | [266](../specs/266-button-family-states/spec.md) | develop via [#693](https://github.com/rsmbyk/multimedia-gkps-klender/pull/693) | 2026-12-10 |
 | [ITEM-289](./items/ITEM-289-rail-tooltip-delay.md) | Reduce the rail tooltip hover delay to 150 ms | The 600 ms hover delay feels sluggish; the shared constant drops to 150 ms for rail and mini book tips | fix | P2 | S | [268](../specs/268-rail-tooltip-delay/spec.md) | develop via [#692](https://github.com/rsmbyk/multimedia-gkps-klender/pull/692) | 2026-12-06 |

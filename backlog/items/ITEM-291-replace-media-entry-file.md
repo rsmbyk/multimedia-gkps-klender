@@ -1,6 +1,6 @@
 ---
 id: ITEM-291
-status: in-review
+status: done
 title: 'Replace the file on a media entry'
 type: feat
 priority: P1
@@ -11,8 +11,8 @@ spec: specs/271-replace-media-entry-file/spec.md
 branch: feat/271-replace-media-entry-file
 pr: 697
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-12-11
+closed_reason: merged into develop (PR #697)
 bump: minor
 release_version:
 ---
