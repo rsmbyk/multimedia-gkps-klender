@@ -3093,6 +3093,34 @@ kbd {
 /* The menu is a popover (top layer, above the modal); reset the popover's own
    centering so placeMenu's left/top/width position it against the viewport. */
 .editor__picker-menu[popover] { inset: auto; margin: 0; }
+/* Its ::backdrop is half the modal's own scrim, so the menu reads as a layer
+   above the sheet it opened from without erasing it. */
+.editor__picker-menu::backdrop {
+  background: color-mix(in srgb, var(--backdrop) 50%, transparent);
+  animation: modal-backdrop-in 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+/* The menu panel shares the scrim's 190ms curve. The exit runs while the popover
+   is still open; closeMenu adds .closing and hides it after the animation, so
+   the close never snaps. The origin is the trigger, set by placeMenu, so the
+   panel scales from the picker, not its centre. */
+.editor__picker-menu {
+  transform-origin: var(--picker-origin-x, 50%) var(--picker-origin-y, 50%);
+}
+.editor__picker-menu[popover]:popover-open:not(.closing) {
+  animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+.editor__picker-menu.closing {
+  animation: modal-out 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+.editor__picker-menu.closing::backdrop {
+  animation: modal-backdrop-out 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor__picker-menu::backdrop,
+  .editor__picker-menu[popover]:popover-open:not(.closing),
+  .editor__picker-menu.closing,
+  .editor__picker-menu.closing::backdrop { animation: none; }
+}
 /* spec 244: the menu's 8px padding used to stand between its border and the
    scrollport, leaving the 5px bar floating inside the popout. Widen the
    scrollport to the menu's inner edge with a negative margin and take the

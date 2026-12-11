@@ -396,20 +396,42 @@
     }
     placeMenu(menu);
   }
-  function closeMenu(menu) {
+  function closeMenu(menu, immediate) {
     if (!menu) return;
-    if (menu.hidePopover && menu.matches && menu.matches(':popover-open')) {
-      try { menu.hidePopover(); } catch (err) { /* ignore */ }
+    if (menu.dataset.closing && !immediate) return;
+    menu.classList.remove('closing');
+    menu.dataset.closing = '';
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (immediate || !menu.hidePopover || !menu.matches(':popover-open') || reduce) {
+      if (menu.hidePopover && menu.matches(':popover-open')) {
+        try { menu.hidePopover(); } catch (err) { /* ignore */ }
+      }
+      menu.hidden = true;
+      return;
     }
-    menu.hidden = true;
+    menu.dataset.closing = 'true';
+    menu.classList.add('closing');
+    window.setTimeout(function () {
+      menu.classList.remove('closing');
+      menu.dataset.closing = '';
+      if (menu.hidePopover && menu.matches(':popover-open')) {
+        try { menu.hidePopover(); } catch (err) { /* ignore */ }
+      }
+      menu.hidden = true;
+    }, 190);
   }
-  function closeMenus(scope) {
+  function closeMenus(scope, immediate) {
     [].slice.call(scope.querySelectorAll('.editor__picker-menu')).forEach(function (menu) {
-      closeMenu(menu);
+      closeMenu(menu, immediate);
     });
-    [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]')).forEach(function (trigger) {
-      trigger.setAttribute('aria-expanded', 'false');
-    });
+    var triggers = [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]'));
+    var finish = function () {
+      triggers.forEach(function (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+      });
+    };
+    if (immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else window.setTimeout(finish, 190);
   }
 
   /* Keep a menu against the viewport, not the dialog (spec 040). The dialog's content
@@ -440,6 +462,10 @@
       menu.style.top = (box.bottom + gap) + 'px';
       menu.style.bottom = 'auto';
     }
+    /* The exit scales from the trigger, not the menu's own centre. */
+    var menuBox = menu.getBoundingClientRect();
+    menu.style.setProperty('--picker-origin-x', (box.left + box.width / 2 - menuBox.left) + 'px');
+    menu.style.setProperty('--picker-origin-y', (box.top + box.height / 2 - menuBox.top) + 'px');
   }
 
   function placeOpenMenus(scope) {
@@ -456,7 +482,7 @@
       trigger.addEventListener('click', function (event) {
         event.preventDefault();
         if (trigger.disabled) return;
-        if (!menu.hidden) { closeMenus(scope); return; }
+        if (!menu.hidden) { closeMenus(scope, true); return; }
         showPicker(trigger);
         var field = menu.querySelector('input[type="search"]');
         if (field) field.focus();
@@ -495,7 +521,7 @@
     var picker = trigger.closest('.editor__picker');
     var menu = picker && picker.querySelector('.editor__picker-menu');
     if (!trigger || trigger.disabled || !menu) return false;
-    closeMenus(trigger.closest('#editorContent') || document);
+    closeMenus(trigger.closest('#editorContent') || document, true);
     openMenu(menu);
     trigger.setAttribute('aria-expanded', 'true');
     var list = picker.querySelector('[data-picker-options]');
@@ -553,7 +579,7 @@
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest || target.closest('.editor__picker')) return;
-    closeMenus(content);
+    closeMenus(content, false);
   });
   /* Escape closes an open menu, not the whole dialog. */
   content.addEventListener('keydown', function (event) {
@@ -561,7 +587,7 @@
     if (!content.querySelector('.editor__picker-menu:not([hidden])')) return;
     event.preventDefault();
     event.stopPropagation();
-    closeMenus(content);
+    closeMenus(content, false);
   });
   /* Escape from the editor modal: dirty-form guard (spec 266 P4). Shared
      modal with editors.js; the leave dialog (#editorLeaveDialog) and its
@@ -581,7 +607,7 @@
     event.stopPropagation();
     /* Escape closes an open picker menu, not the dialog. */
     if (content.querySelector('.editor__picker-menu:not([hidden])')) {
-      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content);
+      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content, false);
       return;
     }
     if (leaveEl && leaveEl.open) { hideLeave(true); return; } /* Escape cancels the prompt */
@@ -605,10 +631,10 @@
   modal.addEventListener('cancel', function (event) {
     if (!content.querySelector('.editor__picker-menu:not([hidden])')) return;
     event.preventDefault();
-    closeMenus(content);
+    closeMenus(content, true);
   });
   /* A popover outlives its dialog in the top layer; drop it with the dialog. */
-  modal.addEventListener('close', function () { closeMenus(content); });
+  modal.addEventListener('close', function () { closeMenus(content, true); });
 
   /* A search combobox: the field is the trigger and the filter is typed into it.
      The song picker drives the same contract from wireSongPicker; this helper gives
@@ -632,12 +658,12 @@
     }
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
-      if (config.scope) closeMenus(config.scope);
+      if (config.scope) closeMenus(config.scope, true);
       openMenu(menu);
       input.setAttribute('aria-expanded', 'true');
     }
     function hideMenu() {
-      closeMenu(menu);
+      closeMenu(menu, false);
       input.setAttribute('aria-expanded', 'false');
     }
     function refresh() {
@@ -778,7 +804,7 @@
         event.preventDefault();
         control.value = item.dataset.value;
         renderRangeControl(control);
-        closeMenus(scope);
+        closeMenus(scope, false);
         control.dispatchEvent(new Event('change', { bubbles: true }));
       });
     }
@@ -1168,7 +1194,7 @@
       search.setAttribute('aria-expanded', 'true');
     }
     function hideMenu() {
-      closeMenu(menu);
+      closeMenu(menu, false);
       search.setAttribute('aria-expanded', 'false');
     }
     function find(query) {

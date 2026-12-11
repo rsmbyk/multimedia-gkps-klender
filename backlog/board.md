@@ -33,6 +33,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
 | [ITEM-224](./items/ITEM-224-token-only-line.md) | A speaker token alone on its line is not read as a speaker | `Paragenda:` / `P:` / `Bapa:` on one line is treated as ordinary text, so the line and its words lose the voice; 23 lines in the local snapshot use this shape | fix | P2 | S | — | 2026-11-21 |
 | [ITEM-262](./items/ITEM-262-hymn-song-order-e2e-red.md) | Hymn song-order E2E expects a different row order | Rendered order puts Legacy first and 12A/12B before 10; identical on develop | fix | P2 | S | — | 2026-11-26 |
+| [ITEM-301](./items/ITEM-301-picker-menu-backdrop.md) | Picker menus inside the entry modal get the modal's backdrop | The book filter and chapter/verse pickers are transparent popovers; they now paint half the modal's scrim (`--backdrop` at 50%) with the same 190ms animation, so the menu reads as a layer above the sheet, lighter than the modal | fix | P2 | S | [277](../specs/277-picker-menu-backdrop/spec.md) | develop via [#711](https://github.com/rsmbyk/multimedia-gkps-klender/pull/711) | 2026-12-11 |
 
 ## Speccing
 
