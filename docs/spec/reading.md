@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-11
-**slices**: `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `272-open-book-filter-on-new-passage`, `271-replace-media-entry-file`, `270-softer-scrollbars`, `268-rail-tooltip-delay`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1953,12 +1953,13 @@ overflow still counts — so the observable is the missing gutter, not a smaller
 
 The passage-entry modal SHALL present Book as an `INPUT[type=search]` with the same chrome,
 type-to-filter, keyboard selection and viewport-capped menu as the song entry's Song field.
+On a new scripture form (`data-entry-mode="new"`), its book menu opens with the Book search input focused and an empty query; on edit it stays hidden and the Book input is not focused, with the stored book in the field. Opening changes no value and runs no chapter/verse cascade.
 Chapter, From verse and To verse SHALL keep their button triggers and popout menus, and each of
 those three menus SHALL carry a `type="search"` filter above its options that hides options whose
 number does not contain the query, with an empty hint when none match. Opening a popover SHALL
 focus its filter. The hidden selects SHALL remain the posted values, so the book → chapter →
 verse cascade, the translation toggle, stored edit values and the original button geometry and
-hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`)
+hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`; modified 2026-12-10 by `272-open-book-filter-on-new-passage`)
 
 #### Scenario: Book is searched
 - WHEN the operator focuses Book and types `mat`
@@ -1978,6 +1979,16 @@ hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal a
 #### Scenario: Dismissal keeps the saved value
 - WHEN Escape or an outside click closes an open menu
 - THEN the field and hidden selects keep their values and the dialog stays open
+
+#### Scenario: A new passage opens the book filter
+- WHEN a new scripture entry form is loaded
+- THEN the book menu is visible, the Book search input is focused with an empty query, and the
+  hidden book/chapter/verse selects are empty
+
+#### Scenario: Edit leaves the book filter closed
+- WHEN an existing passage's Edit form is loaded
+- THEN the book menu is hidden, the Book search input is not focused, and the stored book remains
+
 ### R60 — A reordered service keeps every entry, and both lists agree
 
 The contents list and the stage of an open Tata Ibadah SHALL show the same entries in the same
