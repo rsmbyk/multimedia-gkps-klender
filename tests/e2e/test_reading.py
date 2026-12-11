@@ -2751,7 +2751,7 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page.wait_for_timeout(60)
         mid = self._thumb_channels(page)
         self.assertLess(mid[0], resting[0] - 0.08, 'the thumb did not start morphing')
-        self.assertGreater(mid[0], 0.580 + 0.005, 'the thumb snapped instead of morphing')
+        self.assertGreater(mid[0], 0.569 + 0.005, 'the thumb snapped instead of morphing')
 
         page.wait_for_timeout(540)
         back = self._thumb_channels(page)
@@ -2826,7 +2826,7 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page.mouse.move(x, y0 + 30, steps=3)
         page.wait_for_timeout(30)
         snapped = self._thumb_channels(page)
-        self.assertAlmostEqual(snapped[0], 0.580, places=2,
+        self.assertAlmostEqual(snapped[0], 0.569, places=2,
                                msg='the thumb morphed during the drag instead of snapping bright')
         self.assertTrue(page.evaluate(
             "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))

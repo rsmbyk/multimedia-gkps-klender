@@ -99,6 +99,13 @@ Owner request: slightly dimmer again. Light `#DDD8CB` (1.31:1) → `#E0DBCF` (1.
 `#2C2924` (1.28:1) → `#2A2721` (1.25:1); hover/active unchanged. `reading/R77` hexes and
 ratios updated; design-band pins and morph E2E updated.
 
+## Revision 17 (post-Fold tuning, 2026-12-11)
+
+Owner request: hover/active slightly brighter. Light `#948F85` (2.95:1) → `#918B82` (3.10:1);
+dark `#65615A` (3.02:1) → `#69645A` (3.16:1); resting tones unchanged. `reading/R77` active
+hexes updated; design-band pins and morph/snap E2E active asserts updated (probed live via
+thumb hover: rgb(145,139,130) / rgb(105,100,90)).
+
 ## Not folded — accepted gaps
 
 - Four E2E pixel pins in the picker-edge and song-modal modules fail identically on unmodified

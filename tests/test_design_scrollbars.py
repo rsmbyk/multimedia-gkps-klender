@@ -115,19 +115,19 @@ class ScrollbarThumbTests(SimpleTestCase):
     def test_the_light_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, LIGHT)
         self.assertEqual(block['--scroll-thumb'], '#E0DBCF')
-        self.assertEqual(block['--scroll-thumb-hover'], '#948F85')
+        self.assertEqual(block['--scroll-thumb-hover'], '#918B82')
         resting, hover = self._ratios(LIGHT, '--canvas')
         self.assertAlmostEqual(resting, 1.27, places=2)
-        self.assertAlmostEqual(hover, 2.95, places=2)
+        self.assertAlmostEqual(hover, 3.10, places=2)
         self.assertGreater(hover, resting)
 
     def test_the_dark_thumb_sits_in_the_intended_band(self):
         block = _block(self.css, DARK)
         self.assertEqual(block['--scroll-thumb'], '#2A2721')
-        self.assertEqual(block['--scroll-thumb-hover'], '#65615A')
+        self.assertEqual(block['--scroll-thumb-hover'], '#69645A')
         resting, hover = self._ratios(DARK, '--canvas')
         self.assertAlmostEqual(resting, 1.25, places=2)
-        self.assertAlmostEqual(hover, 3.02, places=2)
+        self.assertAlmostEqual(hover, 3.16, places=2)
         self.assertGreater(hover, resting)
 
 

@@ -51,8 +51,8 @@
 ## D003 — Resting tones: `#E0DBCF` (1.27:1) light, `#2A2721` (1.25:1) dark; hover unchanged (revision 16)
 
 - **Decision**: `--scroll-thumb` becomes `#E0DBCF` / `#2A2721` (revision 16; originally
-  `#C9C3B2` / `#3A372F` at revision 1); `--scroll-thumb-hover` keeps
-  `#948F85` / `#65615A`.
+  `#C9C3B2` / `#3A372F` at revision 1); `--scroll-thumb-hover` becomes `#918B82` / `#69645A` at revision 17 (was kept at
+  `#948F85` / `#65615A` until then).
 - **Rationale**: spec 087's resting band (1.99/1.83) was "softer, but still visible"; the owner
   asked for dimmer at rest, and 1.62/1.56 (later 1.35/1.34 at revision 14, 1.31/1.28 at revision 15 and 1.27/1.25 at revision 16,
   owner-requested dimmer still) keeps the capsule clearly readable against canvas

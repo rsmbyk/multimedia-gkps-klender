@@ -2425,8 +2425,7 @@ requirement.
 
 The shared scrollbar SHALL paint a flat 3px thumb with no stepper buttons and a transparent
 track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#E0DBCF`,
-1.27:1 against `--canvas`; dark `#2A2721`, 1.25:1); the active tone SHALL be the hover tone
-unchanged. While its pane — or the document — scrolls, and for 100ms after the last
+1.27:1 against `--canvas`; dark `#2A2721`, 1.25:1); the active tone SHALL be the hover tone (light `#918B82`, dark `#69645A`). While its pane — or the document — scrolls, and for 100ms after the last
 scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
 itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT
 brighten it. While the thumb is being dragged (lane or grab strip) it SHALL snap to the active tone instead of morphing, and the document's own thumb SHALL snap instead of morphing (animating the inherited morph property at the root would restyle the whole page per frame). A press in the 10px strip beside the painted thumb, level with it and away from interactive content, SHALL drag the pane proportionally (grab assist; the painted thumb keeps its native drag). On a pane whose right padding can carry it, the 3px lane SHALL be reserved inside

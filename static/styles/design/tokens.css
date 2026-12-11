@@ -40,7 +40,7 @@
   --sidebar-selected-bg: #B9D7C9; /* selected rows only; keep action accents */
   --divider: #D9D6CD;
   --scroll-thumb: #E0DBCF;  /* resting tone (spec 270 rev. 16): 1.27:1 on canvas, slightly dimmer again; hover/active tone below unchanged */
-  --scroll-thumb-hover: #948F85;
+  --scroll-thumb-hover: #918B82;  /* active tone (spec 270 rev. 17): 3.10:1 on canvas, slightly brighter at the owner's request */
   --tip-bg: #1F1F1D;
   --tip-ink: #FFFFFF;
   --head-ink: #646357;           /* group headers + meta on canvas */
@@ -119,7 +119,7 @@
   --active-flash: rgba(124, 156, 240, .22);
   --divider: #3A362F;
   --scroll-thumb: #2A2721;  /* resting tone (spec 270 rev. 16): 1.25:1 on canvas; hover/active tone below unchanged */
-  --scroll-thumb-hover: #65615A;
+  --scroll-thumb-hover: #69645A;  /* active tone (spec 270 rev. 17): 3.16:1 on canvas */
   --tip-bg: #EDEBE5;
   --tip-ink: #16150F;
   --head-ink: #9C9A91;

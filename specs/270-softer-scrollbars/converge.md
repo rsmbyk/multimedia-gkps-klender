@@ -127,3 +127,10 @@ Owner request: slightly dimmer again. Light `#DDD8CB` (1.31:1) → `#E0DBCF` (1.
 0.878/0.859/0.812, dark 0.165/0.153/0.129); design-band pins + morph E2E updated.
 Spec/research/plan/`reading/R77` updated; no other row changes.
 
+
+## Post-Fold revision 17 — 2026-12-11
+
+Owner request: hover/active slightly brighter. Light `#948F85` (2.95:1) → `#918B82` (3.10:1);
+dark `#65615A` (3.02:1) → `#69645A` (3.16:1). Probed computed active colours via thumb hover
+(light rgb(145,139,130), dark rgb(105,100,90)); design-band pins + morph/snap E2E updated.
+Spec/research/plan/`reading/R77` updated; no other row changes.

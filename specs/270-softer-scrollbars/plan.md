@@ -73,7 +73,7 @@ Unchanged: still no constitution; no Complexity Tracking entry added.
 | US1/AC1 — 3px bar, resting tone `1.27:1` | universal block + tokens | `test` → SC-001/SC-003 rows |
 | US1/AC2 — scroll morphs bright 200ms, dims back after 100ms | `scrollbars.js` + morph wiring | `test` → SC-003 row |
 | US1/AC3 — thumb hover instant; pane hover does not brighten | thumb `:hover` rules; absence of pane-hover rules pinned | `test` → `test_the_thumb_morphs_via_the_registered_property` (asserts no pane-hover `--scroll-dim` rule) + thumb-hover snap sample in the morph E2E |
-| US1/AC4 — dark resting tone `1.25:1`, dark hover unchanged | `tokens.css` dark block | `test` → dark band pin |
+| US1/AC4 — dark resting tone `1.25:1`, dark hover `3.16:1` | `tokens.css` dark block | `test` → dark band pin |
 | US2/AC1 — sidebar list boxes do not move | `.panel__body` swap | `test` → SC-002 row |
 | US2/AC2 — editor/chooser/generate/preview/calendar/rail/dock/keysheet/sheet/find boxes do not move | per-pane swaps | `test` → `test_the_padded_panes_reserve_their_lane_inside_padding` (per-pane values) + preview numbers |
 | US2/AC3 — fitting pane paints no bar, no extra inset | gutter-in-padding geometry | `inspection` — preview Short states + inset numbers in UI/UX |
