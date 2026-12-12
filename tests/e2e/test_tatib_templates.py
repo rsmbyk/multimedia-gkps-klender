@@ -833,6 +833,51 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
             self.page.locator('#generateModal .choose__state, #generateModal .choose__tick').count(), 0,
             'the chooser still marks its option with a badge or a tick box')
 
+    def test_chooser_accent_curves_with_the_row_corner(self):
+        """The chosen option's accent is the row's own left border on a full-size layer,
+        so it carries the row's corner instead of meeting it as a straight slab."""
+        self.open_template()
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.locator('[data-choice-open]').first.evaluate('el => el.click()')
+        self.page.wait_for_timeout(400)
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-pick]').nth(1).evaluate(
+            'el => el.click()')
+        self.page.locator('#generateModal .choose-layer:not([hidden]) [data-choose-confirm]').evaluate(
+            'el => el.click()')
+        self.page.wait_for_timeout(400)
+        self.page.locator('[data-choice-row] [data-choice-open]').first.evaluate('el => el.click()')
+        self.page.wait_for_timeout(500)
+        geometry = self.page.evaluate("""() => {
+            const rows = [...document.querySelectorAll(
+                '#generateModal .choose-layer:not([hidden]) [data-choose-pick]')];
+            const row = rows.find(i => i.dataset.chosen === 'true');
+            if (!row) return null;
+            const box = row.getBoundingClientRect();
+            const before = getComputedStyle(row, '::before');
+            return {
+                rowW: box.width, rowH: box.height,
+                beforeW: parseFloat(before.width), beforeH: parseFloat(before.height),
+                border: [before.borderTopWidth, before.borderRightWidth,
+                         before.borderBottomWidth, before.borderLeftWidth],
+                radius: before.borderRadius, bg: before.backgroundColor,
+                opacity: before.opacity,
+            };
+        }""")
+        self.assertIsNotNone(geometry, 'no chosen option in the reopened chooser')
+        self.assertAlmostEqual(geometry['beforeW'], geometry['rowW'], delta=0.5,
+                               msg='the accent layer is not the row\'s width')
+        self.assertAlmostEqual(geometry['beforeH'], geometry['rowH'], delta=0.5,
+                               msg='the accent layer is not the row\'s height')
+        self.assertEqual(geometry['border'], ['0px', '0px', '0px', '3px'],
+                         'the accent is not a 3px left border alone')
+        self.assertEqual(geometry['radius'], '10px',
+                         'the accent does not carry the row\'s 10px corner')
+        self.assertEqual(geometry['bg'], 'rgba(0, 0, 0, 0)',
+                         'the accent layer fills the row instead of drawing only its left border')
+        self.assertEqual(geometry['opacity'], '1',
+                         'the chosen row does not draw the accent')
+
     def test_change_revises_a_settled_choice(self):
         """A settled choice reads Change on the neutral outline and carries the pencil, the
         same revision cue a settled fill-in gets; the label stays its own word.
