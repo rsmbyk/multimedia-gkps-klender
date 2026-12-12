@@ -2663,6 +2663,7 @@
     var padOpen = !!((fitOn && info && info.entry_key === m.key && info.overflow &&
                      (info.overflow.x > 2 || info.overflow.y > 2)) || isVideo276);
     elMediaPadRow276.classList.toggle('is-open', padOpen);
+    elMediaPadRow276.classList.toggle('has-seek', isVideo276);
     lastStripKey276 = (m && (m.family === 'pdf' || m.family === 'slides')) ? lastStripKey276 : '';
   }
 

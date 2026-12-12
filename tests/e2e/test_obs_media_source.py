@@ -455,6 +455,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => document.getElementById('mediaSeek').value > 450")
         # switching payloads (seek -> D-pad) still works after the seek:
         # pause first (or the guard prompts), then the PDF opens its D-pad row
+        video_row_h = dock.locator('#mediaPadRow').bounding_box()['height']
         dock.locator('#playPauseBtn').click()
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
@@ -465,6 +466,10 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_function(
             "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
         self.assertTrue(dock.locator('#mediaDpad').is_visible())
+        dock.wait_for_function(
+            "() => document.getElementById('mediaPadRow').getBoundingClientRect().height >= 100")
+        dpad_row_h = dock.locator('#mediaPadRow').bounding_box()['height']
+        self.assertGreater(dpad_row_h, video_row_h + 40)   # 112px row vs 38px seek row
         context.close()
 
     def test_video_transport_play_pause_stop_semantics(self):

@@ -1366,15 +1366,20 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 /* The pad row morphs in/out by height (the bandswap pattern), pad only,
    centred horizontally, no text. */
 .mediapadrow {
+  --pad-h: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 0fr;
+  grid-template-rows: var(--pad-h);
   opacity: 0;
   overflow: hidden;
   transition: grid-template-rows 200ms var(--ease-timing),
               opacity var(--ease);
 }
-.mediapadrow.is-open { grid-template-rows: 1fr; opacity: 1; }
+.mediapadrow.is-open { --pad-h: 112px; opacity: 1; }
+/* Payload heights differ (D-pad 112px, seek slider 38px): animating the
+   explicit track height makes family swaps slide instead of snapping. */
+.mediapadrow.has-seek { --pad-h: 38px; }
+.mediaseek { align-self: center; }
 /* Inside the transport grid the pad row must leave no phantom gap when
    closed: the block's row gap is spent only while the pad is open. */
 .dock__transport { row-gap: 0; }
