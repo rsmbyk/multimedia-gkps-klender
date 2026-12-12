@@ -238,7 +238,7 @@
         if (token !== loadToken) return;
         own = r.own;
         applyPan();
-        showPlaceholder('none');
+        sync();                /* the operator may have moved on while painting */
         publish(true);
       })
       .catch(function () { /* missing/broken bytes paint nothing */ });
@@ -282,12 +282,26 @@
     stage.appendChild(host);
     showPlaceholder('loading');
 
+    function stillOn(candidate) {
+      var st = readState();
+      if (st.goto || !st.on || !st.service) return false;
+      var data = cache[st.service];
+      if (!data) return true;              /* not resolved yet: assume still on it */
+      var screen = data.screens[st.screen] || null;
+      var entry = screen && screen.entry_index != null
+        ? data.entries[screen.entry_index] || null : null;
+      var media = mediaOf(screen);
+      if (!entry || entry.type !== 'media' || !media) return false;
+      var id = entry.pk != null ? 'entry-' + entry.pk : entry.key;
+      return id === candidate.key && media.sha === candidate.sha;
+    }
     function fail(err) {
       if (token !== loadToken) return;
       loadFailed = true;
       host.replaceChildren();
       el = null; own = null;
       info.playing = false;
+      if (!stillOn(candidate)) { sync(); publish(true); return; }
       var fallback = candidate.family === 'video' ? 'Video unavailable on this computer.'
         : candidate.family === 'image' ? 'Image unavailable on this computer.'
         : 'This media could not be shown on this computer.';
@@ -306,7 +320,7 @@
         el.src = r.url;
         own = {w: r.width, h: r.height};
         applyPan();
-        showPlaceholder('none');
+        sync();
         publish(true);
       }).catch(fail);
     } else if (candidate.family === 'video') {
@@ -331,7 +345,7 @@
             var pos = (mem && Number(mem.position_s)) || 0;
             if (pos > 0) { try { el.currentTime = pos; } catch (e) { /* not seekable yet */ } }
             applyPan();
-            showPlaceholder('none');
+            sync();
             publish(true);
             if (cmd.intent === 'play') playVideo();
           },

@@ -606,6 +606,25 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         context.close()
 
+    def test_rest_row_clicked_during_pdf_load_still_shows_placeholder(self):
+        """Race: the operator moves to the entry's rest row while its first
+        page is still painting. The paint completion must re-evaluate the
+        current screen (rest -> empty placeholder), not blindly hide it."""
+        context, dock, source = self._open_pair(hold=(self.pdf_sha,))
+        self._project(dock, self.PDF)
+        source.wait_for_function(
+            "() => { const p = document.getElementById('mediaPlaceholder');"
+            " return p.classList.contains('is-shown') && p.dataset.kind === 'loading'; }")
+        dock.evaluate(
+            "(i) => { const li = document.querySelector('.entryli[data-index=\"' + i + '\"]');"
+            " li.querySelectorAll('.screenerow')[1].click(); }", self.PDF)
+        held = self._held_routes[self.pdf_sha]
+        held.fulfill(status=200, body=self.files[self.pdf_sha])
+        source.wait_for_function(
+            "() => { const p = document.getElementById('mediaPlaceholder');"
+            " return p.classList.contains('is-shown') && p.dataset.kind === 'empty'; }")
+        context.close()
+
     def test_error_placeholder_shows_failure_message(self):
         context, dock, source = self._open_pair(missing=('a' * 64,))
         self._project(dock, self.IMAGE)
