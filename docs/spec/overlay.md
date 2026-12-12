@@ -235,9 +235,11 @@ its page, video position and (images/PDFs) fit and pan in the OBS browser profil
 restore its frozen frame or page and SHALL NOT resume playback, which is always the operator's play press in the
 dock transport. Becoming active (Studio Mode preview) or reaching program SHALL restart a held video from the
 beginning; leaving both SHALL pause and rewind. Decks and video SHALL always paint contain-fit; images and PDFs
-SHALL paint at the entry's remembered fit (contain, width or height), panned at a rate the dock's spring-back
-joystick commands while held and stopping dead on release, the pad row present only while the current fit
-overflows. Unavailable bytes SHALL paint transparent — never a spinner or error. While a video is playing, any
+SHALL paint at the entry's remembered fit (contain, width or height), panned by the dock's D-pad while a
+direction is held and stopping dead on release, the pad row present only while the current fit
+overflows. While the held entry's bytes load the source SHALL paint a loading placeholder; unavailable
+bytes SHALL paint an error placeholder; at a rest row it SHALL paint an empty washed-logo placeholder
+over the held entry. While a video is playing, any
 dock navigation that would move the live entry SHALL prompt first; confirming pauses the video in place
 (position remembered) and switches. (spec 276)
 
@@ -259,4 +261,4 @@ dock navigation that would move the live entry SHALL prompt first; confirming pa
 
 #### Scenario: bytes not on this computer
 - WHEN the held entry's file is neither local nor downloadable
-- THEN the source paints transparent and the dock transport shows the missing state
+- THEN the source paints the error placeholder while the dock fetches silently in the background
