@@ -48,12 +48,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-306](./items/ITEM-306-library-poll-blink.md) | Media Library file list blinks every few seconds | The 2-second companion poll dispatches media:status every cycle and the library rebuilds every row unconditionally — idle polls must not redraw the list | fix | P1 | S | [283](../specs/283-library-poll-blink/spec.md) | 2026-12-13 |
 
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
 
 
 ## In review
