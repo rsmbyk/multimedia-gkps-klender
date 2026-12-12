@@ -40,6 +40,8 @@ still found in the codebase.
 | --- | --- | --- |
 | **Dock** | — | The operator control panel opened inside OBS as a browser dock. |
 | **Source** | OBS source, browser source | A page captured by OBS as a browser source; it displays text. |
+| **Media source** | — | The OBS browser source that shows service media (image, PDF, deck, video) in media scenes; it follows the dock's last pointed media entry. | `reading/obs_media.html` |
+| **Held entry** | — | The last media entry the dock pointed at, held with its remembered state across non-media entries. | — |
 | **Projection** | Project | The full-screen text display surface (`/obs/project/source`) for song lyrics, service items, and Bible passages. |
 | **Panel** | Segment | A UI container/region within a page. Prefer **panel** in new code; `segment` survives in legacy CSS. |
 | **Unit** | — | What a plain `Home` / `End` acts on: the live bait when the live entry is a song, the live entry otherwise. Never the whole service — `Ctrl`/`⌘` with the same key is the chord that reaches that. |

@@ -101,6 +101,19 @@
   var fitPan = {x: 0, y: 0};
   var fitOverflow = {x: 0, y: 0};
 
+  /* Slice 280: the pending ring. One setter for the ring span and the box's busy
+     state, called at each media renderer's start and on every settle path, always
+     inside the renderer's existing token guard, so a superseded load can neither
+     paint nor clear the arriving screen's ring. */
+  function setMediaLoading(host, pending) {
+    if (!host) return;
+    var ring = host.querySelector('.screen__media-loading');
+    if (ring) ring.hidden = !pending;
+    host.classList.toggle('is-loading', pending);
+    if (pending) host.setAttribute('aria-busy', 'true');
+    else host.removeAttribute('aria-busy');
+  }
+
   function audioActivity() {
     if (!audioHost) return;
     audioHost.classList.remove('is-idle');
@@ -172,7 +185,7 @@
     audioPlayer = null;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     audioUrl = null;
-    if (audioHost) audioHost.classList.remove('is-idle');
+    if (audioHost) { setMediaLoading(audioHost, false); audioHost.classList.remove('is-idle'); }
     audioHost = null;
   }
   function renderAudioScreen(active) {
@@ -185,13 +198,14 @@
     var missing = host.querySelector('.screen__image-missing');
     player.hidden = true;
     missing.setAttribute('hidden', '');
+    setMediaLoading(host, true);
     audioController = new AbortController();
     var token = ++audioToken;
     window.GKPSMediaAudio.load(host.dataset.mediaAudio, audioController.signal).then(function (url) {
       if (token !== audioToken || host !== audioHost) { URL.revokeObjectURL(url); return; }
       audioUrl = url;
       audioPlayer = window.GKPSMediaAudio.attach(host, {
-        onReady: function () { if (token === audioToken) player.hidden = false; },
+        onReady: function () { if (token === audioToken) { setMediaLoading(host, false); player.hidden = false; } },
         onError: function () { if (token === audioToken) { clearAudioScreen(); missing.removeAttribute('hidden'); } },
         onPlayRequest: function () { if (token === audioToken) requestAudioFullscreen(host); },
         onPlayback: function (playing) {
@@ -202,7 +216,7 @@
       });
       audioPlayer.setUrl(url);
     }).catch(function () {
-      if (token === audioToken && host === audioHost) missing.removeAttribute('hidden');
+      if (token === audioToken && host === audioHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
     }).finally(function () { if (token === audioToken) audioController = null; });
   }
 
@@ -216,6 +230,7 @@
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = null;
     if (videoHost) {
+      setMediaLoading(videoHost, false);
       videoHost.classList.remove('is-idle', 'is-fullscreen');
       var video = videoHost.querySelector('video');
       var missing = videoHost.querySelector('.screen__video-missing');
@@ -240,6 +255,7 @@
     missing.setAttribute('hidden', '');
     play.dataset.playing = 'false';
     play.setAttribute('aria-label', 'Play video');
+    setMediaLoading(host, true);
     videoController = new AbortController();
     var token = ++videoToken;
     window.GKPSMediaVideo.load(host.dataset.mediaVideo, videoController.signal).then(function (url) {
@@ -248,6 +264,7 @@
       videoPlayer = window.GKPSMediaVideo.attach(host, {
         onReady: function () {
           if (token !== videoToken) return;
+          setMediaLoading(host, false);
           video.hidden = false;
         },
         onPlayRequest: function () {
@@ -272,7 +289,7 @@
       videoPlayer.setUrl(url);
       videoController = null;
     }).catch(function () {
-      if (token === videoToken && host === videoHost) missing.removeAttribute('hidden');
+      if (token === videoToken && host === videoHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
     }).finally(function () { if (token === videoToken) videoController = null; });
   }
 
@@ -283,6 +300,7 @@
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = null;
     if (imageHost) {
+      setMediaLoading(imageHost, false);
       var image = imageHost.querySelector('.screen__image');
       clearFit(imageHost, image);
       if (image) { image.hidden = true; image.removeAttribute('src'); }
@@ -385,6 +403,7 @@
     var missing = host.querySelector('.screen__image-missing');
     image.hidden = true;
     missing.setAttribute('hidden', '');
+    setMediaLoading(host, true);
     imageController = new AbortController();
     var token = ++imageToken;
     window.GKPSMediaImage.load(host.dataset.mediaImage, imageController.signal)
@@ -394,10 +413,11 @@
         }
         imageUrl = result.url;
         image.src = imageUrl;
+        setMediaLoading(host, false);
         image.hidden = false;
         fitMedia(host, image, {w: result.width, h: result.height});
       }).catch(function () {
-        if (token === imageToken && host === imageHost) missing.removeAttribute('hidden');
+        if (token === imageToken && host === imageHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
       });
   }
 
@@ -410,6 +430,7 @@
     if (pdfDocument) pdfDocument.destroy();
     pdfDocument = null;
     if (pdfHost) {
+      setMediaLoading(pdfHost, false);
       var canvas = pdfHost.querySelector('canvas');
       clearFit(pdfHost, canvas);
       canvas.hidden = true;
@@ -430,12 +451,14 @@
     var canvas = previous.cloneNode(false);
     previous.replaceWith(canvas);
     var missing = pdfHost.querySelector('.screen__pdf-missing');
+    setMediaLoading(host, true);
     var bounds = pdfHost.getBoundingClientRect();
     beginFit(pdfHost);
     window.GKPSMediaPDF.paint(pdfDocument, pdfPage, canvas, bounds.width, bounds.height, signal,
       {fit: fitState, upscale: true})
       .then(function (size) {
         if (signal.aborted || token !== pdfToken || host !== pdfHost) return;
+        setMediaLoading(host, false);
         canvas.hidden = false;
         missing.setAttribute('hidden', '');
         body.classList.remove('pdf-unavailable');
@@ -444,6 +467,7 @@
         renderCue();
       }).catch(function () {
         if (signal.aborted || token !== pdfToken) return;
+        setMediaLoading(host, false);
         canvas.hidden = true;
         missing.removeAttribute('hidden');
         body.classList.add('pdf-unavailable');
@@ -458,6 +482,7 @@
     pdfHost = host;
     host.querySelector('canvas').hidden = true;
     host.querySelector('.screen__pdf-missing').setAttribute('hidden', '');
+    setMediaLoading(host, true);
     pdfController = new AbortController();
     var signal = pdfController.signal;
     var token = ++pdfToken;
@@ -472,6 +497,7 @@
       paintPDFScreen();
     }).catch(function () {
       if (signal.aborted || token !== pdfToken || host !== pdfHost) return;
+      setMediaLoading(host, false);
       host.querySelector('.screen__pdf-missing').removeAttribute('hidden');
       body.classList.add('pdf-unavailable');
     });

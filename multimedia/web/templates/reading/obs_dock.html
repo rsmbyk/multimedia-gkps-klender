@@ -159,13 +159,42 @@ and Space never presses whatever was last clicked.
     <!-- The band and its scrim are a layer over BOTH views (spec 187 FR-002): a go to
          can be started from the picker, so the footer cannot live inside the runner. -->
     <div class="dock__transport">
+      <!-- Spec 276: the pan pad row, part of the transport block above its
+           row. Morphs in only while a held image/PDF overflows at the
+           current fit; pad only, and closed it leaves no gap behind. -->
+      <div class="mediapadrow" id="mediaPadRow">
+        <div class="mediapadrow__inner">
+          <span class="mediadpad" id="mediaDpad" role="group" aria-label="Pan">
+            <button type="button" class="mediadpad__btn mediadpad__up" data-dir="up" tabindex="-1" aria-label="Pan up"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5L10 7l5.5 5.5"/></svg></button>
+            <button type="button" class="mediadpad__btn mediadpad__left" data-dir="left" tabindex="-1" aria-label="Pan left"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+            <span class="mediadpad__center" aria-hidden="true"></span>
+            <button type="button" class="mediadpad__btn mediadpad__right" data-dir="right" tabindex="-1" aria-label="Pan right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+            <button type="button" class="mediadpad__btn mediadpad__down" data-dir="down" tabindex="-1" aria-label="Pan down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7.5L10 13l5.5-5.5"/></svg></button>
+          </span>
+          <span class="mediaseek" id="mediaSeekWrap" hidden>
+            <input type="range" id="mediaSeek" min="0" max="1000" step="1" value="0" aria-label="Seek video">
+            <span class="mediaseek__time" id="mediaSeekTime">0:00 / 0:00</span>
+          </span>
+        </div>
+      </div>
       <div class="bandswap" id="bandSwap">
       <div class="bandswap__row transportrow" id="transportRow">
+        <button type="button" class="transchip mediafit" id="fitChip" hidden tabindex="-1"
+                aria-pressed="false" title="Fit: contain (T)" aria-label="Fit: contain"><span class="mediafit__icon" id="fitIcon"></span></button>
         <button type="button" class="transchip" id="transChip" hidden tabindex="-1"
                 aria-pressed="false" title="Flip TB / SIM (T)">TB</button>
         <div class="baits" id="baitStrip" hidden>
           <span class="baitstrip" id="baitChips"></span>
         </div>
+        <div class="baits" id="mediaPages" hidden>
+          <span class="baitstrip" id="mediaPageChips"></span>
+        </div>
+        <span id="mediaVideoCtl" hidden>
+          <button type="button" class="tbtn tbtn-primary" id="playPauseBtn" tabindex="-1"
+                  aria-pressed="false" title="Play" aria-label="Play"><span class="ic" id="ppIcon"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v11l9-5.5z"/></svg></span></button>
+          <button type="button" class="tbtn tbtn-danger" id="mediaStopBtn" tabindex="-1"
+                  title="Stop" aria-label="Stop"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
+        </span>
         <span class="navpair">
           <button type="button" class="navbtn" id="prevBtn" tabindex="-1"
                   title="Previous screen" aria-label="Previous screen">
@@ -198,6 +227,22 @@ and Space never presses whatever was last clicked.
           </button>
         </div>
       </div>
+      </div>
+    </div>
+
+    <!-- Spec 276 FR-010: the playing-video switch guard's prompt, styled and
+         behaving like the reading page's confirmations (Enter confirms,
+         Escape and scrim dismiss stay) in dock tokens. -->
+    <div class="mediaprompt" id="mediaSwitchPrompt" hidden>
+      <div class="mediaprompt__scrim" id="mediaPromptScrim"></div>
+      <div class="mediaprompt__card" role="alertdialog" aria-modal="true" aria-labelledby="mediaPromptTitle">
+        <h3 class="mediaprompt__title" id="mediaPromptTitle">Pause the video?</h3>
+        <p class="mediaprompt__lead">A video is playing. Switching now will pause it where it
+          is — you can resume it when you come back.</p>
+        <div class="mediaprompt__actions">
+          <button type="button" class="tbtn" id="mediaPromptStay" tabindex="-1">Stay</button>
+          <button type="button" class="tbtn tbtn-primary" id="mediaPromptSwitch" tabindex="-1">Pause &amp; switch</button>
+        </div>
       </div>
     </div>
 
@@ -262,6 +307,11 @@ and Space never presses whatever was last clicked.
                 <p class="krow"><span class="kfn">Last Book</span><span class="chord"><span class="k w">⌘</span><span class="k nav">End</span></span></p>
               </section>
               <section class="ksgroup">
+                <h4>Media</h4>
+                <p class="krow"><span class="kfn">Play / Pause Video</span><span class="chord"><span class="k sp glyph" aria-label="Space"><span class="space-mark">␣</span></span></span></p>
+                <p class="krow"><span class="kfn">Fit Media</span><span class="chord"><span class="k">T</span></span></p>
+              </section>
+              <section class="ksgroup">
                 <h4>Display</h4>
                 <p class="krow"><span class="kfn">Show or Hide Words</span><span class="chord"><span class="k sp glyph" aria-label="Space"><span class="space-mark">␣</span></span></span></p>
                 <p class="krow"><span class="kfn">Keyboard Shortcuts</span><span class="chord"><span class="k">K</span></span></p>
@@ -285,6 +335,6 @@ and Space never presses whatever was last clicked.
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/display-transitions.js' %}"></script>
-<script src="{% static 'web/obs-dock.js' %}"></script>
+<script src="{% static 'web/obs-dock.js' %}?v=276-20"></script>
 </body>
 </html>

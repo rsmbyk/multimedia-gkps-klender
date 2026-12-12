@@ -300,6 +300,131 @@ class SlotEndpointTests(TestCase):
         self.assertEqual(echoed['verses'], ['1', '2'])
         self.assertEqual(ServiceEntry.objects.count(), before)
 
+    def _slot_form(self, slot, kind_name, initial):
+        """Open a fill-in's kind form carrying its settled values (the Edit path)."""
+        payload = {'initial__' + key: value for key, value in initial.items()}
+        return self.client.post(
+            reverse('web-entry-new')
+            + f'?kind={kind_name}&tatib={slot.tatib_id}&slot={slot.pk}', payload)
+
+    def test_editing_a_settled_text_fill_in_opens_with_its_text_and_mode(self):
+        template = make_template()
+        slot = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.TEXT,
+            title='Doa Syafaat', order_number=1)
+        response = self._slot_form(slot, 'text', {
+            'kind': [str(int(ServiceEntryKind.TEXT))], 'title': ['Doa Syafaat'],
+            'text': ['Tuhan, dengarkanlah kami.'],
+            'default_screen_mode': ['single_screen']})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        html = response.content.decode()
+        self.assertIn('>Tuhan, dengarkanlah kami.</textarea>', html)
+        self.assertIn('data-selected="single_screen"', html)
+        self.assertIn('value="Doa Syafaat"', html)
+        self.assertIn('id="editorTitle">Edit text</h2>', html)
+
+    def test_editing_a_settled_song_fill_in_opens_with_song_and_verses(self):
+        template = make_template()
+        slot = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.SONG,
+            title='Nyanyian Pembuka', order_number=1)
+        verse_ids = [str(v.pk) for v in self.song.verse_set.order_by('number')]
+        response = self._slot_form(slot, 'song', {
+            'kind': [str(int(ServiceEntryKind.SONG))], 'song': [str(self.song.pk)],
+            'verses': verse_ids[:2]})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        html = response.content.decode()
+        self.assertIn('value="NKB 12 Di Waktu Pagi"', html)
+        checked = re.findall(r'name="verses" value="(\d+)"[^>]*checked', html)
+        self.assertEqual(sorted(checked), sorted(verse_ids[:2]), html[:2000])
+
+    def test_editing_a_settled_scripture_fill_in_opens_with_its_passage(self):
+        from multimedia.bible import models as bible_models
+        lang = bible_models.Language.objects.create(name='Indonesia')
+        version = bible_models.Version.objects.create(
+            lang=lang, name='Terjemahan Baru', abbreviation='TB')
+        book = bible_models.Book.objects.create(
+            name='Mat', testament='new', number_of_chapters=28)
+        matius = bible_models.BookTranslation.objects.create(
+            version=version, book=book, translation='Matius')
+        for number in (1, 2, 3):
+            bible_models.Verse.objects.create(
+                book_translation=matius, chapter=1, verse=number, text=f'ayat {number}')
+        template = make_template()
+        slot = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.SCRIPTURE,
+            title='Bacaan', order_number=1)
+        response = self._slot_form(slot, 'scripture', {
+            'kind': [str(int(ServiceEntryKind.SCRIPTURE))],
+            'book_translation': [str(matius.pk)], 'chapter': ['1'],
+            'verse_start': ['2'], 'verse_end': ['3']})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        html = response.content.decode()
+        self.assertIn(f'value="{matius.pk}" data-chapters="28" data-edition="tb"\n                selected', html)
+        self.assertIn('data-initial="2"', html)
+        self.assertIn('data-initial="3"', html)
+
+    def test_editing_a_settled_scripture_fill_in_keeps_its_edition(self):
+        from multimedia.bible import models as bible_models
+        lang = bible_models.Language.objects.create(name='Indonesia')
+        tb = bible_models.Version.objects.create(
+            lang=lang, name='Terjemahan Baru', abbreviation='TB')
+        sim = bible_models.Version.objects.create(
+            lang=lang, name='Simalungun', abbreviation='SIM')
+        book = bible_models.Book.objects.create(
+            name='Mat', testament='new', number_of_chapters=28)
+        bible_models.BookTranslation.objects.create(
+            version=tb, book=book, translation='Matius')
+        sim_matius = bible_models.BookTranslation.objects.create(
+            version=sim, book=book, translation='Matius (SIM)')
+        for number in (1, 2):
+            bible_models.Verse.objects.create(
+                book_translation=sim_matius, chapter=1, verse=number,
+                text=f'ayat {number}')
+        template = make_template()
+        slot = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.SCRIPTURE,
+            title='Bacaan', order_number=1)
+        response = self._slot_form(slot, 'scripture', {
+            'kind': [str(int(ServiceEntryKind.SCRIPTURE))],
+            'book_translation': [str(sim_matius.pk)], 'chapter': ['1'],
+            'verse_start': ['1'], 'verse_end': ['2']})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        html = response.content.decode()
+        self.assertIn('data-edition="sim"', html)
+        self.assertIn(
+            f'value="{sim_matius.pk}" data-chapters="28" data-edition="sim"', html)
+
+    def test_editing_a_settled_media_fill_in_opens_with_its_file(self):
+        template = make_template()
+        slot = ServiceEntry.objects.create(
+            tatib=template, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.MEDIA,
+            title='Tayangan', order_number=1)
+        media = MediaIdentity.objects.create(
+            sha256='a' * 64, byte_count=2048, family='image', display_filename='banner.png')
+        response = self._slot_form(slot, 'media', {
+            'kind': [str(int(ServiceEntryKind.MEDIA))], 'title': ['Tayangan'],
+            'media': [media.sha256], 'media_filename': ['banner.png']})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        html = response.content.decode()
+        self.assertIn(f'name="media" value="{media.sha256}"', html)
+        self.assertIn('name="media_filename" value="banner.png"', html)
+        self.assertIn('media-entry__readonly', html)
+
+    def test_settled_values_only_prefill_their_own_fill_in(self):
+        template = make_template()
+        other = make_template(name='Lainnya')
+        slot = ServiceEntry.objects.create(
+            tatib=other, kind=ServiceEntryKind.FILL_IN, fill_kind=SlotKind.TEXT,
+            title='Doa Lain', order_number=1)
+        response = self.client.post(
+            reverse('web-entry-new')
+            + f'?kind=text&tatib={template.pk}&slot={slot.pk}',
+            {'initial__kind': [str(int(ServiceEntryKind.TEXT))],
+             'initial__text': ['Tuhan, dengarkanlah kami.']})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertNotIn('Tuhan, dengarkanlah kami.', response.content.decode())
+
     def _template_with_slots(self):
         template = make_template(name='Skeleton')
         add_text(template, order=1)

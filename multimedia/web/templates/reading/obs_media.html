@@ -1,0 +1,36 @@
+{% load static %}
+{% comment %}
+The OBS media source (spec 276): a listen-only browser source for service
+media. It holds the last media entry the dock pointed at (with that entry's
+remembered page, position, fit and pan) and paints it whenever OBS renders
+the scene it sits in. Unlike the caption overlay it knows nothing about
+songs or text; placed only in media scenes, its presence there is the cue.
+{% endcomment %}
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page_title }}</title>
+<link rel="stylesheet" href="{% static 'styles/design/fonts.css' %}">
+<link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'styles/design/obs-media.css' %}">
+</head>
+<body class="obs-media">
+<div class="obs-media__stage" id="mediaStage" aria-live="polite">
+  <div class="media-placeholder" id="mediaPlaceholder">
+    <img class="media-placeholder__logo" id="mediaPlaceholderLogo" src="{% static 'assets/gkps.png' %}" alt="" hidden>
+    <span class="media-placeholder__icon" id="mediaPlaceholderIcon"></span>
+    <span class="media-spinner" id="mediaSpinner" hidden></span>
+    <p class="media-placeholder__title" id="mediaPlaceholderTitle">No media</p>
+    <p class="media-placeholder__msg" id="mediaPlaceholderMsg"></p>
+  </div>
+</div>
+<script src="{% static 'web/display-session.js' %}"></script>
+<script src="{% static 'web/media-fit.js' %}"></script>
+<script src="{% static 'web/media-image.js' %}"></script>
+<script src="{% static 'web/media-video.js' %}"></script>
+<script src="{% static 'web/media-pdf.js' %}" data-pdfjs-source="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}"></script>
+<script src="{% static 'web/obs-media.js' %}?v=276-10"></script>
+</body>
+</html>

@@ -243,25 +243,32 @@
 
   var slotTarget = null;          /* the generate row whose kind form is open (spec 167) */
   var slotValidateUrl = '';
+  var slotInitial = false;        /* the form reopened with a settled slot's values */
 
-  function load(url, title) {
+  function load(url, title, request) {
     announce('');
     return window.gkpsEditorLoadForm.open({
       url: url,
       title: title,
+      method: request && request.method,
+      body: request && request.body,
       onLoad: function (html) {
         content.innerHTML = html;
         markOrigin();
-        wire(content, { openBookFilter: true });
         if (slotTarget) {
           /* A slot is validated, never saved: the form posts to the validate endpoint
-             with the slot's id, and generate.js paints the row from the answer. */
+             with the slot's id, and generate.js paints the row from the answer. The
+             mark lands before wiring so the pickers read the form as a slot form —
+             and a settled one as an edit, its book filter shut and its pickers
+             resting on the values they hold (an ordinary edit's behaviour). */
           var form = content.querySelector('form');
           if (form) {
             form.action = slotValidateUrl + '?entry=' + encodeURIComponent(slotTarget);
             form.dataset.slotEntry = slotTarget;
+            if (slotInitial) form.dataset.entryMode = 'edit';
           }
         }
+        wire(content, { openBookFilter: true });
         focusFirst(content);
       },
       onFailure: function () {
@@ -273,16 +280,32 @@
   }
 
   window.gkpsEntry = {
-    openSlotForm: function (kind, tatib, entryPk, validateUrl) {
+    /* `initialData` is a settled slot's validated form data (generate.js holds it,
+       as lists per field). Reopening with it posts it as `initial__<field>` pairs
+       and the server renders the kind's form bound to those values; without it —
+       the first Set — the form opens blank as a New form always has. */
+    openSlotForm: function (kind, tatib, entryPk, validateUrl, initialData) {
       slotTarget = entryPk;
       slotValidateUrl = validateUrl;
-      return load(newUrl(kind, tatib, '', '', entryPk),
-                  kind === 'choice' ? 'Add choice' : 'Add fill-in');
+      var url = newUrl(kind, tatib, '', '', entryPk);
+      var data = initialData && Object.keys(initialData).length ? initialData : null;
+      var title = data ? 'Edit fill-in'
+        : (kind === 'choice' ? 'Add choice' : 'Add fill-in');
+      slotInitial = !!data;
+      if (!data) return load(url, title);
+      var body = new URLSearchParams();
+      body.append('csrfmiddlewaretoken', csrf());
+      Object.keys(data).forEach(function (key) {
+        if (key === 'csrfmiddlewaretoken' || key === 'expected_parent_version') return;
+        var values = Array.isArray(data[key]) ? data[key] : [data[key]];
+        values.forEach(function (value) { body.append('initial__' + key, value); });
+      });
+      return load(url, title, { method: 'POST', body: body });
     },
     closeMenus: closeMenus
   };
 
-  modal.addEventListener('close', function () { slotTarget = null; });
+  modal.addEventListener('close', function () { slotTarget = null; slotInitial = false; });
 
   function newUrl(kind, tatib, after, parent, slot) {
     var url = (modal.dataset.entryNewUrl || '/editor/entry/new/')

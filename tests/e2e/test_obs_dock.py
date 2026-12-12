@@ -116,6 +116,104 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         self._close_browser()
         super().tearDown()
 
+    def test_playing_video_prompts_before_any_navigation_method(self):
+        """Spec 276 FR-010: while the held video plays, every navigation method
+        prompts first; Stay keeps pointer and playback, Pause & switch pauses
+        (recorded as transport intent) and moves."""
+        context = self._context()
+        dock = self._open(context, '/obs/dock')
+        self._open_service(dock, 'Ibadah Minggu')
+        self._project_first_entry(dock)
+        self._wait_state(dock, self.service.pk)
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 3}))")
+        before = self._raw(dock)
+
+        def expect_prompt():
+            dock.wait_for_selector('#mediaSwitchPrompt:not([hidden])')
+            self.assertEqual(self._raw(dock), before)
+
+        # transport arrow
+        dock.locator('#nextBtn').click()
+        expect_prompt()
+        dock.locator('#mediaPromptStay').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
+        # entry-row click (expand, then its screen row)
+        dock.locator('.entryli[data-index="1"] .entryrow').first.click()
+        dock.wait_for_selector('.entryli[data-index="1"] .screenerow')
+        dock.locator('.entryli[data-index="1"] .screenerow').first.click()
+        expect_prompt()
+        dock.locator('#mediaPromptSwitch').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        dock.wait_for_function(
+            "() => { const m = JSON.parse(localStorage.getItem('gkps-media') || 'null');"
+            " return m && m.intent === 'pause'; }")
+        self.assertNotEqual(self._raw(dock), before)
+        # back to the service list, with playback seeded again
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 5}))")
+        before = self._raw(dock)
+        dock.locator('#switchBtn').click()
+        expect_prompt()
+        dock.locator('#mediaPromptStay').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
+        # Enter confirms wherever the focus sits (the reading confirmations' key)
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 7}))")
+        before = self._raw(dock)
+        dock.locator('#nextBtn').click()
+        expect_prompt()
+        dock.keyboard.press('Enter')   # swallowed: no accidental confirm
+        dock.wait_for_timeout(300)
+        self.assertTrue(dock.locator('#mediaSwitchPrompt').is_visible())
+        self.assertEqual(self._raw(dock), before)
+        dock.locator('#mediaPromptSwitch').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertNotEqual(self._raw(dock), before)
+        # the eye (hide/stop) verb is guarded too: live entry is text now, so
+        # with playback seeded again the eye click prompts before hiding
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 9}))")
+        before = self._raw(dock)
+        dock.locator('#blankBtn').click()
+        expect_prompt()
+        dock.locator('#mediaPromptStay').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
+        # back to the first screen (Home prompts too, playback still seeded),
+        # so the transport arrows are enabled for the keyboard segment
+        dock.keyboard.press('Home')
+        expect_prompt()
+        dock.locator('#mediaPromptSwitch').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        # while the prompt is open the keyboard belongs to it: arrows, Space
+        # and K must not reach the dock behind it
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 11}))")
+        before = self._raw(dock)
+        dock.locator('#nextBtn').click()
+        expect_prompt()
+        dock.evaluate("() => document.getElementById('dockPanel').focus()")
+        dock.keyboard.press('ArrowRight')
+        dock.keyboard.press(' ')
+        dock.keyboard.press('k')
+        dock.wait_for_timeout(400)
+        self.assertEqual(self._raw(dock), before)
+        self.assertTrue(dock.locator('#mediaSwitchPrompt').is_visible())
+        self.assertTrue(dock.evaluate(
+            "() => document.getElementById('keysheet').hidden"))
+        dock.keyboard.press('Escape')
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
+        context.close()
+
     def _close_browser(self):
         if getattr(self, '_playwright', None) is not None:
             self.browser.close()

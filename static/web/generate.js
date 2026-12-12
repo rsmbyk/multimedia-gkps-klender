@@ -516,13 +516,19 @@
   }
 
   /* ---------- a slot's kind form: fetched, validated, never saved ------------------ */
+  /* Edit reopens the form with the values the slot was settled with: settled[]
+     holds the validate echo (and a restored draft holds the same), so the row's
+     own choice is what the form opens filled with. A slot never settled has no
+     state here and opens blank. */
   function openKindForm(row) {
     if (!window.gkpsEntry || !window.gkpsEntry.openSlotForm) return;
     var validate = (editorModal.dataset.entryValidateUrl || '/editor/entry/validate/');
     pendingSlot = slotOf(row);
+    var state = settled[slotOf(row)];
     window.gkpsEntry.openSlotForm(row.dataset.slotKind,
                                   modal.dataset.generateTatib || '',
-                                  slotOf(row), validate);
+                                  slotOf(row), validate,
+                                  state ? state.data : null);
   }
 
   document.addEventListener('editor:saved', function (event) {

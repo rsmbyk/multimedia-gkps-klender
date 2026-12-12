@@ -30,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Projector media screens show they are loading.** While an image, audio, video, PDF or slide
+  entry loads or renders on the projector, a quiet ring now sits centred where the media will
+  appear instead of blank canvas; it clears when the media paints, gives way to the missing-file
+  glyph on failure, and never shows on rests or while the display is off. (spec 280, ITEM-304)
+- **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
+  image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
+  the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,
+  and a guard that prompts before any navigation away from a playing video. (spec 276, ITEM-301)
 - **Use template progress can be discarded.** The leave confirmation gained a danger Discard
   button left of Stay: it clears the saved seven-day draft and closes, so reopening starts
   empty, instead of keeping the progress for later as Leave does. (spec 274, ITEM-295)
@@ -68,6 +76,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Picker menus fade out with the entrance.** Closing a picker now runs the same 190ms
   modal-out morph on the panel and modal-backdrop-out fade on the scrim while the popover stays
   open, then hides it; reduced motion closes instantly. (spec 277, ITEM-301)
+- **Editing a settled fill-in reopens its form filled.** **Edit** in the Generate modal now opens
+  the fill-in's form with the values it was settled with — words and screen mode, song and ticked
+  verses, passage in its settled edition, media file preselected — under an `Edit <kind>` heading,
+  instead of a blank form; saving unchanged settles the same values, with no upload for media.
+  (spec 280, ITEM-304)
 
 ## [1.37.22] - 2026-11-30
 
