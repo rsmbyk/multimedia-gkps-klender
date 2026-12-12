@@ -2914,14 +2914,16 @@
     var origHide = gkpsDisplay.hide;
     var origResume = gkpsDisplay.resume;
     var origStepGoto = gkpsDisplay.stepGoto;
-    gkpsDisplay.show = function (service, screen) {
+    /* `shown` (spec 275) rides through the guard: an item click that keeps
+       the words hidden must still land hidden after a Pause & switch. */
+    gkpsDisplay.show = function (service, screen, shown) {
       guardMove276(screenKey276(Number(service), Number(screen) || 0),
-                   function () { origShow(service, screen); });
+                   function () { origShow(service, screen, shown); });
     };
-    gkpsDisplay.screen = function (screen) {
+    gkpsDisplay.screen = function (screen, shown) {
       var st = gkpsDisplay.read();
       guardMove276(screenKey276(st.service, Number(screen) || 0),
-                   function () { origScreen(screen); });
+                   function () { origScreen(screen, shown); });
     };
     gkpsDisplay.goTo = function (g) {
       guardMove276('__goto__', function () { origGoTo(g); });
