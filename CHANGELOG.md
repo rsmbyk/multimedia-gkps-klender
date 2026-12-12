@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the rail, each sidebar list and its row actions, each stage cluster, and each dialog choice group
   or picker — with arrows moving inside the group and no stop that paints nothing; the song's verse
   grip reorders with the arrow keys and persists. (spec 276, ITEM-301)
+- **The Generate chooser's chosen accent curves with the row.** The chosen option's 3px accent
+  is now the row's own left border on a full-size layer with the row's 10px radius, so it
+  curves like the notification toast instead of a straight slab clipped by the corner;
+  unchosen rows draw nothing. (spec 278, ITEM-302)
 - **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
   bright while scrolling and snap bright while dragging; padded panes reserve the lane in
   their padding so content never jumps, the grab-assist strip absorbs near-misses beside
