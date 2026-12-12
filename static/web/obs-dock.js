@@ -2346,11 +2346,10 @@
   var elPPIcon276 = document.getElementById('ppIcon');
   var elMediaStopBtn276 = document.getElementById('mediaStopBtn');
   var elMediaPadRow276 = document.getElementById('mediaPadRow');
-  var elJoypad276 = document.getElementById('joypad');
+  var elDpad276 = document.getElementById('mediaDpad');
   var elSeekWrap276 = document.getElementById('mediaSeekWrap');
   var elSeek276 = document.getElementById('mediaSeek');
   var elSeekTime276 = document.getElementById('mediaSeekTime');
-  var elJoynub276 = document.getElementById('joynub');
   var elMediaPrompt276 = document.getElementById('mediaSwitchPrompt');
   var MEDIA_CMD_KEY = 'gkps-media';
   var MEDIA_INFO_KEY = 'gkps-media-info';
@@ -2604,11 +2603,10 @@
     elPPIcon276 = elPPIcon276 || document.getElementById('ppIcon');
     elMediaStopBtn276 = elMediaStopBtn276 || document.getElementById('mediaStopBtn');
     elMediaPadRow276 = elMediaPadRow276 || document.getElementById('mediaPadRow');
-    elJoypad276 = elJoypad276 || document.getElementById('joypad');
+    elDpad276 = elDpad276 || document.getElementById('mediaDpad');
     elSeekWrap276 = elSeekWrap276 || document.getElementById('mediaSeekWrap');
     elSeek276 = elSeek276 || document.getElementById('mediaSeek');
     elSeekTime276 = elSeekTime276 || document.getElementById('mediaSeekTime');
-    elJoynub276 = elJoynub276 || document.getElementById('joynub');
     elMediaPrompt276 = elMediaPrompt276 || document.getElementById('mediaSwitchPrompt');
   }
 
@@ -2634,7 +2632,17 @@
     /* The pad row swaps payload by family: joystick for image/PDF pan,
        a seek slider for video (same conditional row). */
     var isVideo276 = !!(m && m.family === 'video');
-    elJoypad276.hidden = isVideo276;
+    elDpad276.hidden = isVideo276;
+    /* A direction at its travel end disables — the source publishes pan. */
+    if (info && info.pan && info.overflow && elDpad276) {
+      elDpad276.querySelectorAll('[data-dir]').forEach(function (b) {
+        var dir = b.dataset.dir;
+        var vertical = dir === 'up' || dir === 'down';
+        var lim = vertical ? info.overflow.y : info.overflow.x;
+        var pos = vertical ? info.pan.y : info.pan.x;
+        b.disabled = lim <= 2 || ((dir === 'up' || dir === 'left') ? pos <= -lim : pos >= lim);
+      });
+    }
     elSeekWrap276.hidden = !isVideo276;
     if (isVideo276 && info && !seekDragging276) {
       var dur276 = Number(info.duration_s) || 0;
@@ -2720,53 +2728,38 @@
     commitSeek276();
   });
 
-  /* ---------- the joystick: spring-back rate pad, pointer-only ------------ */
+  /* ---------- the D-pad: hold a direction to pan, release stops dead ------ */
 
-  var joyPosted276 = false;
-  var joyPending276 = null;
-  function postPanRate276(x, y) {
-    joyPending276 = {x: x, y: y};
-    if (joyPosted276) return;
-    joyPosted276 = true;
-    requestAnimationFrame(function () {
-      joyPosted276 = false;
-      var pending = joyPending276;
-      joyPending276 = null;
-      if (pending && mediaChannel276) {
-        mediaChannel276.postMessage({type: 'pan-rate', x: pending.x, y: pending.y});
-      }
+  var dpadHeld276 = {};
+  var DPAD_VEC276 = {up: {x: 0, y: -1}, down: {x: 0, y: 1}, left: {x: -1, y: 0}, right: {x: 1, y: 0}};
+  function postDpadRate276() {
+    var x = 0, y = 0;
+    Object.keys(dpadHeld276).forEach(function (dir) {
+      if (dpadHeld276[dir]) { x += DPAD_VEC276[dir].x; y += DPAD_VEC276[dir].y; }
     });
+    x = Math.max(-1, Math.min(1, x));
+    y = Math.max(-1, Math.min(1, y));
+    if (mediaChannel276) mediaChannel276.postMessage({type: 'pan-rate', x: x, y: y});
   }
-  elJoypad276.addEventListener('pointerdown', function (event) {
-    event.preventDefault();
-    try { elJoypad276.setPointerCapture(event.pointerId); } catch (e) { /* already gone */ }
-    var rect = elJoypad276.getBoundingClientRect();
-    var R = 18;
-    function move(ev) {
-      var dx = ev.clientX - (rect.left + rect.width / 2);
-      var dy = ev.clientY - (rect.top + rect.height / 2);
-      var len = Math.hypot(dx, dy);
-      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
-      /* Straight directions only: the dominant axis wins. */
-      if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
-      elJoynub276.style.transition = '';
-      elJoynub276.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
-      postPanRate276(dx / R, dy / R);
-    }
-    function up() {
-      elJoypad276.removeEventListener('pointermove', move);
-      elJoypad276.removeEventListener('pointerup', up);
-      elJoypad276.removeEventListener('pointercancel', up);
-      postPanRate276(0, 0);
-      elJoynub276.style.transition = 'transform var(--ease)';
-      elJoynub276.style.transform = 'translate(-50%,-50%)';
-      setTimeout(function () { elJoynub276.style.transition = ''; }, 130);
+  elDpad276.querySelectorAll('[data-dir]').forEach(function (btn) {
+    var dir = btn.dataset.dir;
+    btn.addEventListener('pointerdown', function (event) {
+      event.preventDefault();
+      try { btn.setPointerCapture(event.pointerId); } catch (e) { /* synthetic */ }
+      dpadHeld276[dir] = true;
+      btn.classList.add('is-held');
+      postDpadRate276();
+    });
+    function release() {
+      if (!dpadHeld276[dir]) return;
+      dpadHeld276[dir] = false;
+      btn.classList.remove('is-held');
+      postDpadRate276();
       focusPanel();
     }
-    elJoypad276.addEventListener('pointermove', move);
-    elJoypad276.addEventListener('pointerup', up);
-    elJoypad276.addEventListener('pointercancel', up);
-    move(event);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
   });
 
   /* ---------- the playing-video switch guard (FR-010, D005) --------------- */

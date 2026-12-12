@@ -1387,26 +1387,38 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   min-height: 0;
   padding-top: 2px;
 }
-.joypad {
-  position: relative;
-  width: 56px;
-  height: 56px;
+/* The pan D-pad: four hold-to-pan buttons (no dragging), dock button
+   discipline throughout; a direction disables at its travel end. */
+.mediadpad {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: repeat(3, 34px);
+  gap: 4px;
   flex: none;
+}
+.mediadpad[hidden] { display: none; }
+.mediadpad__btn {
   border: 1px solid var(--divider);
-  border-radius: 12px;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
   touch-action: none;
-  cursor: grab;
-  transition: border-color var(--ease), background var(--ease);
+  transition: border-color var(--ease), background var(--ease), color var(--ease);
 }
-.joypad::before, .joypad::after {
-  content: "";
-  position: absolute;
-  background: var(--divider);
-  opacity: .7;
-}
-.joypad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; }
-.joypad::after { top: 50%; left: 6px; right: 6px; height: 1px; }
-.joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
+.mediadpad__btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.mediadpad__btn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.mediadpad__btn.is-held { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+.mediadpad__btn:disabled { opacity: .45; cursor: default; }
+.mediadpad__btn:disabled:hover { border-color: var(--divider); background: none; }
+.mediadpad__up { grid-column: 2; grid-row: 1; }
+.mediadpad__left { grid-column: 1; grid-row: 2; }
+.mediadpad__center { grid-column: 2; grid-row: 2; display: grid; place-items: center; }
+.mediadpad__center::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--divider); }
+.mediadpad__right { grid-column: 3; grid-row: 2; }
+.mediadpad__down { grid-column: 2; grid-row: 3; }
 .mediaseek { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .mediaseek[hidden] { display: none; }
 .mediaseek input[type="range"] { flex: 1; min-width: 0; accent-color: var(--active-bg); }
@@ -1416,20 +1428,6 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   white-space: nowrap;
-}
-.joypad:active { cursor: grabbing; }
-.joynub {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--active-bg);
-  border: 1px solid var(--divider);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 1;
 }
 
 /* Square icon-only fit toggle at the row's start; primary face whenever a

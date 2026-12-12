@@ -214,15 +214,23 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         # The pad row morphs by height and bounding_box() itself scrolls;
         # only coordinates sampled twice, unchanged, are safe to press at.
         dock.wait_for_function(
-            "() => document.getElementById('joypad').getBoundingClientRect().height >= 55.9")
-        box = dock.locator('#joypad').bounding_box()
+            "() => document.getElementById('mediaDpad').getBoundingClientRect().height >= 100")
+        box = dock.locator('#mediaDpad').bounding_box()
         for _ in range(10):
             dock.wait_for_timeout(150)
-            again = dock.locator('#joypad').bounding_box()
+            again = dock.locator('#mediaDpad').bounding_box()
             if abs(again['x'] - box['x']) < 1 and abs(again['y'] - box['y']) < 1:
                 return again
             box = again
         return box
+
+    def _hold_dir(self, dock, direction, hold_ms):
+        box = dock.locator(f'#mediaDpad [data-dir="{direction}"]').bounding_box()
+        cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        dock.mouse.move(cx, cy)
+        dock.mouse.down()
+        dock.wait_for_timeout(hold_ms)
+        return cx, cy
 
     def _wait_painted(self, page, selector):
         page.wait_for_function(
@@ -497,14 +505,9 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_function(
             "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
         pad = self._stable_pad_box(dock)
-        cx, cy = pad['x'] + pad['width'] / 2, pad['y'] + pad['height'] / 2
-        dock.mouse.move(cx, cy)
-        dock.mouse.down()
-        dock.mouse.move(cx + 14, cy + 16, steps=5)   # diagonal: axis locks
-        nub_tf = dock.evaluate(
-            "() => getComputedStyle(document.querySelector('#joypad .joynub')).transform")
-        self.assertTrue('matrix' in nub_tf)
-        dock.wait_for_timeout(500)
+        self._hold_dir(dock, 'down', 500)
+        self.assertTrue(dock.evaluate(
+            "() => document.querySelector('#mediaDpad [data-dir=\"down\"]').classList.contains('is-held')"))
         dock.mouse.up()
         source.wait_for_function(
             "() => { const m = JSON.parse(localStorage.getItem('gkps-media-memory') || 'null');"
@@ -528,11 +531,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_function(
             "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
         pad = self._stable_pad_box(dock)
-        cx, cy = pad['x'] + pad['width'] / 2, pad['y'] + pad['height'] / 2
-        dock.mouse.move(cx, cy)
-        dock.mouse.down()
-        dock.mouse.move(cx, cy + 16, steps=3)
-        dock.wait_for_timeout(3000)        # long hold reaches the clamp
+        self._hold_dir(dock, 'down', 3000)   # long hold reaches the clamp
         dock.mouse.up()
         source.wait_for_function(
             "() => { const m = JSON.parse(localStorage.getItem('gkps-media-memory') || 'null');"

@@ -40,6 +40,7 @@ press; `pan_rate` returns to `{0,0}` on release (stop dead).
 | `fit` | `contain` \| `width` \| `height` | the fit currently painted (images/PDFs) | FR-013 |
 | `playing` | bool | true only while the held video is actually playing | FR-010 |
 | `duration_s` | number | loaded clip duration in seconds (0 until ready) | FR-009 |
+| `pan` | `{x, y}` px | current pan offset, for the D-pad's travel-end disabling | FR-014 |
 | `position_s` | number | last known playhead, throttled writes | FR-003/FR-009 |
 | `overflow` | `{x, y}` px | measured for the current fit/page/box | FR-015/FR-016 |
 

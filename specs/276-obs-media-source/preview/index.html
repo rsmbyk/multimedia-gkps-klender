@@ -27,11 +27,19 @@
   .padrow.is-open { grid-template-rows: 1fr; opacity: 1; }
   .padrow:not(.is-open) { pointer-events: none; }
   .padrow-inner { display: flex; align-items: center; justify-content: center; padding: 4px 14px 0; overflow: hidden; min-height: 0; }
-  .joypad { position: relative; width: 56px; height: 56px; border: 1px solid var(--divider); border-radius: 12px; background: none; touch-action: none; cursor: grab; flex: none; }
-  .joypad::before, .joypad::after { content: ""; position: absolute; background: var(--divider); opacity: .7; }
-  .joypad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; }
-  .joypad::after { top: 50%; left: 6px; right: 6px; height: 1px; }
-  .joynub { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--active-bg); border: 1px solid var(--divider); transform: translate(-50%,-50%); pointer-events: none; z-index: 1; }
+  .mediadpad { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); gap: 4px; flex: none; }
+  .mediadpad__btn { border: 1px solid var(--divider); border-radius: 9px; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; touch-action: none; transition: border-color var(--ease), background var(--ease), color var(--ease); }
+  .mediadpad__btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+  .mediadpad__btn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+  .mediadpad__btn.is-held { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  .mediadpad__btn:disabled { opacity: .45; cursor: default; }
+  .mediadpad__btn:disabled:hover { border-color: var(--divider); background: none; }
+  .mediadpad__up { grid-column: 2; grid-row: 1; }
+  .mediadpad__left { grid-column: 1; grid-row: 2; }
+  .mediadpad__center { grid-column: 2; grid-row: 2; display: grid; place-items: center; }
+  .mediadpad__center::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--divider); }
+  .mediadpad__right { grid-column: 3; grid-row: 2; }
+  .mediadpad__down { grid-column: 2; grid-row: 3; }
   .tbtn { height: 34px; min-width: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; }
   .tbtn svg { width: 16px; height: 16px; }
   .tbtn-primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
@@ -48,12 +56,9 @@
   #fitChip[hidden] { display: none; }
   #fitChip.is-fit-active { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
   #fitChip.is-fit-active:hover { background: var(--active-bg); }
-  .joypad { transition: border-color var(--ease), background var(--ease); }
-  .joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
   .ic { display: inline-grid; place-items: center; transition: transform 200ms cubic-bezier(.32,.72,.28,1), opacity 200ms cubic-bezier(.32,.72,.28,1); }
   .ic-in { animation: iconin 200ms cubic-bezier(.32,.72,.28,1); }
   @keyframes iconin { from { transform: scale(.5) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  .joypad:active { cursor: grabbing; }
   .mediastate { color: var(--head-ink); font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }
   .mediastate.warn { color: var(--danger); }
   /* Switch prompt (preview-local) */
@@ -97,9 +102,13 @@
         <!-- FR-014 pad row: conditonal, pad only, morphs in/out. -->
         <div class="padrow" id="padRow">
           <div class="padrow-inner">
-            <div class="joypad" id="joypad" role="application" aria-label="Pan joystick: hold displaced to scroll, release to stop">
-              <span class="joynub" id="joynub"></span>
-            </div>
+            <span class="mediadpad" id="mediaDpad" role="group" aria-label="Pan">
+              <button type="button" class="mediadpad__btn mediadpad__up" data-dir="up" aria-label="Pan up"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5L10 7l5.5 5.5"/></svg></button>
+              <button type="button" class="mediadpad__btn mediadpad__left" data-dir="left" aria-label="Pan left"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+              <span class="mediadpad__center" aria-hidden="true"></span>
+              <button type="button" class="mediadpad__btn mediadpad__right" data-dir="right" aria-label="Pan right"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+              <button type="button" class="mediadpad__btn mediadpad__down" data-dir="down" aria-label="Pan down"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7.5L10 13l5.5-5.5"/></svg></button>
+            </span>
           </div>
         </div>
 
@@ -163,7 +172,7 @@
 (function () {
   'use strict';
   var stage = document.getElementById('stage'), page = document.getElementById('page');
-  var padRow = document.getElementById('padRow'), pad = document.getElementById('joypad'), nub = document.getElementById('joynub');
+  var padRow = document.getElementById('padRow'), dpad = document.getElementById('mediaDpad');
   var fitChip = document.getElementById('fitChip'), baitStrip = document.getElementById('baitStrip'), baitChips = document.getElementById('baitChips');
   var transChip = document.getElementById('transChip'), mediaState = document.getElementById('mediaState');
   var videoCtl = document.getElementById('videoCtl'), stopBtn = document.getElementById('stopBtn');
@@ -247,39 +256,39 @@
     setFit(fit === 'contain' ? 'width' : fit === 'width' ? 'height' : 'contain');
   });
 
-  /* Spring-back rate joystick: displacement = velocity, release = stop dead. */
-  function nubTo(dx, dy) {
-    nub.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
-  }
+  /* D-pad: hold a direction to pan, release stops dead. */
   function step(now) {
     var dt = Math.min(50, now - lastT) / 1000; lastT = now;
     var mx = Math.max(-1, Math.min(1, disp.x)), my = Math.max(-1, Math.min(1, disp.y));
     if (Math.abs(mx) < DEADZONE) mx = 0;
     if (Math.abs(my) < DEADZONE) my = 0;
+    if (!mx && !my) { raf = null; return; }
     pan.x -= mx * MAX_SPEED * dt; pan.y -= my * MAX_SPEED * dt;
     applyPan();
     raf = requestAnimationFrame(step);
   }
-  function release() {
-    if (raf) cancelAnimationFrame(raf); raf = null; disp = { x: 0, y: 0 };
-    nub.style.transition = 'transform 120ms cubic-bezier(.32,.72,.28,1)'; nubTo(0, 0);
-    setTimeout(function () { nub.style.transition = ''; }, 130);
+  var heldDirs = {};
+  var DPAD_VEC = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  function applyHeld() {
+    var x = 0, y = 0;
+    Object.keys(heldDirs).forEach(function (d) { if (heldDirs[d]) { x += DPAD_VEC[d].x; y += DPAD_VEC[d].y; } });
+    disp = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
+    if ((disp.x || disp.y) && !raf) { lastT = performance.now(); raf = requestAnimationFrame(step); }
   }
-  pad.addEventListener('pointerdown', function (e) {
-    pad.setPointerCapture(e.pointerId);
-    var rect = pad.getBoundingClientRect(), R = 18;
-    function move(ev) {
-      var dx = ev.clientX - (rect.left + rect.width / 2), dy = ev.clientY - (rect.top + rect.height / 2);
-      var len = Math.hypot(dx, dy);
-      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
-      /* Straight directions only: the dominant axis wins, the other locks to centre. */
-      if (Math.abs(dx) >= Math.abs(dy)) { dy = 0; } else { dx = 0; }
-      disp = { x: dx / R, y: dy / R }; nubTo(dx, dy);
+  dpad.querySelectorAll('[data-dir]').forEach(function (btn) {
+    var dir = btn.dataset.dir;
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
+      heldDirs[dir] = true; btn.classList.add('is-held'); applyHeld();
+    });
+    function rel() {
+      if (!heldDirs[dir]) return;
+      heldDirs[dir] = false; btn.classList.remove('is-held'); applyHeld();
     }
-    move(e);
-    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(step); }
-    function up() { pad.removeEventListener('pointermove', move); pad.removeEventListener('pointerup', up); pad.removeEventListener('pointercancel', up); release(); }
-    pad.addEventListener('pointermove', move); pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerup', rel);
+    btn.addEventListener('pointercancel', rel);
+    btn.addEventListener('lostpointercapture', rel);
   });
 
   function showScenario(name) {

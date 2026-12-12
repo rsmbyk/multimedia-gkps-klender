@@ -155,6 +155,7 @@
     info.duration_s = (videoCtl && videoCtl.video && isFinite(videoCtl.video.duration))
       ? videoCtl.video.duration : 0;
     info.overflow = {x: Math.round(overflow.x), y: Math.round(overflow.y)};
+    info.pan = {x: Math.round(pan.x), y: Math.round(pan.y)};
     if (videoCtl && videoCtl.video) info.position_s = Number(videoCtl.video.currentTime) || 0;
     writeJSON(INFO_KEY, info);
   }
