@@ -99,10 +99,10 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % fill.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
         # Spec 260: the fill-in's own title is prefilled and locked, so settling a
-        # slot no longer renames it in the modal.
-        title = self.page.locator('#editorContent input[name="title"]')
+        # slot no longer renames it in the modal. The field is disabled, not readonly.
+        title = self.page.locator('#editorContent #id_title')
         self.assertEqual(title.input_value(), fill.title)
-        self.assertTrue(title.evaluate('el => el.readOnly'))
+        self.assertTrue(title.evaluate('el => el.disabled'))
         self.page.fill('#editorContent textarea[name="text"]', 'Tuhan, dengarkanlah kami.')
         self.page.click('#editorContent .editor__save')
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % fill.pk)) \
@@ -111,6 +111,7 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
     def settle_choice(self):
         self.page.click('[data-choice-open]')
         self.page.locator('[data-choose-pick]').first.click()
+        self.page.locator('[data-choose-confirm]').click()
 
     def record(self, template):
         return self.page.evaluate(
@@ -138,6 +139,22 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('[data-generate-leave]')).to_be_visible()
         self.page.click('[data-leave-accept]')
         expect(self.page.locator('#generateModal')).to_be_hidden()
+
+    def test_escape_closes_the_entry_modal_not_the_dialog_under_it(self):
+        """The entry editor is a dialog above the generate dialog; Escape belongs to it.
+        The generate dialog's own Escape handler must not swallow the key and close the
+        dialog underneath the editor that is open. The same dialog the song and passage
+        entry modals use."""
+        self.open(self.template_a)
+        self.page.click('[data-slot-row="%d"] [data-slot-action]' % self.fill_a.pk)
+        expect(self.page.locator('#editorModal')).to_be_visible()
+
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(400)
+        state = self.page.evaluate("""() => ({editor: document.getElementById('editorModal').open,
+            generate: document.getElementById('generateModal').open})""")
+        self.assertFalse(state['editor'], 'Escape left the entry modal open')
+        self.assertTrue(state['generate'], 'Escape closed the dialog the entry modal came from')
 
     # ------------------------------------------------------------ US1: kept
 
@@ -285,6 +302,55 @@ class UseTemplateProgressE2ETests(StaticLiveServerTestCase):
         self.open(self.template_a)
         expect(self.page.locator('[data-slot-row="%d"] .g-value' % self.fill_a.pk)) \
             .to_contain_text(self.fill_a.title)
+
+    # ------------------------------------------------- spec 274: discard
+
+    def test_discard_clears_the_saved_progress_and_closes(self):
+        self.open(self.template_a)
+        self.settle_fill(self.fill_a)
+        self.assertIsNotNone(self.record(self.template_a))
+        self.close_via('cancel')
+        expect(self.page.locator('[data-generate-leave]')).to_be_visible()
+        leave = self.page.locator('[data-generate-leave]')
+        self.assertIn('Discard clears the saved progress.', leave.inner_text())
+        discard = leave.locator('[data-leave-discard]')
+        stay = leave.locator('[data-leave-stay]')
+        self.assertTrue(
+            discard.is_visible(),
+            'no Discard button in the leave confirmation: %r' % leave.inner_text())
+        self.assertEqual(discard.inner_text().strip(), 'Discard')
+        face = discard.evaluate(
+            "el => ({cls: el.className, bg: getComputedStyle(el).backgroundColor})")
+        self.assertIn('editor__danger', face['cls'])
+        self.assertIn('editor__danger--confirm', face['cls'])
+        self.assertNotIn(face['bg'], ('rgba(0, 0, 0, 0)', 'transparent'))
+        boxes = self.page.evaluate(
+            """() => { const d = document.querySelector('[data-leave-discard]').getBoundingClientRect();
+                const s = document.querySelector('[data-leave-stay]').getBoundingClientRect();
+                return {discardLeft: d.left, stayLeft: s.left}; }""")
+        self.assertLess(boxes['discardLeft'], boxes['stayLeft'],
+                        'Discard is not left of the cancel (Stay) button')
+        discard.click()
+        expect(self.page.locator('#generateModal')).to_be_hidden()
+        self.assertIsNone(self.record(self.template_a))
+        self.open(self.template_a)
+        self.assertEqual(self.page.locator('.g-row--slot[data-set="true"]').count(), 0)
+
+    def test_discard_leaves_another_templates_progress_untouched(self):
+        self.open(self.template_b)
+        self.settle_fill(self.fill_b)
+        self.leave()
+        self.assertIsNotNone(self.record(self.template_b))
+        self.open(self.template_a)
+        self.settle_fill(self.fill_a)
+        self.close_via('cancel')
+        expect(self.page.locator('[data-generate-leave]')).to_be_visible()
+        discard = self.page.locator('[data-generate-leave] [data-leave-discard]')
+        self.assertTrue(discard.is_visible(), 'no Discard button in the leave confirmation')
+        discard.click()
+        expect(self.page.locator('#generateModal')).to_be_hidden()
+        self.assertIsNone(self.record(self.template_a))
+        self.assertIsNotNone(self.record(self.template_b))
 
     # ------------------------------------------------- Create consumes it
 

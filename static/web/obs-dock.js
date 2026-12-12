@@ -562,12 +562,17 @@
 
   /* ---------- projection (the state's verbs) -------------------------------- */
 
-  function projectScreen(index) {
+  /* `keepShown` (spec 275) is the item-click path's alone: a screen row (or the Next
+     band) moves the place and carries the eye's shown/hidden flag through, instead of
+     bringing the words up. With nothing on air there is no flag to keep, and the click
+     starts the display shown, as it always did. Every other caller omits it. */
+  function projectScreen(index, keepShown) {
     if (dock.service == null || !dock.screens.length) return;
     var target = Math.max(0, Math.min(index, dock.screens.length - 1));
     var state = gkpsDisplay.read();
-    if (state.service === dock.service) gkpsDisplay.screen(target);
-    else gkpsDisplay.show(dock.service, target);
+    var shown = keepShown && state.service != null ? state.on === true : true;
+    if (state.service === dock.service) gkpsDisplay.screen(target, shown);
+    else gkpsDisplay.show(dock.service, target, shown);
   }
 
   function step(delta) {
@@ -1651,7 +1656,7 @@
     var band = event.target.closest('.nextband');
     if (band) {
       setFollowing(true);                      /* the sticky band re-enters following */
-      projectScreen(Number(band.dataset.screen));
+      projectScreen(Number(band.dataset.screen), true);   /* an item click: keep the eye's flag */
       focusPanel();
       return;
     }
@@ -1669,7 +1674,7 @@
     var screenRow = event.target.closest('.screenerow');
     if (screenRow) {
       setFollowing(true);                      /* an item click re-enters following */
-      projectScreen(Number(screenRow.dataset.screen));
+      projectScreen(Number(screenRow.dataset.screen), true);   /* keep the eye's flag (spec 275) */
       focusPanel();
       return;
     }
@@ -2023,6 +2028,26 @@
     unitBoundary(end, unit, unitAt());
   }
 
+  var keyNavTimers = new Map();
+  function navButtonForKey(key) {
+    if (key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp') return prevBtn;
+    if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown') return nextBtn;
+    return null;
+  }
+  function pressNavButton(btn) {
+    if (!btn) return;
+    btn.classList.add('is-key-pressed');
+    if (keyNavTimers.has(btn)) { clearTimeout(keyNavTimers.get(btn)); keyNavTimers.delete(btn); }
+  }
+  function releaseNavButton(btn) {
+    if (!btn) return;
+    if (keyNavTimers.has(btn)) clearTimeout(keyNavTimers.get(btn));
+    keyNavTimers.set(btn, setTimeout(function () {
+      btn.classList.remove('is-key-pressed');
+      keyNavTimers.delete(btn);
+    }, 120));
+  }
+
   panel.addEventListener('keydown', function (event) {
     if (event.altKey) return;
     var key = event.key;
@@ -2082,7 +2107,11 @@
     if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown' ||
         key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp') {
       event.preventDefault();
-      stepUnit(key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp' ? -1 : 1, unit);
+      var navBtn = navButtonForKey(key);
+      /* The pressed effect belongs to the plain screen step. Shift steps baits and
+         Ctrl steps entries (the unit above) without the prev/next highlight. */
+      if (!shift && !ctrl && navBtn && !navBtn.disabled) pressNavButton(navBtn);
+      stepUnit(navBtn === prevBtn ? -1 : 1, unit);
       return;
     }
     if (key === 'Home') { event.preventDefault(); edgeOf(unit, false); return; }
@@ -2094,8 +2123,17 @@
 
   panel.addEventListener('keyup', function (event) {
     if (event.key === 'Escape') cancelEscapeHold();
+    var navBtn = navButtonForKey(event.key);
+    if (navBtn) releaseNavButton(navBtn);
   });
-  window.addEventListener('blur', cancelEscapeHold);
+  window.addEventListener('blur', function () {
+    cancelEscapeHold();
+    [prevBtn, nextBtn].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.remove('is-key-pressed');
+      if (keyNavTimers.has(btn)) { clearTimeout(keyNavTimers.get(btn)); keyNavTimers.delete(btn); }
+    });
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { cancelEscapeHold(); return; }
     if (find.open) parkFocus();                  /* the band keeps the keyboard (FR-015) */
@@ -2145,6 +2183,9 @@
   var morphTimer = null;
 
   function applyTheme(mode, persist) {
+    // The dock keeps three modes (spec 267 FR-015); daynight belongs to the
+    // reading site only, so a stored daynight is ignored without overwriting.
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
     root.dataset.themeMode = mode;
     root.dataset.theme = mode === 'system'
       ? (systemTheme.matches ? 'dark' : 'light') : mode;
@@ -2162,6 +2203,7 @@
 
   themeBtn.addEventListener('click', function () {
     var mode = root.dataset.themeMode;
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
     applyTheme(mode === 'system' ? 'dark' : mode === 'dark' ? 'light' : 'system', true);
     focusPanel();
   });

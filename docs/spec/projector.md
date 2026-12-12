@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-11-29
-**slices**: `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-11
+**slices**: `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -292,9 +292,9 @@ unaffected: `T` still flips a passage's TB/SIM. (spec 158)
 The projector's shortcut sheet SHALL carry a group naming images and PDFs, whose one row gives `T` for
 fit width and fit height. The sheet's frame SHALL follow its tallest column rather than a fixed
 height — 686 px at 1080p, measured on the running page — and SHALL never clip a row: where the content
-outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (5 px, `--scroll-thumb`,
+outgrows the window the sheet scrolls inside its frame, on the app's own scrollbar (flat 3 px, `--scroll-thumb`,
 a transparent track, no platform steppers, the standard properties gated behind
-`@supports not selector(::-webkit-scrollbar)`). (specs 187, 158)
+`@supports not selector(::-webkit-scrollbar)`). (specs 187, 158; modified 2026-12-10 by `270-softer-scrollbars`)
 
 #### Scenario: the sheet is opened
 - WHEN `K` opens the sheet at 1920×1080
@@ -580,3 +580,35 @@ SHALL still refresh itself. (hotfix 1.37.18, card ITEM-281)
 #### Scenario: a refresh after adopting another service
 - WHEN the operator switches the dock to another Tata Ibadah and the projector follows in place
 - THEN a later refresh paints the new service's words at every screen, not the previous service's
+
+### R19 — The corner cue opens Go To by pointer
+
+The projector's corner cue SHALL carry a magnifier button beside the service-list button, with a
+24×24 hit box, a 19×19 icon, an accessible name of `Passage or song search`, `aria-controls` naming
+the Go To panel and an `aria-expanded` state starting at `false`. A click SHALL call the same
+`openFind('g')` path as the keyboard shortcut: the existing panel opens with an empty field and its
+input focused, with no request beyond the index Go To already fetches. While the panel is open a
+click at the button's coordinates SHALL be consumed by the panel's dismiss overlay and close it; the
+button SHALL NOT be a second toggle or raise the cue above that overlay. `aria-expanded` SHALL be
+`true` for the whole time the panel is open and `false` after every close path, including a panel
+opened by `G`. The button SHALL be painted on an empty stage, hidden with the cue by `C`, and inert
+while a recording plays or another corner layer owns the pointer. The separator, passage or song
+label, baits, progress, next button and shortcuts button SHALL keep their boxes apart from the 26px
+right shift caused by the added 24px button and its 2px gap. (spec 263, card ITEM-285)
+
+#### Scenario: opening by pointer
+- WHEN the operator clicks the magnifier in the corner cue
+- THEN the Go To panel opens, the search field takes focus and the button reads `aria-expanded="true"`
+
+#### Scenario: closing through the overlay
+- WHEN the panel is open and the operator clicks where the button sits
+- THEN the dismiss overlay closes the panel and the button reads `aria-expanded="false"`
+
+#### Scenario: keyboard parity
+- WHEN Go To is opened with `G` and closed with `Escape`
+- THEN the button's `aria-expanded` follows the same open and close states as after a pointer click
+
+#### Scenario: locked and empty states
+- WHEN the service has no entries, a recording plays, or the corner is hidden
+- THEN the button is still painted when the stage is empty, cannot move the screen while playback or
+  another layer owns the pointer, and disappears with the cue when it is hidden

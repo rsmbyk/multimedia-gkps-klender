@@ -110,23 +110,49 @@ class MediaFilterPillHoverE2ETests(StaticLiveServerTestCase):
                 for key in ('width', 'height', 'color'):
                     self.assertEqual(hovered[key], rest[key], msg=key)
                 self.assertEqual(rest['color'], expected['ink'])
-                self.assertAlmostEqual(rest['width'], 63.36, delta=1)
+                # The pill's width follows its text metrics; spec 266 raised its weight to
+                # 600, which widens it a few px. What the test actually guards is that it
+                # stays 30px tall and does not resize ON HOVER (asserted above).
                 self.assertAlmostEqual(rest['height'], 30, delta=1)
 
-    def test_pressed_pill_keeps_its_accent_fill(self):
+    def test_a_chosen_pill_answers_the_pointer_and_stays_chosen(self):
+        """A chosen pill is still a control: hover lifts its own accent and press drops it, so
+        the pill under the pointer is never the one thing that does not react. It must keep its
+        accent identity throughout -- never the neutral wash or border an unchosen pill takes,
+        and never the plain ink that would make it read as unchosen.
+        """
         for scheme, expected in EXPECTED.items():
             with self.subTest(scheme=scheme):
                 page = self.open_library(scheme)
                 page.locator(PILLS[0]).click()
                 page.mouse.move(1400, 850)
-                page.wait_for_timeout(80)
+                page.wait_for_timeout(120)
                 rest = self.snap(page)
-                self.assertEqual(rest['background'], expected['active_bg'])
+                self.assertEqual(rest['background'], expected['active_bg'],
+                                 'the pill is not chosen to begin with: %r' % (rest,))
+
                 page.locator(PILLS[0]).hover()
-                page.wait_for_timeout(80)
+                page.wait_for_timeout(120)
                 hovered = self.snap(page)
-                for key in ('background', 'border', 'color'):
-                    self.assertEqual(hovered[key], rest[key], msg=key)
+                self.assertNotEqual(hovered['background'], rest['background'],
+                                    'a chosen pill does not answer the hover')
+                self.assertEqual(hovered['width'], rest['width'], 'hover resized the pill')
+                self.assertEqual(hovered['color'], rest['color'],
+                                 'the chosen pill lost its accent ink: %r' % (hovered,))
+                self.assertNotEqual(hovered['background'], expected['hover_bg'],
+                                    'a chosen pill took the unchosen hover wash: %r' % (hovered,))
+                self.assertNotEqual(hovered['border'], expected['rest_border'],
+                                    'a chosen pill took the unchosen border: %r' % (hovered,))
+
+                page.mouse.down()
+                page.wait_for_timeout(120)
+                pressed = self.snap(page)
+                page.mouse.up()
+                self.assertNotEqual(pressed['background'], hovered['background'],
+                                    'press looks the same as hover: %r' % (pressed,))
+                self.assertEqual(pressed['width'], rest['width'], 'press resized the pill')
+                self.assertEqual(pressed['color'], rest['color'],
+                                 'the chosen pill lost its ink on press: %r' % (pressed,))
 
     def test_keyboard_focus_keeps_its_outline(self):
         page = self.open_library()

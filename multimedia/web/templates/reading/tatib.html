@@ -48,7 +48,7 @@
   </button>
   {% endif %}
 </div>
-{% if service_media %}<dialog class="media-library__dialog service-media__dialog" id="serviceMediaDialog" aria-label="Media files"><h2>Media files</h2><div class="service-media__list">{% for entry in service_media %}<div class="service-media__row" data-media-sha="{{ entry.media_id }}" data-media-family="{{ entry.media.family }}" data-media-past="{% if service_media_past %}true{% else %}false{% endif %}"><div class="service-media__icon"></div><div class="service-media__main"><strong>{{ entry.title|default:entry.media_filename }}</strong><small>{{ entry.media.family|title }} · {{ entry.media.byte_count|filesizeformat }}</small></div><div class="service-media__states"><span data-download-action></span><span data-online-state title="Checking online availability">−</span><span data-local-state title="Checking this computer">−</span></div></div>{% endfor %}</div><div class="media-library__dialog-actions"><button type="button" data-transfer-close>Close</button></div></dialog>{% endif %}
+{% if service_media %}<dialog class="media-library__dialog service-media__dialog" id="serviceMediaDialog" aria-label="Media files"><h2>Media files</h2><div class="service-media__list">{% for entry in service_media %}<div class="service-media__row" data-media-sha="{{ entry.media_id }}" data-media-family="{{ entry.media.family }}" data-media-past="{% if service_media_past %}true{% else %}false{% endif %}"><div class="service-media__icon"></div><div class="service-media__main"><strong>{{ entry.title|default:entry.media_filename }}</strong><small>{{ entry.media.family|title }} · {{ entry.media.byte_count|filesizeformat }}</small></div><div class="service-media__states"><span data-download-action></span><span data-online-state title="Checking online availability">−</span><span data-local-state title="Checking this computer">−</span></div></div>{% endfor %}</div><div class="media-library__dialog-actions"><button type="button" class="editor__save" data-transfer-close>Close</button></div></dialog>{% endif %}
 {% endif %}
 {% for item in items %}{% if item.preview %}{% include 'reading/_preview_src.html' %}{% endif %}{% endfor %}
 {% endblock %}
@@ -57,14 +57,14 @@
 {% if editor_enabled and items %}
 <div class="entry__start" data-entry-start role="group" aria-label="Add at the start of this Tata Ibadah">
   <span class="entry__start-inner">
-  <button type="button" class="entry__add-btn" data-entry-open="text" data-entry-tatib="{{ service_id }}">+ Text</button>
-  <button type="button" class="entry__add-btn" data-entry-open="song" data-entry-tatib="{{ service_id }}">+ Song</button>
-  <button type="button" class="entry__add-btn" data-entry-open="scripture" data-entry-tatib="{{ service_id }}">+ Passage</button>
-  <button type="button" class="entry__add-btn" data-entry-open="media" data-entry-tatib="{{ service_id }}">+ Media</button>
+  <button type="button" class="entry__add-btn" data-entry-open="text" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Text</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="song" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Song</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="scripture" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Passage</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="media" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Media</span></button>
   {% if is_template %}
   <span class="entry__add-sep" aria-hidden="true"></span>
-  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="fill_in" data-entry-tatib="{{ service_id }}">+ Fill-in</button>
-  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}">+ Choice</button>
+  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="fill_in" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Fill-in</span></button>
+  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Choice</span></button>
   {% endif %}
   </span>
 </div>
@@ -73,8 +73,8 @@
 {% if item.eos %}
 <div class="tatib__eos" id="ti-{{ item.anchor }}" data-anchor="{{ item.anchor }}"{% if item.entry %} data-entry-pk="{{ item.pk }}"{% elif item.old_item %} data-old-item-pk="{{ item.pk }}"{% endif %}>{% if item.note %}<span class="tatib__note">{{ item.note }}</span>{% endif %}{% if editor_enabled %}{% if item.entry %}<span class="entry__acts">
   <button type="button" class="entry__ctrl entry__ctrl--danger" data-entry-delete="{{ item.pk }}">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 5.4h12.8"/><path d="M8.2 5.4V3.8h3.6v1.6"/><path d="M5.4 5.4l.8 10.4h7.6l.8-10.4"/><path d="M8.6 8.6v4.4M11.4 8.6v4.4"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>
     <span class="entry__ctrl-label">Delete</span>
   </button>
 </span>{% elif item.old_item %}<span class="entry__acts">
@@ -84,8 +84,8 @@
     <span class="entry__ctrl-label">Edit</span>
   </button>
   <button type="button" class="entry__ctrl entry__ctrl--danger" data-old-item-delete="{{ item.pk }}">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 5.4h12.8"/><path d="M8.2 5.4V3.8h3.6v1.6"/><path d="M5.4 5.4l.8 10.4h7.6l.8-10.4"/><path d="M8.6 8.6v4.4M11.4 8.6v4.4"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>
     <span class="entry__ctrl-label">Delete</span>
   </button>
 </span>{% endif %}{% endif %}</div>
@@ -127,14 +127,14 @@
 {% endif %}
 {% if editor_enabled and not item.suppress_add %}
 <div class="entry__add" data-entry-after="{{ item.after_marker|default:item.anchor }}" role="group" aria-label="Add after this item"><span class="entry__add-inner">
-  <button type="button" class="entry__add-btn" data-entry-open="text" data-entry-tatib="{{ service_id }}">+ Text</button>
-  <button type="button" class="entry__add-btn" data-entry-open="song" data-entry-tatib="{{ service_id }}">+ Song</button>
-  <button type="button" class="entry__add-btn" data-entry-open="scripture" data-entry-tatib="{{ service_id }}">+ Passage</button>
-  <button type="button" class="entry__add-btn" data-entry-open="media" data-entry-tatib="{{ service_id }}">+ Media</button>
+  <button type="button" class="entry__add-btn" data-entry-open="text" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Text</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="song" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Song</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="scripture" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Passage</span></button>
+  <button type="button" class="entry__add-btn" data-entry-open="media" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Media</span></button>
 {% if is_template %}
   <span class="entry__add-sep" aria-hidden="true"></span>
-  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="fill_in" data-entry-tatib="{{ service_id }}">+ Fill-in</button>
-  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}">+ Choice</button>
+  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="fill_in" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Fill-in</span></button>
+  <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Choice</span></button>
   {% endif %}
 </span></div>
 {% endif %}

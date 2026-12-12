@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-11-29
-**slices**: `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-12
+**slices**: `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1226,10 +1226,12 @@ date picker SHALL initialise whichever way the dialog arrived — a full page lo
 stage swap alike. A text or media entry created from a fill-in SHALL carry that fill-in's title, and a
 text or media entry created from a choice SHALL carry that choice's title rather than the chosen option's
 title; the content copied into the entry is unchanged. For a text or media fill-in, **Set** SHALL open
-the kind's New modal with its Title field prefilled from the fill-in's title and non-editable, including
-after a validation-error re-render, while every ordinary Add/Edit and a choice's `+ Add option` SHALL
-keep that field blank or their own and editable. (spec 167; swap-path binding added by spec 195;
-slot-title rules added by spec 260)
+the kind's New modal with its Title field prefilled from the fill-in's title and disabled — not merely
+read-only, so it cannot be focused and cannot be mistaken for a broken field — with a hidden input
+carrying that title through the save, including after a validation-error re-render, while every
+ordinary Add/Edit and a choice's `+ Add option` SHALL keep that field blank or their own and editable.
+(spec 167; swap-path binding added by spec 195; slot-title rules added by spec 260; the field disabled
+rather than read-only in spec 266)
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
@@ -1392,10 +1394,13 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 Where editing is allowed, a non-hymn songbook row, a song of a non-hymn songbook, and every Tata Ibadah
 service and template row SHALL carry a delete control beside the edit control — the same 26px box,
 hidden at rest, revealed while the row is hovered or while its own edit/delete control takes
-`:focus-visible`, drawn outright on touch screens. A dated service row SHALL hide its displayed date
-while the row is hovered or one of those controls is focus-visible for that reveal, so the controls never
-cover it; the row's accessible label keeps the date. Focusing the row's own link — for example by clicking
-it — SHALL NOT hide the date or the Today badge (spec 201). Clicking delete SHALL open the
+`:focus-visible`, drawn outright on touch screens. While a sidebar row is locked by a pending fetch,
+it SHALL hide those controls instead: no edit, delete, add or other locked control paints in any
+sidebar list, while the row's date, Today badge, name, number and title stay painted. The row keeps
+its pending dim, and the hover/focus reveal SHALL return when the fetch settles (spec 262). A dated
+service row SHALL hide its displayed date while the row is hovered or one of those controls is
+focus-visible for that reveal, so the controls never cover it; the row's accessible label keeps the date.
+Focusing the row's own link — for example by clicking it — SHALL NOT hide the date or the Today badge (spec 201). Clicking delete SHALL open the
 shared editor modal on a confirm state fetched from the server — naming the record and its kind's noun
 (`song`, `songbook`, `Tata Ibadah`, `template`) — and only the confirmed submit SHALL POST to the
 record's delete endpoint with the CSRF token. Hymn songbooks, their songs, a song of an already-deleted
@@ -1415,6 +1420,12 @@ that was not on stage SHALL leave the stage and its URL untouched (spec 221).
 - THEN the trash control is drawn beside the pencil, and a dated service row's date is hidden for that reveal
 - WHEN the row's link is clicked and the pointer leaves
 - THEN the date is painted again while the row keeps its highlight
+
+#### Scenario: a locked sidebar row
+- WHEN a row's fetch is pending in either sidebar, with the pointer on it or away from it
+- THEN no edit, delete, add or other locked control paints, and the row's date, Today badge, name, number or title stays painted
+- WHEN the fetch settles
+- THEN hover and focus reveal the controls again as at rest
 
 #### Scenario: confirming the delete
 - WHEN the trash control is clicked
@@ -1822,8 +1833,8 @@ The large verse editor SHALL paint one rule in its header: the existing 1px `--d
 border of `.editor__head`. The title inside that header SHALL NOT paint a rule of its own. Its 21px
 font at weight 640, 21px top inset and x=289 text inset stay; moving its 20px bottom padding to the
 header's `20px 26px 14px` puts the title-to-rule gap at 16–17px, matching the other editors' 16px.
-The header's 16px bottom margin and the large form's 14px first-field margin stay, so the rule sits
-30px above the `Lyric` label. `New verse` and `Edit verse n` follow this rule; songbook, song and
+The header's 14px bottom margin and the large form's first-field margin (now 0) give the rule
+14px above the `Lyric` label, same gap as the base editor. `New verse` and `Edit verse n` follow this rule; songbook, song and
 Tata Ibadah editors and the loading skeleton are unchanged. (spec 226)
 
 #### Scenario: opening the add dialog
@@ -1942,12 +1953,22 @@ overflow still counts — so the observable is the missing gutter, not a smaller
 
 The passage-entry modal SHALL present Book as an `INPUT[type=search]` with the same chrome,
 type-to-filter, keyboard selection and viewport-capped menu as the song entry's Song field.
+On a new scripture form (`data-entry-mode="new"`), its book menu opens with the Book search input focused and an empty query; on edit it stays hidden and the Book input is not focused, with the stored book in the field. Opening changes no value and runs no chapter/verse cascade.
 Chapter, From verse and To verse SHALL keep their button triggers and popout menus, and each of
 those three menus SHALL carry a `type="search"` filter above its options that hides options whose
 number does not contain the query, with an empty hint when none match. Opening a popover SHALL
 focus its filter. The hidden selects SHALL remain the posted values, so the book → chapter →
 verse cascade, the translation toggle, stored edit values and the original button geometry and
-hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`)
+hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal at a time. Tab in any search dropdown SHALL commit the highlighted option, or the first visible match, then move focus to the next field. Arrow-led highlights SHALL scroll the option list itself to keep the highlighted row visible. Chapter and verse popovers SHALL open with the stored option highlighted. The options scrollport SHALL reach the menu's inner right and bottom borders, leaving only the 1px border between the scrollbar lane and the menu edge, and the menu SHALL clip that lane to its radius; option rows, group headings and the in-menu filter SHALL keep their boxes, and a list that does not overflow SHALL draw no bar. A picker menu's `::backdrop` SHALL be the
+modal's scrim at half strength — the `--backdrop` token at 50% (`color-mix(in srgb, var(--backdrop) 50%, transparent)`) and the `modal-backdrop-in` 190ms animation — and SHALL
+NOT animate under `prefers-reduced-motion: reduce`; the menu's geometry, options and dismissal are
+unchanged. The exit SHALL run `modal-out` on the panel and `modal-backdrop-out` on the scrim at
+190ms `cubic-bezier(.2,.8,.2,1)` while the popover is still open, and `closeMenu` SHALL hide the
+popover only after that animation; the trigger switch SHALL close the old menu immediately and
+open the new one. (spec 238; modified 2026-11-26 by `244-picker-menu-scrollbar-edge`;
+modified 2026-12-10 by `272-open-book-filter-on-new-passage`; modified 2026-12-11 rev. 2 half by
+`277-picker-menu-backdrop`; modified 2026-12-11 rev. 3 with the exit morph by
+`277-picker-menu-backdrop`.
 
 #### Scenario: Book is searched
 - WHEN the operator focuses Book and types `mat`
@@ -1967,6 +1988,22 @@ hover note SHALL be unchanged. Only one picker menu SHALL be open in the modal a
 #### Scenario: Dismissal keeps the saved value
 - WHEN Escape or an outside click closes an open menu
 - THEN the field and hidden selects keep their values and the dialog stays open
+
+#### Scenario: A picker carries the modal's scrim
+- WHEN a Book, Chapter or Song menu opens
+- THEN its `::backdrop` is half the dialog's `::backdrop` in light and dark (same RGB, half alpha), and under reduced motion it appears without the fade
+- WHEN Escape or an outside click closes the menu
+- THEN only the menu closes and the dialog stays open
+
+#### Scenario: A new passage opens the book filter
+- WHEN a new scripture entry form is loaded
+- THEN the book menu is visible, the Book search input is focused with an empty query, and the
+  hidden book/chapter/verse selects are empty
+
+#### Scenario: Edit leaves the book filter closed
+- WHEN an existing passage's Edit form is loaded
+- THEN the book menu is hidden, the Book search input is not focused, and the stored book remains
+
 ### R60 — A reordered service keeps every entry, and both lists agree
 
 The contents list and the stage of an open Tata Ibadah SHALL show the same entries in the same
@@ -2200,8 +2237,12 @@ live record as R64 did, dropping slot ids that no longer exist, and a successful
 it. A template page with a live record SHALL mark its **Use template** button with a 7 × 7 px corner
 dot inset 4px from the button's top-right border box; the label and width SHALL not change, and the
 button's accessible name SHALL state that a draft is saved, so the mark is never colour-only. The
-leave confirmation SHALL say the progress is saved on this browser for seven days. Saving, restoring,
-expiring and abandoning SHALL leave the template byte-identical, as R36 requires. (spec 255)
+leave confirmation SHALL say the progress is saved on this browser for seven days and that Discard
+clears the saved progress, and SHALL offer **Discard** — a filled danger button immediately left of
+the cancel (**Stay**) button — which clears the template's whole record and closes the modal, so
+reopening starts empty and the button loses its mark; **Leave** keeps the record. Saving, restoring,
+expiring, discarding and abandoning SHALL leave the template byte-identical, as R36 requires.
+(specs 255, 274)
 
 #### Scenario: a new browser session resumes the work
 - WHEN the browser is closed and reopened within seven days and the template's **Use template** is opened
@@ -2218,6 +2259,10 @@ expiring and abandoning SHALL leave the template byte-identical, as R36 requires
 #### Scenario: Create consumes the draft
 - WHEN **Create** succeeds
 - THEN the record is cleared and the button loses its mark
+
+#### Scenario: Discard throws the draft away
+- WHEN the leave confirmation's **Discard** is chosen
+- THEN the record is cleared, the modal closes, and reopening starts empty
 
 ### R68 — Enter accepts an open delete confirmation
 
@@ -2327,3 +2372,355 @@ SHALL stay until that reload completes.
 #### Scenario: Reload
 - WHEN the operator presses Reload
 - THEN the page content is current, the badge is gone and the document was not reloaded
+
+### R75 — The appearance control follows day/night and resets weekly
+
+The reading rail's appearance control SHALL offer four modes — Day/night, System, Dark, Light — in
+that cycle order. Day/night SHALL resolve to Light while the sun's centre is at or above −0.833° at
+the reader's position, and to Dark below it; a polar day stays Light and a polar night stays Dark.
+The reader's position SHALL be chosen in order: a fresh cached browser geolocation fix, the coarse
+coordinates for the reader's public IP embedded in the page, then the device timezone's standard
+meridian at latitude 0°. The mode and resolved palette SHALL be written before first paint; a later
+granted browser fix MAY repaint once and only while Day/night is still selected.
+
+A missing, invalid, or unreadable stored preference SHALL resolve to Day/night. While Day/night is
+selected an open visible page SHALL re-resolve at sunrise/sunset within 60 s, re-resolve on
+visibility return and on `pageshow`, and SHALL NOT follow `prefers-color-scheme`. Light and Dark
+ignore operating-system changes; System follows them live.
+
+At the first moment the page is open at or after local Monday 00:00 the saved preference SHALL
+become Day/night once per local week (a separate week marker); a choice made after the reset SHALL
+survive reloads until the next Monday. The browser's native location prompt SHALL be requested only
+on a page load, only while Day/night is selected, only after first paint, and never while hidden; it
+SHALL be asked at most once per page load and never on a mid-session mode change or reset. Denial,
+timeout, unavailable, unsupported, or an insecure context SHALL fall back silently. A granted fix
+SHALL be cached client-side rounded to one decimal degree for 30 days and never sent to the server.
+The server SHALL pass only the hosting platform's coarse reader-IP coordinates into the page, never
+store/log/forward them, and a coordinate-bearing HTML response SHALL NOT be shared-cacheable.
+
+The dock and projector keep their dark default, three-mode cycle, and palettes; a stored `daynight`
+is ignored there on load without overwriting the key.
+
+#### Scenario: day/night resolves from position
+- **GIVEN** no saved preference and a fresh position
+- **WHEN** the sun is above −0.833° at that position
+- **THEN** the mode is Day/night and the palette is Light at first paint
+
+#### Scenario: open page crosses a boundary
+- **GIVEN** Day/night is selected and the page is visible
+- **WHEN** sunrise or sunset passes
+- **THEN** the palette changes within 60 s without a reload and the mode stays Day/night
+
+#### Scenario: Monday reset is once per week
+- **GIVEN** a non-Day/night mode saved from last week
+- **WHEN** the page is open at or after local Monday 00:00
+- **THEN** the mode becomes Day/night and a later choice that week survives reloads
+
+#### Scenario: prompt degrades silently
+- **GIVEN** Day/night is selected and the browser denies or cannot provide a fix
+- **WHEN** the page loads
+- **THEN** the IP or baseline palette stays, no error is shown, and no second prompt is made
+
+#### Scenario: dock ignores daynight
+- **GIVEN** `gkps-theme` is `daynight`
+- **WHEN** the dock loads
+- **THEN** the dock uses its dark default and three-mode cycle and does not load `theme.js`
+
+### R76 — A hover label opens after 150 ms
+
+A main rail button's hover label SHALL open 150 ms after a non-touch pointer enters it, not 600 ms.
+The mini book tiles' floating label SHALL use the same 150 ms delay. A pending label SHALL be
+cancelled by pointer leave or blur before it fires, and an open one SHALL close on pointer leave,
+blur or Escape. Keyboard `:focus-visible` SHALL open a label immediately, and a touch pointer SHALL
+raise no hover label. The label's offset, box, colours and 130 ms fade SHALL NOT change with this
+requirement.
+
+#### Scenario: main rail label
+- **GIVEN** a reading page and a non-touch pointer over a main rail button
+- **WHEN** 150 ms pass from pointer entry
+- **THEN** the button carries `data-tip-open="true"` and its `::after` shows the label
+
+#### Scenario: still closed early
+- **GIVEN** the same hover
+- **WHEN** only 75 ms have passed
+- **THEN** the button does not yet carry `data-tip-open="true"`
+
+#### Scenario: mini book tile
+- **GIVEN** the books panel is in mini mode
+- **WHEN** a non-touch pointer enters a book tile and 150 ms pass
+- **THEN** the floating `#ftip` carries `show` and names that book
+
+#### Scenario: keyboard and touch
+- **GIVEN** a rail button
+- **WHEN** it receives keyboard focus or a touch pointer
+- **THEN** keyboard focus opens the label immediately and touch raises no hover label
+
+### R77 — A media entry's file can be replaced
+
+A media entry's edit form SHALL offer the same Upload and Media Library picker as create,
+preselecting the current file. Saving a chosen file SHALL point the entry at that file and keep
+its title, position and kind; the entry remains kind MEDIA. The replaced file SHALL stay in this
+computer's Media Library, unused by this entry. A current file missing on this computer SHALL be
+shown missing and SHALL NOT block replacing it; a valid replacement clears the missing state.
+When the library is unavailable or the chosen file cannot be inspected, the save SHALL be refused
+with a clear error, the dialog SHALL stay open, and the entry SHALL be unchanged. The version
+guard SHALL still reject a stale replacement.
+
+#### Scenario: replace from the library
+- **GIVEN** a media entry with a title
+- **WHEN** the operator edits it, picks another library file and saves
+- **THEN** the entry keeps its title and position and points at the new file, and the old file is
+still in the library
+
+#### Scenario: replace by upload
+- **GIVEN** a media entry
+- **WHEN** the operator uploads a new file in Edit and saves
+- **THEN** the file is in this computer's Media Library and the entry points at it
+
+#### Scenario: missing current file
+- **GIVEN** a media entry whose file is missing on this computer
+- **WHEN** the operator opens Edit
+- **THEN** the current file shows as missing, Save is disabled until a replacement is chosen, and
+saving that replacement makes the entry available again
+
+#### Scenario: failed replacement
+- **GIVEN** a media entry
+- **WHEN** the library is unavailable or the chosen file cannot be inspected
+- **THEN** an error is shown, the dialog stays open, and the entry still points at its old file
+
+### R78 — Scrollbars are soft: flat 3px, dim at rest, morphing on scroll
+
+The shared scrollbar SHALL paint a flat 3px thumb with no stepper buttons and a transparent
+track. Its resting tone SHALL be dimmer than its active tone in both themes (light `#E0DBCF`,
+1.27:1 against `--canvas`; dark `#2A2721`, 1.25:1); the active tone SHALL be the hover tone (light `#918B82`, dark `#69645A`). While its pane — or the document — scrolls, and for 100ms after the last
+scroll event, the thumb SHALL morph to the active tone over 200ms and back; hovering the thumb
+itself SHALL paint the active tone instantly, and hovering the pane elsewhere SHALL NOT
+brighten it. While the thumb is being dragged (lane or grab strip) it SHALL snap to the active tone instead of morphing, and the document's own thumb SHALL snap instead of morphing (animating the inherited morph property at the root would restyle the whole page per frame). A press in the 10px strip beside the painted thumb, level with it and away from interactive content, SHALL drag the pane proportionally (grab assist; the painted thumb keeps its native drag). On a pane whose right padding can carry it, the 3px lane SHALL be reserved inside
+that padding (right padding today's + 2px), so the pane's content boxes do not move when the
+bar appears or disappears and keep the places they had under the old 5px bar; a pane without
+such padding SHALL paint its lane only while overflowing, shifting by at most the 3px lane.
+The deliberately hidden bars (mini sidebar, chapter rail, bait strip, preview tabs, edit
+toasts) SHALL stay hidden and reserve no lane; in song mode the second sidebar (song lists and tatib service entries) SHALL paint the shared bar instead of its chevrons. Engines without the custom scrollbar path SHALL
+paint the resting tone at their thin width. (spec 270)
+
+#### Scenario: scrolling morphs the thumb
+- WHEN the operator scrolls the sidebar list by wheel, keyboard or drag
+- THEN the thumb travels from the dim resting tone to the active tone over 200ms, holds through 100ms of stillness, and travels back
+
+#### Scenario: a padded pane does not jump
+- WHEN the books list grows from fitting to overflowing, or shrinks back
+- THEN no row moves; the 3px bar paints inside the padding reserved for it
+
+#### Scenario: hover is the thumb's alone
+- WHEN the pointer rests on the thumb itself / elsewhere in the pane
+- THEN the thumb paints the active tone instantly / stays at its resting tone
+
+### R79 — The rail is one stop, and the arrows move inside it
+
+The rail (`aside.rail`) SHALL be exactly one stop in the document's Tab order. Its painted tiles — the
+home tile, the five section tiles, the transfer tile while it shows, and the day/night tile — SHALL be
+reachable only through the rail's arrows, never by Tab themselves. The stop SHALL sit on the tile the
+page marks `aria-current="page"`; with no tile marked, on the rail's first tile. Arrow Down/Up SHALL
+move the ring to the next/previous painted tile, holding at the ends rather than wrapping; Home/End
+SHALL take its ends. The stop SHALL follow the ring: exactly one tile SHALL carry a non-negative
+`tabindex` at any moment, and it SHALL be the tile that holds the stop. Arrow keys SHALL NOT activate,
+select, focus a panel, or fetch anything; Enter and Space SHALL keep the native activation of the
+tile's own element. Every tile that can hold the stop SHALL paint the same 2px `--focus` outline at
+3px offset when focused by the keyboard, including the home tile and the day/night tile, which carried
+none before. Pointer behaviour SHALL be unchanged; a tile with nothing to show SHALL take no place in
+the ring, and the transfer tile SHALL take its place in DOM order only while it shows.
+
+#### Scenario: one stop from the top
+- GIVEN a reading page at 1440 × 900
+- WHEN the operator presses Tab from the top of the document
+- THEN exactly one press lands inside `.rail` and the next leaves it; on `/tatib/100/` the page's
+  tabbable total falls from 1037 to 1031
+
+#### Scenario: the ring carries the stop
+- GIVEN the rail's stop is on a tile
+- WHEN the operator presses Arrow Down three times
+- THEN the ring moves home → Search → Alkitab → Kidung, the stop is on the focused tile at every
+  step, and a Tab away and back returns to the tile they left
+
+#### Scenario: the ends hold, nothing wraps
+- GIVEN the ring is on the rail's first or last tile
+- WHEN the operator presses the arrow that would leave the rail
+- THEN the ring holds on that tile; Home/End take the first/last
+
+#### Scenario: activation stays native
+- GIVEN the ring is on a tile
+- WHEN the operator presses Enter (link or button) or Space (button)
+- THEN the tile opens exactly as a pointer click opens it — the rail's in-place fetch on a reading
+  page, or the route itself elsewhere — and arrows never open, select or fetch
+
+#### Scenario: the ring paints
+- GIVEN any tile that can hold the stop is focused by the keyboard
+- THEN it paints the 2px `--focus` outline at 3px offset, including the home and day/night tiles
+
+#### Scenario: the transfer tile takes its place only while it shows
+- GIVEN the transfer tile while no transfer runs (`hidden`)
+- WHEN the operator arrows through the rail
+- THEN it takes no place in the ring; when it shows, it sits between the section tiles and the
+  day/night tile
+
+### R80 — Sidebar lists are one stop, and the ring's row actions are the next
+
+Each sidebar list (`#panelBody`, and `#chBody` outside the Tata Ibadah contents) SHALL be exactly one
+stop in the Tab order, held by one row; no row is reachable by Tab directly, and the list container
+SHALL NOT be a stop of its own. Arrow Down/Up SHALL walk the list's rows, holding at the ends; Home/End
+SHALL take the first and last; the stop SHALL follow the ring. The actions of the row holding the stop
+(its Edit/Delete pair, or the reorder grip where a row has one) SHALL form the next stop, held by the
+first action; Arrow Right/Left SHALL move within it, and a further Tab SHALL leave it. Actions of
+every other row SHALL NOT be Tab stops. The stop SHALL sit on the row the page marks `aria-current`,
+else the first row; a pointer landing on a row SHALL lend that row the stop from then on. The lists
+SHALL keep one stop each across in-place re-renders (filter, save, freshness poll, stage swap) without
+re-wiring per row: the shell reconciles a swapped page into the live rows and drops every attribute the
+fresh markup lacks (`reconcileNode`), so the holder SHALL be re-applied when `tabindex` itself changes.
+The sidebar's scroll indicators (`#indUp`, `#indDown`, `#chUp`, `#chDown`) SHALL NOT be Tab stops. The
+service order's entries list (`#chBody` on a service) SHALL be one stop of its own, arrow-walked like
+the other lists, with a row's reorder grip as the next stop; on a grip Arrow Up/Down SHALL keep moving
+the row (reorder) rather than the ring, and a row whose only control is its grip SHALL take the ring
+on that grip.
+
+#### Scenario: the service sidebar is six presses for 278 rows
+- GIVEN the service sidebar on `/tatib/100/`
+- WHEN the operator Tabs from the rail
+- THEN the order is filter, template/dated toggle, chevron, add, list, and the actions of the ring's
+  row — six presses, and the page's tabbable total falls from 1037 to 198
+
+#### Scenario: the other sidebars keep their owner's order
+- GIVEN the Bible book sidebar / the Bible chapter sidebar / the songbook sidebar / the song sidebar
+- WHEN the operator Tabs from the rail
+- THEN the book sidebar answers three (filter, chevron, list; 69 before), the chapter sidebar two
+  (chevron, list; 53 before), the songbook sidebar filter, chevron, add, list, group (38 before; 4
+  when the held row is a hymn songbook with no actions, 5 otherwise), and the song sidebar filter,
+  sort, chevron, add, list, group
+
+#### Scenario: arrows walk the rows and the action group follows
+- GIVEN the ring is on a row that has actions
+- WHEN the operator presses Tab
+- THEN focus lands on that row's Edit, Arrow Right reaches its Delete and Arrow Left returns, and a
+  second Tab leaves the list; a row with no actions offers no group
+
+#### Scenario: a re-render keeps one stop
+- GIVEN a row opens a page in place
+- WHEN the shell arrives and the next Tab is pressed
+- THEN the list is still one stop, the ring is on the destination's row, and the next Tab leaves the
+  list rather than walking the next row — the `reconcileNode` case pinned by
+  `test_the_list_keeps_one_stop_after_a_row_opens_a_page`
+
+#### Scenario: the entries list and its grip
+- GIVEN a service order's entries list
+- WHEN the operator Tabs into it
+- THEN it is one stop (24 row stops before), Tab from an entry lands on its reorder grip, and a
+  further Tab leaves; Arrow Up/Down on the grip moves the row and keeps the ring on the grip as the
+  row travels
+
+### R81 — Stage clusters are one stop each
+
+A stage cluster marked `role="group"` or `data-nav-group` SHALL be exactly one stop in the document's
+Tab order: one of its links, buttons or fields holds it, the rest take `tabindex="-1"`, and Arrow
+Left/Right (Home/End) SHALL move the ring inside the cluster. The stop SHALL open on the member that
+carries the current choice (`aria-pressed` or `aria-checked` = true), else its first member, and SHALL
+follow the member that last took focus. Clusters SHALL keep one stop each across in-place re-renders
+and stage swaps, re-applied when the member set, `tabindex`, `hidden`, `disabled`, `aria-pressed` or
+`aria-checked` changes. The stage rules SHALL apply only outside a `<dialog>`; the dialog rules (R82)
+SHALL apply only inside one. The song page's verse actions SHALL NOT be a cluster: each verse's grip
+and edit SHALL be a stop of its own, in that order, alternating down the page. A verse's grip SHALL
+move that verse with Arrow Up/Down, one place per press, repainting the verse numbers and writing the
+order once (`/editor/verse/reorder/`), and SHALL keep the ring; a song with a single verse SHALL keep
+the grip disabled, as today.
+
+#### Scenario: the Bible stage is two presses
+- GIVEN a Bible chapter
+- WHEN the operator Tabs into the stage
+- THEN it answers two presses — the TB/SIM toggle (one stop for its two buttons, opening on the
+  edition the page shows) and the Project button, in that order
+
+#### Scenario: the service stage groups its rows and actions
+- GIVEN a service order with three entries
+- WHEN the operator Tabs into the stage
+- THEN the media-files button, the projector-window button and Project each take one press, then the
+  add row (four tiles, walked with Left/Right) and each entry's actions (Preview/Edit/Delete, walked
+  with Left/Right); a three-entry service costs nine presses where it cost twenty-seven, and
+  `/tatib/327/` answers 9 stage stops (27 before) with the page at 20
+
+#### Scenario: the song page alternates grip and edit
+- GIVEN a song with three verses whose book allows editing
+- WHEN the operator Tabs into the stage
+- THEN the order is Add verse, Project, then grip/edit alternating per verse — six stops for the
+  verses — and the Media Library answers Transfers, Settings, local media status, the six filter pills
+  as one stop, sort, and each file row's buttons as one stop, with the service links still their own
+
+#### Scenario: the grip reorders and keeps the ring
+- GIVEN focus is on a verse's grip
+- WHEN the operator presses Arrow Up or Arrow Down
+- THEN that verse moves one place, the verse numbers repaint, the order is written once, and the ring
+  stays on the grip; verified live on `/songs/1817/` (1,2,3 → 2,1,3 → back, persisted across a
+  reload)
+
+#### Scenario: a modal keeps the stage out
+- GIVEN a `<dialog>` is open
+- WHEN the operator Tabs through it
+- THEN the reading surface's stage clusters (R81) do not reach into it, and R82 defines the dialog's
+  own choice groups and pickers
+
+### R82 — Dialog choice groups and pickers
+
+Inside an open dialog, each choice group SHALL be exactly one stop: the text form's screen mode
+(`[data-create-screen-mode]`), the media form's source tabs (`[role="tablist"]` with
+`[data-media-tab-button]`) and the song form's verse grid (`[data-verse-tiles]`). All members but one
+SHALL carry `tabindex="-1"`; the holder SHALL be the member with `aria-pressed`/`aria-selected` true,
+else a checked verse, else the first. Arrow Left/Right (Home/End) within a horizontal group SHALL move
+the ring to the next/previous/first/last member and SHALL activate it the way a click does — the hidden
+field, `aria-pressed`/`aria-selected`, the visible panel and the helper text all follow. The verse grid
+SHALL be arrowed in two dimensions: Left/Right along the row, Up/Down to the row above or below the
+same column, Home/End to the first/last square, holding at the ends; arrows SHALL NOT toggle a square.
+Space or Enter on the held verse square SHALL toggle it and leave the ring on it; the summary and the
+live readout SHALL repaint as a click does. A picker trigger (`[data-picker-trigger]`) in a dialog SHALL
+open its menu when keyboard focus arrives on it — Tab or Shift+Tab, no Enter or Space — and SHALL leave
+the ring on the trigger. Arrow Down/Up, Enter or Space on the trigger SHALL move into the list (first
+option when nothing is chosen, the next after the current choice otherwise), where typing, arrows, Enter
+(commit) and Tab (commit and close) behave as today; Escape on the trigger SHALL close the menu without
+changing the value, and Tab away SHALL leave without committing. The dialog rules SHALL re-apply when
+the form's content is replaced — a song picked re-renders the verse grid, a 400 re-fetches the form —
+keeping exactly one stop per group and the ring on the same verse or the first. All/Clear SHALL use
+`aria-disabled` instead of `disabled`, so All stays a stop when every verse is ticked.
+
+#### Modified 2026-12-12 by 278-chooser-accent-curve (ITEM-302)
+
+The chosen option's marker is the row's own 3px `--active-bg` left border on a full-size
+transparent layer with `border-radius: inherit`, so it curves with the row's 10px corner like
+`.edit-toast`; spec 266 FR-021's "clipped by the row's own corner rounding" is amended. The
+marker remains chosen-only; unchosen and merely selected rows draw nothing. Regression: none
+known; the marker/opacity e2e stays green except its pre-existing light-theme ink assertion,
+which fails identically on the base.
+
+#### Scenario: the screen-mode pair is one stop
+- GIVEN a new text entry
+- WHEN the operator Tabs to the default screen mode
+- THEN Multi-line and Single-screen are one stop, opening on the mode the form will save; ArrowRight
+  switches to Single-screen and the hidden field, `aria-pressed` and the helper line all change as a
+  click would; the next Tab leaves the pair
+
+#### Scenario: the verse grid is one stop in two dimensions
+- GIVEN a new or edited song entry
+- WHEN the operator Tabs to the verse squares
+- THEN the whole grid is one stop, opening on a picked verse or the first; arrows move along the row
+  and down the column without toggling; Space or Enter toggles the square under the ring and the
+  summary and live readout repaint; the ring stays; picking another song re-renders the grid and it is
+  still one stop
+
+#### Scenario: a picker opens on focus and commits on Tab
+- GIVEN a new or edited passage entry
+- WHEN the operator Tabs to Chapter
+- THEN its menu is already open with the ring still on the trigger — no Enter or Space was pressed;
+  ArrowDown enters the list; Tab commits the highlighted option and closes; Escape closes without
+  changing; Tab away commits nothing; and Tab right after closing (Escape) leaves the trigger instead
+  of reopening the same dropdown
+
+#### Scenario: All stays a stop when every verse is ticked
+- GIVEN the song form with every verse ticked
+- WHEN the operator Tabs through the verse grid and the All/Clear pair
+- THEN All is `aria-disabled` but focusable and the ring reaches All before Clear; the song-picker Tab
+  commit focuses All even when it is aria-disabled, waiting for the verse panel to reveal

@@ -269,6 +269,8 @@ def editor_save(request, kind, pk=None):
 # a template is not deletable as a service, nor the other way round.
 DELETE_NOUNS = {'songbook': 'songbook', 'song': 'song',
                 'tatib': 'Tata Ibadah', 'template': 'template'}
+DELETE_SUBNOUNS = {'songbook': 'songs', 'song': 'verses',
+                   'tatib': 'entries', 'template': 'entries'}
 
 
 def _deletable_record(kind, pk):
@@ -308,6 +310,7 @@ def editor_delete_confirm(request, kind, pk):
     context = {
         'kind': kind,
         'noun': DELETE_NOUNS[kind],
+        'subnoun': DELETE_SUBNOUNS[kind],
         'record_name': _delete_record_name(record),
         'target_id': record.pk,
         'expected_version': record.version,

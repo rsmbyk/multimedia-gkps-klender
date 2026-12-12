@@ -6,10 +6,10 @@
  * template page's slot, live.
  */
 
-.generate .editor__content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.generate .editor__content { display: flex; flex-direction: column; padding: 0; scrollbar-gutter: auto; overflow: hidden; }
 .generate__head { padding: 14px 26px 8.5px; border-bottom: 1px solid var(--divider); }
 .generate .generate__head .editor__title {
-  margin: 0; padding: 20px 0; border-bottom: 1px solid var(--divider); font-size: 21px;
+  margin: 0; padding: 20px 0; font-size: 21px;
 }
 .generate__from { margin: 8.5px 0 0; color: var(--head-ink); font: 400 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
 .generate__from strong { color: var(--ink); font-weight: 600; }
@@ -51,8 +51,9 @@
 .generate__steps li[data-done] { color: var(--ink); }
 .generate__steps li[data-done] .generate__step-mark i { transform: none; }
 
-.generate__body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 26px 16px; }
-.generate__body--form { padding-top: 20px; }
+.generate__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0; }
+.generate__body--form { padding: 20px 26px 0; padding-right: 28px; scrollbar-gutter: stable; }
+/* Spec 270: thumb hover and the scroll morph for these lists live in components.css. */
 .generate__body--form .editor__field { margin: 0 0 14px; }
 
 /* a fixed row: the page's entry, a step below the slot's title, and inert */
@@ -65,7 +66,13 @@
 .g-row > * { min-width: 0; }
 .g-row :is(.read__sec, .read__sub, .tatib__tx, .g-title, .g-value) { overflow-wrap: anywhere; }
 .g-row + .g-row { border-top: 1px solid var(--divider); }
-.g-fixed { opacity: .52; pointer-events: none; }
+/* A fixed row is reference, not work: a slight recessed band plus a muted body. The mute
+   lives on the row's content, not on the row: opacity on the row would dim the separator
+   it shares with its neighbour, and the rows would run together. Stated directly, the
+   band lands where it says and stays the quietest surface in the dialog. */
+#generateModal .g-fixed { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.g-fixed { pointer-events: none; }
+.g-fixed > .tatib__item { opacity: .52; }
 .g-fixed .tatib__item { position: relative; margin: 0; padding: 0 0 0 24px; display: block; min-height: 0; }
 .g-fixed .entry__kind-icon { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; }
 .g-fixed .entry__media-icon { left: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 4px; }
@@ -122,7 +129,7 @@
 }
 .g-action[disabled] { opacity: .55; cursor: not-allowed; }
 
-.generate__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 26px; border-top: 1px solid var(--divider); min-height: 69px; box-sizing: border-box; }
+.generate__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 26px; min-height: 69px; box-sizing: border-box; border-top: 1px solid var(--divider); }
 .generate__status { margin: 0; color: var(--head-ink); font: 400 12.5px/1.4 ui-sans-serif, system-ui, sans-serif; }
 .generate__actions { display: flex; align-items: center; gap: 8px; }
 .generate__next { height: 38px; padding: 0 18px; border-radius: 9px; border: 0; background: var(--active-bg); color: var(--active-ink); font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
@@ -131,11 +138,11 @@
 /* the chooser: a card over the modal, dismissed by Cancel, Escape or its backdrop */
 .choose-layer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: var(--backdrop); }
 .choose { display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100dvh - 80px); overflow: hidden; border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
-.choose__head { padding: 18px 20px 12px; border-bottom: 1px solid var(--divider); }
+.choose__head { padding: 18px 20px 12px; }
 .choose__head h3 { margin: 0; font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; }
 .choose__head p { margin: 4px 0 0; color: var(--head-ink); font: 400 13px/1.45 ui-sans-serif, system-ui, sans-serif; }
-.choose__list { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; overflow-y: auto; }
-.choose__item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 8px; border: 1px solid var(--divider); border-radius: 10px; }
+.choose__list { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px; padding-right: 14px; scrollbar-gutter: stable; overflow-y: auto; }
+.choose__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px; border: 1px solid var(--divider); border-radius: 10px; }
 .choose__item:has(.choose__pick[aria-pressed="true"]) { border-color: var(--active-bg); }
 .choose__main { grid-column: 1; min-width: 0; padding: 2px 4px; }
 /* The picker's headings wear the same face as its meta: one family per dialog, with
@@ -150,10 +157,10 @@
 }
 .choose__preview { grid-column: 2; height: 30px; padding: 0 10px; border: 1px solid var(--divider); border-radius: 7px; background: none; color: var(--head-ink); cursor: pointer; font: 560 12.5px/1 ui-sans-serif, system-ui, sans-serif; }
 .choose__preview:hover { color: var(--ink); border-color: var(--focus); }
-.choose__pick { grid-column: 3; height: 30px; padding: 0 12px; border: 1px solid var(--active-bg); border-radius: 7px; background: var(--active-bg); color: var(--active-ink); cursor: pointer; font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; }
+.choose__pick { grid-column: 2; height: 30px; padding: 0 12px; border: 1px solid var(--active-bg); border-radius: 7px; background: var(--active-bg); color: var(--active-ink); cursor: pointer; font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; }
 .choose__pick[aria-pressed="true"] { background: none; color: var(--active-bg); }
-.choose__foot { display: flex; justify-content: flex-end; padding: 10px 16px 16px; border-top: 1px solid var(--divider); }
-.choose__foot button { height: 36px; padding: 0 14px; border: 1px solid var(--divider); border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
+.choose__foot { display: flex; justify-content: flex-end; padding: 6px 16px 16px; }
+.choose__foot button { height: 38px; padding: 0 14px; border: 1px solid var(--divider); border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
 
 /* the two confirmations are layers of the same modal */
 .generate__confirm-layer { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; background: var(--backdrop); }
@@ -179,19 +186,63 @@
 .slot__add-row { margin: 6px 0 0 8px; }
 
 @media (max-width: 520px) {
-  .generate__head, .generate__body, .generate__foot { padding-left: 16px; padding-right: 16px; }
-  .g-row--slot { padding-left: 0; }
+  .generate__head, .generate__foot { padding-left: 16px; padding-right: 16px; }
+  /* The entry list's rows carry the inset, not the body: padding the body would pull
+     the row tint off the modal edge and leave a gutter down each side. The step-2 form
+     has no rows, so it takes the inset on the body (26px above, 16px here). */
+  .generate__body--form { padding-left: 16px; padding-right: 18px; }
 }
 
 /* the slot pair: past a hairline, dashed because it is still to be filled (spec 167) */
 .entry__add-sep { width: 1px; height: 18px; align-self: center; background: var(--divider); }
+/* spec 266 P3 — the "still to be filled" face.
+   Every control that makes a fill-in or a choice wears it, whatever its shape: the two
+   slot buttons in the insert row, + Add option inside a choice row, Add verse on a song
+   page, and the two slot tiles in the empty invitation. Dashed and focus-tinted, so the
+   work still owed stands out from the plain kinds beside it. The box, radius and size
+   stay contextual; only the face is shared. */
 .entry__add-btn--slot {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--focus) 42%, var(--divider));
   color: var(--focus);
+  font-weight: 600;
 }
-.entry__add-btn--slot:hover { border-color: var(--focus); }
-.entry__empty-btn--slot { color: var(--focus); }
+.entry__add-btn--slot:hover { border-color: var(--focus); color: var(--focus); }
+/* Press keeps the owed face and deepens it; the tint must not fall back to the quiet ink. */
+.entry__add-btn--slot:active:not(:disabled) {
+  border-style: dashed;
+  border-color: var(--focus);
+  color: var(--focus);
+}
+.entry__empty-btn--slot {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--focus) 42%, var(--divider));
+  color: var(--focus);
+  background: transparent;
+}
+.entry__empty-btn--slot svg { color: var(--focus); }
+.entry__empty-btn--slot:hover { border-color: var(--focus); }
+.entry__empty-btn--slot:hover svg { color: var(--focus); }
+.entry__empty-btn--slot:active:not(:disabled) {
+  background: color-mix(in srgb, var(--focus) 14%, transparent);
+  border-color: var(--focus);
+}
+.entry__empty-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, var(--canvas));
+  border-color: var(--focus);
+}
+/* Add verse makes a fill-in's text, so it wears the same face. */
+.verse-add__btn {
+  border-style: dashed !important;
+  border-color: color-mix(in srgb, var(--focus) 42%, var(--divider)) !important;
+  color: var(--focus) !important;
+}
+.verse-add__btn svg { color: var(--focus); }
+.verse-add__btn:hover { border-color: var(--focus) !important; color: var(--focus) !important; }
+.verse-add__btn:active:not(:disabled) {
+  border-color: var(--focus) !important; color: var(--focus) !important;
+  background: color-mix(in srgb, var(--focus) 14%, transparent) !important;
+}
 
 /* ---- the template page's slot rows, to the preview's measurements ----------------
    The mark and every other row's kind icon share one column (24px in from the item), and
@@ -349,8 +400,443 @@
    sits on the block's own text line */
 .choice__options + .slot__add-row { margin: 6px 0 0 32px; }
 .slot__add-row { margin: 6px 0 0 0; }
+/* + Add option is the same control as + Fill-in / + Choice: it keeps their face and takes
+   only the size of the row it sits in. */
 .slot__add-row .entry__add-btn--slot {
-  border-color: var(--divider); color: var(--head-ink);
-  font: 560 12.5px/1 ui-sans-serif, system-ui, sans-serif;
+  font: 600 13px/1 ui-sans-serif, system-ui, sans-serif;
 }
-.slot__add-row .entry__add-btn--slot:hover { border-color: var(--focus); color: var(--ink); }
+
+/* ============================================================
+   spec 266 — approved button-family faces and states (P1/P2)
+   Loaded last so the shared face wins over older per-surface hovers.
+   Contextual boxes, radii and JS hooks stay as they were.
+   ============================================================ */
+
+/* P1 shared filled-primary face. The selector list is deliberately explicit:
+   active-state accent fills and legacy Fomantic buttons stay out. */
+.search-home__submit,
+.read__project-btn--primary,
+.read__project[data-displaying="false"] .read__project-btn[data-project-open],
+.editor__save,
+.g-row--slot:not([data-set="true"]) .g-action,
+.choose__pick:not([aria-pressed="true"]),
+.editor-add,
+.media-entry__upload-btn,
+.audio-player__play,
+.freshness-badge .utility-iconbtn,
+.preview__confirm-actions .editor__save,
+.media-error-dialog .editor__save,
+.media-library__dialog-actions .editor__save {
+  background: var(--active-bg) !important;
+  color: var(--active-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--active-bg) !important;
+  font-weight: 600 !important;
+  transform: none !important; scale: none !important;
+  -webkit-text-stroke: 0;
+  transition: background var(--ease), color var(--ease), box-shadow var(--ease);
+}
+.search-home__submit:hover:not(:disabled),
+.read__project-btn--primary:hover:not(:disabled),
+.read__project[data-displaying="false"] .read__project-btn[data-project-open]:hover:not(:disabled),
+.editor__save:hover:not(:disabled),
+.g-row--slot:not([data-set="true"]) .g-action:hover:not(:disabled),
+.choose__pick:not([aria-pressed="true"]):hover:not(:disabled),
+.editor-add:hover:not(:disabled),
+.media-entry__upload-btn:hover:not(:disabled),
+.audio-player__play:hover:not(:disabled),
+.freshness-badge .utility-iconbtn:hover:not(:disabled),
+.preview__confirm-actions .editor__save:hover:not(:disabled),
+.media-error-dialog .editor__save:hover:not(:disabled),
+.media-library__dialog-actions .editor__save:hover:not(:disabled) {
+  background: var(--p-hover) !important;
+  color: var(--active-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--p-hover) !important;
+  filter: none !important;
+  opacity: 1 !important;
+  -webkit-text-stroke: .2px currentColor !important;
+}
+.search-home__submit:active:not(:disabled),
+.read__project-btn--primary:active:not(:disabled),
+.read__project[data-displaying="false"] .read__project-btn[data-project-open]:active:not(:disabled),
+.editor__save:active:not(:disabled),
+.g-row--slot:not([data-set="true"]) .g-action:active:not(:disabled),
+.choose__pick:not([aria-pressed="true"]):active:not(:disabled),
+.editor-add:active:not(:disabled),
+.media-entry__upload-btn:active:not(:disabled),
+.audio-player__play:active:not(:disabled),
+.freshness-badge .utility-iconbtn:active:not(:disabled),
+.preview__confirm-actions .editor__save:active:not(:disabled),
+.media-error-dialog .editor__save:active:not(:disabled),
+.media-library__dialog-actions .editor__save:active:not(:disabled) {
+  background: var(--p-press) !important;
+  color: var(--active-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--p-press) !important;
+  filter: none !important;
+  transform: none !important; scale: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+.search-home__submit:disabled,
+.read__project-btn--primary:disabled,
+.editor__save:disabled,
+.g-action:disabled,
+.choose__pick:disabled,
+.editor-add:disabled,
+.media-entry__upload-btn:disabled,
+.audio-player__play:disabled,
+.freshness-badge .utility-iconbtn:disabled,
+.preview__confirm-actions .editor__save:disabled {
+  background: var(--active-bg) !important;
+  color: var(--active-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--active-bg) !important;
+  opacity: .45 !important;
+  filter: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+.search-home__submit svg,
+.read__project-btn--primary svg,
+.editor-add svg { stroke-width: 1.8px !important; }
+.search-home__submit:hover svg,
+.read__project-btn--primary:hover svg,
+.editor-add:hover svg { stroke-width: 2px !important; }
+.search-home__submit:active svg,
+.read__project-btn--primary:active svg,
+.editor-add:active svg { stroke-width: 1.8px !important; }
+
+/* Tracking pins the three dialog buttons' original widths after the editor face. */
+#mediaErrorClose { letter-spacing: .3px !important; }
+#mediaSaveSettings { letter-spacing: -.59px !important; }
+[data-transfer-close] { letter-spacing: -.25px !important; }
+.preview__confirm-actions .editor__save {
+  height: 38px; padding: 0 18px; border: 0 !important; border-radius: 9px !important;
+  font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif !important;
+}
+
+/* P2 danger: final confirmations are filled; inline and icon-only triggers are outline. */
+.editor__danger--confirm, #mediaConfirmRemove {
+  background: var(--danger) !important;
+  color: var(--danger-ink) !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif !important;
+  -webkit-text-stroke: 0;
+  transition: background var(--ease), color var(--ease);
+}
+.editor__danger--confirm:hover:not(:disabled), #mediaConfirmRemove:hover:not(:disabled) {
+  background: var(--danger-hover) !important;
+  color: var(--danger-ink) !important;
+  filter: none !important;
+  -webkit-text-stroke: .2px currentColor !important;
+}
+.editor__danger--confirm:active:not(:disabled), #mediaConfirmRemove:active:not(:disabled) {
+  background: var(--danger-press) !important;
+  color: var(--danger-ink) !important;
+  filter: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+.editor__danger--confirm:disabled, #mediaConfirmRemove:disabled {
+  background: var(--danger) !important;
+  color: var(--danger-ink) !important;
+  opacity: .45 !important;
+}
+.editor__danger:not(.editor__danger--confirm):not(.editor__delete:disabled),
+.row-delete,
+.media-library__remove,
+.entry__ctrl--danger {
+  background: transparent !important;
+  color: var(--danger) !important;
+  border: 1px solid var(--divider) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  -webkit-text-stroke: 0;
+  transition: background var(--ease), border-color var(--ease), color var(--ease);
+}
+.editor__danger:not(.editor__danger--confirm):hover:not(:disabled),
+.row-delete:hover:not(:disabled),
+.media-library__remove:hover:not(:disabled),
+.entry__ctrl--danger:hover:not(:disabled) {
+  background: var(--danger-wash) !important;
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+  filter: none !important;
+  -webkit-text-stroke: .2px currentColor !important;
+}
+.editor__danger:not(.editor__danger--confirm):active:not(:disabled),
+.row-delete:active:not(:disabled),
+.media-library__remove:active:not(:disabled),
+.entry__ctrl--danger:active:not(:disabled) {
+  background: var(--danger-press-wash) !important;
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+  filter: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+.editor__danger:not(.editor__danger--confirm):disabled:not(.editor__delete),
+.row-delete:disabled,
+.media-library__remove:disabled,
+.entry__ctrl--danger:disabled {
+  opacity: .45 !important;
+  -webkit-text-stroke: 0 !important;
+}
+/* 1.85 on a 24-viewBox glyph renders at the same ~1px as the pencil's 1.54 on its 20-viewBox
+   one (spec 266 P3): the two sit in one row and must read at one weight. */
+.row-delete svg, .entry__ctrl--danger svg {
+  width: 13px !important; height: 13px !important;
+  fill: none !important; stroke: currentColor !important;
+  stroke-width: 1.85px !important; stroke-linecap: round !important; stroke-linejoin: round !important;
+}
+.media-library__remove svg {
+  width: 20px !important; height: 20px !important;
+  fill: none !important; stroke: currentColor !important;
+  stroke-width: 1.8px !important; stroke-linecap: round !important; stroke-linejoin: round !important;
+}
+.row-delete:hover svg, .entry__ctrl--danger:hover svg { stroke-width: 2px !important; }
+.row-delete:active svg, .entry__ctrl--danger:active svg { stroke-width: 1.8px !important; }
+.media-library__remove:hover svg { stroke-width: 2px !important; }
+.media-library__remove:active svg { stroke-width: 1.8px !important; }
+
+/* One backing behind both row actions, matching the service-entry action group:
+   canvas fill, divider border, 9px radius, 3px inset. Buttons stay transparent. */
+li:has(> .row-edit)::after {
+  content: ''; position: absolute; z-index: 0;
+  right: 2px; top: 50%; transform: translateY(-50%);
+  width: 66px; height: 34px;
+  border: 1px solid var(--divider); border-radius: 9px;
+  background: var(--canvas);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--ease);
+}
+li:has(> .row-edit):hover::after,
+li:has(> .row-edit:focus-visible, > .row-delete:focus-visible)::after { opacity: 1; }
+li.gkps-pending-row::after { opacity: 0 !important; }
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  li:has(> .row-edit)::after { opacity: 1; }
+}
+
+/* Row-delete and media-remove are always icon-only; entry controls follow the
+   stage-pane query: labelled at >=700px, 13px icons below it. */
+/* At rest the buttons are transparent so the shared backing shows through. The reset is
+   scoped away from :hover/:active/:disabled because an !important background would also
+   swallow the states that make them answer the pointer (spec 266 P3). */
+.row-delete { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; z-index: 1; }
+.row-edit:not(:hover):not(:active):not(:disabled) { background: transparent !important; }
+.row-edit { z-index: 1; }
+.media-library__remove { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
+
+/* spec 266 — the entry list spans the modal width with no outer side or bottom
+   margin; its content takes the same 26px inset as the head and foot, so marks,
+   text and actions line up with the title and the footer buttons. Slot marks and
+   fixed icons share one 32px column, giving each a 12px gap to its text. */
+#generateModal .editor__title { padding-top: 15px; padding-left: 0; padding-bottom: 0; border-bottom: 0; }
+#generateModal .generate__head { padding-bottom: 12px; }
+/* Rows take the same 26px side inset the head and foot use, so the entry list's content
+   lines up with the title and the footer actions instead of sitting closer to the edge.
+   The row's own tint still spans its full width; only the content is inset. */
+#generateModal .g-row { margin-inline: 0; padding-inline: 26px; }
+#generateModal .g-fixed .tatib__item { padding-left: 32px; }
+#generateModal .g-row--slot {
+  position: relative; padding-left: 26px; padding-right: 26px;
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 0;
+}
+/* The row inset follows the head and foot down to their narrow breakpoint. It lives
+   here, after the row rules, so the media query below is not beaten on specificity.
+   The rows carry it themselves so their tint still spans the modal edge to edge. */
+@media (max-width: 520px) {
+  #generateModal .g-row, #generateModal .g-row--slot { padding-left: 16px; padding-right: 16px; }
+}
+#generateModal .g-row--slot > .slot__mark {
+  position: relative; top: 0; left: 0; transform: none; grid-column: 1;
+  width: 20px; height: 20px; display: grid; place-items: center; pointer-events: none;
+  color: color-mix(in srgb, var(--focus) 78%, var(--head-ink));
+}
+#generateModal .g-row--slot > .g-main { grid-column: 2; }
+#generateModal .g-row--slot > .g-action { grid-column: 3; margin-left: 12px; }
+#generateModal .g-row--slot > .slot__mark > svg { width: 100%; height: 100%; }
+#generateModal .g-row--slot > .slot__mark .slot__badge {
+  position: absolute; right: -4px; bottom: -3px;
+  width: 13px; height: 13px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--canvas); color: var(--head-ink);
+}
+#generateModal .g-row--slot > .slot__mark .slot__badge svg { width: 10px; height: 10px; stroke-width: 1.6; }
+
+/* spec 266 P3 revision — Generate outline Choose, danger-tinted unsettled rows,
+   and a chooser where the row is selectable and Confirm commits the selection. */
+.g-row--slot[data-set="false"] { background:var(--danger-wash)!important; }
+/* The row answers the pointer. An unsettled row deepens its own danger wash rather than
+   swapping it for a neutral one, so hover reads as "this row" without losing what the
+   wash says; a settled row takes the neutral wash it has no tint of its own. */
+#generateModal .g-row--slot { transition:background var(--ease); }
+.g-row--slot[data-set="false"]:hover {
+  background:color-mix(in srgb, var(--danger) 20%, transparent)!important;
+}
+.g-row--slot[data-set="true"]:hover { background:var(--icon-hover-bg)!important; }
+/* Choose and Set are the work still owed: they keep the outline shape but carry the
+   primary colour on the border and label, so an owed action reads as an action rather
+   than as a plain control. */
+.g-row--slot:not([data-set="true"]) .g-action--outline {
+  background:transparent!important; color:var(--active-bg)!important;
+  border-color:var(--active-bg)!important; box-shadow:none!important;
+}
+.g-row--slot:not([data-set="true"]) .g-action--outline:hover:not(:disabled) {
+  background:color-mix(in srgb, var(--active-bg) 12%, transparent)!important;
+  border-color:var(--active-bg)!important;
+  color:var(--active-bg)!important; filter:none!important;
+  -webkit-text-stroke:.2px currentColor;
+}
+.g-row--slot:not([data-set="true"]) .g-action--outline:active:not(:disabled) {
+  background:color-mix(in srgb, var(--active-bg) 22%, transparent)!important;
+  border-color:var(--active-bg)!important; color:var(--active-bg)!important;
+  filter:none!important; -webkit-text-stroke:0;
+}
+/* An outline button disables to a faded outline, never to the filled accent the
+   shared P1 disabled rule would otherwise paint. */
+.g-row--slot:not([data-set="true"]) .g-action--outline:disabled {
+  background:transparent!important; color:var(--active-bg)!important;
+  border-color:var(--active-bg)!important; box-shadow:none!important;
+  opacity:.45!important;
+}
+/* A settled row revises rather than commits: the neutral outline plus a pencil, so it can
+   never be mistaken for the Set or Choose that is still owed. A settled fill-in reads Edit
+   (it opens the field); a settled choice reads Change (it reopens the chooser). The glyph is
+   a mask on the button's own currentColor, so the label text stays exactly its word. */
+.g-row--slot[data-set="true"] .g-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  padding-inline:12px;
+}
+.g-row--slot[data-set="true"] .g-action::before {
+  content:""; width:12px; height:12px; flex:none;
+  background-color:currentColor;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12.9 3.6l3.5 3.5L7 16.5H3.5V13z'/><path d='M11.4 5.1l3.5 3.5'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12.9 3.6l3.5 3.5L7 16.5H3.5V13z'/><path d='M11.4 5.1l3.5 3.5'/></svg>") center/contain no-repeat;
+}
+/* The whole row is the control, so the pointer is a hand wherever it rests on the row --
+   the Preview button brings its own cursor. */
+.choose__item { cursor:pointer; }
+.choose__item:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.choose__item[data-selected="true"] {
+  border-color:var(--active-bg)!important; background:var(--active-flash)!important;
+}
+/* A chosen option is marked by an accent bar down the row's left edge plus its own name
+   in the accent ink -- no badge and no tick, so the marker reads on the option's identity
+   rather than as an object sitting in the row. The bar is the row's own left border, 3px
+   wide, painted on a layer the size of the row's border box with only that border filled:
+   its outer edge is the row's own corner and its inner edge the border's inner curve, so
+   it carries the same 10px corner as the notification's 3px left border instead of meeting
+   it as a straight slab. A 3px box cannot hold that curve by itself, and the old marker
+   relied on the row's overflow clipping to shape it, which left a straight edge at the
+   corner. The row needs no overflow clipping for the marker; the layer is transparent
+   everywhere but the left border. */
+.choose__item { position:relative; overflow:visible; }
+.choose__item::before {
+  content:""; position:absolute; top:-1px; left:-1px;
+  width:calc(100% + 2px); height:calc(100% + 2px);
+  box-sizing:border-box; background:transparent;
+  border:3px solid var(--active-bg); border-top:0; border-right:0; border-bottom:0;
+  border-radius:inherit; opacity:0; transition:opacity var(--ease);
+  pointer-events:none;
+}
+.choose__item[data-chosen="true"]::before { opacity:1; }
+.choose__item[data-chosen="true"] .choose__ref { color:var(--active-bg); font-weight:700; }
+/* The row is the control, so it answers the pointer: a neutral wash and a focus-coloured
+   border say "this is the one a click lands on". The wash sits under the chosen and
+   selected faces, which keep their own stronger tint. */
+.choose__item:hover {
+  background:var(--icon-hover-bg); border-color:var(--focus);
+}
+.choose__item[data-selected="true"]:hover {
+  border-color:var(--active-bg)!important; background:var(--active-flash)!important;
+}
+/* A treated row must still show that the pointer is on it; deepen the chosen face
+   rather than replacing it. */
+.choose__item[data-chosen="true"]:hover:not([data-selected="true"]) {
+  background:var(--icon-hover-bg);
+}
+.choose__foot { gap:8px; }
+.choose__confirm { height:38px; padding:0 14px; border-radius:8px; }
+
+/* Reload is an icon-only filled primary; only its 30px box is contextual. */
+.freshness-badge .utility-iconbtn {
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+  display: grid !important; place-items: center;
+}
+.freshness-badge .utility-iconbtn svg { width: 16px; height: 16px; display: block; }
+
+/* ============================================================
+   spec 266 P3 — the outline family's remaining roles.
+
+   These controls were already outlined, but each carried its own
+   weight, and three still wore the browser's Arial. One face, stated
+   once: transparent fill, 1px --divider border, --ink (or --head-ink
+   where the role is a secondary page action), weight 600, the sans
+   face, --icon-hover-bg with a --focus border on hover, a 12% ink
+   wash on press, opacity .45 disabled.
+
+   Contextual boxes, radii and the pinned exceptions stay as they are.
+   ============================================================ */
+.editor__cancel,
+.editor__copy-btn,
+.read__project-btn,
+.choose__foot button[data-choose-close],
+.preview__confirm-actions [data-confirm-cancel],
+.media-library__dialog-actions button:not(:last-child):not(#mediaConfirmRemove),
+.media-library__sort > button {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--divider);
+  font-weight: 600;
+  font-family: var(--font-sans);
+}
+/* Media files is a secondary page action, so it keeps the quieter ink it already had;
+   every other member of the family wears the primary ink. */
+.read__project-btn { color: var(--head-ink); }
+
+.editor__cancel:hover:not(:disabled),
+.editor__copy-btn:hover:not(:disabled),
+.read__project-btn:hover:not(:disabled),
+.choose__foot button[data-choose-close]:hover:not(:disabled),
+.preview__confirm-actions [data-confirm-cancel]:hover:not(:disabled),
+.media-library__dialog-actions button:not(:last-child):not(#mediaConfirmRemove):hover:not(:disabled),
+.media-library__sort > button:hover:not(:disabled) {
+  background: var(--icon-hover-bg);
+  border-color: var(--focus);
+  color: var(--ink);
+}
+.read__project-btn:hover:not(:disabled) { color: var(--ink); }
+
+.editor__cancel:active:not(:disabled),
+.editor__copy-btn:active:not(:disabled),
+.read__project-btn:active:not(:disabled),
+.choose__foot button[data-choose-close]:active:not(:disabled),
+.preview__confirm-actions [data-confirm-cancel]:active:not(:disabled),
+.media-library__dialog-actions button:not(:last-child):not(#mediaConfirmRemove):active:not(:disabled),
+.media-library__sort > button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+  color: var(--ink);
+}
+
+.editor__cancel:disabled,
+.editor__copy-btn:disabled,
+.read__project-btn:disabled,
+.choose__foot button[data-choose-close]:disabled,
+.preview__confirm-actions [data-confirm-cancel]:disabled,
+.media-library__dialog-actions button:disabled,
+.media-library__sort > button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+/* Sort's glyph is a quiet mark, not a filled face. */
+.media-library__sort > button svg { stroke-width: 1.8px; }
+.media-library__sort > button:hover:not(:disabled) svg { stroke-width: 2px; }
+
+/* ---------- button-family press wash (spec 266) ---------- */
+/* The chooser card and its preview button had a :hover but no :active. One
+   paint-only inset wash, same token as the accepted row/icon press. The row is the
+   control; the Preview button inside it is a separate control, so the row's press is
+   a class on the row itself (generate.js) -- :active would leak to the row when the
+   button is pressed. */
+.choose__item.is-pressed:not([aria-disabled="true"]),
+.choose__preview:active:not(:disabled) {
+  box-shadow: inset 0 0 0 999px var(--row-press-wash);
+}

@@ -724,15 +724,20 @@ class ReadingE2ETests(StaticLiveServerTestCase):
     def test_dark_mode_toggles_and_persists(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        # Default is now Day/night (spec 267); cycle to Dark and confirm it persists.
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.reload()
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_system_theme_is_default_and_follows_os_changes(self):
+    def test_system_theme_follows_os_changes_when_selected(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.goto(self.live_server_url + reverse('web-index'))
+        # Default is Day/night (spec 267); select System explicitly.
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         # The rail's foot holds the theme button alone since the offline control left
@@ -749,11 +754,17 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        for mode, icon in [('dark', 'moon'), ('light', 'sun'), ('system', 'system')]:
+        # Default is Day/night (spec 267): daynight -> system -> dark -> light.
+        for mode, icon, label in [
+            ('system', 'system', 'System mode'),
+            ('dark', 'moon', 'Dark mode'),
+            ('light', 'sun', 'Light mode'),
+            ('daynight', 'daynight', 'Day/night mode'),
+        ]:
             page.locator('#themeBtn').click()
             expect(page.locator('html')).to_have_attribute('data-theme-mode', mode)
-            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', f'{mode.title()} mode')
-            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', f'{mode.title()} mode')
+            expect(page.locator('#themeBtn')).to_have_attribute('aria-label', label)
+            expect(page.locator('#themeBtn')).to_have_attribute('data-tip', label)
             expect(page.locator(f'#themeBtn .{icon}')).to_have_css('opacity', '1')
 
     def test_theme_button_keeps_original_rail_style(self):
@@ -770,14 +781,15 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse('web-index'))
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # daynight -> system
+        page.locator('#themeBtn').click()  # system -> dark
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'dark')
         page.emulate_media(color_scheme='dark')
         page.emulate_media(color_scheme='light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
-        page.locator('#themeBtn').click()
+        page.locator('#themeBtn').click()  # dark -> light
+        page.locator('#themeBtn').click()  # light -> daynight
+        page.locator('#themeBtn').click()  # daynight -> system
         expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
         page.reload()
@@ -785,22 +797,23 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.emulate_media(color_scheme='dark')
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
-    def test_invalid_theme_storage_defaults_to_system(self):
+    def test_invalid_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
         page.evaluate("localStorage.setItem('gkps-theme', 'unknown')")
         page.reload()
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
 
-    def test_unavailable_theme_storage_defaults_to_system(self):
+    def test_unavailable_theme_storage_defaults_to_daynight(self):
         page = self._page()
         page.emulate_media(color_scheme='dark')
         page.add_init_script("Object.defineProperty(window, 'localStorage', {get: () => {throw new Error('blocked')}})")
         page.goto(self.live_server_url + reverse('web-index'))
-        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'system')
-        expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-        page.locator('#themeBtn').click()
-        page.locator('#themeBtn').click()
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'daynight')
+        # Clicking still moves the in-memory mode (spec 267 FR-013).
+        for _ in range(3):  # daynight -> system -> dark -> light
+            page.locator('#themeBtn').click()
+        expect(page.locator('html')).to_have_attribute('data-theme-mode', 'light')
         expect(page.locator('html')).to_have_attribute('data-theme', 'light')
 
     def test_stage_entry_links_read_as_ink_until_hovered(self):
@@ -986,7 +999,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         for theme in ('light', 'dark'):
             if theme == 'dark':
-                page.locator('#themeBtn').click()
+                page.locator('#themeBtn').click()  # daynight -> system
+                page.locator('#themeBtn').click()  # system -> dark
                 expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
             open_sidebar_tile('alkitab', 'Matius', theme)
@@ -1247,6 +1261,53 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(row.locator('.book__a')).to_have_text('1Mu')
         expect(page.locator('#panelBody [data-testament="old"] .group__head')).to_have_text(
             'Padan na Basaia')
+        page.close()
+
+    def test_rail_tooltip_opens_at_150ms_and_not_at_75ms(self):
+        """A rail label opens after the shared 150 ms delay, not the old 600 ms."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-index'))
+        button = page.locator('.rail [data-panel="alkitab"]')
+        expect(button).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('.rail [data-panel="alkitab"]');
+            window.__tipStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tipStart = performance.now(); }, {once: true});
+        }""")
+        button.hover()
+        page.wait_for_timeout(75)
+        self.assertIsNone(button.get_attribute('data-tip-open'))
+        page.wait_for_function(
+            "document.querySelector('.rail [data-panel=\\\"alkitab\\\"]')"
+            ".getAttribute('data-tip-open') === 'true'", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tipStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
+        page.close()
+
+    def test_mini_book_tip_opens_at_150ms(self):
+        """The mini book tile uses the same 150 ms delay as the rail."""
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-bible'))
+        page.locator('#panelCollapse').click()
+        page.wait_for_function("document.documentElement.dataset.nav === 'mini'")
+        tile = page.locator('#panelBody .book').first
+        expect(tile).to_be_visible()
+        page.mouse.move(700, 500)
+        page.evaluate("""() => {
+            const el = document.querySelector('#panelBody .book');
+            window.__tileStart = null;
+            el.addEventListener('pointerenter',
+                () => { window.__tileStart = performance.now(); }, {once: true});
+        }""")
+        tile.hover()
+        page.wait_for_function(
+            "document.getElementById('ftip').classList.contains('show')", timeout=3000)
+        elapsed = page.evaluate('performance.now() - window.__tileStart')
+        self.assertGreaterEqual(elapsed, 120)
+        self.assertLess(elapsed, 400)
         page.close()
 
     def test_bible_edition_survives_menu_switches_and_history(self):
@@ -2563,7 +2624,7 @@ class SidebarStateOnItemOpenTests(StaticLiveServerTestCase):
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
 class ScrollbarE2ETests(StaticLiveServerTestCase):
-    """The reading UI's scrollbars (spec 087): 5px, custom path, bare ends.
+    """The reading UI's scrollbars (specs 087/270): flat 3px, custom path, bare ends.
 
     The mechanism is the point. Chromium takes the custom ``::-webkit-scrollbar``
     path only while the standard properties are absent; set them and the native
@@ -2615,17 +2676,17 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
           };
         }""")
 
-    def test_the_panel_scrollbar_takes_five_pixels_and_the_custom_path(self):
+    def test_the_panel_scrollbar_takes_three_pixels_and_the_custom_path(self):
         page = self._page()
         metrics = self._metrics(page)
         self.assertTrue(metrics['overflows'], 'the fixture list did not overflow')
-        self.assertEqual(metrics['occupied'], 5, 'the bar is not the custom 5px one')
+        self.assertEqual(metrics['occupied'], 3, 'the bar is not the custom 3px one')
         self.assertEqual(metrics['scrollbarWidth'], 'auto',
                          'the standard properties are in play: this is the native bar')
 
         page.evaluate("() => { document.documentElement.dataset.theme = 'dark'; }")
         dark = self._metrics(page)
-        self.assertEqual(dark['occupied'], 5, 'the bar changes width with the theme')
+        self.assertEqual(dark['occupied'], 3, 'the bar changes width with the theme')
         self.assertEqual(dark['scrollbarWidth'], 'auto')
 
         # the control: with the standard properties put back, the engine takes the
@@ -2651,13 +2712,129 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
                             'the strips cannot tell the two bars apart')
 
     def _ends(self, page):
-        """The bar's top 5px column, and the 5px of surface just inside it."""
+        """The bar's top 3px column, and the 3px of surface just inside it."""
         box = page.evaluate("""() => {
           const body = document.getElementById('panelBody');
           body.scrollTop = (body.scrollHeight - body.clientHeight) / 2;
           const r = body.getBoundingClientRect();
           return {right: Math.round(r.right), top: Math.round(r.top)};
         }""")
-        clip = {'y': box['top'] + 4, 'width': 5, 'height': 12}
-        return (page.screenshot(clip=dict(clip, x=box['right'] - 5)),
-                page.screenshot(clip=dict(clip, x=box['right'] - 10)))
+        clip = {'y': box['top'] + 4, 'width': 3, 'height': 12}
+        return (page.screenshot(clip=dict(clip, x=box['right'] - 3)),
+                page.screenshot(clip=dict(clip, x=box['right'] - 6)))
+
+    def _thumb_channels(self, page):
+        """The panel thumb's computed colour as (r, g, b) floats in 0..1, whichever
+        serialisation the engine returns (`rgb(201, 195, 178)` or `color(srgb …)`)."""
+        import re
+        raw = page.evaluate(
+            "() => getComputedStyle(document.getElementById('panelBody'),"
+            " '::-webkit-scrollbar-thumb').backgroundColor")
+        values = [float(v) for v in re.findall(r'[0-9]*\.?[0-9]+', raw)][:3]
+        if max(values) > 1:  # 0..255 channels
+            values = [v / 255 for v in values]
+        return tuple(values)
+
+    def test_the_panel_thumb_morphs_when_the_list_scrolls(self):
+        """Spec 270: scrolling morphs the thumb from the dim resting tone toward the active
+        tone over 200ms (never a snap); with the 100ms activity window (revision 7) it pulses
+        part-way bright and morphs back, fully dim again within ~300ms of stopping."""
+        page = self._page()
+        # pin the light theme: the harness otherwise inherits the OS colour scheme,
+        # which flipped this test to the dark resting tone (0.227) on 2026-12-11
+        page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
+        page.wait_for_timeout(300)
+        resting = self._thumb_channels(page)
+        self.assertAlmostEqual(resting[0], 0.878, places=2)
+
+        page.evaluate("() => { document.getElementById('panelBody').scrollTop += 140; }")
+        page.wait_for_timeout(60)
+        mid = self._thumb_channels(page)
+        self.assertLess(mid[0], resting[0] - 0.08, 'the thumb did not start morphing')
+        self.assertGreater(mid[0], 0.569 + 0.005, 'the thumb snapped instead of morphing')
+
+        page.wait_for_timeout(540)
+        back = self._thumb_channels(page)
+        self.assertAlmostEqual(back[0], resting[0], places=2)
+
+    def test_the_panel_thumb_can_be_dragged(self):
+        """Spec 270: the flat 3px thumb is grabbable — a press on it drags the list."""
+        page = self._page()
+        # the panel clip-wipes in on open; drag only once its box has settled, or the
+        # press lands where the lane is still travelling to (probed live: dx2 -> 191px)
+        page.wait_for_timeout(600)
+        box = page.locator('#panelBody').bounding_box()
+        x = box['x'] + box['width'] - 2
+        y0 = box['y'] + 14
+        page.mouse.move(x, y0)
+        page.mouse.down()
+        page.mouse.move(x, y0 + 60, steps=12)
+        page.wait_for_timeout(150)
+        page.mouse.up()
+        scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
+        self.assertGreater(scrolled, 50, 'dragging the thumb did not scroll the list')
+
+    def test_the_panel_can_be_dragged_by_its_grab_strip(self):
+        """Spec 270 revision 10: a press in the 10px strip beside the painted thumb,
+        level with it, drags proportionally instead of track-clicking a page jump."""
+        page = self._page()
+        page.wait_for_timeout(600)  # panel clip-wipe settled, as in the native drag test
+        box = page.locator('#panelBody').bounding_box()
+        x = box['x'] + box['width'] - 6  # assist zone: left of the painted 3px lane
+        y0 = box['y'] + 14
+        page.mouse.move(x, y0)
+        page.mouse.down()
+        page.wait_for_timeout(200)
+        self.assertEqual(page.evaluate("() => document.getElementById('panelBody').scrollTop"), 0,
+                         'a press in the grab strip page-jumped instead of arming a drag')
+        page.mouse.move(x, y0 + 60, steps=12)
+        page.wait_for_timeout(150)
+        page.mouse.up()
+        scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
+        self.assertGreater(scrolled, 50, 'dragging the grab strip did not scroll the list')
+        self.assertLess(scrolled, 400, 'the grab strip page-jumped instead of dragging')
+
+    def test_the_song_list_sidebar_paints_its_scrollbar(self):
+        """Spec 270 revision 13: in song mode the second sidebar (song lists, tatib
+        entries) paints the shared 3px bar — its chevrons stay off in this mode."""
+        page = self._page()
+        page.locator('#panelBody .book').first.click()
+        page.wait_for_function(
+            "() => document.documentElement.dataset.chMode === 'song'")
+        metrics = page.evaluate("""() => {
+          const body = document.getElementById('chBody');
+          const bar = getComputedStyle(body, '::-webkit-scrollbar');
+          const ind = document.querySelector('.ch__ind');
+          return {display: bar.display, width: bar.width,
+                  indDisplay: ind ? getComputedStyle(ind).display : null};
+        }""")
+        self.assertEqual(metrics['display'], 'block', 'the song-mode sidebar hides its bar')
+        self.assertEqual(metrics['width'], '3px')
+        self.assertEqual(metrics['indDisplay'], 'none', 'the chevrons returned in song mode')
+
+    def test_the_panel_thumb_snaps_bright_while_being_dragged(self):
+        """Spec 270 revision 11: during a drag the thumb snaps to the active tone instead
+        of morphing (the colour trail reads as friction); the morph resumes on release."""
+        page = self._page()
+        page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
+        page.wait_for_timeout(900)  # light theme settled + panel clip-wipe settled
+        box = page.locator('#panelBody').bounding_box()
+        x = box['x'] + box['width'] - 6  # grab-assist strip, left of the painted lane
+        y0 = box['y'] + 14
+        page.mouse.move(x, y0)
+        page.mouse.down()
+        page.mouse.move(x, y0 + 30, steps=3)
+        page.wait_for_timeout(30)
+        snapped = self._thumb_channels(page)
+        self.assertAlmostEqual(snapped[0], 0.569, places=2,
+                               msg='the thumb morphed during the drag instead of snapping bright')
+        self.assertTrue(page.evaluate(
+            "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
+        page.mouse.move(x, y0 + 60, steps=6)
+        page.mouse.up()
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(700)
+        self.assertFalse(page.evaluate(
+            "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
+        back = self._thumb_channels(page)
+        self.assertAlmostEqual(back[0], 0.878, places=2)

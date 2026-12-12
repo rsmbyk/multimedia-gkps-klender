@@ -107,10 +107,11 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__audio-play {
   position: relative; display: block; flex: 0 0 48px; width: 48px; height: 48px;
   border-radius: 50%; background: #514f48; color: #ddd8cd; cursor: pointer; pointer-events: auto;
-  transition: opacity 260ms ease, background 150ms ease, transform 120ms ease;
+  transition: opacity 260ms ease, background 150ms ease;
 }
-.screen__audio-play:hover { background: #656158; }
-.screen__audio-play:active { transform: scale(.94); }
+.screen__audio-play:hover { background: #68635b; }
+.screen__audio-play:active:not(:disabled) { background: #45433d; }
+.screen__audio-play:disabled { opacity: .45; cursor: not-allowed; }
 .screen__audio-play::before {
   content: ''; position: absolute; left: 20px; top: 16px;
   border-left: 12px solid currentColor; border-top: 8px solid transparent; border-bottom: 8px solid transparent;
@@ -127,7 +128,7 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__audio-box.is-idle .screen__audio-play { opacity: 0; pointer-events: none; }
 .screen__audio-box.is-idle .screen__audio-seek { opacity: .52; }
 .screen__audio-box.is-idle .screen__audio-times { opacity: .4; }
-@media (prefers-reduced-motion: reduce) { .screen__audio-play, .screen__audio-seek, .screen__audio-times { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .screen__audio-play, .screen__video-play, .screen__audio-seek, .screen__audio-times { transition: none; } }
 /* Spec 155: a playing recording takes the screen the way a playing video does — the
    audio box fills the viewport, so the corner cue and the mouse zones are off screen. */
 .screen__audio-box:fullscreen {
@@ -144,10 +145,11 @@ body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__video-play {
   position: relative; z-index: 1; display: block; flex: 0 0 58px; width: 58px; height: 58px;
   border-radius: 50%; background: #514f48; color: #ddd8cd; cursor: pointer; pointer-events: auto;
-  transition: background 150ms ease, opacity 220ms ease, transform 120ms ease;
+  transition: background 150ms ease, opacity 220ms ease;
 }
 .screen__video-play:hover { background: #68635b; }
-.screen__video-play:active { transform: scale(.94); }
+.screen__video-play:active:not(:disabled) { background: #45433d; }
+.screen__video-play:disabled { opacity: .45; cursor: not-allowed; }
 .screen__video-play::before {
   content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-42%, -50%);
   border-left: 12px solid currentColor; border-top: 8px solid transparent; border-bottom: 8px solid transparent;
@@ -294,12 +296,21 @@ body.projector .cue[hidden], body.projector .keys[hidden] { display: none; }
 .projector-find {
   position: absolute; z-index: 8; left: 32px; bottom: 58px;
   width: min(400px, calc(100vw - 64px)); max-height: min(560px, calc(100vh - 90px));
-  overflow: auto; padding: 16px;
+  overflow: auto; padding: 16px; padding-right: 18px; scrollbar-gutter: stable;
   background: var(--canvas); border: 1px solid #3a372f; border-radius: 10px;
   box-shadow: 0 16px 48px #0005; color: var(--on);
   font-size: 11px; font-weight: 400;
 }
 .projector-find[hidden] { display: none; }
+/* Match the app's shared scrollbar (specs 087/270); this standalone page does not load
+   components.css, and without these rules the find panel painted the platform bar. */
+@supports not selector(::-webkit-scrollbar) {
+  .projector-find { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+}
+.projector-find::-webkit-scrollbar { width: 3px; height: 3px; }
+.projector-find::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.projector-find::-webkit-scrollbar-track, .projector-find::-webkit-scrollbar-corner { background: transparent; }
+.projector-find::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
 body.projector.find-open .projector-find { animation: projectorListIn 180ms var(--display-ease) both; }
 body.projector.find-closing .projector-find { animation: projectorListOut 180ms var(--display-ease) both; pointer-events: none; }
 .projector-find label { display: block; margin-bottom: 8px; color: var(--quiet); }
@@ -315,6 +326,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
 }
 .projector-search-clear svg { width: 14px; height: 14px; }
 .projector-search-clear:hover { background: #36322b; color: var(--on); }
+.projector-search-clear:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .projector-search-clear:focus-visible { outline: 2px solid var(--on); outline-offset: 1px; }
 .projector-search-clear[hidden] { display: none; }
 .projector-find__row { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 6px; padding: 8px;
@@ -322,6 +334,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   text-align: left; font: inherit; cursor: pointer; }
 .projector-find__row:hover { background: #36322b; }
 .projector-find__row:disabled { opacity: .6; cursor: default; }
+.projector-find__row:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .projector-find__suggestion { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .projector-find__edition { color: var(--quiet); }
 .projector-find__count { flex: none; color: var(--quiet); }
@@ -379,16 +392,19 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue > .cue-separator, .cue > .cue-progress { padding-top: 2px; }
   .cue-separator { color: var(--whisper); }
   .cue .on { color: var(--on); }
-  .cue-service {
+  .cue-service, .cue-find {
     appearance: none; display: inline-flex; align-items: center; justify-content: center;
     flex: 0 0 24px; width: 24px; height: 24px; margin: 0; padding: 0;
     border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer;
     transition: color 120ms ease, background-color 120ms ease;
   }
-  .cue-service svg { display: block; width: 19px; height: 19px; }
-  .cue-service:hover { color: #817d74; background: #2a2722; }
-  .cue-service[aria-expanded="true"], .cue-service:active { color: var(--on); background: #2a2722; }
-  .cue-service:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
+  .cue-service svg, .cue-find svg { display: block; width: 19px; height: 19px; }
+  .cue-service:hover, .cue-find:hover { color: #817d74; background: #2a2722; }
+  .cue-service[aria-expanded="true"], .cue-service:active,
+  .cue-find[aria-expanded="true"], .cue-find:active { color: var(--on); background: #2a2722; }
+  .cue-service:focus-visible, .cue-find:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
+  .cue-find { margin-left: 2px; }
+  .cue-find[hidden] { display: none; }
   .cue-separator { margin: 0 .42em 0 .32em; }
   .entry-list-dismiss {
     position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%;
@@ -404,11 +420,10 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   @supports not selector(::-webkit-scrollbar) {
     .entry-list { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
   }
-  .entry-list::-webkit-scrollbar { width: 5px; height: 5px; }
+  .entry-list::-webkit-scrollbar { width: 3px; height: 3px; }
   .entry-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .entry-list::-webkit-scrollbar-track, .entry-list::-webkit-scrollbar-corner { background: transparent; }
-  .entry-list::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
-  .entry-list::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  .entry-list::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
   .entry-list[hidden] { display: none; }
   body.projector.entry-list-open .entry-list { animation: projectorListIn 180ms var(--display-ease) both; }
   body.projector.entry-list-closing .entry-list { animation: projectorListOut 180ms var(--display-ease) both; pointer-events: none; }
@@ -422,6 +437,8 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .entry-list__item[aria-current="true"] { box-shadow: inset 2px 0 var(--quiet); }
   .entry-list__item:hover, .entry-list__item:focus-visible { background: #26231f; color: var(--ink); outline: none; }
   .entry-list__item[data-active="true"] { background: #36322b; color: var(--ink); }
+  .entry-list__item:active { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .07); }
+  .entry-list__item[aria-current="true"]:active { box-shadow: inset 2px 0 var(--quiet), inset 0 0 0 999px rgba(255, 255, 255, .07); }
   .entry-list__number { color: var(--quiet); font-variant-numeric: tabular-nums; }
   .entry-list__item[aria-current="true"] .entry-list__number { color: var(--on); }
   .entry-list__meta { display: block; margin-top: 2px; color: var(--quiet); font-size: 10px; }
@@ -430,7 +447,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue-bait, .cue-next, .cue-translation {
     appearance: none; border: 0; margin: 0; padding: 0;
     background: transparent; color: inherit; font: inherit; line-height: inherit;
-    transition: color 140ms ease, opacity 140ms ease;
+    transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
   }
   .cue-bait, .cue-translation { display: inline-flex; align-items: center; height: 24px; padding-top: 2px; }
   .cue-bait { cursor: pointer; }
@@ -450,8 +467,9 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   /* The author `display` above outranks the UA [hidden] rule: without this the
      next button's lone right-arrow icon stays painted when there is no next. */
   .cue-next[hidden] { display: none; }
-  .cue-next:hover { color: #817d74; }
-  .cue-next.on, .cue-next:active { color: var(--on); }
+  .cue-next:hover { color: #817d74; background: #2a2722; }
+  .cue-next:active { color: var(--on); background: #2a2722; }
+  .cue-next.on { color: var(--on); }
   .cue-bait:focus-visible, .cue-next:focus-visible, .cue-translation:focus-visible { outline: 1px solid var(--on); outline-offset: 3px; }
   .mouse-zones {
     position: absolute; inset: 0 0 64px; z-index: 2;
@@ -486,13 +504,12 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
     position: absolute; right: 32px; bottom: 20px;
     margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
     color: #514d47; line-height: 0; z-index: 5;
-    transition: color 120ms ease, background-color 120ms ease, transform 120ms ease,
+    transition: color 120ms ease, background-color 120ms ease,
       opacity 180ms ease, visibility 0s linear 180ms;
   }
   .keys svg { display: block; width: 34px; height: 24px; }
-  .keys:hover { color: #817d74; }
-  body.projector.keys-open .keys, .keys:active { color: var(--on); }
-  .keys:active { transform: scale(0.96); }
+  .keys:hover { color: #817d74; background: #2a2722; }
+  body.projector.keys-open .keys, .keys:active { color: var(--on); background: #2a2722; }
   body.projector.cursor-hidden, body.projector.cursor-hidden * { cursor: none !important; }
   .cue { z-index: 5; transition: opacity 180ms ease, visibility 0s linear 180ms; }
   body.projector:not(.controls-idle) .cue,
@@ -510,7 +527,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
     transform: translate(-50%, -50%);
     display: none; gap: 32px;
     max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto;
-    padding: 20px 24px;
+    padding: 20px 24px; padding-right: 26px; scrollbar-gutter: stable;
     background: var(--canvas);
     border: 1px solid #3a372f; border-radius: 10px;
     box-shadow: 0 16px 48px #0005;
@@ -519,17 +536,32 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   }
   body.projector.keys-open .sheet { display: flex; animation: projectorSheetIn 180ms var(--display-ease) both; }
   body.projector.keys-closing .sheet { display: flex; pointer-events: none; animation: projectorSheetOut 180ms var(--display-ease) both; }
-  /* The app's scrollbar (spec 087), as the dock's sheet draws it: 5 px, bare,
+  /* The app's scrollbar (specs 087/270), as the dock's sheet draws it: 3 px, bare,
      token-coloured, a capsule. The standard properties stay behind the gate — in Blink
      they would win over ::-webkit-scrollbar and paint the platform's 10 px bar. */
   @supports not selector(::-webkit-scrollbar) {
     .sheet { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
   }
-  .sheet::-webkit-scrollbar { width: 5px; height: 5px; }
+  .sheet::-webkit-scrollbar { width: 3px; height: 3px; }
   .sheet::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .sheet::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-corner { background: transparent; }
-  .sheet::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
-  .sheet::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  .sheet::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover)); border-radius: 999px; }
+  /* Spec 270 morph (see tokens.css): transition on the scrollers, --scroll-dim drives the
+     thumbs above; scrollbars.js marks the scrolling pane. Thumb hover stays instant. */
+  .sheet, .entry-list, .projector-find { transition: --scroll-dim var(--ease); }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .entry-list, .projector-find { transition: --scroll-dim 0ms; }
+  }
+  .sheet.is-scrolling, .entry-list.is-scrolling, .projector-find.is-scrolling { --scroll-dim: 0%; }
+  .sheet.is-scrolldragging, .entry-list.is-scrolldragging, .projector-find.is-scrolldragging { transition-duration: 0ms; }
+  .sheet::-webkit-scrollbar-thumb:hover, .entry-list::-webkit-scrollbar-thumb:hover,
+  .projector-find::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+  @supports not (background: color-mix(in srgb, red, blue)) {
+    .sheet.is-scrolling::-webkit-scrollbar-thumb,
+    .entry-list.is-scrolling::-webkit-scrollbar-thumb,
+    .projector-find.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+  }
   @keyframes projectorBackdropIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes projectorBackdropOut { from { opacity: 1; } to { opacity: 0; } }
   @keyframes projectorSheetIn {

@@ -770,6 +770,7 @@
   /* ---------- quiet HUD and shared input operations ------------------------ */
   var cue = document.getElementById('corner-cue');
   var cueService = document.getElementById('cue-service');
+  var cueFind = document.getElementById('cue-find');
   var cuePrefix = document.getElementById('cue-prefix');
   var baitList = document.getElementById('cue-baits');
   var cueProgress = document.getElementById('cue-progress');
@@ -1200,6 +1201,13 @@
     event.stopPropagation(); if (audioPlaying()) return;
     setEntryListOpen(!body.classList.contains('entry-list-open'));
   });
+  cueFind.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (audioPlaying()) return;
+    if (body.classList.contains('find-open') || !findPanel.hidden) return;
+    if (body.classList.contains('keys-open') || body.classList.contains('entry-list-open')) return;
+    openFind('g');
+  });
   entryDismiss.addEventListener('click', function (event) {
     event.stopPropagation(); setEntryListOpen(false);
   });
@@ -1440,6 +1448,7 @@
     findPanel.inert = false;
     findDismiss.hidden = false;
     body.classList.add('find-open');
+    cueFind.setAttribute('aria-expanded', 'true');
     revealControls();
     if (window.GKPSProjectorLibrary && !window.GKPSProjectorLibrary.ready()) {
       waitForIndex();
@@ -1455,6 +1464,7 @@
     findInput.blur();
     findDismiss.blur();
     body.classList.remove('find-open');
+    cueFind.setAttribute('aria-expanded', 'false');
     body.classList.add('find-closing');
     findPanel.inert = true;
     findKind = ''; findRows = [];
@@ -1814,7 +1824,7 @@
     if (body.classList.contains('entry-list-open')) {
       setEntryListOpen(false); cueService.blur(); return true;
     }
-    if (!findPanel.hidden) { closeFind(); return true; }
+    if (!findPanel.hidden) { closeFind(); cueFind.blur(); return true; }
     return false;
   }
   document.addEventListener('keydown', function (event) {
@@ -2003,14 +2013,15 @@
              page, a new service, no navigation and no step-aside. */
           adoptService(target, Number(message.screen) || 0, function (index) {
             current = index;
-            showing = true;
+            /* The sender's flag rides the message (spec 275); absent means shown. */
+            showing = message.on !== false;
             translation = '';
             render(true);
           });
           return;
         }
         current = Number(message.screen != null ? message.screen : current);
-        showing = true;
+        showing = message.on !== false;
         render(true);
       } else if (message.type === 'hide') {
         showing = false;

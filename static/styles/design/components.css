@@ -25,7 +25,7 @@
    `scrollbar-color` makes the standard properties win: the platform's thin bar
    is painted (stepper buttons and all) and every ::-webkit-scrollbar rule here
    is ignored, the button suppression included. Measured on Chromium 145, that
-   native bar is 10px wide with a stepper glyph; the custom one is 5px and bare.
+   native bar is 10px wide with a stepper glyph; the custom one is 3px and bare (spec 270).
    So the standard properties are gated to the engines that have no
    ::-webkit-scrollbar at all (spec 087). */
 @supports not selector(::-webkit-scrollbar) {
@@ -35,8 +35,8 @@
   }
 }
 :root::-webkit-scrollbar, :root *::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
 }
 /* no stepper buttons, and a track that never paints */
 :root::-webkit-scrollbar-button, :root *::-webkit-scrollbar-button {
@@ -48,13 +48,61 @@
 :root::-webkit-scrollbar-corner, :root *::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* Spec 270: the thumb's tone morphs between the dim resting tone and the active tone.
+   Blink runs no transitions on the scrollbar pseudo-elements themselves (measured: colour,
+   opacity and pseudo-set custom properties all snap), so the transition lives on the
+   scroller element and drives the registered --scroll-dim that the thumb's color-mix reads:
+   100% paints the resting tone, 0% the active one. The transition is scoped to the
+   inventoried scrollers (revision 12): declaring it universally made every descendant of a
+   scrolling pane restyle per frame while the inherited property animated — on the document
+   that is the whole page, measured at 6.6x drag wall time on the tatib reading page. The
+   document thumb therefore snaps via the direct rule below instead of morphing. Reduced
+   motion makes the morph instant. */
+.panel__body, .editor__content, .editor__date-calendar, .preview__body,
+.editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+.choose__list, .service-media__list, .media-entry__panel--library, textarea {
+  transition: --scroll-dim var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel__body, .editor__content, .editor__date-calendar, .preview__body,
+  .editor__picker-options, .media-transfers__list, .rail__menu, .generate__body,
+  .choose__list, .service-media__list, .media-entry__panel--library, textarea {
+    transition: --scroll-dim 0ms;
+  }
+}
+/* Spec 270 revision 11: while a drag is in progress the thumb snaps bright instead of
+   morphing (scrollbars.js toggles the class); the morph resumes on release. */
+.is-scrolldragging { transition-duration: 0ms; }
 :root::-webkit-scrollbar-thumb, :root *::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
+  background: color-mix(in srgb, var(--scroll-thumb) var(--scroll-dim, 100%), var(--scroll-thumb-hover));
   border-radius: 999px;
 }
+/* Brighten while scrolling: scrollbars.js marks the scrolling pane (or the root for the
+   document) for its activity window; the element transition morphs the thumb both ways.
+   The document thumb snaps instead (revision 12): animating an inherited custom property
+   on <html> restyles the whole document per frame, so the root rule sets its background
+   directly and no property animates at the root. */
+:root *.is-scrolling { --scroll-dim: 0%; }
+:root.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+/* Hovering the thumb itself brightens it instantly, exactly as before spec 270: Blink runs
+   no transition on the pseudo-element, so a thumb-specific morph would need JS hit-testing
+   (owner's gate-1 choice: instant thumb hover, morphing scroll). Pointer elsewhere in the
+   pane does not brighten the thumb. */
 :root::-webkit-scrollbar-thumb:hover, :root *::-webkit-scrollbar-thumb:hover {
   background: var(--scroll-thumb-hover);
 }
+/* Engines without color-mix keep today's instant hover/scroll swap instead of a morph. */
+@supports not (background: color-mix(in srgb, red, blue)) {
+  :root.is-scrolling::-webkit-scrollbar-thumb,
+  :root *.is-scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb-hover); }
+}
+/* Spec 270 revision 5 (owner: revert the strip, flat 4px): no grab strip and no transparent
+   thumb borders — the inventoried padded scrollers simply reserve their flat 3px lane inside
+   their padding (stable gutter; padding-right = today's + 2px, below per pane), so the
+   painted thumb fills the lane and nothing shifts. The earlier 10px/5px centred-strip
+   revisions are gone; flat 4px (revision 5) gave way to 2px at revision 8 (too thin to
+   grab at all) and then to this flat 3px at revision 9 (owner). */
 
 :root[data-nav="open"] { --books-w: var(--panel-w); }
 :root[data-nav="mini"] { --books-w: var(--mini-w); }
@@ -166,7 +214,17 @@ body {
 .rail__btn svg { width: 24px; height: 24px; display: block; }
 
 .rail__btn:hover { background: var(--icon-hover-bg); }
-.rail__menu .rail__btn:focus-visible {
+.rail__btn:active:not(:disabled) {
+  /* The press has to read as a step down from the hover: at 8% the two states sat
+     ~10 RGB levels apart at 44px and looked identical. */
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.rail__btn:disabled { opacity: .45; cursor: not-allowed; }
+/* Every tile of the rail is one stop now (spec 273, US1), so the ring the menu
+   kept for itself belongs to the logo and the foot tiles too. */
+.rail__menu .rail__btn:focus-visible,
+.rail__logo:focus-visible,
+.rail__foot .rail__btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -175,6 +233,18 @@ body {
   background: var(--active-bg);
   color: var(--active-ink);
 }
+/* The chosen rail buttons answer the pointer too, on the family's own accent:
+   hover lifts with --p-hover, press drops with --p-press, and the chosen
+   --active-ink stays (the pill contract, spec 266). */
+.rail__btn[aria-current="page"]:hover {
+  background: var(--p-hover);
+  color: var(--active-ink);
+}
+.rail__btn[aria-current="page"]:active:not(:disabled) {
+  background: var(--p-press);
+  color: var(--active-ink);
+}
+.rail__btn[aria-current="page"]:disabled { opacity: .45; cursor: not-allowed; }
 /* while its panel is open, the Alkitab button reads exactly like the active
    menu (Kidung): same active accent fill, same contrasting icon — main rail only, so the
    panel's own .rail__btn-styled controls don't inherit the look */
@@ -182,6 +252,15 @@ body {
   background: var(--active-bg);
   color: var(--active-ink);
 }
+.rail .rail__btn[aria-expanded="true"]:hover {
+  background: var(--p-hover);
+  color: var(--active-ink);
+}
+.rail .rail__btn[aria-expanded="true"]:active:not(:disabled) {
+  background: var(--p-press);
+  color: var(--active-ink);
+}
+.rail .rail__btn[aria-expanded="true"]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- bottom: theme toggle ---------- */
 .rail__foot {
@@ -200,9 +279,17 @@ body {
 }
 :root[data-theme-mode="system"] .rail__theme .system,
 :root[data-theme-mode="dark"] .rail__theme .moon,
-:root[data-theme-mode="light"] .rail__theme .sun {
+:root[data-theme-mode="light"] .rail__theme .sun,
+:root[data-theme-mode="daynight"] .rail__theme .daynight {
   opacity: 1;
   transform: none;
+}
+.rail__theme:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail__theme svg { transition: none; }
 }
 
 /* ============================================================
@@ -236,6 +323,17 @@ body {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%) scale(1);
+}
+@media (max-width: 720px) {
+  .rail__theme::after {
+    left: auto;
+    right: calc(100% + var(--tip-x));
+    transform-origin: right center;
+    transform: translate(6px, -50%) scale(.94);
+  }
+  .rail__theme[data-tip-open="true"]::after {
+    transform: translate(0, -50%) scale(1);
+  }
 }
 
 /* mini book tiles use a FLOATING tooltip element instead of a pseudo-element:
@@ -357,6 +455,7 @@ body {
 [data-nav="mini"] .panel__body {
   padding: 0 0 8px;
   scrollbar-width: none;
+  scrollbar-gutter: auto;   /* spec 270: the hidden mini bar reserves no lane */
 }
 [data-nav="mini"] .panel__body::-webkit-scrollbar { display: none; }
 [data-nav="mini"] .group ul {
@@ -455,6 +554,9 @@ body {
   cursor: pointer; transition: opacity var(--ease);
 }
 .editor-add svg { width: 15px; height: 15px; flex: none; }
+/* The label is centred by ascent: the 14px ascent box's centre sits on the
+   button centre, which puts the baseline 7px below it (2px lower than the line box). */
+.editor-add__label { transform: translateY(2px); }
 .editor-add:hover { opacity: .92; }
 .editor-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .editor-add[disabled] { opacity: .45; cursor: not-allowed; }
@@ -473,23 +575,52 @@ body {
 
 /* the rows are the positioning context for their own control */
 #panelBody li, #chList li { position: relative; }
+/* spec 266 P3 — the pencil and the bin are one family in one row. They shared a box and a
+   radius but not a face: Delete is forced to 600 by the danger rule, so Edit inherited the
+   page's Arial 400, and their glyphs were drawn at 1.7px and 1.8px. Both now carry the
+   family's weight and the sans face, so only the colour tells them apart. */
 .row-edit {
   position: absolute; right: 38px; top: 50%; transform: translateY(-50%);
   width: 26px; height: 26px; padding: 0; display: grid; place-items: center;
   cursor: pointer;
   border: 1px solid var(--divider); border-radius: 7px;
   background: var(--rail-bg); color: var(--head-ink);
+  font-weight: 600; font-family: var(--font-sans);
   opacity: 0; pointer-events: none;
   transition: opacity var(--ease), color var(--ease);
 }
-.row-edit svg { width: 13px; height: 13px; }
-.row-edit:hover { color: var(--ink); }
+/* The two glyphs are drawn on different viewBoxes (20 and 24), so one declared stroke-width
+   renders at a different visual weight on each. Each is set to land on the same ~1px on
+   screen: 1.54 * 13/20 = 1.00px, 1.85 * 13/24 = 1.00px. */
+/* spec 266 P3 — Edit is an outlined button like the bin beside it, so it answers the
+   pointer the same way: a wash and a focus border on hover, a wash on press, and a faded
+   face when disabled. It had none of those, so the pencil sat inert next to a bin that
+   reacted.
+   The glyph is sized by what it *draws*, not by its box: this path spans 11 of its 20
+   viewBox units, where the bin's spans 16 of 24. At 13px the pencil drew 7px against the
+   bin's 9px, so its box is enlarged until the drawn mark matches. */
+.row-edit svg { width: 16px; height: 16px; stroke-width: 1.25px; }
+.row-edit:hover { color: var(--ink); border-color: var(--focus); background: var(--icon-hover-bg); }
+.row-edit:active:not(:disabled) {
+  color: var(--ink); border-color: var(--focus);
+  /* Press has to read as a step down from the hover, not a rounding difference: at 8% the
+     hover wash and a 12% press sat ~10 RGB levels apart and looked identical. */
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.row-edit:disabled { opacity: .45; cursor: not-allowed; }
 /* Only a hovered row, or the control itself once focused (Tab still reaches it).
    `li:focus-within` looked equivalent but the row link holds focus after a
    sidebar closes, which revealed the control with no pointer on it. */
 li:hover > .row-edit,
 .row-edit:focus-visible { opacity: 1; pointer-events: auto; }
 .row-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* The row's actions are one stop walked with Left/Right (spec 273, US2), so the
+   pair is revealed together while the ring is on either of them. */
+li:has(> .row-edit:focus-visible, > .row-delete:focus-visible) > .row-edit,
+li:has(> .row-edit:focus-visible, > .row-delete:focus-visible) > .row-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
 /* Delete (spec 190) takes the trailing edge; the pencil sits left of it: the
    same box and the same reveal, in the danger colour only on its own hover. */
 .row-delete {
@@ -498,10 +629,11 @@ li:hover > .row-edit,
   cursor: pointer;
   border: 1px solid var(--divider); border-radius: 7px;
   background: var(--rail-bg); color: var(--head-ink);
+  font-weight: 600; font-family: var(--font-sans);
   opacity: 0; pointer-events: none;
   transition: opacity var(--ease), color var(--ease);
 }
-.row-delete svg { width: 13px; height: 13px; }
+.row-delete svg { width: 13px; height: 13px; stroke-width: 1.85px; }
 .row-delete:hover { color: var(--danger); }
 li:hover > .row-delete,
 .row-delete:focus-visible { opacity: 1; pointer-events: auto; }
@@ -527,6 +659,22 @@ li:hover > .row-delete,
      panel leaves a few clipped pixels past the box and paints a scrollbar on its
      rounded edge. .editor__content owns scrolling; clip here only hides overflow. */
   overflow: clip;
+}
+/* A dialog with a nested dialog above it should recede: the 26% scrim keeps the editor
+   legible but leaves its own edge at full strength, so quiet just that ring and shadow.
+   The copy dialog lives inside the editor; the leave dialog is a shell-level sibling. */
+.editor:has(dialog[open]),
+body:has(#editorLeaveDialog[open]) #editorModal {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--divider) 45%, transparent),
+    var(--shadow-dialog-dimmed);
+}
+/* A dialog or layer on top of the generate modal (the entry modal, the chooser, or
+   the leave/confirm card) leaves the generate modal's own edge at full strength around
+   it; drop that ring and dim its shadow so the open dialog is the only strong edge. */
+.generate:has(.choose-layer:not([hidden])),
+.generate:has(.generate__confirm-layer:not([hidden])),
+body:has(#editorModal[open]) #generateModal {
+  box-shadow: var(--shadow-dialog-dimmed);
 }
 /* An author display rule beats the UA's rule for a CLOSED dialog, so the dialog
    has to say it again for itself -- otherwise it lays out inside the page and
@@ -572,31 +720,34 @@ dialog[open],
 /* The scroll belongs in here, not on the page behind: a dialog taller than the
    viewport scrolls the document it sits over, which is the scrollbar everybody
    notices and nobody wants. */
-.editor__content { padding: 22px; overflow-y: auto; min-height: 0; }
+/* Spec 270: the stable gutter reserves the flat 3px lane; right padding is today's 22px + 2px,
+   so the form's boxes keep today's overflowing places and never move. */
+.editor__content { padding: 22px; padding-right: 24px; scrollbar-gutter: stable; overflow-y: auto; min-height: 0; }
 .editor:has([data-editor-size="large"]) { width: min(840px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); max-height: min(760px, calc(100dvh - 32px)); }
 .editor[open]:has([data-entry-form="media"]) { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.editor[open].media-closing:has([data-entry-form="media"]) { animation: media-library-out 150ms ease-in both; }
-.editor:has([data-editor-size="large"]) .editor__content { padding: 0; overflow: hidden; display: flex; flex-direction: column; flex: 1; }
+.editor[open].media-closing:has([data-entry-form="media"]) { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.editor:has([data-editor-size="large"]) .editor__content { padding: 0; scrollbar-gutter: auto; overflow: hidden; display: flex; flex-direction: column; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 /* The header row carries the inset and the one divider. The title's own padding and
    border were moved here: the large selector (0,3,0) outranks `.editor__head .editor__title`
    (0,2,0), so leaving them on the title drew a second rule 37.5px above this one. */
-.editor:has([data-editor-size="large"]) .editor__head { padding: 20px 26px 14px; }
+.editor:has([data-editor-size="large"]) .editor__head { padding: 20px 26px 0; }
 .editor:has([data-editor-size="large"]) .editor__title { margin: 0; padding: 0; border: 0; font-size: 21px; }
 /* The entry form puts its title straight in the content, with no header row.
    Its large frame still needs the inset and the one rule on the title itself. */
 .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title {
-  padding: 20px 26px; border-bottom: 1px solid var(--divider);
+  margin: 0 0 14px; padding: 20px 26px 0;
 }
 .editor:has([data-editor-size="large"]) .editor__form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__form > .editor__field,
-.editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin: 14px 26px 0; }
-.editor:has([data-editor-size="large"]) .editor__actions { margin: 14px 26px 20px; border: 0; padding: 0; }
+.editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly,
+.editor:has([data-editor-size="large"]) .editor__form > .editor__screen-mode-wrap { margin: 0 26px 14px; }
+.editor:has([data-editor-size="large"]) .editor__actions { margin: 0 26px 20px; border: 0; padding: 0; }
 /* the one field that takes the leftover height: the text box is the modal's subject,
    so it grows instead of leaving the tall frame with a fixed six-row hole in it */
 .editor:has([data-editor-size="large"]) [data-editor-grow] { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .editor:has([data-editor-size="large"]) [data-editor-grow] textarea { flex: 1; min-height: 0; }
-.media-entry__tabs { position: relative; align-self: center; display: grid; grid-template-columns: 1fr 1fr; width: min(320px, calc(100% - 36px)); margin: 15px auto; padding: 3px; border: 1px solid var(--divider); border-radius: 9px; background: var(--rail-bg); }
+.media-entry__tabs { position: relative; align-self: center; display: grid; grid-template-columns: 1fr 1fr; width: min(320px, calc(100% - 36px)); margin: 0 auto 14px; padding: 3px; border: 1px solid var(--divider); border-radius: 9px; background: var(--rail-bg); }
 .media-entry__tab-thumb { position: absolute; z-index: 0; top: 3px; left: 3px; width: calc((100% - 8px) / 2); height: 36px; border-radius: 6px; background: var(--active-bg); pointer-events: none; transition: transform var(--ease); }
 .media-entry__tabs button { position: relative; z-index: 1; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--head-ink); font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background var(--ease), color var(--ease); }
 .media-entry__tabs button:hover:not([aria-selected="true"]) { background: var(--icon-hover-bg); color: var(--ink); }
@@ -605,7 +756,7 @@ dialog[open],
 @media (prefers-reduced-motion: reduce) {
   .media-entry__tab-thumb, .media-entry__tabs button { transition: none !important; }
 }
-.media-entry__panel { min-height: 0; flex: 1; padding: 0 26px; display: flex; flex-direction: column; }
+.media-entry__panel { min-height: 0; flex: 1; margin: 0 0 14px; padding: 0 26px; display: flex; flex-direction: column; }
 .media-entry__panel[hidden] { display: none; }
 .media-entry__drop { min-height: 270px; flex: 1; border: 2px dashed var(--divider); border-radius: 13px; background: color-mix(in srgb, var(--focus) 3%, var(--canvas)); display: grid; place-items: center; text-align: center; padding: 25px; }
 .media-entry__drop.is-dragging { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 10%, var(--canvas)); }
@@ -630,15 +781,31 @@ dialog[open],
 .media-entry__empty p { margin: 0; color: var(--head-ink); font-size: 13px; line-height: 1.45; }
 .media-entry__panel--library h3 { margin: 17px 0 6px; color: var(--head-ink); font-size: 12px; text-transform: uppercase; }
 .media-entry__panel--library button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--divider); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.media-entry__panel--library button:last-of-type { border-bottom: 0; }
 .media-entry__panel--library button[aria-selected="true"] { border: 1px solid var(--focus); border-radius: 8px; background: color-mix(in srgb, var(--focus) 10%, var(--canvas)); }
 .media-entry__panel--library button:hover { background: var(--icon-hover-bg); }
 .media-entry__panel--library button small { display: block; margin-top: 3px; color: var(--head-ink); }
-.media-entry__readonly { padding: 12px; border: 1px solid var(--divider); border-radius: 9px; background: var(--icon-hover-bg); }
+.media-entry__readonly { padding: 12px; margin: 0 0 10px; border: 1px solid var(--divider); border-radius: 9px; background: var(--icon-hover-bg); }
+.media-entry__readonly strong { display: block; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .media-entry__readonly p { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
-.media-error-dialog { width: min(410px, calc(100vw - 32px)); height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--divider); border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-dialog); }
+.media-entry__readonly [data-media-edit-availability] { font-weight: 400; }
+.media-entry__drop > .media-entry__readonly { display: block; width: 100%; text-align: left; }
+.media-entry__drop > .media-entry__readonly strong { font-size: 14px; }
+.media-entry__drop > .media-entry__readonly p { margin: 3px 0 0; text-align: left; }
+.media-entry__picker { min-height: 0; }
+.media-entry__scroll { min-height: 0; overflow-y: auto; }
+.media-entry__selected-main { min-width: 0; }
+.media-entry__replacing { margin: 3px 0 0; color: var(--head-ink); font-size: 12px; }
+.media-entry__readonly.is-available { border-color: color-mix(in srgb, #17804d 45%, var(--divider)); background: color-mix(in srgb, #17804d 10%, var(--canvas)); }
+.media-entry__readonly.is-available p { color: var(--head-ink); }
+.media-entry__readonly.is-available [data-media-edit-availability] { color: #17804d; font-weight: 650; }
+.media-entry__readonly.is-unavailable { border-color: var(--divider); background: var(--icon-hover-bg); }
+.media-entry__readonly.is-unavailable p { color: var(--head-ink); }
+.media-entry__readonly.is-unavailable [data-media-edit-availability] { color: var(--head-ink); }
+.media-error-dialog { width: min(410px, calc(100vw - 32px)); height: max-content; max-height: calc(100dvh - 32px); padding: 22px; border: 0; border-radius: 14px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
 .media-error-dialog::backdrop { background: var(--backdrop); }
-.media-error-dialog h2 { margin: 0 0 10px; font-size: 18px; }
-.media-error-dialog p { margin: 0 0 18px; color: var(--head-ink); line-height: 1.45; }
+.media-error-dialog h2 { margin: 0 0 14px; font-size: 18px; }
+.media-error-dialog p { margin: 0 0 14px; color: var(--head-ink); line-height: 1.45; }
 .media-error-dialog button { display: block; margin-left: auto; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--active-bg); color: var(--active-ink); font-weight: 600; cursor: pointer; }
 .media-library { width: 100%; }
 .read[data-kind="media-library"] { max-width: 1060px; margin-inline: auto; }
@@ -648,8 +815,23 @@ dialog[open],
 .read[data-kind="media-library"] .read__title { font: 650 29px/1.15 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.035em; }
 .media-library__intro { color: var(--head-ink); margin: 0 0 26px; line-height: 1.4; }
 .media-library__head-actions { display: flex; align-items: center; gap: 8px; position: relative; }
-.media-library__icon-btn { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--divider); border-radius: 9px; background: var(--canvas); color: var(--ink); cursor: pointer; }
+/* spec 266 P3 — the toolbar is one family. These squares used to paint --canvas on a
+   --canvas host, so their fill showed nothing while the Sort button beside them was an
+   outline: one header reading as two families. They now take the same outline face. */
+.media-library__icon-btn {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  border: 1px solid var(--divider); border-radius: 9px;
+  background: transparent; color: var(--ink);
+  font-weight: 600; font-family: var(--font-sans); cursor: pointer;
+}
 .media-library__icon-btn:hover, .media-library__sort > button:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.media-library__icon-btn:active:not(:disabled), .media-library__sort > button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+}
+.media-library__icon-btn:disabled, .media-library__sort > button:disabled {
+  opacity: .45; cursor: not-allowed;
+}
 .media-library button:focus-visible, .media-library__dialog button:focus-visible, .media-library__dialog input:focus-visible, .media-library__head-actions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .media-library__icon-btn svg, .media-library__remove svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .media-library__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 13%, transparent); }
@@ -657,7 +839,7 @@ dialog[open],
 .media-library__status { position: absolute; right: 0; top: 51px; z-index: 9; width: min(350px, calc(100vw - 95px)); padding: 18px; background: var(--canvas); border: 1px solid var(--divider); border-radius: 12px; box-shadow: var(--shadow-dialog); }
 .media-library__status[hidden], .media-library__status-row[hidden] { display: none; }
 .media-library__status:not([hidden]) { transform-origin: top right; animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.media-library__status.closing:not([hidden]) { animation: media-library-out 150ms ease-in both; }
+.media-library__status.closing:not([hidden]) { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
 .media-library__status h2 { font-size: 16px; margin: 0 0 8px; }
 .media-library__status-row { display: flex; justify-content: space-between; gap: 15px; padding: 10px 0; border-bottom: 1px solid var(--divider); }
 .media-library__status-row:last-child, .media-library__status.is-unavailable .media-library__status-row { border-bottom: 0; }
@@ -674,9 +856,34 @@ dialog[open],
 .media-library__filters { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 15px 0; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
 .media-library__filters { border-top: 0; border-bottom: 2px solid color-mix(in srgb, var(--focus) 28%, var(--divider)); }
 .media-library__chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.media-library__chips button { padding: 7px 11px; border: 1px solid var(--divider); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; font-size: 12px; }
+/* The pills are a toggle group, not actions: the shape stays round because it announces a
+   choice. They join the family on weight and states only. */
+.media-library__chips button {
+  padding: 7px 11px; border: 1px solid var(--divider); border-radius: 999px;
+  background: transparent; color: var(--ink); cursor: pointer;
+  font-family: var(--font-sans); font-weight: 600; font-size: 12px;
+  /* A heavier face grows the content box; the pill keeps the 30px it shipped with. */
+  line-height: 1; height: 30px; box-sizing: border-box;
+}
 .media-library__chips button:not([aria-pressed="true"]):hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.media-library__chips button:not([aria-pressed="true"]):active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+}
+.media-library__chips button:disabled { opacity: .45; cursor: not-allowed; }
 .media-library__chips button[aria-pressed="true"] { background: var(--active-bg); color: var(--active-ink); border-color: var(--active-bg); }
+/* A chosen pill is still a control: hover lifts its own accent and press drops it, using the
+   same mixes the filled primaries use, so it answers the pointer without losing the state
+   that says it is already chosen. */
+.media-library__chips button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--p-hover); border-color: var(--p-hover); color: var(--active-ink);
+}
+.media-library__chips button[aria-pressed="true"]:active:not(:disabled) {
+  background: var(--p-press); border-color: var(--p-press); color: var(--active-ink);
+}
+.media-library__chips button[aria-pressed="true"]:disabled {
+  opacity: .45; cursor: not-allowed;
+}
 .media-library__chips > span { color: var(--head-ink); }
 #mediaResultCount { margin: 0 auto; color: var(--head-ink); font-size: 12px; }
 .media-library__sort { position: relative; }
@@ -689,7 +896,7 @@ dialog[open],
 .media-library__sort [role="menu"] button:hover, .media-library__sort [aria-checked="true"] { background: var(--icon-hover-bg); }
 .media-library__group { color: var(--head-ink); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 6px; }
 .media-library__file { display: grid; grid-template-columns: 42px minmax(0,1fr) 42px; gap: 13px; padding: 14px 8px; border-bottom: 1px solid var(--divider); align-items: center; }
-.media-library__file { border-bottom-color: color-mix(in srgb, var(--ink) 10%, transparent); }
+.media-library__file:last-child { border-bottom: 0; }
 .media-library__file.is-unused { background: color-mix(in srgb, #a0763a 7%, transparent); border-left: 3px solid #c6a570; padding-left: 5px; }
 .media-library__file-icon { width: 42px; height: 42px; border-radius: 8px; display: grid; place-items: center; color: var(--focus); background: color-mix(in srgb, var(--focus) 11%, transparent); }
 .media-library__file-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -714,26 +921,79 @@ dialog[open],
 @media (prefers-reduced-motion: reduce) {
   .media-library__loading-spinner { animation: none; }
 }
-.media-library__dialog { width: min(490px, calc(100vw - 32px)); max-height: min(86vh, 46rem); padding: 22px; border: 1px solid var(--divider); border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-dialog); }
+.media-library__dialog { width: min(490px, calc(100vw - 32px)); max-height: min(86vh, 46rem); padding: 22px; border: 0; border-radius: 14px; background: var(--canvas); color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog); }
 .media-library__dialog::backdrop { background: var(--backdrop); }
 .media-library__dialog h2 { margin: 0 0 14px; font-size: 18px; }
-.media-library__dialog p { color: var(--head-ink); line-height: 1.45; }
-.media-library__options { display: grid; gap: 10px; margin: 20px 0; }
+.media-library__dialog p { margin: 0 0 14px; color: var(--head-ink); line-height: 1.45; }
+.media-library__options { display: grid; gap: 10px; margin: 0 0 14px; }
 .media-library__options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.media-library__options label { display: flex; gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--divider); border-radius: 8px; }
+.media-library__options label { display: flex; gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--divider); border-radius: 8px; cursor: pointer; transition: border-color var(--ease), background-color var(--ease), color var(--ease); }
+.media-library__options label:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
 .media-library__options label:has(input:checked) { border-color: var(--focus); color: var(--focus); }
-.media-library__dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.media-library__dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 0; padding-top: 0; }
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+/* A confirmation is a question, not a sheet: it carries no rule under its title and
+   none above its answers. The sheets behind them (settings, editor form, generate,
+   preview) keep both. Scoped to the confirmations — the settings dialog shares the
+   h2/actions selectors with the remove dialog, and the edit form shares
+   .editor__actions with the delete confirmations. */
+#mediaRemoveDialog h2 { border-bottom: 0; }
+#mediaRemoveDialog .media-library__dialog-actions { border-top: 0; }
+.editor__body[data-delete-id] .editor__actions,
+.editor__confirm .editor__actions { border-top: 0; }
+/* A sidebar-record delete is a confirmation, not a form: the header is drawn, the
+   lead and the reference note sit 14 below it, and the footer starts 14 below the
+   lead (or the note, when the record is referenced). The actions carry no rule. */
+.editor__body[data-delete-id] > #editorTitle {
+  display: block; margin: 0 0 14px; padding: 0; border: 0;
+  font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; color: var(--ink);
+}
+.editor__body[data-delete-id] > p {
+  margin: 0 0 14px; color: var(--head-ink);
+  font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif;
+}
+.editor__body[data-delete-id] > p strong { font-weight: 600; color: var(--ink); }
+.editor__body[data-delete-id] .editor__actions .editor__refnote { order: -3; white-space: nowrap; }
+.editor__body[data-delete-id] .editor__actions button { white-space: nowrap; }
+.editor__body[data-delete-id] .editor__actions { margin: 0; }
+/* The settings dialog is a form, not a sheet: same treatment as the editor forms. */
+#mediaSettingsDialog h2 { border-bottom: 0; }
+#mediaSettingsDialog .media-library__dialog-actions { border-top: 0; }
 .media-library__dialog[open] { animation: media-library-in 190ms cubic-bezier(.2,.8,.2,1) both; }
-.media-library__dialog[open].closing { animation: media-library-out 150ms ease-in both; }
+.media-library__dialog[open].closing { animation: media-library-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.media-entry__readonly.is-missing { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--canvas)); }
+.media-entry__readonly.is-missing p { color: var(--danger); }
 .media-entry__readonly.is-missing [data-media-edit-availability] { color: var(--danger); }
 @keyframes media-library-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
 @keyframes media-library-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
-@media (prefers-reduced-motion: reduce) { .media-library__dialog[open], .media-library__dialog[open].closing, .media-library__status:not([hidden]), .media-library__status.closing:not([hidden]), .editor[open]:has([data-entry-form="media"]), .editor[open].media-closing:has([data-entry-form="media"]) { animation: none; } }
+/* P3 motion: one recipe for every top-level sheet — 190 in / 150 out, the same
+   curve, opacity + scale. The media entry form keeps its media-library names. */
+@keyframes modal-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes modal-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+@keyframes modal-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+.editor[open]:not(:has([data-entry-form="media"])) { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.editor[open].closing:not(:has([data-entry-form="media"])) { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.preview[open] { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.preview[open].closing { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.media-error-dialog[open] { animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both; }
+.media-error-dialog[open].closing { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+.editor[open]:not(:has([data-entry-form="media"]))::backdrop,
+.editor[open]:has([data-entry-form="media"])::backdrop,
+.preview[open]::backdrop,
+.media-error-dialog[open]::backdrop,
+.media-library__dialog[open]::backdrop { animation: modal-backdrop-in 190ms ease both; }
+.editor[open].closing:not(:has([data-entry-form="media"]))::backdrop,
+.editor[open].media-closing::backdrop,
+.preview[open].closing::backdrop,
+.media-error-dialog[open].closing::backdrop,
+.media-library__dialog[open].closing::backdrop { animation: modal-backdrop-out 150ms ease both; }
+@media (prefers-reduced-motion: reduce) { .media-library__dialog[open], .media-library__dialog[open].closing, .media-library__dialog[open]::backdrop, .media-library__status:not([hidden]), .media-library__status.closing:not([hidden]), .editor[open]:has([data-entry-form="media"]), .editor[open].media-closing:has([data-entry-form="media"]), .editor[open]:has([data-entry-form="media"])::backdrop, .editor[open].media-closing::backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .editor[open]:not(:has([data-entry-form="media"])), .editor[open].closing:not(:has([data-entry-form="media"])), .editor[open]:not(:has([data-entry-form="media"]))::backdrop, .preview[open], .preview[open].closing, .preview[open]::backdrop, .media-error-dialog[open], .media-error-dialog[open].closing, .media-error-dialog[open]::backdrop { animation: none; } }
 @media (max-width: 700px) { .media-library__options { grid-template-columns: repeat(2, minmax(0, 1fr)); } .media-library__sort { width: 100%; } .media-library__sort > button { width: 100%; text-align: left; } }
-@media (max-width: 650px) { .editor:has([data-editor-size="large"]) .editor__title { padding: 16px 18px; } .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title { padding: 16px 18px; } .media-entry__panel { padding: 0 18px; } .editor:has([data-editor-size="large"]) .editor__form > .editor__field, .editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin-inline: 18px; } .editor:has([data-editor-size="large"]) .editor__actions { margin-inline: 18px; } }
+@media (max-width: 650px) { .editor:has([data-editor-size="large"]) .editor__title { padding: 16px 18px; } .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title { padding: 16px 18px; } .media-entry__panel { padding: 0 18px; } .editor:has([data-editor-size="large"]) .editor__form > .editor__field, .editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly, .editor:has([data-editor-size="large"]) .editor__screen-mode-wrap { margin-inline: 18px; } .editor:has([data-editor-size="large"]) .editor__actions { margin-inline: 18px; } }
 /* The reference note keeps its one line and drops above the buttons when the row is tight (spec 232). */
 @media (max-width: 650px) {
   .editor__actions:has(.editor__refnote) { flex-wrap: wrap; row-gap: 10px; }
@@ -744,13 +1004,13 @@ dialog[open],
   width: min(490px, calc(100vw - 32px));
   max-height: min(calc(100dvh - 40px), 46rem);
 }
-.editor.is-loading .editor__content { padding: 24px; }
+.editor.is-loading .editor__content { padding: 24px; padding-right: 26px; }
 /* The modal's header row: the title and, on a Tata Ibadah, Copy as template
    (spec 167) share one line -- the numbers come from the slice's accepted
    preview, which the product sheet never received (spec 195). */
 .editor__head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--divider);
+  margin: 0 0 14px; padding: 0 0 0;
 }
 .editor__head .editor__title { margin: 0; padding: 0; border: 0; }
 .editor__copy-btn {
@@ -761,10 +1021,16 @@ dialog[open],
 .editor__copy-btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
 .editor__copy-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .editor__title {
-  margin: 0 0 16px; padding: 0 34px 14px 0;
+  margin: 0 0 14px; padding: 0 34px 14px 0;
   font-size: 18px; font-weight: 640; letter-spacing: -.01em;
-  border-bottom: 1px solid var(--divider);
 }
+/* A title that stands alone as the modal's header (the entry, fill-in/choice and
+   old-item forms -- none of them wraps the title in .editor__head) would otherwise
+   stack its own 14px bottom padding on the 14px margin below it. Keep the 14px
+   margin and drop the duplicate padding so the gap below the header is 14 (16 with
+   the title's line descent), matching the dialogs whose title sits in .editor__head.
+   The large editor keeps its own head geometry above. */
+.editor:not(:has([data-editor-size="large"])) .editor__title { padding-bottom: 0; }
 .editor__loading-title {
   margin: 0 0 8px; padding: 0; border: 0;
   font-size: 20px; line-height: 1.25;
@@ -788,8 +1054,14 @@ dialog[open],
 }
 /* The dialog carries no x: the form's own Cancel, Escape and the backdrop are the
    ways out, and chrome that repeats a control the form already has is noise. */
-.editor__field { margin: 0 0 12px; }
+.editor__field { margin: 0 0 14px; }
 /* The passage translation switch gets its own centered row above Book. */
+/* The media edit form's title field sits 2px lower than the field rhythm
+   requires; this brings the gap between the two fields to the standard 14. */
+#editorModal form[data-entry-form="media"]:has(.media-entry__readonly) > .editor__field:nth-of-type(2) {
+  margin-top: -2px;
+}
+
 .editor__translation-row { display: flex; justify-content: center; margin: 0 0 8px; }
 .read__lang.editor__translation-toggle { margin: 0; }
 /* A field's label is a <label> when it names one control and a .editor__label when it
@@ -806,6 +1078,12 @@ dialog[open],
   border: 1px solid var(--divider); border-radius: 9px;
   background: var(--rail-bg); color: var(--ink);
   font: 500 14px/1.35 ui-sans-serif, system-ui, sans-serif;
+}
+/* A locked field is a value the form owns, not a control the operator can use: it reads
+   as a settled surface rather than a broken input. */
+.editor__field input:disabled, .editor__field textarea:disabled, .editor__field select:disabled {
+  background: var(--icon-hover-bg); color: var(--head-ink);
+  border-style: dashed; cursor: not-allowed;
 }
 .editor__field textarea { resize: none; }
 .editor__date-picker { position: relative; }
@@ -834,7 +1112,7 @@ dialog[open],
   position: fixed; inset: auto; top: 0; left: 0; z-index: 20; margin: 0;
   width: min(320px, calc(100vw - 64px)); max-height: calc(100vh - 16px);
   overflow-y: auto; box-sizing: border-box;
-  padding: 12px; border: 1px solid var(--divider); border-radius: 11px;
+  padding: 12px; padding-right: 14px; scrollbar-gutter: stable; border: 1px solid var(--divider); border-radius: 11px;
   background: var(--canvas); color: var(--ink); box-shadow: var(--shadow);
 }
 .editor__date-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -889,7 +1167,7 @@ dialog[open],
 }
 .editor__field input[type="search"]::-webkit-search-cancel-button { display: none; }
 /* Chapter has its own row; the verse range stays together when there is room. */
-.editor__row { display: grid; gap: 10px; margin: 0 0 12px; }
+.editor__row { display: grid; gap: 10px; margin: 0 0 14px; }
 .editor__row--chapter { grid-template-columns: minmax(0, 1fr); }
 .editor__row--range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .editor__row .editor__field { min-width: 0; margin: 0; }
@@ -908,8 +1186,23 @@ dialog[open],
 .editor__error { margin: 5px 0 0; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .editor__actions {
   display: flex; justify-content: flex-end; gap: 8px;
-  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider);
+  margin-top: 14px; padding-top: 0;
 }
+/* P4 action order: secondary left, primary right, group still packed right. This
+   moves buttons with `order` rather than reversing the container: row-reverse flips
+   the flex main axis, so justify-content:flex-end packs the row to the LEFT — that
+   was the left-aligned-footer regression. With order the row keeps its right-packing
+   and only the sequence changes, whatever order the markup already uses. */
+.editor__actions:has(.editor__save):not(:has(.editor__delete)) .editor__cancel,
+.editor__actions:has(.editor__danger--confirm) .editor__cancel {
+  order: -1;
+}
+/* The verse-delete row carries three distinct roles, so it takes three slots —
+   danger, secondary, primary: Delete · Cancel · Save. Its reference note stays
+   ahead of them at the far left. */
+.editor__actions:has(.editor__delete) .editor__refnote { order: -3; }
+.editor__actions:has(.editor__delete) .editor__delete { order: -2; }
+.editor__actions:has(.editor__delete) .editor__cancel { order: -1; }
 /* A referenced verse explains its disabled delete in the row itself (spec 232).
    It is a reason, not an error: no tint, no border, existing tokens only. */
 .editor__refnote {
@@ -935,10 +1228,11 @@ dialog[open],
 .editor__cancel:disabled, .editor__danger:disabled {
   opacity: .5; cursor: not-allowed;
 }
-/* The verse delete is unavailable, not a half-lit danger button (spec 232).
-   This follows the shared rule so the scoped override wins at equal specificity. */
+/* The verse delete is unavailable, not a half-lit danger button (spec 232):
+   neutral tokens, faded like every other disabled control so it cannot be
+   mistaken at a glance for the solid ghost beside it. */
 .editor__delete:disabled {
-  opacity: 1; background: var(--rail-bg); border-color: var(--divider); color: var(--head-ink);
+  opacity: .5; background: var(--rail-bg); border-color: var(--divider); color: var(--head-ink);
 }
 
 /* A hint rides inside a label without shouting: "(optional)", "all verses". */
@@ -963,6 +1257,7 @@ dialog[open],
   transition: border-color var(--ease), color var(--ease), background var(--ease);
 }
 .read__project-btn svg { width: 15px; height: 15px; flex: none; }
+/* Label nudges removed — the visual check showed them moving the labels the wrong way. */
 .read__project-btn:hover {
   color: var(--ink); border-color: var(--focus); background: var(--icon-hover-bg);
 }
@@ -1015,6 +1310,7 @@ dialog[open],
 .search-home .field-clear { right: 58px; }
 .field-clear svg { width: 14px; height: 14px; }
 .field-clear:hover { background: var(--icon-hover-bg); color: var(--ink); }
+.field-clear:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .field-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .field-clear[hidden] { display: none; }   /* author display beats UA [hidden] */
 
@@ -1027,7 +1323,11 @@ dialog[open],
   /* the browser's own scroll anchoring drifts ~16px at mode switches because
      sticky headers appear/disappear above the anchor; we manage anchoring */
   overflow-anchor: none;
-  padding: 0 10px 20px;
+  /* Spec 270: stable gutter reserves the flat 3px lane; right padding is today's 10px + 2px
+     (the 5px→4px shrink returned), so rows keep today's overflowing boxes exactly and never
+     move when the bar appears or disappears. */
+  scrollbar-gutter: stable;
+  padding: 0 10px 20px; padding-right: 12px;
   /* no `scrollbar-width` here: the standard property would force Blink onto the
      native bar (steppers included) for this list alone -- the shared block above
      already covers engines that have no ::-webkit-scrollbar (spec 087) */
@@ -1083,6 +1383,7 @@ dialog[open],
   background: var(--sidebar-selected-bg);
   color: var(--ink);
 }
+.book:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .book__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
 /* abbreviation — shown only in mini mode */
 .book__a { display: none; }
@@ -1157,6 +1458,7 @@ dialog[open],
   text-decoration: none;
 }
 .result-row:hover .result-row__title { text-decoration: underline; text-underline-offset: 3px; }
+.result-row:last-child { border-bottom: 0; }
 .result-row:focus-visible, .result-more:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 3px;
 }
@@ -1278,6 +1580,11 @@ dialog[open],
   color: var(--ink);
   background: var(--icon-hover-bg);
 }
+.read__lang button:active:not(:disabled),
+.read__lang a:active:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
 /* anchors mirror the mockup's button content metrics (centered glyphs, no underline) */
 .read__lang a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .read__lang button[aria-pressed="true"],
@@ -1285,6 +1592,11 @@ dialog[open],
   background: var(--active-bg);
   color: var(--active-ink);
   font-weight: 640;
+}
+.read__lang button:disabled,
+.read__lang a:disabled {
+  opacity: .45;
+  cursor: not-allowed;
 }
 .read__lang.is-enhanced button[aria-pressed="true"],
 .read__lang.is-enhanced a[aria-pressed="true"] { background: transparent; }
@@ -1700,6 +2012,7 @@ dialog[open],
   text-decoration: none;
 }
 .ch__sort:hover { border-color: var(--head-ink); background: var(--icon-hover-bg); }
+.ch__sort:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .ch__sort[hidden] { display: none; }
 .ch__sort svg { width: 17px; height: 17px; }
 .ch__sort-mark {
@@ -1757,9 +2070,17 @@ dialog[open],
   /* spec 223: reserve room for the browser's outline above the first row —
      a 1px ring at a 1px offset needs 2px outside the row's box */
   padding: 3px 0 8px;
-  scrollbar-width: none;
 }
+/* Hidden in chapter mode (chevrons instead, spec 004); in song mode the bar paints
+   (revision 13 below), so the standard-property suppression must not match there —
+   in Blink any scrollbar-width on the element would override the custom bar. */
+:root:not([data-ch-mode="song"]) .ch__body { scrollbar-width: none; }
 .ch__body::-webkit-scrollbar { display: none; }
+/* Spec 270 revision 13 (owner: the service entry sidebar has no scrollbar): in song mode —
+   the wide pane holding song lists and tatib service entries — the chevrons are suppressed
+   too (below), so hiding the bar left that sidebar with no scroll affordance at all. Show
+   the shared flat 3px bar there instead; chapter mode keeps the chevron rail as designed. */
+:root[data-ch-mode="song"] .ch__body::-webkit-scrollbar { display: block; }
 .ch__body ul {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; align-items: center;
@@ -1786,6 +2107,7 @@ dialog[open],
 .songrow:hover { background: var(--icon-hover-bg); }
 #chList li:hover > .songrow:not([aria-current="true"]) { background: var(--icon-hover-bg); }
 .songrow[aria-current="true"] { background: var(--sidebar-selected-bg); color: var(--ink); }
+.songrow:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .songrow__c {
   flex: none;
   font: 560 13px/1.4 ui-sans-serif, system-ui, sans-serif;
@@ -1864,6 +2186,7 @@ dialog[open],
 }
 .ch-num:hover { background: var(--icon-hover-bg); color: var(--ink); text-decoration: none; }
 .ch-num[aria-current="true"] { background: var(--sidebar-selected-bg); color: var(--ink); }
+.ch-num:active:not(.no-data):not([aria-disabled="true"]) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 
 /* One shared 44px collapse control: placed beside the search field in either
    the books/services panel or the second-level list. */
@@ -1877,6 +2200,7 @@ dialog[open],
   transition: background var(--ease);
 }
 .ch__collapse:hover { background: var(--icon-hover-bg); }
+.ch__collapse:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .ch__collapse svg { width: 20px; height: 20px; }
 /* in song mode there is nothing to collapse to: the button just closes */
 
@@ -2256,8 +2580,8 @@ kbd {
 .preview::backdrop { background: var(--backdrop); }
 /* The entry's identity, pinned above the scroller (spec 085): the header does not travel with
    the body, and an entry with nothing to name renders no header at all. A song's verse tabs take a
-   band of their own under it (spec 153): the row that used to squeeze the title is now the header's
-   closing line, and the title gets the whole width. */
+   band of their own under it (spec 153); the closing line sits on the header edge, or on the tab
+   band when there is one, so the title gets the whole width. */
 .preview__head {
   display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 14px 22px;
   border-bottom: 1px solid var(--divider); background: var(--canvas);
@@ -2273,14 +2597,14 @@ kbd {
   display: flex; margin: 0; width: 100%; padding: 0 22px 14px;
   border-bottom: 1px solid var(--divider); background: var(--canvas);
 }
-/* The rule moves onto the tab band only when there is one: every other preview keeps its own. */
+/* The line moves onto the tab band only when there is one: every other preview keeps its own. */
 .preview__head:has(+ .preview__versetabs:not([hidden])) { border-bottom: 0; }
 .preview__versetabs .preview__tabs { margin: 0; }
 @media (max-width: 560px) {
   .preview__head { padding: 12px 16px; }
   .preview__versetabs { padding: 0 16px 12px; }
 }
-.preview__body { padding: 22px; overflow-y: auto; min-height: 0; }
+.preview__body { padding: 22px; padding-right: 24px; scrollbar-gutter: stable; overflow-y: auto; min-height: 0; }
 .preview__body:focus { outline: none; }
 .preview__body:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* A key that operates the player is not the keyboard moving through the dialog (spec 159): the body
@@ -2307,7 +2631,7 @@ kbd {
 .preview__pdf-preparing[hidden] { display: none; }
 .preview__pdf-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .preview.is-audio-preview { width: min(620px, calc(100vw - 32px)); }
-.preview.is-audio-preview .preview__body { padding: 28px 26px; }
+.preview.is-audio-preview .preview__body { padding: 28px 26px; padding-right: 28px; }
 .preview__audio { min-height: 48px; display: flex; align-items: center; }
 .preview__audio .audio-player { width: 100%; display: flex; align-items: center; gap: 16px; }
 .preview__audio .audio-player[hidden], .preview__audio-unavailable[hidden] { display: none; }
@@ -2330,9 +2654,9 @@ kbd {
 .audio-player__times { display: flex; justify-content: flex-end; align-items: baseline; gap: 5px; margin-top: 7px; font-size: 12px; color: var(--head-ink); }
 .preview__audio-unavailable { width: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: var(--head-ink); font-size: 13px; }
 .preview__audio-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 560px) { .preview.is-audio-preview .preview__body { padding: 24px 20px; } }
+@media (max-width: 560px) { .preview.is-audio-preview .preview__body { padding: 24px 20px; padding-right: 22px; } }
 .preview.is-video-preview { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
-.preview.is-video-preview .preview__body { padding: 22px; }
+.preview.is-video-preview .preview__body { padding: 22px; padding-right: 24px; }
 .preview__video { width: 100%; }
 .preview__video-frame {
   position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9;
@@ -2342,12 +2666,12 @@ kbd {
 .preview__video-element[hidden], .preview__video-unavailable[hidden] { display: none; }
 .preview__video-overlay-play, .preview__video-play {
   position: relative; flex: 0 0 auto; border: 0; border-radius: 50%; background: #514f48;
-  color: #ddd8cd; cursor: pointer; transition: background 150ms ease, transform 120ms ease;
+  color: #ddd8cd; cursor: pointer; transition: background 150ms ease;
 }
 .preview__video-overlay-play { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); }
 .preview__video-overlay-play:hover, .preview__video-play:hover { background: #68635b; }
-.preview__video-overlay-play:active { transform: translate(-50%, -50%) scale(.94); }
-.preview__video-play:active { transform: scale(.94); }
+.preview__video-overlay-play:active:not(:disabled), .preview__video-play:active:not(:disabled) { background: #45433d; }
+.preview__video-overlay-play:disabled, .preview__video-play:disabled { opacity: .45; cursor: not-allowed; }
 .preview__video-overlay-play:focus-visible, .preview__video-play:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .preview__video-overlay-play::before, .preview__video-play::before {
   content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-42%, -50%);
@@ -2376,19 +2700,11 @@ kbd {
 .preview__video-unavailable { min-height: 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: var(--head-ink); font-size: 13px; }
 .preview__video-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 560px) {
-  .preview.is-video-preview .preview__body { padding: 16px; }
+  .preview.is-video-preview .preview__body { padding: 16px; padding-right: 18px; }
   .preview__video-meta { font-size: 11px; }
   .preview__video-controls { gap: 9px; }
 }
-@keyframes image-preview-in { from { opacity: 0; transform: translateY(7px) scale(.965); } to { opacity: 1; transform: none; } }
-@keyframes image-preview-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(5px) scale(.975); } }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview)[open] { animation: image-preview-in 210ms cubic-bezier(.2,.8,.2,1) both; }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview).is-closing[open] { animation: image-preview-out 170ms ease-in both; }
-@keyframes image-preview-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes image-preview-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview)[open]::backdrop { animation: image-preview-backdrop-in 210ms ease both; }
-.preview:is(.is-image-preview,.is-audio-preview,.is-video-preview,.is-pdf-preview).is-closing[open]::backdrop { animation: image-preview-backdrop-out 170ms ease both; }
-@media (prefers-reduced-motion: reduce) { .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview)[open], .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview).is-closing[open], .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview)[open]::backdrop, .preview:is(.is-image-preview,.is-audio-preview,.is-video-preview).is-closing[open]::backdrop { animation: none; } }
+
 .preview__foot {
   position: sticky; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 12px 22px; border-top: 1px solid var(--divider); background: var(--canvas);
@@ -2400,7 +2716,7 @@ kbd {
   height: 42px; padding: 3px; border: 1px solid var(--divider); border-radius: 9px;
   background: var(--rail-bg); font: 560 13px/1.2 ui-sans-serif, system-ui, sans-serif;
 }
-.editor__screen-mode-wrap { margin: 0 0 16px; text-align: center; }
+.editor__screen-mode-wrap { margin: 0 0 14px; text-align: center; }
 .editor__screen-mode { width: min(308px, 100%); margin: 0 auto; grid-template-columns: 1fr 1fr; }
 .screen-mode__thumb {
   position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px;
@@ -2453,19 +2769,24 @@ kbd {
 .editor__kind:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .preview__mode-readonly { margin: 0; color: var(--head-ink); font-size: 13px; }
 .preview__confirm-layer {
-  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
-  background: var(--backdrop); padding: 16px;
+  position: fixed; inset: 0; z-index: 2; display: grid; place-items: center;
+  width: 100vw; height: 100vh; margin: 0; box-sizing: border-box; overflow: hidden;
+  max-width: none; max-height: none; border: 0;
+  background: rgba(20, 20, 18, .30); padding: 24px;
 }
+:root[data-theme="light"] .preview__confirm-layer { background: rgba(20, 20, 18, .30); }
 .preview__confirm {
-  box-sizing: border-box; width: min(468px, 100%); padding: 22px;
-  border-radius: 12px; background: var(--canvas); color: var(--ink); box-shadow: var(--shadow);
+  box-sizing: border-box; width: min(448px, 100%); padding: 22px 22px 20px;
+  border-radius: 12px; background: var(--canvas); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
 }
-.preview__confirm h3 { margin: 0 0 12px; font-size: 18px; }
-.preview__confirm p { margin: 0 0 22px; font-size: 14px; }
+.preview__confirm h3 { margin: 0 0 14px; font-size: 18px; }
+.preview__confirm p { margin: 0 0 14px; font-size: 14px; }
 .preview__confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .preview__confirm-actions button {
-  padding: 8px 12px; border: 1px solid var(--divider); border-radius: 8px;
+  height: 38px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px;
   background: var(--icon-hover-bg); color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
   font: 560 13px/1.2 ui-sans-serif, system-ui, sans-serif;
 }
 .preview__confirm-actions [data-confirm-accept] {
@@ -2492,6 +2813,11 @@ kbd {
   background: none; color: var(--ink); cursor: pointer;
   font: 560 13px/1.2 ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  transition: background var(--ease), border-color var(--ease);
+}
+.preview__tab:hover:not([aria-selected="true"]) {
+  background: var(--icon-hover-bg);
+  border-color: var(--focus);
 }
 .preview__tab[aria-selected="true"] {
   background: var(--active-bg); color: var(--active-ink); border-color: var(--active-bg);
@@ -2556,10 +2882,18 @@ kbd {
 /* A floating button's hover fill has to be opaque (spec 142): --icon-hover-bg is an
    8% wash, and over the insertion line — which runs behind the buttons — and the
    entry's own words, that reads as a hole rather than a fill. The same tone, mixed
-   into the canvas instead of laid over it. */
+   into the canvas instead of laid over it. The dashes stay: they are what tells an
+   insert control from a plain one, and solid would redraw it as a different family. */
 .entry__add-btn:hover {
   background: color-mix(in srgb, var(--ink) 8%, var(--canvas));
-  border-style: solid;
+  border-style: dashed;
+}
+/* Press is the family's ink wash, so the button answers the pointer as well as the hover.
+   The fill is stated opaque for the same spec-142 reason. */
+.entry__add-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 14%, var(--canvas));
+  border-color: var(--focus);
+  border-style: dashed;
 }
 .entry__add-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -2669,7 +3003,7 @@ kbd {
 .entry__ctrl {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px;
-  font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+  font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
   color: var(--head-ink);
   background: transparent;
   border: 1px solid var(--divider);
@@ -2679,6 +3013,15 @@ kbd {
 }
 .entry__ctrl svg { width: 13px; height: 13px; flex: none; }
 .entry__ctrl:hover { color: var(--ink); border-color: var(--focus); background: var(--icon-hover-bg); }
+/* The outline family's press and disabled states. Preview and Edit are members of it, so
+   they answer like the rest: a 12% ink wash on press, a faded face when disabled. Scoped
+   away from the danger control, which carries the danger family's own press. */
+.entry__ctrl:not(.entry__ctrl--danger):active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: var(--focus);
+  color: var(--ink);
+}
+.entry__ctrl:disabled { opacity: .45; cursor: not-allowed; }
 /* Destructive reads as destructive at rest, not only under the pointer. */
 .entry__ctrl--danger { color: var(--danger); }
 .entry__ctrl--danger:hover {
@@ -2700,6 +3043,7 @@ kbd {
     clip-path: none; white-space: normal;
   }
 }
+/* Label nudges removed — the visual check showed them moving the labels the wrong way. */
 
 /* A long word breaks rather than running past the column: a file name with no spaces,
    a pasted URL, a run of one letter. 'anywhere' keeps the text inside its own box. */
@@ -2746,6 +3090,37 @@ kbd {
   overflow: clip;
 }
 .editor__picker-menu[hidden] { display: none; }     /* author display beats [hidden] */
+/* The menu is a popover (top layer, above the modal); reset the popover's own
+   centering so placeMenu's left/top/width position it against the viewport. */
+.editor__picker-menu[popover] { inset: auto; margin: 0; }
+/* Its ::backdrop is half the modal's own scrim, so the menu reads as a layer
+   above the sheet it opened from without erasing it. */
+.editor__picker-menu::backdrop {
+  background: color-mix(in srgb, var(--backdrop) 50%, transparent);
+  animation: modal-backdrop-in 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+/* The menu panel shares the scrim's 190ms curve. The exit runs while the popover
+   is still open; closeMenu adds .closing and hides it after the animation, so
+   the close never snaps. The origin is the trigger, set by placeMenu, so the
+   panel scales from the picker, not its centre. */
+.editor__picker-menu {
+  transform-origin: var(--picker-origin-x, 50%) var(--picker-origin-y, 50%);
+}
+.editor__picker-menu[popover]:popover-open:not(.closing) {
+  animation: modal-in 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+.editor__picker-menu.closing {
+  animation: modal-out 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+.editor__picker-menu.closing::backdrop {
+  animation: modal-backdrop-out 190ms cubic-bezier(.2,.8,.2,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor__picker-menu::backdrop,
+  .editor__picker-menu[popover]:popover-open:not(.closing),
+  .editor__picker-menu.closing,
+  .editor__picker-menu.closing::backdrop { animation: none; }
+}
 /* spec 244: the menu's 8px padding used to stand between its border and the
    scrollport, leaving the 5px bar floating inside the popout. Widen the
    scrollport to the menu's inner edge with a negative margin and take the
@@ -2753,7 +3128,9 @@ kbd {
    old box. The bottom extends too, so the bar's lane ends at the border. */
 .editor__picker-options {
   min-height: 0; overflow: auto;
-  margin: 0 -8px -8px; padding: 0 8px 8px;
+  /* Spec 270: the flat 3px lane sits inside the menu's 8px right inset (10px padding - 8px margin extension + lane);
+     the stable gutter reserves it, so option boxes keep spec 244's places. */
+  margin: 0 -8px -8px; padding: 0 8px 8px; padding-right: 10px; scrollbar-gutter: stable;
 }
 .editor__picker-group[hidden] { display: none; }
 .editor__picker-options .editor__hint { margin: 6px 8px; }
@@ -2871,8 +3248,8 @@ kbd {
   background: transparent; color: var(--ink); font: 600 12px/1.2 ui-sans-serif, system-ui, sans-serif;
   cursor: pointer;
 }
-.editor__verse-actions button:hover:not(:disabled) { border-color: var(--focus); }
-.editor__verse-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.editor__verse-actions button:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--focus); }
+.editor__verse-actions button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .editor__verse-readout { margin: 8px 0 0; color: var(--head-ink); font-size: 12px; min-height: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .editor__verse-panel { transition: none; }
@@ -2881,12 +3258,27 @@ kbd {
 .editor__confirm-title {
   margin: 0; font: 600 17px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--ink);
 }
-/* The Copy as template confirmation is a dialog of its own (spec 167 FR-020, spec 215): its
-   layer covers the WINDOW and its card is centred on the window, so the edit dialog it asks
-   about stays open, dimmed and legible behind it. Spec 212 had the layer inside the dialog's
-   box, where it read as a panel covering the form rather than a question being asked.
-   Every selector is scoped to the layer: .editor__confirm is shared with the generate page,
-   whose own cards generate.css sizes differently. */
+/* The entry/row delete confirmation is the editor modal's body, not a card: the
+   modal's own padding is the outer inset, and the three internal gaps are the
+   shared 14/14/0. The title is a header, the sentence is the lead. */
+.editor__confirm--entry { display: block; gap: 0; padding: 0; }
+.editor__confirm--entry .editor__confirm-title {
+  margin: 0 0 14px;
+  font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; color: var(--ink);
+}
+.editor__confirm--entry .confirm__lead {
+  margin: 0 0 14px; color: var(--head-ink);
+  font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif;
+}
+.editor__confirm--entry .editor__actions { margin: 0; }
+/* The leave and copy-as-template confirmations are dialogs of their own (spec 167 FR-020,
+   spec 215): their ::backdrop covers the WINDOW and their card is centred on the window, so
+   the edit dialog they ask about stays open, dimmed and legible behind it. Spec 212 had the
+   layer inside the dialog's box, where it read as a panel covering the form rather than a
+   question being asked.
+   Every selector is scoped to the dialog -- the leave dialog or the copy dialog -- because
+   .editor__confirm is shared with the generate page, whose own cards generate.css sizes
+   differently. */
 .editor__confirm-layer {
   /* fixed, not absolute: the layer's containing block is the viewport. No ancestor of the
      dialog is transformed, filtered or contained, so a fixed child of a top-layer <dialog>
@@ -2902,10 +3294,53 @@ kbd {
   background: rgba(0, 0, 0, .26);
 }
 :root[data-theme="light"] .editor__confirm-layer { background: rgba(20, 20, 18, .26); }
+
+/* The leave confirmation is a modal dialog of its own, shown above the editor dialog.
+   Its ::backdrop is the scrim and covers the whole window -- the area outside the editor
+   dialog included -- so the question reads as a second overlay on top of the first. */
+.editor__leave-dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  width: min(448px, calc(100vw - 48px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.editor__leave-dialog::backdrop { background: rgba(0, 0, 0, .26); }
+:root[data-theme="light"] .editor__leave-dialog::backdrop { background: rgba(20, 20, 18, .26); }
+
+/* The copy-as-template confirmation is a dialog of its own, shown above the edit dialog.
+   Its ::backdrop is the scrim and covers the whole window, so the card is never clipped
+   by the editor's box and the edit dialog stays open, dimmed, behind it. */
+.editor__copy-dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  width: min(448px, calc(100vw - 48px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.editor__copy-dialog::backdrop { background: rgba(0, 0, 0, .26); }
+:root[data-theme="light"] .editor__copy-dialog::backdrop { background: rgba(20, 20, 18, .26); }
+
+/* The copy dialog's dirty-leave confirmation is a dialog of its own: its scrim
+   covers the window and the copy dialog stays open, dimmed, behind it. It uses the
+   same card and 14/14/0 rhythm as the leave and copy confirmations. */
+.editor__copy-leave-dialog {
+  border: 0; padding: 0; background: transparent; color: inherit;
+  width: min(448px, calc(100vw - 48px)); max-width: none; max-height: none; overflow: visible;
+}
+.editor__copy-leave-dialog::backdrop { background: rgba(0, 0, 0, .26); }
+:root[data-theme="light"] .editor__copy-leave-dialog::backdrop { background: rgba(20, 20, 18, .26); }
+
 /* An author display rule beats the UA's rule for [hidden], as .editor:not([open]) says
    for the dialog itself -- without this the confirmation would paint on every open. */
 .editor__confirm-layer[hidden] { display: none; }
-.editor__confirm-layer .editor__confirm {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm {
   box-sizing: border-box;
   display: block;
   width: min(448px, 100%);
@@ -2915,39 +3350,56 @@ kbd {
   background: var(--canvas); color: var(--ink);
   box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
 }
-.editor__confirm-layer .editor__confirm h3 {
-  margin: 0 0 6px;
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm h3 {
+  margin: 0 0 14px;
   font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -.005em;
 }
-.editor__confirm-layer .confirm__lead {
-  margin: 0 0 16px;
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__lead {
+  margin: 0 0 14px;
   color: var(--head-ink);
   font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif;
 }
 /* The name the copy is saved under: the editor's own field, so it carries the 38px height,
    the rail fill, the radius and the focus ring the rest of the dialog already uses. */
-.editor__confirm-layer .editor__field { margin: 0 0 16px; }
-.editor__confirm-layer .confirm__facts {
-  margin: 0 0 16px;
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__field { margin: 0 0 14px; }
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts {
+  margin: 0 0 14px;
   padding: 13px 0 0;
   border-top: 1px solid var(--divider);
   list-style: none;
   display: grid;
   gap: 6px;
 }
-.editor__confirm-layer .confirm__facts li {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts li {
   font: 400 12.5px/1.55 ui-sans-serif, system-ui, sans-serif;
   color: var(--head-ink);
 }
-.editor__confirm-layer .confirm__facts strong { font-weight: 600; color: var(--ink); }
-.editor__confirm-layer .editor__confirm-actions {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .confirm__facts strong { font-weight: 600; color: var(--ink); }
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__confirm-actions {
   display: flex; justify-content: flex-end; gap: 8px;
 }
 /* A blank name cannot be accepted; the disabled face is the editor's own. */
-.editor__confirm-layer .editor__save[disabled] {
+:is(.editor__confirm-layer, .editor__leave-dialog, .editor__copy-dialog) .editor__save[disabled] {
   background: var(--divider); color: var(--head-ink); cursor: not-allowed;
 }
+
+/* The copy dialog's dirty-leave confirmation shares the card and the 14/14/0
+   rhythm above; the grouped rule keeps it scoped to this dialog. */
+.editor__copy-leave-dialog .editor__confirm {
+  box-sizing: border-box; display: block; width: min(448px, 100%);
+  padding: 22px 22px 20px; border-radius: 14px; background: var(--canvas);
+  color: var(--ink); box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+}
+.editor__copy-leave-dialog .editor__confirm h3 {
+  margin: 0 0 14px;
+  font: 650 18px/1.25 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.005em;
+}
+.editor__copy-leave-dialog .editor__confirm .confirm__lead {
+  margin: 0 0 14px; color: var(--head-ink);
+  font: 400 13.5px/1.55 ui-sans-serif, system-ui, sans-serif;
+}
+.editor__copy-leave-dialog .editor__confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ---------- reordering (spec 006, slice 3; spec 026) ------------------------ */
 
@@ -3187,6 +3639,13 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .v__grip { cursor: grab; touch-action: none; pointer-events: auto; }
 .v__grip:active { cursor: grabbing; }
 .v__grip:hover, .v__edit:hover { background: var(--icon-hover-bg); color: var(--ink); }
+/* spec 266 P3 — the pencil answers the press as well as the hover. It is a 20px control in
+   the verse gutter, so it keeps that bare shape; only the wash deepens. */
+.v__edit:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+}
+.v__edit:disabled { opacity: .45; cursor: not-allowed; }
 .v__grip:focus-visible, .v__edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .v__grip svg, .v__edit svg { width: 16px; height: 16px; }
 .v.is-compact { display: flex; align-items: center; height: 44px; padding: 0; }
@@ -3258,6 +3717,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
    9px under the 2px divider, and the list — not the dialog — absorbs a taller set of rows, so the
    dialog's 22px bottom padding survives a list that outgrows it. */
 .media-transfers__row:has(+ .media-transfers__divider) { border-bottom-width: 0; }
+.media-transfers__row:last-child { border-bottom: 0; }
 /* The bar is the dialog's edge (spec 152): the list is the scroll container, and the engine paints its
    scrollbar against the list's box — which sits at the dialog's *content* box, 22px of padding plus the
    1px border inside the dialog's edge. Taking that padding back as a negative margin on the right and
@@ -3266,7 +3726,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
    scroll container's bottom padding is part of its scrollable area, so the last row still ends 22px
    above the dialog's border when the list is scrolled to its end. The top is deliberately not extended
    — that would put the scroll area over the `Transfers` title. */
-.media-transfers__list { min-height: 0; overflow-y: auto; margin: 0 -22px -22px; padding: 0 22px 22px; }
+.media-transfers__list { min-height: 0; overflow-y: auto; margin: 0 -22px -22px; padding: 0 22px 22px; padding-right: 24px; scrollbar-gutter: stable; }
 /* The transfer history's age headings — the Media Library list's own numbers (spec 146, FR-013), tuned for
    a 22px-padded dialog: 20px of air above a shelf, 4px above the first. */
 .media-transfers__group { margin: 20px 0 2px; color: var(--head-ink); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
@@ -3274,6 +3734,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .service-media__dialog { width: min(680px, calc(100vw - 32px)); }
 .service-media__list { max-height: min(64dvh, 560px); overflow-y: auto; }
 .service-media__row { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--divider); }
+.service-media__row:last-child { border-bottom: 0; }
 .service-media__icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--focus) 10%, transparent); color: var(--focus); font-size: 20px; }
 .service-media__main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .service-media__main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3434,6 +3895,8 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
     color: var(--ink);
     cursor: pointer;
   }
+  .topbar__control:hover { background: var(--icon-hover-bg); }
+  .topbar__control:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
   .topbar__control svg { width: 24px; height: 24px; }
   .topbar__control[data-glyph="menu"] .topbar__icon--close,
   .topbar__control[data-glyph="close"] .topbar__icon--menu { display: none; }
@@ -3467,6 +3930,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
     gap: 2px;
     margin: 0;
     padding: 10px 12px;
+    padding-right: 14px; scrollbar-gutter: stable;
     overflow-y: auto;
   }
   .rail__menu li { width: 100%; }
@@ -3577,7 +4041,10 @@ li.gkps-pending-row .entry__ctrl,
 li.gkps-pending-row .entry__add-btn,
 li.gkps-pending-row [data-editor-open],
 li.gkps-pending-row [data-editor-delete] {
-  opacity: .45 !important; pointer-events: none !important;
+  /* spec 262 — the lock hides the controls instead of revealing them dimmed:
+     whatever the row shows underneath (date, Today badge, number, label) stays
+     painted. Applies to every sidebar row, first and second level. */
+  opacity: 0 !important; pointer-events: none !important;
 }
 .rail__btn.gkps-pending-item > svg { opacity: .45; }
 .book.gkps-pending-item, .songrow.gkps-pending-item,
@@ -3679,4 +4146,35 @@ li.gkps-pending-row [data-editor-delete] {
 }
 @media (prefers-reduced-motion: reduce) {
   .pv-section-bar::before, .pv-stagebar::before { animation: none; }
+}
+
+/* ---------- button-family press wash (spec 266) ---------- */
+/* Ghost/outline/link controls with a :hover but no :active. One paint-only
+   inset wash, the same token the accepted row/icon press uses. No box, type,
+   scale or movement; disabled controls do not press. */
+.ch__ind:active:not(:disabled),
+.panel__ind:active:not(:disabled),
+.editor__date-trigger:active:not(:disabled),
+.editor__date-clear:active:not(:disabled),
+.editor__date-day:active:not(:disabled),
+.editor__date-nav button:active:not(:disabled),
+.editor__kind:active:not(:disabled),
+.editor__picker-trigger:active:not(:disabled),
+.editor__picker-option:active:not(:disabled),
+.editor__songoption:active:not(:disabled),
+.editor__verses label:active:not(:disabled),
+.editor__verses label:has(:active):not(:disabled),
+.editor__verse-actions button:active:not(:disabled):not([aria-disabled="true"]),
+.preview__tab:active:not(:disabled),
+.preview__pdf-controls button:active:not(:disabled),
+.screen-mode button:active:not(:disabled),
+.media-entry__tabs button:active:not(:disabled),
+.media-entry__panel--library button:active:not(:disabled),
+.media-library__options label:active,
+.media-library__options label:has(input:active),
+.edit-toast__dismiss:active:not(:disabled),
+.result-row:active,
+.result-more:active,
+.entry__jump:active {
+  box-shadow: inset 0 0 0 999px var(--row-press-wash);
 }

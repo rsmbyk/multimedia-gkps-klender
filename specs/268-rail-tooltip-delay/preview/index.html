@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Rail tooltip delay (spec 268)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/fonts.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Preview-only chrome. Product classes and tokens above are the real ones. */
+  .preview-stage {
+    margin-left: var(--rail-w);
+    min-height: 100vh;
+    padding: 28px 24px 120px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 400 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+  }
+  .preview-stage h1 { margin: 0 0 4px; font-size: 20px; }
+  .preview-stage p { margin: 0 0 20px; color: var(--head-ink); }
+  .preview-tray {
+    position: fixed; right: 16px; bottom: 16px; z-index: 60;
+    width: min(560px, calc(100vw - var(--rail-w) - 32px));
+    padding: 10px 12px; border: 1px solid var(--divider); border-radius: 12px;
+    background: var(--canvas); box-shadow: var(--shadow-dialog); color: var(--ink);
+  }
+  .preview-tray__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .preview-tray__row + .preview-tray__row { margin-top: 7px; }
+  .preview-tray__label { color: var(--head-ink); font-weight: 600; margin-right: 2px; }
+  .preview-tray button {
+    min-height: 32px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 8px;
+    background: none; color: var(--ink); font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .preview-tray button[aria-pressed="true"] { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  .preview-tray button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .preview-tray__status {
+    margin: 8px 0 0; color: var(--head-ink);
+    font: 400 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .mini-strip {
+    display: flex; flex-direction: column; gap: 4px;
+    width: var(--mini-w); padding: 12px 10px;
+    background: var(--rail-bg); border: 1px solid var(--divider); border-radius: 10px;
+  }
+  .mini-strip .book { width: 60px; }
+  @media (max-width: 720px) {
+    .preview-tray { right: 8px; bottom: 8px; width: calc(100vw - var(--rail-w) - 16px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Rail markup copied from reading/base.html; links are inert in this preview. -->
+<aside class="rail" aria-label="Main navigation">
+  <a class="rail__logo" href="#" aria-label="GKPS Klender — home">
+    <img src="../../../static/assets/gkps.png" alt="" width="40" height="40">
+  </a>
+  <ul class="rail__menu">
+    <li><a class="rail__btn" id="railSearch" href="#" data-tip="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="rail__name">Search</span></a></li>
+    <li><a class="rail__btn" id="railBible" href="#" data-tip="Alkitab" aria-label="Alkitab" data-panel="alkitab" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/></svg><span class="rail__name">Alkitab</span></a></li>
+    <li><a class="rail__btn" href="#" data-tip="Kidung" aria-label="Kidung" data-panel="kidung" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg><span class="rail__name">Kidung</span></a></li>
+    <li><a class="rail__btn" href="#" data-tip="Tata Ibadah" aria-label="Tata Ibadah" data-panel="tatib" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/><rect x="8.6" y="1.9" width="6.8" height="3.4" rx="1.4"/><path d="M8.2 9.6h7.6M8.2 13h7.6M8.2 16.4h4.8"/></svg><span class="rail__name">Tata Ibadah</span></a></li>
+    <li><a class="rail__btn" href="#" data-tip="Media Library" aria-label="Media Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7V5.8c0-1 .8-1.8 1.8-1.8h5.1l2 2h6.3c1 0 1.8.8 1.8 1.8v1.3"/><path d="M3.5 9.1h17l-1.5 10.1c-.1.6-.7 1.1-1.3 1.1H6.3c-.6 0-1.2-.5-1.3-1.1L3.5 9.1Z"/><path d="M8 13h8M8.7 16h6.6"/></svg><span class="rail__name">Media Library</span></a></li>
+  </ul>
+  <div class="rail__foot">
+    <button class="rail__btn rail__theme" type="button" id="themeBtn" data-tip="Day/night mode" aria-label="Day/night mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/></svg></button>
+  </div>
+</aside>
+
+<div class="preview-stage">
+  <h1>Rail tooltip delay</h1>
+  <p>Hover a rail tile or a mini book tile. The tray compares today's 600 ms with the candidate 150 ms.</p>
+  <div class="mini-strip" aria-label="Mini book tiles">
+    <a class="book" href="#" data-tip="Kejadian" aria-label="Kejadian"><span class="book__n">Kejadian</span></a>
+    <a class="book" href="#" data-tip="Kisah Para Rasul" aria-label="Kisah Para Rasul"><span class="book__n">Kisah Para Rasul</span></a>
+  </div>
+</div>
+
+<div class="preview-tray">
+  <div class="preview-tray__row">
+    <span class="preview-tray__label">Hover delay</span>
+    <button type="button" id="beforeBtn" aria-pressed="false">Before · 600 ms</button>
+    <button type="button" id="afterBtn" aria-pressed="true">After · 150 ms</button>
+    <button type="button" id="replayBtn">Replay hover</button>
+  </div>
+  <p class="preview-tray__status" id="readout">After · 150 ms — hover a rail tile, or press Replay hover.</p>
+</div>
+
+<script>
+/* The tooltip logic below is copied from static/web/reading.js (bindTip, showTip,
+   hideTip, bindFloatTip). Only HOVER_DELAY is the candidate value under review. */
+(function () {
+  'use strict';
+  var HOVER_DELAY = 150;
+  var readout = document.getElementById('readout');
+  var beforeBtn = document.getElementById('beforeBtn');
+  var afterBtn = document.getElementById('afterBtn');
+  var replayBtn = document.getElementById('replayBtn');
+  var label = 'After';
+
+  var tipTimer = null;
+  var tipTarget = null;
+  var ftimer = null;
+  var ftipTarget = null;
+  var entered = 0;
+  var ticker = null;
+
+  var ftip = document.createElement('div');
+  ftip.className = 'ftip';
+  ftip.id = 'ftip';
+  ftip.setAttribute('role', 'tooltip');
+  document.body.appendChild(ftip);
+
+  function tick() {
+    if (ticker) return;
+    ticker = window.setInterval(function () {
+      var elapsed = Math.round(performance.now() - entered);
+      if (tipTarget || ftipTarget || (tipTimer !== null || ftimer !== null)) {
+        var where = tipTarget ? 'rail' : (ftipTarget ? 'mini tile' : 'pending');
+        readout.textContent = label + ' · ' + HOVER_DELAY + ' ms — ' + where +
+          ': ' + elapsed + ' ms since pointer entry' +
+          (tipTarget || ftipTarget ? ', label open (fade 130 ms)' : ', waiting');
+      } else {
+        window.clearInterval(ticker);
+        ticker = null;
+      }
+    }, 25);
+  }
+
+  function showTip(btn) {
+    hideTip();
+    tipTarget = btn;
+    btn.setAttribute('data-tip-open', 'true');
+    btn.setAttribute('aria-describedby', 'tip-' + (btn.dataset.tip || '').replace(/\s+/g, '-'));
+  }
+  function hideTip() {
+    if (tipTarget) {
+      tipTarget.removeAttribute('data-tip-open');
+      tipTarget.removeAttribute('aria-describedby');
+    }
+    tipTarget = null;
+    if (tipTimer) { window.clearTimeout(tipTimer); tipTimer = null; }
+  }
+  function bindTip(el) {
+    el.addEventListener('pointerenter', function (event) {
+      if (event.pointerType === 'touch') return;
+      entered = performance.now();
+      window.clearTimeout(tipTimer);
+      tipTimer = window.setTimeout(function () { showTip(el); }, HOVER_DELAY);
+      tick();
+    });
+    el.addEventListener('pointerleave', hideTip);
+    el.addEventListener('focus', function () { if (el.matches(':focus-visible')) showTip(el); });
+    el.addEventListener('blur', hideTip);
+  }
+
+  function showTileTip(tile) {
+    ftipTarget = tile;
+    ftip.textContent = tile.dataset.tip;
+    var r = tile.getBoundingClientRect();
+    ftip.style.left = (r.right + 10) + 'px';
+    ftip.style.top = (r.top + r.height / 2) + 'px';
+    ftip.classList.add('show');
+    tile.setAttribute('aria-describedby', 'ftip');
+  }
+  function hideTileTip() {
+    ftip.classList.remove('show');
+    if (ftimer) { window.clearTimeout(ftimer); ftimer = null; }
+    if (ftipTarget) ftipTarget.removeAttribute('aria-describedby');
+    ftipTarget = null;
+  }
+  function bindFloatTip(el) {
+    el.addEventListener('pointerenter', function (event) {
+      if (event.pointerType === 'touch') return;
+      entered = performance.now();
+      window.clearTimeout(ftimer);
+      ftimer = window.setTimeout(function () { showTileTip(el); }, HOVER_DELAY);
+      tick();
+    });
+    el.addEventListener('pointerleave', hideTileTip);
+    el.addEventListener('focus', function () { if (el.matches(':focus-visible')) showTileTip(el); });
+    el.addEventListener('blur', hideTileTip);
+  }
+
+  document.querySelectorAll('.rail__btn[data-tip]').forEach(bindTip);
+  document.querySelectorAll('.mini-strip .book[data-tip]').forEach(bindFloatTip);
+
+  function setDelay(ms, name) {
+    HOVER_DELAY = ms;
+    label = name;
+    beforeBtn.setAttribute('aria-pressed', String(name === 'Before'));
+    afterBtn.setAttribute('aria-pressed', String(name === 'After'));
+    hideTip(); hideTileTip();
+    readout.textContent = name + ' · ' + ms + ' ms — hover a rail tile, or press Replay hover.';
+  }
+  beforeBtn.addEventListener('click', function () { setDelay(600, 'Before'); });
+  afterBtn.addEventListener('click', function () { setDelay(150, 'After'); });
+  replayBtn.addEventListener('click', function () {
+    hideTip(); hideTileTip();
+    entered = performance.now();
+    var btn = document.getElementById('railBible');
+    tipTimer = window.setTimeout(function () { showTip(btn); }, HOVER_DELAY);
+    tick();
+  });
+})();
+</script>
+</body>
+</html>

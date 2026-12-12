@@ -42,17 +42,20 @@ class SlotTitleFieldE2ETests(StaticLiveServerTestCase):
         super().tearDown()
 
     def test_set_form_title_prefilled_and_uneditable(self):
+        """The slot's title is a value the form owns. The field is disabled -- not merely
+        readonly -- so it cannot be focused or mistaken for a broken input, and a hidden
+        input of the same name carries the value through the save."""
         self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.template.pk]))
         self.page.click('[data-generate-open]')
         expect(self.page.locator('#generateModal')).to_be_visible()
 
         self.page.click('[data-slot-row="%d"] [data-slot-action]' % self.fill.pk)
         expect(self.page.locator('#editorContent form')).to_be_visible()
-        title = self.page.locator('#editorContent input[name="title"]')
+        title = self.page.locator('#editorContent #id_title')
         self.assertEqual(title.input_value(), 'Doa Pembuka')
-        self.assertTrue(title.evaluate('el => el.readOnly'))
-        self.assertFalse(title.evaluate('el => el.disabled'))
-
+        self.assertTrue(title.evaluate('el => el.disabled'))
+        self.assertFalse(title.evaluate('el => el.readOnly'))
+        # a disabled control cannot take focus, so typing cannot land in it
         title.focus()
         self.page.keyboard.insert_text('TYPED')
         self.assertEqual(title.input_value(), 'Doa Pembuka')
@@ -67,6 +70,7 @@ class SlotTitleFieldE2ETests(StaticLiveServerTestCase):
         # headless context; open the ordinary form through the control's own handler.
         self.page.locator('[data-entry-open="text"]').first.evaluate('el => el.click()')
         expect(self.page.locator('#editorContent form')).to_be_visible()
-        ordinary = self.page.locator('#editorContent input[name="title"]')
+        ordinary = self.page.locator('#editorContent #id_title')
         self.assertEqual(ordinary.input_value(), '')
         self.assertFalse(ordinary.evaluate('el => el.readOnly'))
+        self.assertFalse(ordinary.evaluate('el => el.disabled'))

@@ -1,19 +1,25 @@
 """Browser acceptance for the local Media Library shell and media entry picker."""
 from datetime import date, datetime, timezone
+import hashlib
+import io
 import json
 import os
 import shutil
 import tempfile
+import threading
 import time
 import unittest
+import zipfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.http import HttpResponse
 from django.test import override_settings, tag
-from django.urls import reverse
+from django.urls import path, reverse
+from django.views.decorators.csrf import csrf_exempt
 
-from multimedia.tatib.models import TataIbadah, MediaIdentity, ServiceEntry, ServiceEntryKind
+from multimedia.tatib.models import TataIbadah, MediaIdentity, MediaShare, ServiceEntry, ServiceEntryKind
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -31,9 +37,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.service = TataIbadah.objects.create(name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
         if self._testMethodName in ('test_service_entry_distinguishes_disconnected_and_missing',
                                     'test_service_media_status_dialog_has_ordered_availability',
-                                    'test_edit_media_only_exposes_title',
                                     'test_titled_media_entry_heading_aligns_with_file_icon',
-                                    'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen'):
+                                    'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen',
+                                    'test_edit_media_replaces_the_file_from_the_library_and_keeps_the_old',
+                                    'test_edit_media_replaces_the_file_by_upload_and_keeps_the_old',
+                                    'test_edit_media_replaces_a_missing_current_file',
+                                    'test_edit_media_failed_replacement_leaves_the_entry_unchanged'):
             filename = ('Invoice-AATTCSTN-0002-with-a-long-filename-for-narrow-screens.pdf'
                         if self._testMethodName == 'test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen'
                         else 'service.pdf')
@@ -719,8 +728,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(measured['dividers'], 0, 'two completed transfers carry no seam')
         self.assertEqual(measured['clientHeight'], measured['scrollHeight'], 'a two-row list scrolls')
         self.assertLess(measured['height'], 700, 'the dialog took its max height for two rows')
-        self.assertEqual(measured['borders'], ['1px', '1px'])
-        self.assertEqual(measured['heights'][0], measured['heights'][1])
+        self.assertEqual(measured['borders'], ['1px', '0px'],
+                         'spec 266 P5: a separator sits only between rows, so the last row carries no trailing rule')
+        self.assertEqual(measured['heights'][0] - 1, measured['heights'][1],
+                         'the two rows differ only by the dropped trailing rule')
         page.close()
 
     # Spec 152 — the bar meets the dialog's right and bottom edges; nothing else moves.
@@ -773,13 +784,19 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10, bar,
                   separator: getComputedStyle(row).borderBottomWidth};
         }""")
-        self.assertAlmostEqual(measured['left'], 23, delta=0.6, msg='the row text moved off its 23px inset')
-        self.assertAlmostEqual(measured['right'], 23 + measured['bar'], delta=0.6,
+        self.assertAlmostEqual(measured['left'], 22, delta=0.6, msg='the row text moved off its 22px inset (spec 266 P4: the dialog carries no ring, so the inset is the padding alone)')
+        # Spec 270: right padding is today's 22px + 2px and the lane is 3px (was 5px), so the
+        # row's inset from the dialog edge is today's overflowing 27px, lane included.
+        self.assertEqual(measured['bar'], 3, 'the lane is not the flat 3px one (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
                                msg='the row content does not keep clear of the bar')
         self.assertEqual(measured['separator'], '1px', 'the row separator is not the same line')
         page.close()
 
-    def test_a_short_transfer_list_has_no_reserved_gutter(self):
+    def test_a_short_transfer_list_reserves_its_lane_inside_its_padding(self):
+        # Spec 270: the stable gutter always reserves the flat 4px lane, taken from the
+        # list's 22px right padding — so the lane is "reserved" in the gutter measure
+        # while every row keeps its spec-152 inset, short list or long.
         jobs = [self.transfer_job(index, f'notes-{index}.pdf') for index in range(1, 3)]
         page = self.transfer_list_page(jobs)
         page.locator('#mediaTransfersButton').click()
@@ -795,9 +812,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   right: Math.round((d.right - r.right) * 10) / 10,
                   height: Math.round(d.getBoundingClientRect ? d.height : 0)};
         }""")
-        self.assertEqual(measured['bar'], 0, 'a short list reserves a scrollbar lane')
-        self.assertAlmostEqual(measured['right'], 23, delta=0.6,
-                               msg='a short list moved its rows inward')
+        self.assertEqual(measured['bar'], 3, 'a short list does not reserve its 3px lane (spec 270)')
+        self.assertAlmostEqual(measured['right'], 27, delta=0.6,
+                               msg='a short list moved its rows inward (spec 270: 24px padding + 3px lane)')
         page.close()
 
     def test_the_dialog_frame_and_scroll_end_do_not_move(self):
@@ -827,12 +844,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
           list.scrollTop = 0;
           return result;
         }""")
-        self.assertAlmostEqual(measured['titleLeft'], 23, delta=0.6, msg='the title moved')
+        self.assertAlmostEqual(measured['titleLeft'], 22, delta=0.6, msg='the title moved')
         self.assertAlmostEqual(measured['titleToList'], 14, delta=0.6, msg='the list moved off the title')
-        self.assertAlmostEqual(measured['groupLeft'], 23, delta=0.6, msg='the age heading moved')
+        self.assertAlmostEqual(measured['groupLeft'], 22, delta=0.6, msg='the age heading moved')
         self.assertGreater(measured['scrolled'], 0, 'the list did not scroll')
-        self.assertAlmostEqual(measured['endGap'], 23, delta=1,
-                               msg='the last row no longer keeps the dialog\'s 22px padding above its border')
+        self.assertAlmostEqual(measured['endGap'], 22, delta=1,
+                               msg='the last row no longer keeps the dialog\'s 22px padding above its edge')
         page.close()
 
     def test_connection_icon_tracks_status_refresh(self):
@@ -984,6 +1001,46 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(row.locator('.read__sec').evaluate('el => getComputedStyle(el).marginTop'), '0px')
         self.assertEqual(row.locator('.read__sub').evaluate('el => getComputedStyle(el).marginTop'), '0px')
 
+    def test_the_toolbar_reads_as_one_family(self):
+        """The icon squares sit beside the Sort button in one header. They used to paint
+        --canvas on a --canvas host -- a fill that showed nothing while the Sort button was
+        an outline -- and both wore the browser Arial at 400. One header, one family now.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/media-library/')
+        page.wait_for_timeout(900)
+        faces = page.evaluate("""() => {
+          const one = (sel) => { const el = document.querySelector(sel); if (!el) return null;
+            const c = getComputedStyle(el);
+            return {bg: c.backgroundColor, color: c.color, weight: c.fontWeight,
+                    font: c.fontFamily.split(',')[0].replace(/"/g, '')}; };
+          return {icon: one('.media-library__icon-btn'),
+                  sort: one('.media-library__sort > button'),
+                  chip: one('.media-library__chips button')};
+        }""")
+        page.close()
+        for name in ('icon', 'sort', 'chip'):
+            self.assertIsNotNone(faces[name], f'no {name} button on the toolbar')
+            self.assertEqual(faces[name]['bg'], 'rgba(0, 0, 0, 0)',
+                             f'{name} is not an outline: {faces[name]}')
+            self.assertEqual(faces[name]['weight'], '600',
+                             f'{name} is off the family weight: {faces[name]}')
+            self.assertNotIn('Arial', faces[name]['font'],
+                             f'{name} still wears the browser face: {faces[name]}')
+
+        # the pills keep their own shape: a 999px radius is what says "toggle", not "action"
+        page_radius = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page_radius.goto(self.live_server_url + '/media-library/')
+        page_radius.wait_for_timeout(900)
+        pill = page_radius.evaluate("""() => {
+          const b = document.querySelector('.media-library__chips button');
+          const c = getComputedStyle(b); const r = b.getBoundingClientRect();
+          return {radius: c.borderTopLeftRadius, h: Math.round(r.height)};
+        }""")
+        page_radius.close()
+        self.assertEqual(pill['radius'], '999px', f'the pill lost its shape: {pill}')
+        self.assertEqual(pill['h'], 30, f'the pill grew past its shipped height: {pill}')
+
     def test_media_entry_has_roomy_spacing_and_wraps_on_narrow_screen(self):
         desktop_page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
         desktop_row = desktop_page.locator('.tatib__item--media')
@@ -1045,17 +1102,101 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertGreaterEqual(page.locator('[data-media-drop]').bounding_box()['height'], 220)
         self.assertEqual(dialog.evaluate('el => getComputedStyle(el).animationName'), 'none')
 
-    def test_edit_media_only_exposes_title(self):
-        page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
+    def _replacement_page(self, files, inspect_payload=None, abort_inspect=False):
+        """A service page whose companion answers with the given library files.
+
+        The page intercepts the companion's JSON API, so the test controls what the
+        picker sees and what /inspect and /import return without a real library.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': len(files),
+                           'total_size': sum(item['size'] for item in files),
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': files}
+            elif url.endswith('/inspect') or url.endswith('/import'):
+                if abort_inspect:
+                    route.abort()
+                    return
+                payload = inspect_payload or files[0]
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json',
+                          body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.pk]))
+        return page
+
+    def _library_file(self, sha, name, size=2048, when='2026-10-17T12:00:00+00:00'):
+        return {'sha256': sha, 'name': name, 'family': 'pdf', 'size': size,
+                'uploaded_at': when, 'unused_since': None, 'delete_at': None}
+
+    def test_edit_media_replaces_the_file_from_the_library_and_keeps_the_old(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        replacement = self._library_file('a' * 64, 'notes.pdf', when='2026-10-18T12:00:00+00:00')
+        page = self._replacement_page([current, replacement])
         page.locator('[data-entry-edit]').first.dispatch_event('click')
         form = page.locator('form[data-entry-form="media"]')
         expect(form).to_be_visible()
-        self.assertEqual(form.locator('[data-media-file]').count(), 0)
-        expect(form.locator('[data-media-edit-availability]')).to_have_text('Local library unavailable')
-        form.locator('[name="title"]').fill('Changed title')
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'Available on this computer')
+        page.locator('[data-media-tab-button="library"]').click()
+        page.locator(f'[data-media-hash="{replacement["sha256"]}"]').click()
+        expect(form.locator('.editor__save')).to_be_enabled()
         form.locator('.editor__save').click()
-        expect(page.locator('.tatib__item--media')).to_contain_text('Changed title')
-        expect(page.locator('.tatib__item--media')).to_contain_text('service.pdf')
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(replacement['name'])
+
+    def test_edit_media_replaces_the_file_by_upload_and_keeps_the_old(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        uploaded = self._library_file('c' * 64, 'uploaded.pdf', when='2026-10-19T12:00:00+00:00')
+        page = self._replacement_page([current, uploaded], inspect_payload=uploaded)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        form.locator('input[data-media-file]').set_input_files(self.local_media_file('uploaded.pdf'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('uploaded.pdf')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(uploaded['name'])
+
+    def test_edit_media_replaces_a_missing_current_file(self):
+        replacement = self._library_file('a' * 64, 'notes.pdf', when='2026-10-18T12:00:00+00:00')
+        page = self._replacement_page([replacement], inspect_payload=replacement)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'File missing on this computer')
+        expect(form.locator('.editor__save')).to_be_disabled()
+        page.locator('[data-media-tab-button="library"]').click()
+        page.locator(f'[data-media-hash="{replacement["sha256"]}"]').click()
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text(replacement['name'])
+
+    def test_edit_media_failed_replacement_leaves_the_entry_unchanged(self):
+        current = self._library_file('b' * 64, 'service.pdf')
+        page = self._replacement_page([current], abort_inspect=True)
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        form.locator('input[data-media-file]').set_input_files(self.local_media_file('broken.pdf'))
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorDialog')).to_be_visible()
+        expect(page.locator('.tatib__item--media').first).to_contain_text(current['name'])
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
 
     def test_every_transfer_row_shares_one_icon_column(self):
         page = self.transfers_page()
@@ -1325,3 +1466,322 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.wait_for_timeout(2500)  # one 2s poll
         self._assert_no_row_moved(page, 'a status poll')
         page.close()
+
+
+# Slow PUT endpoint for the cancel tests: sleeping in a Playwright route
+# handler blocks the sync API thread, so the delay lives in the Django
+# server thread instead (this module doubles as the test ROOT_URLCONF).
+_SLOW_PUT_STATE = {'enabled': False, 'started': threading.Event(),
+                   'done': threading.Event(), 'bodies': {}}
+
+
+@csrf_exempt
+def _slow_put(request, key):
+    _SLOW_PUT_STATE['started'].set()
+    _SLOW_PUT_STATE['bodies'][key.rsplit('/', 1)[-1]] = request.body
+    if _SLOW_PUT_STATE['enabled']:
+        time.sleep(10)
+    _SLOW_PUT_STATE['done'].set()
+    return HttpResponse(status=200)
+
+
+from multimedia.urls import urlpatterns as _app_urlpatterns  # noqa: E402
+
+urlpatterns = [path('__slow_put__/<path:key>/', _slow_put)] + list(_app_urlpatterns)
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
+                   ROOT_URLCONF='tests.e2e.test_media_library')
+class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
+    """Spec 273: the Upload tab works when the companion cannot be reached.
+
+    The companion host is aborted at the browser network layer; the R2 host
+    the browser PUTs to is faked by a Playwright route, and the server-side
+    boto3 client is faked in-process so the real begin/complete endpoints run.
+    """
+
+    JPEG = b'\xff\xd8\xff\xe0' + b'\x00' * 200 + b'\xff\xd9'
+    PDF = b'%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n'
+
+    def setUp(self):
+        super().setUp()
+        self.service = TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
+        self.put_bodies = {}
+        bodies = self.put_bodies
+        _SLOW_PUT_STATE['started'] = threading.Event()
+        _SLOW_PUT_STATE['done'] = threading.Event()
+        _SLOW_PUT_STATE['enabled'] = False
+        _SLOW_PUT_STATE['bodies'] = {}
+        server_url = self.live_server_url
+
+        class FakeR2:
+            def generate_presigned_url(self, operation, Params, ExpiresIn=0):
+                if _SLOW_PUT_STATE['enabled']:
+                    return server_url + '/__slow_put__/' + Params['Key'] + '/'
+                return 'https://r2.test/' + Params['Key']
+
+            def head_object(self, Bucket, Key):
+                return {'ContentLength': len(bodies[Key.rsplit('/', 1)[-1]])}
+
+        self.env_patch = patch.dict(os.environ, {
+            'GKPS_R2_ACCOUNT_ID': 'testacct', 'GKPS_R2_BUCKET': 'test-bucket',
+            'GKPS_R2_ACCESS_KEY_ID': 'testkey', 'GKPS_R2_SECRET_ACCESS_KEY': 'testsecret',
+            'GKPS_R2_PREFIX': 'temporary-media/test'})
+        self.env_patch.start()
+        self.client_patch = patch('multimedia.media_handoff.client', lambda: FakeR2())
+        self.client_patch.start()
+        if self._testMethodName == 'test_replace_entry_file_by_upload_when_companion_unreachable':
+            old = MediaIdentity.objects.create(sha256='b' * 64, byte_count=2048, family='pdf',
+                                               display_filename='service.pdf')
+            self.old_entry = ServiceEntry.objects.create(
+                tatib=self.service, order_number=1, kind=ServiceEntryKind.MEDIA, media=old,
+                media_filename='service.pdf', title='Opening')
+        self.playwright = sync_playwright().start()
+        try:
+            self.browser = self.playwright.chromium.launch()
+        except Exception as error:
+            self.playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+
+    def tearDown(self):
+        self.browser.close()
+        self.playwright.stop()
+        self.client_patch.stop()
+        self.env_patch.stop()
+        super().tearDown()
+
+    def offline_page(self, path, fail_put=False):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.route('http://127.0.0.1:63174/**', lambda route: route.abort())
+
+        def r2(route):
+            cors = {'Access-Control-Allow-Origin': '*',
+                    'Access-Control-Allow-Methods': 'PUT, OPTIONS',
+                    'Access-Control-Allow-Headers': 'content-type'}
+            if fail_put:
+                route.abort()
+                return
+            if route.request.method == 'OPTIONS':
+                route.fulfill(status=204, headers=cors)
+                return
+            key = route.request.url.rsplit('/', 1)[-1]
+            self.put_bodies[key] = route.request.post_data_buffer or b''
+            route.fulfill(status=200, headers=cors)
+
+        page.route('https://r2.test/**', r2)
+        page.goto(self.live_server_url + path)
+        return page
+
+    def open_create(self, page):
+        page.locator('[data-entry-open="media"]').first.dispatch_event('click')
+        form = page.locator('form[data-media-create]')
+        expect(form).to_be_visible()
+        return form
+
+    def choose(self, page, name, buffer, mime='application/octet-stream'):
+        page.locator('[data-media-file]').set_input_files(
+            {'name': name, 'mimeType': mime, 'buffer': buffer})
+
+    def service_url(self):
+        return reverse('web-tatib-service', args=[self.service.pk])
+
+    def db(self, fn):
+        """Run an ORM query on a plain thread: Playwright's sync bridge marks
+        this thread async-capable, where Django refuses synchronous ORM use."""
+        outcome = {}
+
+        def run():
+            from django.db import connection
+            try:
+                outcome['value'] = fn()
+            except BaseException as exc:
+                outcome['error'] = exc
+            finally:
+                connection.close()
+
+        worker = threading.Thread(target=run)
+        worker.start()
+        worker.join()
+        if 'error' in outcome:
+            raise outcome['error']
+        return outcome['value']
+
+    def wait_put_started(self, page):
+        # Poll through Playwright (not threading.Event.wait): the sync API
+        # only runs route handlers while this thread pumps events.
+        deadline = time.time() + 10
+        while not _SLOW_PUT_STATE['started'].is_set() and time.time() < deadline:
+            page.wait_for_timeout(100)
+        self.assertTrue(_SLOW_PUT_STATE['started'].is_set())
+
+    def wait_put_done(self, page):
+        deadline = time.time() + 15
+        while not _SLOW_PUT_STATE['done'].is_set() and time.time() < deadline:
+            page.wait_for_timeout(100)
+        self.assertTrue(_SLOW_PUT_STATE['done'].is_set())
+
+    def media_entry_count(self):
+        return self.db(lambda: ServiceEntry.objects.filter(
+            tatib=self.service, kind=ServiceEntryKind.MEDIA).count())
+
+    def test_create_entry_by_upload_when_companion_unreachable(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        expect(form.locator('[data-media-selected-meta]')).to_contain_text('Image')
+        expect(form.locator('[data-media-note]')).to_contain_text('shared online for seven days')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        expect(page.locator('.tatib__item--media').first).to_contain_text('choir.jpg')
+        sha = hashlib.sha256(self.JPEG).hexdigest()
+        entry = self.db(lambda: ServiceEntry.objects.get(
+            tatib=self.service, kind=ServiceEntryKind.MEDIA))
+        self.assertEqual(entry.media_id, sha)
+        self.assertEqual(self.put_bodies.get(sha), self.JPEG)
+        share = self.db(lambda: MediaShare.objects.get(pk=sha))
+        self.assertEqual(share.status, 'available')
+
+    def test_families_detected_from_content_without_companion(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('[Content_Types].xml',
+                             '<Types><Override PartName="/ppt/presentation.xml" '
+                             'ContentType="application/vnd.openxmlformats-officedocument.'
+                             'presentationml.presentation.main+xml"/></Types>')
+            archive.writestr('ppt/presentation.xml',
+                             '<p:presentation xmlns:p="urn:x"></p:presentation>')
+        cases = [
+            ('notes.jpg', self.PDF, 'PDF'),
+            ('deck.pptx', buffer.getvalue(), 'PowerPoint'),
+            ('photo.png', self.JPEG, 'Image'),
+        ]
+        for name, data, family in cases:
+            with self.subTest(name=name):
+                page = self.offline_page(self.service_url())
+                form = self.open_create(page)
+                self.choose(page, name, data)
+                expect(form.locator('[data-media-selected-meta]')).to_contain_text(family)
+                page.close()
+
+    def test_unsupported_and_empty_files_refused_when_companion_unreachable(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'notes.png', b'definitely not an image')
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorTitle')).to_have_text('File not supported')
+        page.locator('#mediaErrorClose').click()
+        self.choose(page, 'blank.png', b'')
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        expect(page.locator('#mediaErrorTitle')).to_have_text('File not supported')
+        self.assertEqual(self.media_entry_count(), 0)
+        self.assertEqual(self.db(lambda: MediaIdentity.objects.count()), 0)
+
+    def test_unconfigured_online_sharing_refuses_save_and_keeps_file(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        with patch.dict(os.environ, {'GKPS_R2_BUCKET': ''}):
+            form.locator('.editor__save').click()
+            page.wait_for_selector('#mediaErrorDialog[open]')
+            expect(page.locator('#mediaErrorTitle')).to_have_text('Online sharing is not configured')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        self.assertEqual(self.media_entry_count(), 0)
+
+    def test_failed_transfer_creates_no_entry(self):
+        page = self.offline_page(self.service_url(), fail_put=True)
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_selector('#mediaErrorDialog[open]')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+        expect(form.locator('[data-media-selected-name]')).to_have_text('choir.jpg')
+        self.assertEqual(self.media_entry_count(), 0)
+
+    def test_replace_entry_file_by_upload_when_companion_unreachable(self):
+        entry = self.old_entry
+        page = self.offline_page(self.service_url())
+        page.locator('[data-entry-edit]').first.dispatch_event('click')
+        form = page.locator('form[data-entry-form="media"]')
+        expect(form).to_be_visible()
+        expect(form.locator('[data-media-edit-availability]')).to_have_text(
+            'Local library unavailable')
+        self.choose(page, 'new.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('[data-media-selected-name]')).to_have_text('new.jpg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+
+        entry = self.db(lambda: ServiceEntry.objects.get(pk=entry.pk))
+        self.assertEqual(entry.media_id, hashlib.sha256(self.JPEG).hexdigest())
+        self.assertEqual(entry.title, 'Opening')
+        self.assertTrue(self.db(lambda: MediaIdentity.objects.filter(pk='b' * 64).exists()))
+        expect(page.locator('.tatib__item--media').first).to_contain_text('Opening')
+
+    def test_library_tab_stays_unavailable_without_companion(self):
+        page = self.offline_page(self.service_url())
+        form = self.open_create(page)
+        page.locator('[data-media-tab-button="library"]').click()
+        expect(form.locator('[data-media-library-list]')).to_contain_text('Local library unavailable')
+        expect(form.locator('[data-media-library-list]')).to_contain_text('Upload a file instead')
+        self.assertEqual(form.locator('[data-media-hash]').count(), 0)
+
+    def test_cancel_during_online_upload_aborts_without_saving(self):
+        page = self.offline_page(self.service_url())
+        _SLOW_PUT_STATE['enabled'] = True
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
+        form.locator('[data-editor-close]').click()
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        page.locator('#mediaCancelUploadYes').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        self.wait_put_done(page)  # the held PUT has run its course by now
+        self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)
+        self.assertEqual(self.media_entry_count(), 0)
+
+        # A fresh attempt with the same file starts over and saves cleanly.
+        _SLOW_PUT_STATE['enabled'] = False
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        self.assertEqual(self.media_entry_count(), 1)
+        sha = hashlib.sha256(self.JPEG).hexdigest()
+        self.assertEqual(self.put_bodies.get(sha), self.JPEG)
+
+    def test_closing_during_online_upload_asks_for_confirmation(self):
+        page = self.offline_page(self.service_url())
+        _SLOW_PUT_STATE['enabled'] = True
+        form = self.open_create(page)
+        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
+        expect(form.locator('.editor__save')).to_be_enabled()
+        form.locator('.editor__save').click()
+        self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
+
+        form.locator('[data-editor-close]').click()
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+
+        page.locator('#mediaCancelUploadKeep').click()
+        self.assertEqual(page.locator('#mediaCancelUploadDialog[open]').count(), 0)
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
+
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#mediaCancelUploadDialog[open]')
+        page.locator('#mediaCancelUploadYes').click()
+        page.wait_for_function("() => !document.querySelector('#editorModal').open")
+        self.wait_put_done(page)  # the held PUT has run its course by now
+        self.assertEqual(self.media_entry_count(), 0)
+        self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)

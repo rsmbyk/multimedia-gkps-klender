@@ -917,6 +917,30 @@ class EditorE2ETests(StaticLiveServerTestCase):
         self.song.refresh_from_db()
         self.assertEqual(self.song.title, 'Alpha Baru')
 
+    def test_enter_save_leaves_no_ring_on_the_row_edit_control(self):
+        """Enter to open and Enter to save must not ring the pencil that opened it."""
+        page = self._page(reverse('web-book', args=[self.book.pk]))
+        row = page.locator(f'li:has(.songrow[data-i="{self.song.pk}"])')
+        control = row.locator('.row-edit')
+        link = row.locator('a.songrow')
+        row.hover()
+        control.focus()
+        page.keyboard.press('Enter')  # open with Enter
+        page.wait_for_selector('dialog[open]')
+        expect(page.locator('#editorTitle')).to_have_text('Edit song')
+        self._fill(page, 'title', 'Alpha Baru')
+        page.keyboard.press('Enter')  # save with Enter
+        page.wait_for_function("!document.querySelector('dialog[open]')")
+        # the pencil that opened the modal must not come back focused / ringed
+        expect(control).not_to_be_focused()
+        self.assertEqual(control.evaluate('el => el.matches(":focus-visible")'), False)
+        # focus returns quietly to the row link instead
+        expect(link).to_be_focused()
+        self.assertEqual(link.evaluate('el => getComputedStyle(el).outlineStyle'), 'none')
+        self._close_browser()
+        self.song.refresh_from_db()
+        self.assertEqual(self.song.title, 'Alpha Baru')
+
     def test_edit_a_tatib_row(self):
         page = self._page(reverse('web-tatib'))
         row = page.locator(f'li:has(.book[data-name="{self.service.pk}"])')

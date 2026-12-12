@@ -1,29 +1,57 @@
-/* Media entry creation: binary bytes go to the loopback companion, metadata to Django. */
+/* Media entry creation: binary bytes go to the loopback companion — or, when\n   it cannot be reached, to the temporary online store — metadata to Django. */
 (function () {
   'use strict';
   var helper = 'http://127.0.0.1:63174/v1';
   var names = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
   var error = document.getElementById('mediaErrorDialog');
   var editorDialog = document.getElementById('editorModal');
+  var cancelConfirmDialog = document.getElementById('mediaCancelUploadDialog');
+  var cancelConfirmed = false;
+  function askCancelUpload() {
+    if (!cancelConfirmDialog || !editorDialog || !editorDialog._gkpsMediaBusyUpload ||
+        !editorDialog._gkpsMediaBusyUpload()) return false;
+    if (!cancelConfirmDialog.open) cancelConfirmDialog.showModal();
+    return true;
+  }
   if (editorDialog) {
     var nativeClose = editorDialog.close.bind(editorDialog);
     editorDialog.close = function (returnValue) {
-      if (!editorDialog.querySelector('form[data-entry-form="media"]') ||
-          matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!editorDialog.querySelector('form[data-entry-form="media"]')) {
+        nativeClose(returnValue); return;
+      }
+      if (!cancelConfirmed && askCancelUpload()) return;
+      cancelConfirmed = false;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         nativeClose(returnValue); return;
       }
       if (editorDialog.classList.contains('media-closing')) return;
       editorDialog.classList.add('media-closing');
       setTimeout(function () { nativeClose(returnValue); editorDialog.classList.remove('media-closing'); }, 150);
     };
-    editorDialog.addEventListener('cancel', function (event) {
-      /* The file input fires `cancel` itself when the picker is dismissed without a choice
-         (or the same file is re-picked), and that event bubbles up to this listener. Only the
-         dialog's own dismissal may close it; a descendant's cancel is not ours to answer. */
-      if (event.target !== editorDialog) return;
-      if (editorDialog.querySelector('form[data-entry-form="media"]')) {
-        event.preventDefault(); editorDialog.close();
+    /* Escape is intercepted here (capture) while a media transfer runs, so\n       the editor's own Escape handler never closes the dialog under the\n       confirmation; with the confirmation open, Escape is left to it. */
+    editorDialog.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (cancelConfirmDialog && cancelConfirmDialog.open) return;
+      if (askCancelUpload()) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+  }
+  if (cancelConfirmDialog) {
+    document.getElementById('mediaCancelUploadKeep').addEventListener('click', function () {
+      cancelConfirmDialog.close();
+    });
+    document.getElementById('mediaCancelUploadYes').addEventListener('click', function () {
+      cancelConfirmDialog.close();
+      if (editorDialog) {
+        if (editorDialog._gkpsMediaCancelUpload) editorDialog._gkpsMediaCancelUpload();
+        cancelConfirmed = true;
+        editorDialog.close();
       }
+    });
+  }
+  if (editorDialog && !editorDialog._gkpsMediaCancelWired) {
+    editorDialog._gkpsMediaCancelWired = true;
+    editorDialog.addEventListener('close', function () {
+      if (editorDialog._gkpsMediaCancelUpload) editorDialog._gkpsMediaCancelUpload();
     });
   }
   function showError(title, message) {
@@ -32,9 +60,15 @@
     error.querySelector('#mediaErrorMessage').textContent = message;
     if (!error.open) error.showModal();
   }
+  function closeError() {
+    if (!error || !error.open) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { error.close(); return; }
+    error.classList.add('closing');
+    setTimeout(function () { error.close(); error.classList.remove('closing'); }, 150);
+  }
   if (error) {
-    error.querySelector('#mediaErrorClose').onclick = function () { error.close(); };
-    error.addEventListener('click', function (event) { if (event.target === error) error.close(); });
+    error.querySelector('#mediaErrorClose').onclick = closeError;
+    error.addEventListener('click', function (event) { if (event.target === error) closeError(); });
   }
   function csrf() {
     var found = document.cookie.match(/(^|;\s*)csrftoken=([^;]+)/);
@@ -63,12 +97,22 @@
           if (!edit.isConnected) return;
           var found = (result.files || []).some(function (file) { return file.sha256 === edit.dataset.mediaEditHash; });
           edit.querySelector('[data-media-edit-availability]').textContent = found ? 'Available on this computer' : 'File missing on this computer';
+          edit.classList.toggle('is-available', found);
           edit.classList.toggle('is-missing', !found);
-        }).catch(function () { if (edit.isConnected) edit.querySelector('[data-media-edit-availability]').textContent = 'Local library unavailable'; });
+          edit.classList.toggle('is-unavailable', false);
+        }).catch(function () {
+          if (!edit.isConnected) return;
+          edit.querySelector('[data-media-edit-availability]').textContent = 'Local library unavailable';
+          edit.classList.remove('is-available', 'is-missing');
+          edit.classList.add('is-unavailable');
+        });
     }
-    var form = scope.querySelector('form[data-media-create]');
+    var form = scope.querySelector('form[data-media-create], form[data-media-edit]');
     if (!form || form.dataset.mediaWired) return;
     form.dataset.mediaWired = 'true';
+    var isEdit = form.hasAttribute('data-media-edit');
+    var currentStrip = form.querySelector('[data-media-edit-hash]');
+    var currentHash = isEdit ? (form.dataset.mediaCurrentHash || (currentStrip && currentStrip.dataset.mediaEditHash) || '') : '';
     var tabs = form.querySelector('.media-entry__tabs');
     var panels = form.querySelectorAll('[data-media-panel]');
     var drop = form.querySelector('[data-media-drop]');
@@ -78,12 +122,24 @@
     var selected = { upload: null, library: null };
     var active = 'upload';
     var files = [];
+    var uploadState = { xhr: null, cancelled: false, busy: false };
+    function cancelUpload() {
+      uploadState.cancelled = true;
+      if (uploadState.xhr) {
+        var xhr = uploadState.xhr;
+        uploadState.xhr = null;
+        xhr.abort();
+      }
+      save.textContent = 'Save';
+    }
 
     function sync() {
-      var item = selected[active];
+      var item = selected[active] || (isEdit ? selected.library : null);
       save.disabled = !item;
-      form.querySelector('[data-media-prompt]').hidden = !!selected.upload;
-      form.querySelector('[data-media-selected]').hidden = !selected.upload;
+      var showSelected = !!selected.upload;
+      if (isEdit && selected.library && active !== 'library' && selected.library.sha256 !== currentHash) showSelected = true;
+      form.querySelector('[data-media-prompt]').hidden = showSelected;
+      form.querySelector('[data-media-selected]').hidden = !showSelected;
       if (selected.upload) {
         var uploaded = selected.upload;
         form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(uploaded.family);
@@ -95,7 +151,29 @@
         filename.textContent = uploaded.reused ? 'Library filename: ' + uploaded.name : '';
         form.querySelector('[data-media-note]').textContent = uploaded.reused
           ? 'This entry will use ' + uploaded.name + '. No second file copy will be made.'
-          : "The file will be copied to this computer's Media Library when the entry is saved.";
+          : uploaded.online
+            ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
+            : "The file will be copied to this computer's Media Library when the entry is saved.";
+        if (isEdit) form.querySelector('[data-media-note]').textContent += ' The current file stays in the library.';
+      } else if (isEdit && selected.library && selected.library.sha256 !== currentHash) {
+        var libraryItem = selected.library;
+        form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(libraryItem.family);
+        form.querySelector('[data-media-selected-name]').textContent = libraryItem.name;
+        form.querySelector('[data-media-selected-meta]').textContent = names[libraryItem.family] + ' · ' + formatSize(libraryItem.size) + ' · Library filename: ' + libraryItem.name;
+        form.querySelector('[data-media-existing]').hidden = false;
+        var libraryName = form.querySelector('[data-media-library-name]');
+        libraryName.hidden = false;
+        libraryName.textContent = 'Library filename: ' + libraryItem.name;
+        var replacing = form.querySelector('[data-media-replacing]');
+        if (replacing) {
+          replacing.hidden = false;
+          replacing.textContent = 'This entry will use ' + libraryItem.name + '. The current file stays in the library.';
+        }
+        form.querySelector('[data-media-note]').textContent = 'This entry will use ' + libraryItem.name + '. The current file stays in the library.';
+      } else if (isEdit && selected.library && selected.library.sha256 === currentHash && active !== 'library') {
+        form.querySelector('[data-media-note]').textContent = 'Currently in use. Choose another file to replace it.';
+      } else if (isEdit && !selected.upload && !selected.library && active !== 'library') {
+        form.querySelector('[data-media-note]').textContent = 'Choose a file from the Media Library or upload one to replace the current file.';
       }
       Array.prototype.forEach.call(libraryList.querySelectorAll('[data-media-hash]'), function (button) {
         button.setAttribute('aria-selected', selected.library && button.dataset.mediaHash === selected.library.sha256 ? 'true' : 'false');
@@ -167,12 +245,21 @@
       try {
         var result = await responseJson(await fetch(helper + '/files', { mode: 'cors', cache: 'no-store' }));
         files = result.files || [];
+        if (isEdit) selected.library = files.find(function (file) { return file.sha256 === currentHash; }) || null;
         if (form.isConnected) renderLibrary();
       } catch (problem) {
         if (form.isConnected) {
           libraryList.replaceChildren();
           libraryList.classList.remove('is-empty');
-          libraryList.textContent = 'Local library unavailable.';
+          var unavailable = document.createElement('div');
+          unavailable.className = 'media-entry__empty';
+          unavailable.setAttribute('role', 'status');
+          var unavailableHeading = document.createElement('h3');
+          unavailableHeading.textContent = 'Local library unavailable';
+          var unavailableHelper = document.createElement('p');
+          unavailableHelper.textContent = 'Local library unavailable on this computer. Upload a file instead — it will be shared online for seven days.';
+          unavailable.append(unavailableHeading, unavailableHelper);
+          libraryList.appendChild(unavailable);
         }
       }
     }
@@ -180,6 +267,9 @@
       if (!file) return;
       if (file.size > 200000000) return showError('File too large', 'The maximum file size is 200 MB. Choose a smaller file.');
       if (!file.size) return showError('File not supported', 'Choose a non-empty image, audio, video, PDF, or PPT/PPTX file.');
+      cancelUpload();
+      uploadState.cancelled = false;
+      uploadState.busy = true;
       save.disabled = true;
       try {
         var local = await status();
@@ -188,14 +278,94 @@
           headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': file.name }
         }));
         if (!form.isConnected) return;
+        if (uploadState.cancelled) { uploadState.busy = false; sync(); return; }
+        uploadState.busy = false;
         selected.upload = Object.assign({ chosenName: file.name, sourceFile: file }, result);
         selectTab('upload');
       } catch (problem) {
+        uploadState.busy = false;
+        if (problem.cancelled) { sync(); return; }
+        if (problem instanceof TypeError && form.isConnected) {
+          /* The companion cannot be reached (a network failure, as opposed\n             to its refusal of the file): identify the file in the page and\n             share it online on save instead (spec 273). */
+          try {
+            var identified = await identifyLocal(file);
+            if (!form.isConnected) return;
+            uploadState.busy = false;
+            selected.upload = Object.assign({ chosenName: file.name, sourceFile: file, online: true }, identified);
+            selectTab('upload');
+            return;
+          } catch (localProblem) {
+            problem = localProblem;
+          }
+        }
         var unsupported = /not supported|malformed|file ended|plain filename/i.test(problem.message || '');
         showError(unsupported ? 'File not supported' : 'Could not add file',
                   problem.message || 'The local library is unavailable.');
         sync();
       }
+    }
+    async function identifyLocal(file) {
+      return window.gkpsMediaIdentify.identify(file, function () { return uploadState.cancelled; });
+    }
+    function putOnline(url, file) {
+      return new Promise(function (resolve, reject) {
+        var xhr = new XMLHttpRequest();
+        uploadState.xhr = xhr;
+        xhr.open('PUT', url);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable && event.total) {
+            save.textContent = 'Uploading… ' + Math.round(event.loaded / event.total * 100) + '%';
+          }
+        };
+        xhr.onload = function () {
+          uploadState.xhr = null;
+          if (xhr.status >= 200 && xhr.status < 300) resolve();
+          else reject(new Error('The online upload could not be completed. Try again.'));
+        };
+        xhr.onerror = function () {
+          uploadState.xhr = null;
+          reject(new Error('The online upload could not be completed. Try again.'));
+        };
+        xhr.onabort = function () {
+          uploadState.xhr = null;
+          var err = new Error('Upload cancelled.');
+          err.cancelled = true;
+          reject(err);
+        };
+        xhr.send(file);
+      });
+    }
+    async function uploadOnline(item) {
+      await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ sha256: item.sha256, size: item.size,
+                               family: item.family, name: item.name })
+      }));
+      var beginResponse = await fetch('/media-library/cloud/' + item.sha256 + '/begin/', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRFToken': csrf() }
+      });
+      var begin = await beginResponse.json();
+      if (!beginResponse.ok) {
+        var refusal = new Error(begin.error || 'Online sharing is unavailable.');
+        if (beginResponse.status === 503) refusal.unconfigured = true;
+        throw refusal;
+      }
+      if (!begin.online) {
+        await putOnline(begin.url, item.sourceFile);
+        var completed = await responseJson(await fetch(begin.complete_url, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + begin.completion_token }
+        }));
+        if (!completed.online) throw new Error('The online upload could not be verified. Try again.');
+      }
+      return { sha256: item.sha256, size: item.size, family: item.family, name: item.name };
+    }
+    if (editorDialog) {
+      editorDialog._gkpsMediaCancelUpload = cancelUpload;
+      editorDialog._gkpsMediaBusyUpload = function () { return uploadState.busy; };
     }
     tabs.onclick = function (event) {
       var button = event.target.closest('[data-media-tab-button]');
@@ -213,35 +383,64 @@
       if (form.dataset.mediaReady) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      var item = selected[active];
+      var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
+      uploadState.cancelled = false;
+      uploadState.busy = true;
       save.disabled = true;
       try {
-        if (active === 'upload') {
-          var local = await status();
-          var imported = await responseJson(await fetch(helper + '/import', {
-            method: 'POST', mode: 'cors', body: item.sourceFile,
-            headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': item.sourceFile.name }
-          }));
-          if (imported.sha256 !== item.sha256 || imported.family !== item.family) {
-            throw new Error('The selected file changed since inspection. Choose it again.');
+        var registeredOnline = false;
+        if (item.sourceFile) {
+          if (item.online) {
+            item = await uploadOnline(item);
+            registeredOnline = true;
+          } else {
+            try {
+              var local = await status();
+              var imported = await responseJson(await fetch(helper + '/import', {
+                method: 'POST', mode: 'cors', body: item.sourceFile,
+                headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': item.sourceFile.name }
+              }));
+              if (imported.sha256 !== item.sha256 || imported.family !== item.family) {
+                throw new Error('The selected file changed since inspection. Choose it again.');
+              }
+              item = imported;
+            } catch (problem) {
+              if (!(problem instanceof TypeError)) throw problem;
+              /* The companion went away after inspection: identify the file\n                 again here, compare, and share it online instead (spec 273). */
+              var identified = await identifyLocal(item.sourceFile);
+              if (identified.sha256 !== item.sha256 || identified.family !== item.family) {
+                throw new Error('The selected file changed since inspection. Choose it again.');
+              }
+              item = await uploadOnline(Object.assign({}, item, identified, { sourceFile: item.sourceFile }));
+              registeredOnline = true;
+            }
           }
-          item = imported;
         }
-        var registered = await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-          body: JSON.stringify({ sha256: item.sha256, size: item.size,
-                                 family: item.family, name: item.name })
-        }));
-        if (!form.isConnected) return;
+        if (uploadState.cancelled) { save.textContent = 'Save'; uploadState.busy = false; return; }
+        var registered = item;
+        if (!registeredOnline) {
+          registered = await responseJson(await fetch(form.dataset.mediaRegisterUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+            body: JSON.stringify({ sha256: item.sha256, size: item.size,
+                                   family: item.family, name: item.name })
+          }));
+        }
+        if (!form.isConnected || uploadState.cancelled) { save.textContent = 'Save'; uploadState.busy = false; return; }
+        uploadState.busy = false;
         form.querySelector('[name="media"]').value = registered.sha256;
         form.querySelector('[name="media_filename"]').value = item.name;
         form.dataset.mediaReady = 'true';
+        save.textContent = 'Save';
         save.disabled = false;
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       } catch (problem) {
-        showError('Could not save media', problem.message || 'Try again.');
+        save.textContent = 'Save';
+        uploadState.busy = false;
+        if (problem.cancelled || uploadState.cancelled) { sync(); return; }
+        showError(problem.unconfigured ? 'Online sharing is not configured' : 'Could not save media',
+                  problem.message || 'Try again.');
         sync();
       }
     }, true);

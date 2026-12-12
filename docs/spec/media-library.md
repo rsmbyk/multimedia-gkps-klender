@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-11-24
-**slices**: `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-11
+**slices**: `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -23,12 +23,14 @@ text below it. Every other row boundary SHALL remain a single 1px `--divider` bo
 When the rows are taller than the dialog's `max-height`, the list SHALL be the element that scrolls,
 the `Transfers` title SHALL stay in place above it, and no row SHALL paint outside the dialog: at the
 end of the scroll the last row's border sits 22px above the dialog's own border. A list short enough
-to fit SHALL take the dialog's natural height, show no scrollbar and reserve no lane for one.
+to fit SHALL take the dialog's natural height and show no scrollbar; its flat 3px lane stays
+reserved inside its padding, so no row moves when it starts or stops scrolling (modified
+2026-12-10 by `270-softer-scrollbars`).
 
 The list's scroll area SHALL span the dialog's inner box on the right and the bottom: its scrollbar
 paints against the dialog's right border with no canvas between them, and its lane ends at the
 dialog's bottom border. The rows, the title, the age headings and the list's top SHALL NOT move, and
-the bar SHALL keep the app's shared drawing — 5px, `--scroll-thumb`, rounded, no stepper buttons. The
+the bar SHALL keep the app's shared drawing — flat 3px, `--scroll-thumb`, rounded, no stepper buttons (modified 2026-12-10 by `270-softer-scrollbars`). The
 dialog SHALL clip its content to its rounded border, so the bar's bottom end is cut by the 12px corner
 instead of painting over it.
 
@@ -90,6 +92,18 @@ revision SHALL still key it. (spec 166)
 - **Given** neither changes, **When** the same deck is requested twice, **Then** it is converted once.
 - **Given** a derivative produced by an older renderer, **When** the new one is written, **Then** the
   library's own record — the deck's SHA, name, family, references and deadline — is unchanged.
+
+### R8 — A media entry's file can be uploaded when the companion is unavailable
+
+When the browser cannot reach the local companion — a network failure at any step of choosing or saving, as opposed to the companion refusing the file — the media entry dialog's Upload tab SHALL still work, for creating an entry and for replacing its file (spec 271): the browser SHALL identify the file in the page (streaming SHA-256 over the whole file, and family from content signatures mirroring the companion's five-family checks, under the same limits — plain filename, 1 byte to 200 MB), register its `MediaIdentity`, upload the bytes directly to the temporary online store under a signed one-object URL, and complete the handoff before saving the entry. An entry SHALL NOT be saved pointing at bytes that exist nowhere reachable: when online sharing is unconfigured or the transfer fails, the save SHALL be refused with an error naming the cause, the dialog SHALL stay open with the chosen file intact, and no entry SHALL be created. Bytes uploaded this way live in the temporary store for the same seven days as any share; a companion-equipped computer acquires them by SHA-256 under the existing rules, and an unfetched copy expires to the existing missing-file state. When the companion is reachable, the existing local flow is unchanged, and the Media Library tab still offers no pick while the companion is unreachable. Closing the dialog while identification or a transfer is running asks for confirmation first; confirming cancels the operation and saves nothing, declining keeps it running. (spec 273)
+
+**Scenarios**
+
+- **Given** the companion is unreachable, **When** the operator uploads a supported file in New media and saves, **Then** the entry is created pointing at the file's identity, its bytes are in the temporary store under that fingerprint, and the stage shows the entry.
+- **Given** the companion is unreachable and the entry is edited, **When** a replacement file is uploaded and saved, **Then** the entry points at the new file keeping its title and position, and the old identity is untouched.
+- **Given** the companion is unreachable and online sharing is unconfigured, **When** the operator saves, **Then** the refusal names the missing configuration, the dialog stays open with the file chosen, and no entry is created.
+- **Given** a companion-free upload no companion fetches within seven days, **When** the temporary copy expires, **Then** the entry shows the existing missing-file state, and uploading the same bytes again restores it.
+- **Given** a transfer in flight, **When** the operator tries to close the dialog, **Then** a confirmation asks first; confirming stops the transfer and saves nothing, declining keeps the upload running.
 
 ### R4 — The converter draws the faces the computer has, and the folder an operator adds
 
@@ -165,3 +179,41 @@ unpressed pills SHALL change. (spec 239)
   colours are identical to its resting values.
 - **Given** a pill at rest, hovered or pressed, **When** its box is measured at 1440px, **Then**
   it stays 63.36 × 30 px and the keyboard focus-visible outline stays 2px with 2px offset. (spec 239)
+
+### R7 — A converted deck keeps the cell fills its EMF pictures paint
+
+Before a deck reaches the converter, each EMF it carries — a `ppt/media/*.emf` part of a
+`.pptx`, or an EMF blip inside a `.ppt`'s OLE container — SHALL be tested against the patch
+contract: a record chain that parses cleanly to the end of the file, at least one `ExtTextOut`,
+every one of them under an effective background mode of TRANSPARENT with no `ETO_OPAQUE` and
+the rectangle `(0, 0, -1, -1)`, and one background colour uniform across all of them. An EMF
+that qualifies SHALL have every `SETBKMODE` value that reads TRANSPARENT set to OPAQUE — a
+four-byte value change per record, with no record, offset or size altered — and every byte of
+the deck outside that EMF's data (plus, for a `.pptx`, the archive checksum fields that cover
+it) SHALL reach the converter unchanged. An EMF that does not qualify, a record stream that
+cannot be parsed, a container that cannot be opened, or a patched stream whose recompression
+does not fit the space the file gives it SHALL reach the converter unchanged, and a patch step
+that cannot run SHALL NOT fail the conversion. The patch SHALL run only on the temporary copy
+on the way to the converter; the stored file in the library and its SHA SHALL remain untouched.
+The converter's revision SHALL change with this behaviour so every derivative converted before it
+is converted again on its next request, while an unchanged converter still converts a deck once
+and shares that one conversion between concurrent requests. Nothing else changes: the conversion
+command, its 120-second ceiling, its 2 GB memory and 400 MB file limits and its private profile;
+the library's own record for a deck; the projector's painting and fitting; routes, payloads, the
+upload and transfer flow. (spec 265)
+
+**Scenarios**
+
+- **Given** a deck whose EMF picture carries qualifying `ExtTextOut` runs under a uniform
+  TRANSPARENT background, **When** it is converted, **Then** the derived PDF carries those fills
+  and the stored deck bytes and SHA are unchanged.
+- **Given** a binary `.ppt` deck whose EMF blip qualifies the same way, **When** it is converted,
+  **Then** its derived PDF carries the fills and every byte outside the patched record span is
+  unchanged.
+- **Given** a deck with no EMF picture, or an EMF that fails the contract (OPAQUE mode,
+  `ETO_OPAQUE`, differing colours, non-empty rectangle, no `ExtTextOut`, or an unparseable
+  stream), **When** it is converted, **Then** that part reaches the converter byte-identical and
+  the conversion proceeds.
+- **Given** a derivative converted before this change, **When** the next request arrives after the
+  revision changes, **Then** the deck is converted again once and the library's record is
+  unchanged.

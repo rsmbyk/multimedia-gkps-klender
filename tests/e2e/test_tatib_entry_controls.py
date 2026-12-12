@@ -60,6 +60,14 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.with_break, order_number=2, kind=tatib.ServiceEntryKind.SECTION_BREAK,
             title='Persembahan')
+        # A template carries the fill-in / choice slot buttons, which a service does not.
+        # It is built here because the database cannot be written once Playwright's loop
+        # is running.
+        self.template = tatib.TataIbadah.objects.create(
+            name='Slot probe', kind=tatib.TataIbadahKind.TEMPLATE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.template, order_number=1, kind=tatib.ServiceEntryKind.CHOICE,
+            fill_kind=tatib.SlotKind.TEXT, title='Penutup')
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -318,6 +326,218 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
             document.querySelector('#readBody > .entry__add'), '::before').opacity""")
         self.assertEqual(opened, '0.6')
 
+    def test_the_row_controls_belong_to_their_own_families(self):
+        """Preview and Edit are outline buttons; Delete is a danger button. The three share a
+        box, a radius and a weight, but each answers in its own family's colour: the outline
+        pair takes the ink wash on press, Delete takes the danger wash.
+        """
+        page = self._page()
+        page.mouse.move(1400, 850)
+        page.locator('.tatib__item').first.hover()
+        page.wait_for_timeout(450)
+        faces = page.evaluate("""() => {
+          const acts = document.querySelector('.tatib__item .entry__acts');
+          const all = [...acts.querySelectorAll('.entry__ctrl')];
+          const pick = (el) => { const c = getComputedStyle(el);
+            return {cls: el.className, weight: c.fontWeight, radius: c.borderTopLeftRadius,
+                    color: c.color, bg: c.backgroundColor}; };
+          return all.map(pick);
+        }""")
+        self.assertTrue(faces, 'no row controls')
+        plain = [f for f in faces if 'entry__ctrl--danger' not in f['cls']]
+        danger = [f for f in faces if 'entry__ctrl--danger' in f['cls']]
+        self.assertTrue(plain, 'no outline row control')
+        self.assertTrue(danger, 'no danger row control')
+        for f in faces:
+            self.assertEqual(f['weight'], '600', f'the row controls disagree on weight: {f}')
+            self.assertEqual(f['radius'], '8px', f'the row controls disagree on radius: {f}')
+            self.assertEqual(f['bg'], 'rgba(0, 0, 0, 0)', f'a row control is not an outline: {f}')
+        for f in plain:
+            self.assertEqual(f['color'], 'rgb(100, 99, 87)',
+                             f'an outline row control is not wearing the outline ink: {f}')
+        for f in danger:
+            self.assertEqual(f['color'], 'rgb(179, 38, 30)',
+                             f'the danger row control is not wearing the danger ink: {f}')
+        # press belongs to each family: outline takes the ink wash, danger the danger wash
+        rules = page.evaluate("""() => {
+          const out = [];
+          for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            for (const r of list) {
+              if (r.selectorText && r.selectorText.includes(':active')
+                  && r.selectorText.includes('entry__ctrl')) {
+                out.push({sel: r.selectorText, bg: r.style.background || r.style.backgroundColor});
+              }
+            }
+          }
+          return out;
+        }""")
+        outline_press = [r for r in rules if 'not(.entry__ctrl--danger)' in r['sel']]
+        danger_press = [r for r in rules if 'entry__ctrl--danger:active' in r['sel']
+                        and 'not(.entry__ctrl--danger)' not in r['sel'] and 'svg' not in r['sel']]
+        self.assertTrue(outline_press, 'the outline row controls declare no press state')
+        self.assertIn('--ink', outline_press[0]['bg'], outline_press)
+        self.assertTrue(danger_press, 'the danger row control declares no press state')
+        self.assertIn('--danger-press-wash', danger_press[0]['bg'], danger_press)
+
+    def test_every_fill_in_and_choice_control_wears_the_owed_face(self):
+        """The work still owed stands out: the two slot buttons in the insert row and
+        + Add option in a choice row all wear the same dashed, focus-tinted face, at the
+        family's 600 weight, so the operator's eye goes to what still has to be filled in.
+        """
+        # the slot buttons exist only on a template, so this test reads that page
+        page = self._page(self.template)
+        page.mouse.move(1400, 850)
+        page.wait_for_timeout(500)
+        faces = page.evaluate("""() => {
+          const byText = (t) => [...document.querySelectorAll('button')]
+            .find(b => b.textContent.trim() === t);
+          const read = (el) => { if (!el) return null; const c = getComputedStyle(el);
+            return {border: c.borderTopStyle, color: c.color, weight: c.fontWeight}; };
+          return {'+ Fill-in': read(byText('+ Fill-in')),
+                  '+ Choice': read(byText('+ Choice')),
+                  '+ Add option': read(byText('+ Add option'))};
+        }""")
+        self.assertTrue(all(faces.values()), f'a control is missing: {faces}')
+        inks = {f['color'] for f in faces.values()}
+        self.assertEqual(len(inks), 1, f'the owed controls disagree on ink: {faces}')
+        self.assertNotEqual(list(inks)[0], 'rgb(100, 99, 87)',
+                            'an owed control still wears the quiet ink')
+        for name, f in faces.items():
+            self.assertEqual(f['border'], 'dashed', f'{name} is not dashed: {f}')
+            self.assertEqual(f['weight'], '600', f'{name} is off the family weight: {f}')
+
+        # the plain kinds must NOT wear it, or nothing stands out
+        plain = page.evaluate("""() => { const b = [...document.querySelectorAll('button')]
+            .find(x => x.textContent.trim() === '+ Text');
+          const c = getComputedStyle(b); return {color: c.color, weight: c.fontWeight}; }""")
+        self.assertEqual(plain['color'], 'rgb(100, 99, 87)',
+                         f'a plain kind took the owed ink: {plain}')
+        self.assertEqual(plain['weight'], '500', f'a plain kind took the owed weight: {plain}')
+
+    def test_insert_buttons_keep_their_face_on_hover_and_press(self):
+        """An insert button is dashed so it reads as an insert, not as a plain control. Hover
+        and press must keep the dashes and an owed button's focus ink: turning solid on hover
+        redrew it as a different family at exactly the moment the pointer found it.
+        """
+        page = self._page(self.template)
+        page.mouse.move(1400, 850)
+        page.wait_for_timeout(500)
+        states = page.evaluate("""() => {
+          const read = (sel) => { const b = document.querySelector(sel);
+            if (!b) return null; const c = getComputedStyle(b);
+            return {border: c.borderTopStyle, color: c.color, bg: c.backgroundColor}; };
+          return {owed: read('.entry__add-btn--slot'),
+                  plain: read('.entry__add-btn:not(.entry__add-btn--slot)')};
+        }""")
+        self.assertTrue(states['owed'] and states['plain'], states)
+
+        rules = page.evaluate("""() => { const out = [];
+          for (const sh of document.styleSheets) {
+            let list; try { list = sh.cssRules; } catch (e) { continue; }
+            for (const r of list) {
+              if (r.selectorText && r.selectorText.includes('entry__add-btn')
+                  && (r.selectorText.includes(':hover') || r.selectorText.includes(':active'))) {
+                out.push({sel: r.selectorText, style: r.style.borderStyle,
+                          border: r.style.borderColor, bg: r.style.background || r.style.backgroundColor});
+              }
+            }
+          }
+          return out; }""")
+        hovers = [r for r in rules if ':hover' in r['sel'] and 'active' not in r['sel']]
+        self.assertTrue(hovers, 'the insert buttons declare no hover state')
+        for r in hovers:
+            self.assertIn(r['style'], ('', 'dashed'),
+                          f'a hover rule turns the insert button solid: {r}')
+
+        actives = [r for r in rules if ':active' in r['sel']
+                   and 'not(.entry__add-btn--slot)' not in r['sel']
+                   and 'entry__add-btn--slot:active' not in r['sel']]
+        self.assertTrue(actives, 'the insert buttons declare no press state')
+
+        owed_active = [r for r in rules if 'entry__add-btn--slot:active' in r['sel']]
+        self.assertTrue(owed_active, 'the owed insert button declares no press state')
+        self.assertEqual(owed_active[0]['style'], 'dashed',
+                         'the owed button loses its dashes when pressed')
+
+    def test_the_sidebar_row_icons_are_one_family(self):
+        """The pencil and the bin sit in one row, in one box. They shared a radius but not a
+        face: Delete is forced to 600 by the danger rule, so Edit inherited the page's Arial
+        400; and their glyphs are drawn on different viewBoxes (20 and 24), so one declared
+        stroke-width renders lighter on one than the other. Weight, face and rendered weight
+        all agree now, so only the colour tells them apart.
+        """
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/tatib/')
+        page.wait_for_timeout(1000)
+        page.locator('li').filter(has=page.locator('.row-edit')).first.hover()
+        page.wait_for_timeout(400)
+        faces = page.evaluate("""() => {
+          const read = (sel) => { const el = document.querySelector(sel);
+            if (!el) return null; const c = getComputedStyle(el);
+            const svg = el.querySelector('svg'); const sc = svg ? getComputedStyle(svg) : null;
+            const r = svg ? svg.getBoundingClientRect() : null;
+            const vb = svg ? svg.getAttribute('viewBox') : null;
+            const declared = sc ? parseFloat(sc.strokeWidth) : null;
+            const units = vb ? parseFloat(vb.split(' ')[2]) : null;
+            let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+            for (const p of svg.querySelectorAll('path,rect,line')) {
+              const pr = p.getBoundingClientRect();
+              minX = Math.min(minX, pr.left); minY = Math.min(minY, pr.top);
+              maxX = Math.max(maxX, pr.right); maxY = Math.max(maxY, pr.bottom); }
+            return {weight: c.fontWeight,
+                    font: c.fontFamily.split(',')[0].replace(/"/g, ''),
+                    color: c.color,
+                    drawn: Math.max(maxX - minX, maxY - minY),
+                    rendered: (declared && units && r) ? declared * r.width / units : null}; };
+          return {edit: read('.row-edit'), del: read('.row-delete')};
+        }""")
+        page.close()
+        self.assertTrue(faces['edit'] and faces['del'], faces)
+        for name in ('edit', 'del'):
+            self.assertEqual(faces[name]['weight'], '600',
+                             f'the {name} icon is off the family weight: {faces[name]}')
+            self.assertNotIn('Arial', faces[name]['font'],
+                             f'the {name} icon still wears the browser face: {faces[name]}')
+        # one rendered stroke, whatever each glyph's viewBox says
+        self.assertAlmostEqual(faces['edit']['rendered'], faces['del']['rendered'], delta=0.12,
+                               msg=f'the two glyphs render at different weights: {faces}')
+        # and one drawn size: the pencil's path fills less of its viewBox, so its box is
+        # enlarged until the mark it actually draws matches the bin's
+        self.assertAlmostEqual(faces['edit']['drawn'], faces['del']['drawn'], delta=1.5,
+                               msg=f'the two glyphs draw at different sizes: {faces}')
+        # only the colour separates them
+        self.assertNotEqual(faces['edit']['color'], faces['del']['color'],
+                            f'the danger icon lost its danger colour: {faces}')
+
+        # Edit is an outlined button like the bin: it answers hover and press
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/tatib/')
+        page.wait_for_timeout(1000)
+        page.locator('li').filter(has=page.locator('.row-edit')).first.hover()
+        page.wait_for_timeout(400)
+        states = page.evaluate("""() => {
+          const read = () => { const c = getComputedStyle(document.querySelector('.row-edit'));
+            return {bg: c.backgroundColor, border: c.borderTopColor}; };
+          return {rest: read()};
+        }""")
+        page.locator('.row-edit').first.hover()
+        page.wait_for_timeout(250)
+        states['hover'] = page.evaluate("""() => { const c = getComputedStyle(document.querySelector('.row-edit'));
+          return {bg: c.backgroundColor, border: c.borderTopColor}; }""")
+        page.mouse.down()
+        page.wait_for_timeout(250)
+        states['press'] = page.evaluate("""() => { const c = getComputedStyle(document.querySelector('.row-edit'));
+          return {bg: c.backgroundColor, border: c.borderTopColor}; }""")
+        page.mouse.up()
+        page.close()
+        self.assertNotEqual(states['hover']['bg'], states['rest']['bg'],
+                            f'Edit does not answer the hover: {states}')
+        self.assertNotEqual(states['hover']['border'], states['rest']['border'],
+                            f'Edit does not take the focus border: {states}')
+        self.assertNotEqual(states['press']['bg'], states['hover']['bg'],
+                            f'Edit press looks the same as hover: {states}')
+
     def test_the_bar_does_not_cover_the_entry_controls(self):
         page = self._page()
         page.mouse.move(1400, 850)
@@ -334,7 +554,7 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
         }""")
         self.assertEqual(hits, [True, True, True], 'the open bar covers the controls')
 
-    def test_a_hovered_button_is_solid_and_opaque(self):
+    def test_a_hovered_button_keeps_its_dashes_and_an_opaque_fill(self):
         page = self._page()
         page.mouse.move(1400, 850)
         page.locator('.tatib__item').first.hover()
@@ -355,7 +575,8 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
           return { style: cs.borderStyle, background: cs.backgroundColor };
         }""")
         self.assertIsNotNone(hovered, 'no button took the hover')
-        self.assertEqual(hovered['style'], 'solid')
+        self.assertEqual(hovered['style'], 'dashed',
+                         'hover turned the insert button solid')
         self.assertNotIn('rgba', hovered['background'],
                          'the hover fill must be opaque: %r' % (hovered,))
 

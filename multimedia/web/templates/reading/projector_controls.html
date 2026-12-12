@@ -7,6 +7,9 @@
     <path d="M9 6h11M9 12h11M9 18h11"/>
     <path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4"/>
   </symbol>
+  <symbol id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.6 4.6"/>
+  </symbol>
   <symbol id="arrow-right" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 8h10m-4-4 4 4-4 4"/>
   </symbol>
@@ -31,7 +34,7 @@
   </symbol>
 </svg>
   <div class="cue" id="corner-cue" aria-label="Current position and next entry">
-    <button type="button" class="cue-service" id="cue-service" aria-label="Service entries" aria-expanded="false" aria-controls="entry-list" title="Service entries"><svg aria-hidden="true"><use href="#service-list-icon"/></svg></button><span class="cue-separator" aria-hidden="true">·</span>
+    <button type="button" class="cue-service" id="cue-service" aria-label="Service entries" aria-expanded="false" aria-controls="entry-list" title="Service entries"><svg aria-hidden="true"><use href="#service-list-icon"/></svg></button><button type="button" class="cue-find" id="cue-find" aria-label="Passage or song search" aria-expanded="false" aria-controls="projectorFind" title="Passage or song search (G)"><svg aria-hidden="true"><use href="#search-icon"/></svg></button><span class="cue-separator" aria-hidden="true">·</span>
     <span id="cue-prefix"></span><span class="cue-baits" id="cue-baits" aria-label="Choose a bait"></span><span class="cue-progress" id="cue-progress"></span>
     <button type="button" class="cue-next" id="cue-next" aria-label="Go to next entry">
       <span class="cue-arrow" id="cue-arrow" aria-hidden="true"><svg><use href="#arrow-right"/></svg></span><span id="cue-next-name"></span>

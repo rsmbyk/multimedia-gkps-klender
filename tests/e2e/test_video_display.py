@@ -244,3 +244,42 @@ class VideoDisplayE2ETests(StaticLiveServerTestCase):
         row.locator('[data-preview-open]').evaluate('(button) => button.click()')
         expect(page.locator('.preview__video-unavailable')).to_be_visible()
         page.close()
+
+    def test_projector_video_play_uses_the_family_without_scaling(self):
+        page = self._page(f'/projector?service={self.service.pk}')
+        page.keyboard.press('Space')
+        selector = '.screen.is-active .screen__video-play'
+        for _ in range(6):
+            if page.locator(selector).count():
+                break
+            page.keyboard.press('Control+ArrowRight')
+            page.wait_for_timeout(400)
+        expect(page.locator(selector)).to_be_visible()
+
+        measure = """(selector) => {
+          const el = document.querySelector(selector);
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          return { bg: cs.backgroundColor, transform: cs.transform,
+                   box: [Math.round(r.width), Math.round(r.height)] };
+        }"""
+        state = lambda: page.evaluate(measure, selector)
+
+        rest = state()
+        assert 57 <= rest['box'][0] <= 58 and 57 <= rest['box'][1] <= 58, rest
+        assert 'scale' not in rest['transform'], rest
+
+        page.hover(selector)
+        page.wait_for_timeout(300)
+        hover = state()
+        assert hover['box'] == rest['box'], (hover, rest)
+        assert int(re.search(r'[\d.]+', hover['bg']).group()) > int(re.search(r'[\d.]+', rest['bg']).group())
+
+        page.mouse.down()
+        page.wait_for_timeout(250)
+        pressed = state()
+        assert pressed['box'] == rest['box'], (pressed, rest)
+        assert 'scale' not in pressed['transform'], pressed
+        assert int(re.search(r'[\d.]+', pressed['bg']).group()) < int(re.search(r'[\d.]+', hover['bg']).group())
+        page.mouse.up()
+        page.close()

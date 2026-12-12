@@ -227,6 +227,14 @@
   }, true);
 
   function focusFirst(scope) {
+    /* A new passage opens on its Book field: the first control is the hidden book
+       select, which cannot take focus, so the search field is the real first stop
+       (spec 272). Edit keeps the stored book and does not move focus. */
+    var scripture = scope.querySelector('form[data-entry-form="scripture"]');
+    if (scripture && scripture.dataset.entryMode !== 'edit') {
+      var bookSearch = scripture.querySelector('#entry-book-search');
+      if (bookSearch) { bookSearch.focus(); return; }
+    }
     var first = scope.querySelector(
       '.editor__picker-trigger:not([disabled]), input[type="text"]:not([disabled]), ' +
       'textarea:not([disabled]), select:not([disabled])');
@@ -244,7 +252,7 @@
       onLoad: function (html) {
         content.innerHTML = html;
         markOrigin();
-        wire(content);
+        wire(content, { openBookFilter: true });
         if (slotTarget) {
           /* A slot is validated, never saved: the form posts to the validate endpoint
              with the slot's id, and generate.js paints the row from the answer. */
@@ -270,7 +278,8 @@
       slotValidateUrl = validateUrl;
       return load(newUrl(kind, tatib, '', '', entryPk),
                   kind === 'choice' ? 'Add choice' : 'Add fill-in');
-    }
+    },
+    closeMenus: closeMenus
   };
 
   modal.addEventListener('close', function () { slotTarget = null; });
@@ -372,13 +381,57 @@
     return [].slice.call(scope.querySelectorAll('[data-picker-trigger]'));
   }
 
-  function closeMenus(scope) {
-    [].slice.call(scope.querySelectorAll('.editor__picker-menu')).forEach(function (menu) {
+  /* A picker menu is a popover: it renders in the top layer, above the modal dialog,
+     and its fixed positioning resolves against the viewport instead of the dialog's
+     box. That last part matters — nested inside the dialog, Firefox positions the
+     fixed menu from the dialog's origin, so it lands offset from its trigger and
+     behind the dialog and reads as "the dropdown never opened". The popover also
+     sidesteps the dialog's clipping without abandoning the viewport placement. */
+  function openMenu(menu) {
+    if (!menu) return;
+    menu.setAttribute('popover', 'manual');
+    menu.hidden = false;
+    if (menu.showPopover && !menu.matches(':popover-open')) {
+      try { menu.showPopover(); } catch (err) { /* older browser: hidden is enough */ }
+    }
+    placeMenu(menu);
+  }
+  function closeMenu(menu, immediate) {
+    if (!menu) return;
+    if (menu.dataset.closing && !immediate) return;
+    menu.classList.remove('closing');
+    menu.dataset.closing = '';
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (immediate || !menu.hidePopover || !menu.matches(':popover-open') || reduce) {
+      if (menu.hidePopover && menu.matches(':popover-open')) {
+        try { menu.hidePopover(); } catch (err) { /* ignore */ }
+      }
       menu.hidden = true;
+      return;
+    }
+    menu.dataset.closing = 'true';
+    menu.classList.add('closing');
+    window.setTimeout(function () {
+      menu.classList.remove('closing');
+      menu.dataset.closing = '';
+      if (menu.hidePopover && menu.matches(':popover-open')) {
+        try { menu.hidePopover(); } catch (err) { /* ignore */ }
+      }
+      menu.hidden = true;
+    }, 190);
+  }
+  function closeMenus(scope, immediate) {
+    [].slice.call(scope.querySelectorAll('.editor__picker-menu')).forEach(function (menu) {
+      closeMenu(menu, immediate);
     });
-    [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]')).forEach(function (trigger) {
-      trigger.setAttribute('aria-expanded', 'false');
-    });
+    var triggers = [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]'));
+    var finish = function () {
+      triggers.forEach(function (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+      });
+    };
+    if (immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else window.setTimeout(finish, 190);
   }
 
   /* Keep a menu against the viewport, not the dialog (spec 040). The dialog's content
@@ -409,6 +462,10 @@
       menu.style.top = (box.bottom + gap) + 'px';
       menu.style.bottom = 'auto';
     }
+    /* The exit scales from the trigger, not the menu's own centre. */
+    var menuBox = menu.getBoundingClientRect();
+    menu.style.setProperty('--picker-origin-x', (box.left + box.width / 2 - menuBox.left) + 'px');
+    menu.style.setProperty('--picker-origin-y', (box.top + box.height / 2 - menuBox.top) + 'px');
   }
 
   function placeOpenMenus(scope) {
@@ -425,23 +482,104 @@
       trigger.addEventListener('click', function (event) {
         event.preventDefault();
         if (trigger.disabled) return;
-        var opening = menu.hidden;
-        closeMenus(scope);
-        if (!opening) return;
-        menu.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
-        placeMenu(menu);
+        if (!menu.hidden) { closeMenus(scope, true); return; }
+        showPicker(trigger);
         var field = menu.querySelector('input[type="search"]');
         if (field) field.focus();
       });
+      /* The keyboard path: Tab lands on the trigger and opens the menu without
+         moving the ring (spec 273, US5); ArrowDown/Up, Enter or Space then enter
+         the list. Tab away closes it and commits nothing. */
+      trigger.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp'
+            || event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          enterPicker(trigger, event.key);
+          return;
+        }
+        if (event.key === 'Tab') {
+          /* Tab away closes the list and lets the browser move to the next
+             control. Landing on the trigger is the focusin opener's job: it
+             fires when the browser moves focus there, so this handler must
+             not reopen a list the operator just closed (otherwise the first
+             Tab after closing re-opens the same dropdown). */
+          if (!menu.hidden) closeMenus(scope);
+          return;
+        }
+        if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeMenus(scope);
+        }
+      });
     });
   }
+
+  /* Open a picker's menu and leave the ring on its trigger. The list is built
+     with its current choice active, the way a click leaves it. */
+  function showPicker(trigger) {
+    var picker = trigger.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    if (!trigger || trigger.disabled || !menu) return false;
+    closeMenus(trigger.closest('#editorContent') || document, true);
+    openMenu(menu);
+    trigger.setAttribute('aria-expanded', 'true');
+    var list = picker.querySelector('[data-picker-options]');
+    if (list) {
+      var options = [].slice.call(list.querySelectorAll('[data-picker-option]'))
+        .filter(function (option) { return !option.hidden && !option.disabled; });
+      var chosen = options.findIndex(function (option) {
+        return option.getAttribute('aria-selected') === 'true';
+      });
+      setActiveOption(list, chosen >= 0 ? chosen : 0);
+    }
+    return true;
+  }
+
+  /* Move into the menu from its trigger: the filter takes the ring and the list
+     lands on the first (ArrowDown) or last (ArrowUp) option when nothing is
+     chosen, one past the current choice otherwise. */
+  function enterPicker(trigger, key) {
+    var picker = trigger.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    var list = picker && picker.querySelector('[data-picker-options]');
+    var filter = menu && menu.querySelector('input[type="search"]');
+    if (!filter || !list) return false;
+    if (menu.hidden) showPicker(trigger);
+    var options = [].slice.call(list.querySelectorAll('[data-picker-option]'))
+      .filter(function (option) { return !option.hidden && !option.disabled; });
+    if (!options.length) { filter.focus(); return true; }
+    var chosen = options.findIndex(function (option) {
+      return option.getAttribute('aria-selected') === 'true';
+    });
+    var target;
+    if (key === 'ArrowUp') target = chosen >= 0 ? Math.max(0, chosen - 1) : options.length - 1;
+    else if (key === 'ArrowDown') target = chosen >= 0 ? Math.min(options.length - 1, chosen + 1) : 0;
+    else target = chosen >= 0 ? chosen : 0;
+    setActiveOption(list, target);
+    filter.focus();
+    return true;
+  }
+
+  /* Tab arriving at a trigger opens its menu (spec 273, US5). A mouse click or
+     the dialog opening on its own must not: the click path keeps its own focus
+     into the filter, and a programmatic focus opens nothing. */
+  var lastTabAt = 0;
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Tab') lastTabAt = Date.now();
+  }, true);
+  document.addEventListener('focusin', function (event) {
+    var trigger = event.target.closest && event.target.closest('[data-picker-trigger]');
+    if (!trigger || trigger.disabled) return;
+    if (Date.now() - lastTabAt > 1200) return;
+    showPicker(trigger);
+  }, true);
 
   /* A click outside every picker closes what is open. */
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest || target.closest('.editor__picker')) return;
-    closeMenus(content);
+    closeMenus(content, false);
   });
   /* Escape closes an open menu, not the whole dialog. */
   content.addEventListener('keydown', function (event) {
@@ -449,7 +587,32 @@
     if (!content.querySelector('.editor__picker-menu:not([hidden])')) return;
     event.preventDefault();
     event.stopPropagation();
-    closeMenus(content);
+    closeMenus(content, false);
+  });
+  /* Escape from the editor modal: dirty-form guard (spec 266 P4). Shared
+     modal with editors.js; the leave dialog (#editorLeaveDialog) and its
+     Stay/Leave buttons are already wired. Only the editor modal and its
+     leave dialog own Escape here; if any other dialog (copy confirmation,
+     media) is open, Escape is left to that dialog. */
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.repeat) return;
+    var leaveEl = leaveLayer();
+    var openDialogs = document.querySelectorAll('dialog[open]');
+    for (var i = 0; i < openDialogs.length; i++) {
+      var other = openDialogs[i];
+      if (other !== modal && other !== leaveEl) return; /* another dialog owns Escape */
+    }
+    if (!modal.open && !(leaveEl && leaveEl.open)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    /* Escape closes an open picker menu, not the dialog. */
+    if (content.querySelector('.editor__picker-menu:not([hidden])')) {
+      if (window.gkpsEntry && window.gkpsEntry.closeMenus) window.gkpsEntry.closeMenus(content, false);
+      return;
+    }
+    if (leaveEl && leaveEl.open) { hideLeave(true); return; } /* Escape cancels the prompt */
+    if (formDirty()) { showLeave(); return; }
+    close();
   });
   /* the modal scrolls under an open menu: re-fit it rather than let it clip */
   var pickerScrollGeneration = 0;
@@ -468,8 +631,10 @@
   modal.addEventListener('cancel', function (event) {
     if (!content.querySelector('.editor__picker-menu:not([hidden])')) return;
     event.preventDefault();
-    closeMenus(content);
+    closeMenus(content, true);
   });
+  /* A popover outlives its dialog in the top layer; drop it with the dialog. */
+  modal.addEventListener('close', function () { closeMenus(content, true); });
 
   /* A search combobox: the field is the trigger and the filter is typed into it.
      The song picker drives the same contract from wireSongPicker; this helper gives
@@ -493,13 +658,12 @@
     }
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
-      if (config.scope) closeMenus(config.scope);
-      menu.hidden = false;
+      if (config.scope) closeMenus(config.scope, true);
+      openMenu(menu);
       input.setAttribute('aria-expanded', 'true');
-      placeMenu(menu);
     }
     function hideMenu() {
-      menu.hidden = true;
+      closeMenu(menu, false);
       input.setAttribute('aria-expanded', 'false');
     }
     function refresh() {
@@ -521,6 +685,10 @@
       }, 0);
       runQuery();
     });
+    /* Opening the form leaves this field focused — the dialog takes the first
+       control — so the first click produces no focus event and the menu stayed
+       shut until the operator typed. Clicking is what they do; open on it too. */
+    input.addEventListener('click', function () { runQuery(); });
     input.addEventListener('input', function () {
       window.clearTimeout(input.dataset.comboTimer);
       input.dataset.comboTimer = window.setTimeout(runQuery, 140);
@@ -563,7 +731,7 @@
      still end a range, and turns the control off (with its hover note) when the
      start verse is the last one in the chapter. */
 
-  function wireScripture(scope) {
+  function wireScripture(scope, options) {
     var picker = pickerOf(scope, 'book');
     if (!picker) return;
     var select = scope.querySelector('[name=book_translation]');
@@ -581,6 +749,7 @@
       ? [].slice.call(translationToggle.querySelectorAll('[data-edition-option]')) : [];
     if (!select || !chapter || !from || !to) return;
     if (!bookSearch || !bookList) return;
+    var form = select.closest('form');
 
     var verses = [];
 
@@ -635,7 +804,7 @@
         event.preventDefault();
         control.value = item.dataset.value;
         renderRangeControl(control);
-        closeMenus(scope);
+        closeMenus(scope, false);
         control.dispatchEvent(new Event('change', { bubbles: true }));
       });
     }
@@ -761,6 +930,7 @@
           syncTo();
           keep(to, wantedTo);
           renderRangeControl(to);
+          if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
           return verses;
         })
         .catch(function () {
@@ -769,6 +939,7 @@
           from.innerHTML = '';
           renderRangeControl(from);
           syncTo();
+          if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
           if (feedback) feedback.showFailure('Could not load chapter verses',
             'The selected chapter’s verses could not be loaded. Try again.');
         });
@@ -896,6 +1067,12 @@
       [chapter, from, to].forEach(renderRangeControl);
       filterBooks('');
     }
+    /* A new passage opens with the book filter already open (spec 272), like the song
+       picker's add form. A 400 re-render wires without the flag, so an edited-in error
+       does not yank the menu open under the operator. Edit never opens it. */
+    if (options && options.openBookFilter && form.dataset.entryMode !== 'edit') {
+      bookCombo.show();
+    }
 
     chapter.addEventListener('change', function () {
       renderRangeControl(chapter);
@@ -956,8 +1133,11 @@
     var form = picker.closest('form');
     var all = form && form.querySelector('[data-verse-all]');
     var clear = form && form.querySelector('[data-verse-clear]');
-    if (all) all.disabled = !boxes.length || checked.length === boxes.length;
-    if (clear) clear.disabled = !checked.length;
+    /* All/Clear stay tab stops even when they do nothing, so the ring order is
+       always All → Clear → tiles → Save → Cancel; unavailability is aria-disabled,
+       which keeps them focusable (a disabled button would be skipped). */
+    if (all) all.setAttribute('aria-disabled', (!boxes.length || checked.length === boxes.length) ? 'true' : 'false');
+    if (clear) clear.setAttribute('aria-disabled', checked.length ? 'false' : 'true');
     if (panel) {
       /* A picked song with no verses keeps the section and shows only its summary row
          (spec 235); only "no song at all" collapses the whole field. */
@@ -1010,12 +1190,11 @@
       if (options[active]) scrollOptionIntoView(options[active], list);
     }
     function showMenu() {
-      menu.hidden = false;
+      openMenu(menu);
       search.setAttribute('aria-expanded', 'true');
-      placeMenu(menu);
     }
     function hideMenu() {
-      menu.hidden = true;
+      closeMenu(menu, false);
       search.setAttribute('aria-expanded', 'false');
     }
     function find(query) {
@@ -1080,6 +1259,12 @@
       if (!list.innerHTML.trim()) find(search.value.trim());
       else showMenu();
     });
+    /* As with the book field, the form can open with the search already focused,
+       and then the first click raises no focus event. Click opens the list too. */
+    search.addEventListener('click', function () {
+      if (!list.innerHTML.trim()) find(search.value.trim());
+      else showMenu();
+    });
     search.addEventListener('input', function () {
       window.clearTimeout(search.dataset.timer);
       search.dataset.timer = window.setTimeout(function () { find(search.value.trim()); }, 140);
@@ -1096,6 +1281,39 @@
         choose(options[active]);
       } else if (event.key === 'Tab' && !menu.hidden) {
         var tabbed = active >= 0 && options[active] ? options[active] : options[0];
+        var form = search.closest('form');
+        var panel = form && form.querySelector('[data-verse-panel]');
+        var collapsed = !!(panel && panel.hidden);
+        if (tabbed && panel && collapsed) {
+          /* Choosing a song loads its verses, which reveals the verse panel
+             after the fetch. The Tab that commits it must not land on the
+             field after the panel (Cancel) while the panel is still hidden:
+             wait for the panel and its All button, then put the ring there. */
+          event.preventDefault();
+          choose(tabbed);
+          var tries = 0;
+          var timer = window.setInterval(function () {
+            tries += 1;
+            if (!panel.hidden && panel.dataset.empty === 'true') {
+              window.clearInterval(timer);
+              tabToNextField(event, search, null);
+              return;
+            }
+            var all = panel.querySelector('[data-verse-all]');
+            /* Focus All even when every verse is ticked (it is aria-disabled but
+               still a stop); the panel with no verses at all has no quick row. */
+            if (!panel.hidden && panel.dataset.empty !== 'true' && all) {
+              window.clearInterval(timer);
+              all.focus();
+              return;
+            }
+            if (tries > 25) {
+              window.clearInterval(timer);
+              tabToNextField(event, search, null);
+            }
+          }, 60);
+          return;
+        }
         tabToNextField(event, search, function () {
           if (tabbed) choose(tabbed);
         });
@@ -1110,7 +1328,11 @@
     });
 
     /* Verse tiles: native checkboxes stay the value carrier; a drag only previews. */
-    box.addEventListener('change', syncVerse);
+    box.addEventListener('change', function () {
+      syncVerse();
+      var form = box.closest('form');
+      if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     box.addEventListener('click', function (event) {
       if (!suppressClick) return;
       event.preventDefault();
@@ -1176,10 +1398,12 @@
     var allButton = scope.querySelector('[data-verse-all]');
     var clearButton = scope.querySelector('[data-verse-clear]');
     if (allButton) allButton.addEventListener('click', function () {
+      if (allButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = true; });
       syncVerse();
     });
     if (clearButton) clearButton.addEventListener('click', function () {
+      if (clearButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = false; });
       syncVerse();
     });
@@ -1204,6 +1428,57 @@
     });
   }
 
+  /* One Save gate per required-field rule: `test` is re-run on every input/change
+     and the primary action follows it. The entry forms name the fields they need
+     (the pickers write the hidden selects; the verses are checkboxes), so the
+     rule is read from the same controls the form submits. */
+  function entryRequired(form, test) {
+    var save = form.querySelector('.editor__save');
+    if (!save) return;
+    function sync() { save.disabled = !test(); }
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    sync();
+  }
+
+  /* spec: a passage needs a book, a chapter and a starting verse (the ending is
+     optional). All three land in the hidden selects the pickers write. */
+  function wireScriptureSave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-entry-form="scripture"]'), function (form) {
+        var value = function (name) {
+          var field = form.querySelector('[name="' + name + '"]');
+          return !!(field && field.value);
+        };
+        entryRequired(form, function () {
+          return value('book_translation') && value('chapter') && value('verse_start');
+        });
+      });
+  }
+
+  /* spec: a song entry needs a song and at least one verse of it. */
+  function wireSongSave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-entry-form="song"]'), function (form) {
+        var song = form.querySelector('[name="song"]');
+        entryRequired(form, function () {
+          return !!(song && song.value)
+            && form.querySelectorAll('[name="verses"]:checked').length > 0;
+        });
+      });
+  }
+
+  /* The legacy row form (spec 007): a text row needs its text; an end-of-section
+     note holds none, so it has no required field and stays enabled. */
+  function wireLegacySave(scope) {
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('form[data-old-item-form="text"]'), function (form) {
+        var text = form.querySelector('[name="text"]');
+        if (!text) return;
+        entryRequired(form, function () { return text.value.trim() !== ''; });
+      });
+  }
+
   function wireScreenMode(scope) {
     var switcher = scope.querySelector('[data-create-screen-mode]');
     if (!switcher) return;
@@ -1222,11 +1497,14 @@
     });
   }
 
-  function wire(scope) {
+  function wire(scope, options) {
     wirePickerMenus(scope);
-    wireScripture(scope);
+    wireScripture(scope, options);
     wireSongPicker(scope);
     wireTextSave(scope);
+    wireScriptureSave(scope);
+    wireSongSave(scope);
+    wireLegacySave(scope);
     wireScreenMode(scope);
     if (window.gkpsMediaEntry) window.gkpsMediaEntry.wire(scope);
   }
@@ -1239,12 +1517,13 @@
   function confirmDelete(id, oldItem) {
     announce('');
     content.innerHTML =
-      '<div class="editor__confirm">'
-      + '<p class="editor__confirm-title">Delete this ' + (oldItem ? 'row' : 'entry') + '?</p>'
-      + '<p class="editor__hint">The service order stays as it was otherwise; only this item goes.</p>'
+      '<div class="editor__confirm editor__confirm--entry">'
+      + '<h3 class="editor__confirm-title">Delete this ' + (oldItem ? 'row' : 'entry') + '?</h3>'
+      + '<p class="confirm__lead">The service order stays as it was otherwise; only this item goes.</p>'
       + '<div class="editor__actions">'
       + '<button type="button" class="editor__cancel" data-editor-close>Cancel</button>'
-      + '<button type="button" class="editor__danger" data-confirm-delete data-enter-delete>Delete</button>'
+      + '<button type="button" class="editor__danger editor__danger--confirm" data-confirm-delete data-enter-delete>Delete '
+      + (oldItem ? 'row' : 'entry') + '</button>'
       + '</div></div>';
     if (!modal.open) modal.showModal();
     markOrigin();
