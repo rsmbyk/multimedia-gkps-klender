@@ -369,6 +369,28 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => document.querySelector('#mediaStage video').paused"))
         context.close()
 
+    def test_guard_prompts_when_stepping_to_video_rest_row(self):
+        """Stepping within the video entry to its trailing rest row leaves the
+        playing screen, so the guard must prompt exactly like an entry switch."""
+        context, dock, source = self._open_pair()
+        self._play_video(dock, source, seconds=1.0)
+        before = dock.evaluate("() => localStorage.getItem('gkps-display')")
+        dock.locator('#nextBtn').click()
+        dock.wait_for_selector('#mediaSwitchPrompt:not([hidden])')
+        self.assertEqual(dock.evaluate("() => localStorage.getItem('gkps-display')"), before)
+        dock.locator('#mediaPromptStay').click()
+        source.wait_for_timeout(500)
+        self.assertTrue(self._info(source)['playing'])
+        dock.locator('#nextBtn').click()
+        dock.wait_for_selector('#mediaSwitchPrompt:not([hidden])')
+        dock.locator('#mediaPromptSwitch').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === false; }")
+        source.wait_for_function(
+            "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        context.close()
+
     def test_video_transport_play_pause_stop_semantics(self):
         context, dock, source = self._open_pair()
         self._play_video(dock, source, seconds=1.2)

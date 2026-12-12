@@ -2732,16 +2732,14 @@
     var i = readMediaInfo276();
     return i ? i.entry_key : null;
   }
-  function entryKeyForCall276(service, screen) {
-    var data = cache[service];
-    if (!data) return null;
-    for (var i = 0; i < data.entries.length; i++) {
-      var entry = data.entries[i];
-      if (screen >= entry.start && screen <= entry.end) {
-        return entry.pk != null ? 'entry-' + entry.pk : entry.key;
-      }
-    }
-    return null;
+  /* The guard compares screens, not entries: moving within the video
+     entry to its trailing rest row is still leaving the playing screen. */
+  function screenKey276(service, screen) {
+    return service == null ? null : Number(service) + ':' + (Number(screen) || 0);
+  }
+  function currentScreenKey276() {
+    var st = gkpsDisplay.read();
+    return screenKey276(st.service, st.screen);
   }
   function showMediaPrompt276(onConfirm) {
     mediaPromptPending276 = onConfirm;
@@ -2754,7 +2752,7 @@
   function guardMove276(targetKey, exec) {
     var info = readMediaInfo276();
     if (mediaGuardOff276 || !info || !info.playing) { exec(); return; }
-    if (targetKey && targetKey === info.entry_key) { exec(); return; }
+    if (targetKey && targetKey === currentScreenKey276()) { exec(); return; }
     if (!elMediaPrompt276.hidden) return;
     showMediaPrompt276(function () {
       writeMediaCmd276({intent: 'pause'});
@@ -2801,12 +2799,12 @@
     var origResume = gkpsDisplay.resume;
     var origStepGoto = gkpsDisplay.stepGoto;
     gkpsDisplay.show = function (service, screen) {
-      guardMove276(entryKeyForCall276(Number(service), Number(screen) || 0),
+      guardMove276(screenKey276(Number(service), Number(screen) || 0),
                    function () { origShow(service, screen); });
     };
     gkpsDisplay.screen = function (screen) {
       var st = gkpsDisplay.read();
-      guardMove276(entryKeyForCall276(st.service, Number(screen) || 0),
+      guardMove276(screenKey276(st.service, Number(screen) || 0),
                    function () { origScreen(screen); });
     };
     gkpsDisplay.goTo = function (g) {
@@ -2814,7 +2812,7 @@
     };
     gkpsDisplay.back = function () {
       var st = gkpsDisplay.read();
-      guardMove276(entryKeyForCall276(st.service, st.screen),
+      guardMove276(screenKey276(st.service, st.screen),
                    function () { origBack(); });
     };
     gkpsDisplay.release = function () {
@@ -2828,7 +2826,7 @@
     };
     gkpsDisplay.resume = function () {
       var st = gkpsDisplay.read();
-      guardMove276(entryKeyForCall276(st.service, st.screen),
+      guardMove276(screenKey276(st.service, st.screen),
                    function () { origResume(); });
     };
     gkpsDisplay.stepGoto = function (position) {
