@@ -2685,7 +2685,27 @@
     return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
   }
   var seekDragging276 = false;
-  elSeek276.addEventListener('pointerdown', function () { seekDragging276 = true; });
+  var seekLastCommit276 = 0;
+  /* Seek on press-down and live while dragging (throttled), final commit on
+     release — the clip follows the thumb instead of jumping at let-go. */
+  function commitSeek276() {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video') return;
+    var info = readMediaInfo276();
+    var dur = info ? Number(info.duration_s) || 0 : 0;
+    if (!dur) return;
+    seekLastCommit276 = Date.now();
+    var cmdNow = readMediaCmd276() || {};
+    writeMediaCmd276({
+      entry_key: m.key,
+      seek_s: (Number(elSeek276.value) / 1000) * dur,
+      seek_seq: (Number(cmdNow.seek_seq) || 0) + 1
+    });
+  }
+  elSeek276.addEventListener('pointerdown', function () {
+    seekDragging276 = true;
+    commitSeek276();
+  });
   elSeek276.addEventListener('input', function () {
     var info = readMediaInfo276();
     var dur = info ? Number(info.duration_s) || 0 : 0;
@@ -2693,20 +2713,11 @@
       elSeekTime276.textContent = mediaClock276((Number(elSeek276.value) / 1000) * dur) +
         ' / ' + mediaClock276(dur);
     }
+    if (Date.now() - seekLastCommit276 > 120) commitSeek276();
   });
   elSeek276.addEventListener('change', function () {
     seekDragging276 = false;
-    var m = liveMediaEntry();
-    if (!m || m.family !== 'video') return;
-    var info = readMediaInfo276();
-    var dur = info ? Number(info.duration_s) || 0 : 0;
-    if (!dur) return;
-    var cmdNow = readMediaCmd276() || {};
-    writeMediaCmd276({
-      entry_key: m.key,
-      seek_s: (Number(elSeek276.value) / 1000) * dur,
-      seek_seq: (Number(cmdNow.seek_seq) || 0) + 1
-    });
+    commitSeek276();
   });
 
   /* ---------- the joystick: spring-back rate pad, pointer-only ------------ */

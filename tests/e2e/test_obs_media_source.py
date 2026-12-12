@@ -428,6 +428,13 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " return i && i.duration_s > 5; }")
         self.assertTrue(dock.locator('#mediaSeekWrap').is_visible())
         self.assertFalse(dock.locator('#joypad').is_visible())
+        # press-down itself commits the seek (no release needed)
+        dock.evaluate(
+            "() => { const el = document.getElementById('mediaSeek'); el.value = '250';"
+            " el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); }")
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.position_s > 2 && i.position_s < 5; }")
         dock.evaluate(
             "() => { const el = document.getElementById('mediaSeek'); el.value = '500';"
             " el.dispatchEvent(new Event('input', {bubbles: true}));"
