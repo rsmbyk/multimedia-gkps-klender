@@ -339,6 +339,19 @@
     var p = v.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === 'AbortError') return;   /* interrupted by a newer command */
+      if (err && err.name === 'NotAllowedError') {
+        /* No user activation in this document (the gesture was a dock press
+           in another tab/window): muted playback is always allowed, and
+           unmuting after the start is not policed. OBS's browser never
+           reaches this path — its first play succeeds with sound. */
+        v.muted = true;
+        var p2 = v.play();
+        if (p2 && p2.then) {
+          p2.then(function () { v.muted = false; publish(true); })
+            .catch(function () { info.playing = false; publish(true); });
+        }
+        return;
+      }
       info.playing = false; publish(true);
     });
   }
@@ -362,8 +375,8 @@
     if (!held || held.family !== 'video' || !videoCtl || !videoCtl.video) return;
     try { videoCtl.video.currentTime = 0; } catch (e) { /* no metadata yet */ }
     if (held) memSet(held.key, {position_s: 0});
-    var p = videoCtl.video.play();
-    if (p && p.catch) p.catch(function () { info.playing = false; publish(true); });
+    videoCtl.video.pause();
+    playVideo();
   }
 
   /* Scene signals (D001): becoming active restarts; reaching program

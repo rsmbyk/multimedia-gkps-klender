@@ -344,6 +344,27 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " return i && i.playing === true; }")
         context.close()
 
+    def test_play_falls_back_to_muted_start_when_unmuted_blocked(self):
+        """Chrome tabs: a dock press carries no activation in the source
+        document, so unmuted play() rejects NotAllowedError. The source
+        starts muted (always allowed) and unmutes once playing."""
+        context, dock, source = self._open_pair()
+        source.evaluate(
+            "() => { const orig = HTMLMediaElement.prototype.play;"
+            " HTMLMediaElement.prototype.play = function () {"
+            "   if (!this.muted) { const e = new Error('blocked'); e.name = 'NotAllowedError';"
+            "     return Promise.reject(e); }"
+            "   return orig.call(this); }; }")
+        self._project(dock, self.VIDEO)
+        self._wait_info(source, 'media-')
+        source.wait_for_selector('#mediaStage video')
+        dock.locator('#playPauseBtn').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " const v = document.querySelector('#mediaStage video');"
+            " return i && i.playing === true && v && v.muted === false; }")
+        context.close()
+
     def test_video_transport_play_pause_stop_semantics(self):
         context, dock, source = self._open_pair()
         self._play_video(dock, source, seconds=1.2)
