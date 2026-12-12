@@ -272,10 +272,12 @@
         else pauseVideo();
       });
       host.appendChild(el);
-      window.GKPSMediaVideo.load(candidate.sha, signal).then(function (url) {
-        if (token !== loadToken) { URL.revokeObjectURL(url); return; }
-        heldUrls.push(url);
-        videoCtl = window.GKPSMediaVideo.attach(host, {
+      /* Stream by identity instead of downloading the whole blob first:
+         the companion only serves verified files at this address, and a
+         large worship clip would otherwise sit dead for its full download
+         time before play could even begin. The projector keeps the blob
+         loader; this page is the streaming surface. */
+      videoCtl = window.GKPSMediaVideo.attach(host, {
           onReady: function () {
             if (token !== loadToken) return;
             videoReady = true;
@@ -298,8 +300,7 @@
             publish(true);
           }
         });
-        videoCtl.setUrl(url);
-      }).catch(fail);
+        videoCtl.setUrl('http://127.0.0.1:63174/v1/files/' + candidate.sha);
     } else {
       el = document.createElement('canvas');
       el.className = 'media-el';
