@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-12
-**slices**: `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1231,7 +1231,13 @@ read-only, so it cannot be focused and cannot be mistaken for a broken field —
 carrying that title through the save, including after a validation-error re-render, while every
 ordinary Add/Edit and a choice's `+ Add option` SHALL keep that field blank or their own and editable.
 (spec 167; swap-path binding added by spec 195; slot-title rules added by spec 260; the field disabled
-rather than read-only in spec 266)
+rather than read-only in spec 266). A text option's Preview from **Choose** SHALL be read-only —
+every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary
+multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only
+with no gap rows and the footer reading `Single-screen`. The preview source SHALL refuse a save of
+a read-only split. (spec 167; swap-path binding added by spec 195; slot-title rules added by
+spec 260; the field disabled rather than read-only in spec 266; read-only option preview and
+ordinary single-screen read-only added 2026-12-12 by `279-chooser-preview-read-only` (ITEM-303))
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
@@ -1256,6 +1262,16 @@ rather than read-only in spec 266)
 #### Scenario: the Set title is fixed
 - WHEN **Set** opens a text or media fill-in's modal, or that form is re-rendered with a field error
 - THEN the Title input holds the fill-in's title and is non-editable, while ordinary Add/Edit and a choice's `+ Add option` stay editable
+
+#### Scenario: a text option preview is view-only
+- WHEN **Choose** opens a text option's Preview
+- THEN the option's text and saved/default split show, every gap is disabled, the mode control is
+  replaced by a read-only label, no save is sent, and the chooser and generate modal stay open
+
+#### Scenario: an ordinary single-screen entry preview is read-only
+- WHEN an ordinary single-screen text entry's Preview opens on its template page
+- THEN it has no gap rows, the mode control is hidden, the footer reads `Single-screen`, and no
+  save is sent
 
 ### R37 — Any Tata Ibadah copies as a template
 

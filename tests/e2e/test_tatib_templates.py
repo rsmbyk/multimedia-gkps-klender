@@ -187,6 +187,14 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.stop_browser()
         super().tearDown()
 
+    def start_browser(self):
+        """(Re)start the browser after a direct database write; Django's connection
+        cannot be used while Playwright's loop runs."""
+        self.playwright = sync_playwright().start()
+        self.browser = self.playwright.chromium.launch()
+        self.page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        self._stopped = False
+
     def open_template(self):
         self.page.goto(self.live_server_url + reverse('web-tatib-service',
                                                       args=[self.template.pk]))
@@ -945,6 +953,230 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         self.assertFalse(self.page.locator('#generateModal .choose-layer').is_visible())
         self.assertTrue(self.page.evaluate("() => document.getElementById('generateModal').open"))
+
+    def test_a_chooser_text_preview_is_view_only(self):
+        """The chooser previews a candidate option, not an entry being edited: the text
+        and its split show, but nothing can add, remove or switch a screen break. The
+        default, single-screen and saved-break states are all read-only. An ordinary multi-line text entry's own preview on the template page stays editable; an
+        ordinary single-screen entry's own preview is read-only."""
+        self.stop_browser()
+        template = tatib.TataIbadah.objects.create(name='Read-only skeleton', is_active=True)
+        choice = tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.CHOICE,
+            fill_kind=tatib.SlotKind.TEXT, title='Doa', order_number=1)
+        options = [
+            {'title': 'Doa Damai',
+             'text': 'Tuhan, perkenankanlah\nini doa kedua\ndan yang ketiga',
+             'default_screen_mode': 'multi_line', 'screen_breaks': None,
+             'gap_count': 2, 'set_count': 1, 'set_after': [2],
+             'readonly': 'Multi-line',
+             'first': 'Tuhan, perkenankanlah', 'last': 'dan yang ketiga'},
+            {'title': 'Doa Singkat',
+             'text': 'Tuhan, perkenankanlah\nini doa singkat',
+             'default_screen_mode': 'single_screen', 'screen_breaks': None,
+             'gap_count': 0, 'set_count': 0, 'set_after': [],
+             'readonly': 'Single-screen',
+             'first': 'Tuhan, perkenankanlah', 'last': 'ini doa singkat'},
+            {'title': 'Doa Perubahan',
+             'text': 'Baris satu\nBaris dua\nBaris tiga\nBaris empat',
+             'default_screen_mode': 'multi_line', 'screen_breaks': [1],
+             'gap_count': 3, 'set_count': 1, 'set_after': [1],
+             'readonly': 'Custom breaks',
+             'first': 'Baris satu', 'last': 'Baris empat'},
+            {'title': 'Doa Dua',
+             'text': 'Satu\nDua\nTiga\nEmpat',
+             'default_screen_mode': 'multi_line', 'screen_breaks': [1, 3],
+             'gap_count': 3, 'set_count': 2, 'set_after': [1, 3],
+             'readonly': 'Custom breaks',
+             'first': 'Satu', 'last': 'Empat'},
+        ]
+        for index, option in enumerate(options, start=2):
+            tatib.ServiceEntry.objects.create(
+                tatib=template, kind=tatib.ServiceEntryKind.TEXT, parent=choice,
+                order_number=index, title=option['title'], text=option['text'],
+                default_screen_mode=option['default_screen_mode'],
+                screen_breaks=option['screen_breaks'])
+        tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.TEXT, order_number=5,
+            title='Doa Penutup', text='Pergilah dengan damai\ndan sesuruba\nsejahtera')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.TEXT, order_number=6,
+            title='Doa Lain', text='Satu\nDua\nTiga',
+            default_screen_mode='single_screen')
+        self.start_browser()
+
+        self.page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                      args=[template.pk]))
+        expect(self.page.locator('[data-generate-open]')).to_be_visible()
+
+        self.page.click('[data-generate-open]')
+        expect(self.page.locator('#generateModal')).to_be_visible()
+        self.page.locator('[data-choice-open]').first.evaluate('el => el.click()')
+        self.page.wait_for_timeout(400)
+
+        def option_state(option):
+            self.page.locator(
+                '#generateModal .choose-layer:not([hidden]) '
+                f'.choose__item:has-text("{option["title"]}") [data-preview-open]'
+            ).click()
+            expect(self.page.locator('#previewModal')).to_be_visible()
+            self.page.wait_for_timeout(250)
+            return self.page.evaluate("""() => {
+              const split = document.querySelector('#previewContent .preview__split');
+              const gaps = split ? [...split.querySelectorAll('[data-break-after]')] : [];
+              const readonly = document.querySelector('#previewModal [data-mode-readonly]');
+              return {
+                canEdit: split && split.dataset.canEdit,
+                editableGaps: gaps.filter(gap => !gap.disabled).length,
+                gapCount: gaps.length,
+                setCount: gaps.filter(gap => gap.getAttribute('aria-pressed') === 'true').length,
+                setAfter: gaps.filter(gap => gap.getAttribute('aria-pressed') === 'true')
+                             .map(gap => Number(gap.dataset.breakAfter)),
+                modeControl: (document.querySelector('#previewModal [data-preview-screen-mode]')
+                           || {}).hidden || null,
+                readonlyVisible: !readonly?.hidden,
+                readonly: readonly?.textContent?.trim() || '',
+                footerHeight: document.querySelector('#previewModal [data-screen-mode-footer]')
+                             ?.getBoundingClientRect().height || 0,
+                text: document.querySelector('#previewContent')?.innerText || '',
+                generateOpen: document.getElementById('generateModal').open
+              };
+            }""")
+
+        def hover_gap():
+            gap = self.page.locator('#previewContent [data-break-after]:not([hidden])').first
+            if not gap.count():
+                return None
+            cancel = self.page.locator('#previewModal [data-confirm-cancel]')
+            if cancel.count() and cancel.is_visible():
+                cancel.click()
+                self.page.wait_for_timeout(150)
+            gap.scroll_into_view_if_needed()
+            box = gap.bounding_box()
+            self.page.mouse.move(box['x'] + box['width'] / 2,
+                                 box['y'] + box['height'] / 2)
+            # Chromium does not match :hover on a disabled control, so read the disabled
+            # label, then enable the gap under the same pointer to exercise the read-only
+            # marker rule (the split is still data-can-edit="false").
+            disabled = self.page.evaluate("""() => {
+              const gap = document.querySelector('#previewContent [data-break-after]:not([hidden])');
+              return {spanOpacity: getComputedStyle(gap.querySelector('[data-break-label]')).opacity,
+                      disabled: gap.disabled,
+                      pointerEvents: getComputedStyle(gap).pointerEvents};
+            }""")
+            gap.evaluate("el => { el.disabled = false; el.style.pointerEvents = 'auto'; }")
+            self.page.mouse.move(box['x'] + box['width'] / 2,
+                                 box['y'] + box['height'] / 2)
+            enabled = self.page.evaluate("""() => {
+              const gap = document.querySelector('#previewContent [data-break-after]:not([hidden])');
+              const before = getComputedStyle(gap, '::before');
+              return {borderTopStyle: before.borderTopStyle,
+                      backgroundImage: before.backgroundImage,
+                      spanOpacity: getComputedStyle(gap.querySelector('[data-break-label]')).opacity,
+                      disabled: gap.disabled,
+                      pointerEvents: getComputedStyle(gap).pointerEvents};
+            }""")
+            gap.evaluate("el => { el.disabled = true; el.style.pointerEvents = ''; }")
+            return {'disabled': disabled, 'enabled': enabled}
+
+        for option in options:
+            state = option_state(option)
+            self.assertEqual(state['canEdit'], 'false', option['title'])
+            self.assertEqual(state['editableGaps'], 0, option['title'])
+            self.assertEqual(state['gapCount'], option['gap_count'], option['title'])
+            self.assertEqual(state['setCount'], option['set_count'], option['title'])
+            self.assertEqual(state['setAfter'], option['set_after'], option['title'])
+            self.assertTrue(state['modeControl'], option['title'])
+            self.assertTrue(state['readonlyVisible'], option['title'])
+            self.assertEqual(state['readonly'], option['readonly'], option['title'])
+            self.assertLess(state['footerHeight'], 50,
+                            f"{option['title']}: the read-only footer has no control")
+            self.assertIn(option['first'], state['text'], option['title'])
+            self.assertIn(option['last'], state['text'], option['title'])
+            self.assertTrue(state['generateOpen'], option['title'])
+
+            if option['gap_count']:
+                hovered = hover_gap()
+                self.assertTrue(hovered['disabled']['disabled'],
+                                f"{option['title']}: the gap is not disabled")
+                self.assertEqual(hovered['disabled']['pointerEvents'], 'none',
+                                 f"{option['title']}: the read-only gap is still hoverable")
+                self.assertEqual(hovered['disabled']['spanOpacity'], '0',
+                                 f"{option['title']}: the add/remove label still shows")
+                self.assertEqual(hovered['enabled']['borderTopStyle'], 'none',
+                                 f"{option['title']}: the gap still draws an add/remove marker")
+                self.assertEqual(hovered['enabled']['backgroundImage'], 'none',
+                                 f"{option['title']}: the gap still draws its hover pattern")
+
+            self.page.keyboard.press('Escape')
+            self.page.wait_for_timeout(250)
+            self.assertTrue(
+                self.page.evaluate("() => document.getElementById('generateModal').open"))
+            self.assertTrue(self.page.locator(
+                '#generateModal .choose-layer:not([hidden])').is_visible())
+
+        self.page.locator(
+            '#generateModal .choose-layer:not([hidden]) [data-choose-close]').click()
+        self.page.locator('[data-generate-close]').first.click()
+        expect(self.page.locator('#generateModal')).to_be_hidden()
+
+        self.page.locator('.tatib__item--entry', has_text='Doa Penutup') \
+            .locator('.entry__acts [data-preview-open]').first.click()
+        expect(self.page.locator('#previewModal')).to_be_visible()
+        self.page.wait_for_timeout(300)
+        ordinary = self.page.evaluate("""() => {
+          const split = document.querySelector('#previewContent .preview__split');
+          const gaps = split ? [...split.querySelectorAll('[data-break-after]')] : [];
+          return {
+            canEdit: split && split.dataset.canEdit,
+            editableGaps: gaps.filter(gap => !gap.disabled).length,
+            gapCount: gaps.length,
+            modeButtons: document.querySelectorAll('#previewModal [data-preview-mode]').length,
+            footerHeight: document.querySelector('#previewModal [data-screen-mode-footer]')
+                         ?.getBoundingClientRect().height || 0
+          };
+        }""")
+        self.assertEqual(ordinary['canEdit'], 'true',
+                         'an ordinary text entry preview must stay editable')
+        self.assertGreater(ordinary['editableGaps'], 0)
+        self.assertGreater(ordinary['modeButtons'], 0)
+        self.assertGreater(ordinary['footerHeight'], 60,
+                          'the editable footer keeps its 42px control')
+
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(250)
+        expect(self.page.locator('#previewModal')).to_be_hidden()
+
+        self.page.locator('.tatib__item--entry', has_text='Doa Lain') \
+            .locator('.entry__acts [data-preview-open]').first.click()
+        expect(self.page.locator('#previewModal')).to_be_visible()
+        self.page.wait_for_timeout(300)
+        single = self.page.evaluate("""() => {
+          const split = document.querySelector('#previewContent .preview__split');
+          const gaps = split ? [...split.querySelectorAll('[data-break-after]')] : [];
+          return {
+            canEdit: split && split.dataset.canEdit,
+            editableGaps: gaps.filter(gap => !gap.disabled).length,
+            gapCount: gaps.length,
+            modeControlHidden: (document.querySelector('#previewModal [data-preview-screen-mode]')
+                            || {}).hidden || null,
+            modeButtonsVisible: [...document.querySelectorAll('#previewModal [data-preview-mode]')]
+                            .filter(button => button.offsetParent !== null).length,
+            footerHeight: document.querySelector('#previewModal [data-screen-mode-footer]')
+                         ?.getBoundingClientRect().height || 0
+          };
+        }""")
+        self.assertEqual(single['canEdit'], 'false',
+                         'an ordinary single-screen text entry preview must be read-only')
+        self.assertEqual(single['gapCount'], 0,
+                         'an ordinary single-screen entry has no gap rows')
+        self.assertEqual(single['editableGaps'], 0)
+        self.assertTrue(single['modeControlHidden'],
+                        'the read-only single-screen footer hides the mode control')
+        self.assertEqual(single['modeButtonsVisible'], 0,
+                         'the read-only single-screen footer has no mode buttons')
+        self.assertAlmostEqual(single['footerHeight'], 44.5, delta=1,
+                              msg='the read-only single-screen footer has no control')
 
     def test_reopening_the_dialog_restores_the_last_pick(self):
         """Spec 253 supersedes the old reset: work is kept in the browser session, so a

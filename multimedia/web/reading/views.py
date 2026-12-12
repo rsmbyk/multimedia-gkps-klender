@@ -1787,6 +1787,9 @@ def _tatib_stage(service):
             elif clipped:
                 preview = {'kind': 'text', 'title': title, 'paras': _paragraphs(body)}
         block['preview'] = preview
+        block['preview_readonly'] = bool(row.parent_id or
+                                        (kind_key == 'text' and
+                                         row.default_screen_mode == 'single_screen'))
         items.append(block)
         if row.parent_id is None:
             text_count += 1

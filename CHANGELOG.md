@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)
 - **Keyboard navigation follows the eye's groups.** Tab now costs one stop per composite control —
   the rail, each sidebar list and its row actions, each stage cluster, and each dialog choice group
   or picker — with arrows moving inside the group and no stop that paints nothing; the song's verse
