@@ -1464,15 +1464,6 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 .tbtn-danger:hover { background: var(--danger); border-color: var(--danger); }
 .tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
 
-.mediastate {
-  font: 650 11px/1 var(--font-sans);
-  letter-spacing: .08em;
-  color: var(--ink);
-  opacity: .8;
-  white-space: nowrap;
-}
-.mediastate.warn { color: var(--danger); opacity: 1; }
-
 /* The playing-video switch prompt: the reading confirmations' shape
    (dimmed layer, centred card, actions packed right) in dock tokens.
    Enter confirms, Escape and a scrim click stay. */

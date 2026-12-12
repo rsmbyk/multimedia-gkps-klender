@@ -2341,7 +2341,6 @@
   var elFitIcon276 = document.getElementById('fitIcon');
   var elMediaPages276 = document.getElementById('mediaPages');
   var elMediaPageChips276 = document.getElementById('mediaPageChips');
-  var elMediaByteState276 = document.getElementById('mediaByteState');
   var elMediaVideoCtl276 = document.getElementById('mediaVideoCtl');
   var elPlayPauseBtn276 = document.getElementById('playPauseBtn');
   var elPPIcon276 = document.getElementById('ppIcon');
@@ -2512,31 +2511,9 @@
       return mediaComp276;
     });
   }
-  function updateByteState276(m, info) {
-    var node = elMediaByteState276;
-    if (!m) { node.hidden = true; return; }
-    if (!mediaComp276.reachable) {
-      /* No companion answered: the bytes cannot be checked, let alone played. */
-      node.hidden = false;
-      node.textContent = 'Local library unavailable';
-      node.classList.add('warn');
-      return;
-    }
-    if (mediaComp276.files[m.sha]) { node.hidden = true; node.textContent = ''; node.classList.remove('warn'); return; }
-    var job = null;
-    mediaComp276.transfers.forEach(function (t) {
-      if (t.sha256 === m.sha && t.direction === 'download' && t.status === 'active') job = t;
-    });
-    node.hidden = false;
-    if (job) {
-      var pct = job.size ? Math.round(((job.bytes_done || 0) / job.size) * 100) : 0;
-      node.textContent = 'Downloading ' + pct + '%';
-      node.classList.remove('warn');
-    } else {
-      node.textContent = 'Missing on this computer';
-      node.classList.add('warn');
-    }
-  }
+  /* Byte state is not narrated in the transport row (owner call): the
+     reconcile below fetches silently and the source's own placeholders
+     (loading/error) are the feedback. */
   function startMediaBytePoll276() {
     if (mediaByteTimer276) return;
     mediaByteTimer276 = setInterval(function () {
@@ -2601,7 +2578,6 @@
     elFitIcon276 = elFitIcon276 || document.getElementById('fitIcon');
     elMediaPages276 = elMediaPages276 || document.getElementById('mediaPages');
     elMediaPageChips276 = elMediaPageChips276 || document.getElementById('mediaPageChips');
-    elMediaByteState276 = elMediaByteState276 || document.getElementById('mediaByteState');
     elMediaVideoCtl276 = elMediaVideoCtl276 || document.getElementById('mediaVideoCtl');
     elPlayPauseBtn276 = elPlayPauseBtn276 || document.getElementById('playPauseBtn');
     elPPIcon276 = elPPIcon276 || document.getElementById('ppIcon');
@@ -2640,12 +2616,7 @@
       });
     }
     if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
-    if (m) {
-      updateByteState276(m, info);
-      if (!mediaComp276.files[m.sha]) maybeReconcile276(m);
-    } else {
-      elMediaByteState276.hidden = true;
-    }
+    if (m && !mediaComp276.files[m.sha]) maybeReconcile276(m);
     var padOpen = !!(fitOn && info && info.entry_key === m.key && info.overflow &&
                      (info.overflow.x > 2 || info.overflow.y > 2));
     elMediaPadRow276.classList.toggle('is-open', padOpen);

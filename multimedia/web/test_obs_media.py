@@ -22,7 +22,7 @@ class ObsMediaSurfaceTest(TestCase):
         response = self.client.get(reverse('web-obs-dock'))
         for marker in ('id="fitChip"', 'id="mediaPages"', 'id="mediaPadRow"',
                        'id="playPauseBtn"', 'id="mediaStopBtn"',
-                       'id="mediaSwitchPrompt"', 'id="mediaByteState"'):
+                       'id="mediaSwitchPrompt"'):
             self.assertContains(response, marker)
 
     def test_dock_keysheet_lists_the_fit_shortcut(self):

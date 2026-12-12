@@ -141,8 +141,8 @@ become cueable on the source without refreshing any page.
   state is forgotten and the source paints nothing until another media entry
   is pointed at.
 - **When** the file's bytes are neither local nor available online, **Then**
-  the source paints transparent and the media entry's transport shows the
-  missing state; no spinner or error ever reaches the source (FR-005/FR-006).
+  the source shows the error placeholder with the failure's message
+  (FR-005/FR-006/FR-020); the transport row narrates no byte state.
 - **When** Escape is pressed during the switch prompt, **Then** the prompt is
   dismissed and playback continues (FR-010).
 - **When** a Go To detour is on air, **Then** the media source keeps holding
@@ -167,7 +167,7 @@ become cueable on the source without refreshing any page.
 | FR-003 | Each media entry SHALL remember its display state in this browser profile: PDF/deck page, video position, and (images/PDFs) fit and pan. Remembered state SHALL reset when the entry's file identity changes or the entry is deleted, and pan SHALL reset on page change. | `new: overlay` |
 | FR-004 | Returning the dock pointer to a held entry SHALL restore its frozen frame or page; video playback SHALL NOT resume on re-selection — resume is always the operator's play press (FR-009), except the scene-entry restart of FR-008. | `new: overlay` |
 | FR-005 | Bytes SHALL come only from the local companion under the entry's verified identity, reusing the projector's loaders (a direct media-element stream from the companion URL is refused by Chromium's media pipeline — octet-stream + nosniff — verified live 2026-12-12); unavailable bytes SHALL paint transparent — never a spinner, icon or error — on the source. | `new: overlay` |
-| FR-006 | When the live media entry's bytes are not local but are eligible online, the dock SHALL fetch them through the existing manifest/auto-download machinery and SHALL show the entry's local state (ready / downloading / missing) in its transport area; the source SHALL paint the content once local, without a refresh. | `new: overlay` |
+| FR-006 | When the live media entry's bytes are not local but are eligible online, the dock SHALL fetch them through the existing manifest/auto-download machinery (silently — no byte-state text in the transport row, by owner call); the source SHALL paint the content once local, without a refresh, and its placeholders (FR-020) are the only byte feedback. | `new: overlay` |
 | FR-007 | Video SHALL always paint contain-fit, loaded paused at its remembered position (the beginning the first time). | `new: overlay` |
 | FR-008 | When the held video's source becomes active (preview entry) it SHALL restart from the beginning and play; when the program scene changes while the source is active it SHALL likewise restart from the beginning and play; when the source becomes inactive in both it SHALL pause and rewind. This behaviour is conditional on the Plan Phase 0 spike (Assumptions): if the events or unmuted programmatic playback are unavailable on the projector machine, scene-entry restart drops away and the dock's play press (FR-009) is the only start — the rest of the slice is unaffected. | `new: overlay` |
 | FR-009 | The dock transport row SHALL offer one play/pause toggle button and a separate stop button for the live video entry, icon-only: the toggle's glyph morphs between play and pause and its face follows the action it offers (primary while offering play, outline while offering pause, spec 266 faces); stop is the danger face. Play resumes from the remembered position, pause keeps it, stop forgets it (rewind). These controls SHALL be live whenever the live entry is that video, whether or not its scene is in preview or program. | `new: overlay` |
@@ -267,7 +267,7 @@ Measured from `obs-dock.css` at preview build:
 - **States**: pad row hidden (no overflow / wrong family) · morphing in/out ·
   nub centred · nub held displaced (any of 4 directions, axis-locked to the
   overflowing axis) · pan clamped at an edge · page chip current ·
-  downloading (byte state in transport) · missing (byte state, source
+  downloading silently (no transport text) · missing (source error
   placeholder) · source placeholder empty/loading/error morphing in/out ·
   video playing/paused/ended · switch prompt open (dock keyboard focus
   trapped by the prompt, Escape = stay). Hover/focus/active
