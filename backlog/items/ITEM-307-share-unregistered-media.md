@@ -1,5 +1,5 @@
 ---
-id: ITEM-306
+id: ITEM-307
 status: in-progress
 title: 'Share online fails for local files the server has never registered'
 type: fix
@@ -17,7 +17,7 @@ bump: patch
 release_version:
 ---
 
-# ITEM-306: Share online fails for local files the server has never registered
+# ITEM-307: Share online fails for local files the server has never registered
 
 ## Summary
 

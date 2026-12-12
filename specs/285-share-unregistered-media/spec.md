@@ -5,8 +5,8 @@
 **Created**: 2026-12-13
 **Status**: Accepted (Gate 1, 2026-12-13)
 **Input**: "can you check the media library sharing? i got this error when trying to upload a file through the share button" — alert `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` at `localhost:63404/media-library/` (2026-12-13); owner then directed "please follow the repo docs and conventions"
-**Demand**: `ITEM-306` (new card)
-**Capability**: `media-library/R10` (new)
+**Demand**: `ITEM-307` (new card)
+**Capability**: `media-library/R11` (new)
 **Preview**: live preview at `http://127.0.0.1:8768/media-library/` — run
 `DJANGO_DEVELOPMENT_MODE=true ../multimedia-gkps-klender/.venv/bin/python manage.py runserver 127.0.0.1:8768 --noreload`
 from this worktree, open `/`, click the Media Library rail, and record
@@ -95,13 +95,13 @@ response; then stub an HTML refusal below the view and read the client's alert.
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | When Share online is clicked for a local file, the server SHALL have a `MediaIdentity` for its SHA-256 before issuing the upload permission, registering it from the file's metadata (`sha256`, `size`, `family`, `name`) when none exists, under the same validation and fingerprint-conflict rules as `/editor/media/register/`. | `media-library/R10` |
-| FR-002 | Metadata that fails identity validation SHALL be refused HTTP 400 `{"error": "Invalid media metadata."}` and SHALL NOT create an identity; metadata disagreeing with a stored identity's size or family SHALL be refused HTTP 409 `{"error": "Fingerprint metadata conflicts."}`. | `media-library/R10` |
-| FR-003 | Every refusal the share-begin endpoint controls SHALL answer JSON `{"error": …}` — 403 editors-only, 404 unknown identity (no metadata supplied) or unknown operation, 405 non-POST — and SHALL NOT answer an HTML error page. | `media-library/R10` |
-| FR-004 | The Media Library's Share action SHALL pass the companion file record to the handoff helper, and the helper SHALL send its metadata with the begin request when it has it; callers without metadata keep the previous request shape. | `media-library/R10` |
-| FR-005 | The media handoff and entry-dialog JSON readers SHALL tolerate a non-JSON body: a failed response raises an error naming the HTTP status (or the server's `error` when JSON), never a JSON parse error. | `media-library/R10` |
-| FR-006 | `begin_share` SHALL treat a share row with no expiry as not live instead of raising. | `media-library/R10` |
-| FR-007 | Existing share behaviour SHALL NOT change: live-share idempotence without extending expiry, CSRF enforcement, editors gate, R2-unconfigured 503, completion-token verification, seven-day expiry. | `media-library/R10` |
+| FR-001 | When Share online is clicked for a local file, the server SHALL have a `MediaIdentity` for its SHA-256 before issuing the upload permission, registering it from the file's metadata (`sha256`, `size`, `family`, `name`) when none exists, under the same validation and fingerprint-conflict rules as `/editor/media/register/`. | `media-library/R11` |
+| FR-002 | Metadata that fails identity validation SHALL be refused HTTP 400 `{"error": "Invalid media metadata."}` and SHALL NOT create an identity; metadata disagreeing with a stored identity's size or family SHALL be refused HTTP 409 `{"error": "Fingerprint metadata conflicts."}`. | `media-library/R11` |
+| FR-003 | Every refusal the share-begin endpoint controls SHALL answer JSON `{"error": …}` — 403 editors-only, 404 unknown identity (no metadata supplied) or unknown operation, 405 non-POST — and SHALL NOT answer an HTML error page. | `media-library/R11` |
+| FR-004 | The Media Library's Share action SHALL pass the companion file record to the handoff helper, and the helper SHALL send its metadata with the begin request when it has it; callers without metadata keep the previous request shape. | `media-library/R11` |
+| FR-005 | The media handoff and entry-dialog JSON readers SHALL tolerate a non-JSON body: a failed response raises an error naming the HTTP status (or the server's `error` when JSON), never a JSON parse error. | `media-library/R11` |
+| FR-006 | `begin_share` SHALL treat a share row with no expiry as not live instead of raising. | `media-library/R11` |
+| FR-007 | Existing share behaviour SHALL NOT change: live-share idempotence without extending expiry, CSRF enforcement, editors gate, R2-unconfigured 503, completion-token verification, seven-day expiry. | `media-library/R11` |
 
 ### Key Entities
 
@@ -155,7 +155,7 @@ failure alert. The dialog-less alert is `window.alert`, as today.
   and the companion reads completion errors as transport failures either way.
 - `bump: patch` is expected; the level is declared at Plan and shown at gate 2, not fixed
   here.
-- The card is new (`ITEM-306`); the owner promotes it to `Ready` after gate 1.
+- The card is new (`ITEM-307`); the owner promotes it to `Ready` after gate 1.
 
 ## Clarifications
 

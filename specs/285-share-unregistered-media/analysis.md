@@ -39,3 +39,6 @@ path or ID found; A1/A5 are declared deltas, not drift.
 - 2026-12-13 — Gate 2 accepted by the owner (checklist ticked by that acceptance;
   the checklist file itself stays unticked in-tree, per spec 282's merged precedent).
   Bump declared at this gate: patch. A1 and A5 stand as declared.
+- 2026-12-13 — Delivery rebase onto the merged spec 283 renumbered this slice's card
+  ITEM-306 → ITEM-307 and capability R10 → R11 (both claimed by 283 the same day);
+  Run 1's SHAs above predate that mechanical renumber and are stale by design.

@@ -109,8 +109,8 @@ static/web/media-library.js                        # Share passes the companion 
 static/web/media-entry.js                          # tolerant responseJson() + begin parse
 multimedia/web/test_media.py                       # new endpoint/handoff cases (+405)
 tests/e2e/test_media_library.py                    # registers + alert-status E2E cases
-docs/spec/media-library.md                         # R10 added at Fold
-backlog/board.md, backlog/items/ITEM-306-*         # card moves with the slice
+docs/spec/media-library.md                         # R11 added at Fold
+backlog/board.md, backlog/items/ITEM-307-*         # card moves with the slice
 VERSION, CHANGELOG.md                              # patch bump + line at delivery (pre-merge)
 ```
 

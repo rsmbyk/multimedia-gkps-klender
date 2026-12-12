@@ -65,5 +65,5 @@ readers.
 - [X] T008 Converge pass against `plan.md`'s traceability table, written up in
   `converge.md`.
 - [X] T009 Fold (own stage rules): typed delta into `docs/spec/media-library.md`
-  (new R10), `fold.md`, board/card moves to In progress, first commit at Fold with the
+  (new R11), `fold.md`, board/card moves to In progress, first commit at Fold with the
   targeted suite green. No push without the owner's word.

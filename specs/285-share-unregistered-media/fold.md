@@ -6,12 +6,12 @@
 
 | Capability | Operation | Before | After |
 | --- | --- | --- | --- |
-| `media-library` | added R10 (full block with scenarios) | R1–R9 | R1–R10 |
+| `media-library` | added R11 (full block with scenarios) | R1–R10 | R1–R11 |
 
 Header: `last folded` stays 2026-12-13 (today, as spec 282 left it) and the `slices`
 list prepends `285-share-unregistered-media`. No requirement removed, renamed or
 modified; no other capability's text superseded (spec 112's domain rule 2 now reads with
-R10 at the library surface — its scenario remains true, R10 extends the identity-bearing
+R11 at the library surface — its scenario remains true, R11 extends the identity-bearing
 case to every local file).
 
 ## Not folded
