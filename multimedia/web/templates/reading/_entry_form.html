@@ -28,6 +28,11 @@
     <strong data-media-current-name>{{ entry.media_filename }}</strong>
     <p>{{ entry.media.get_family_display }} · {{ entry.media.byte_count|filesizeformat }} · <span data-media-edit-availability>Checking this computer…</span></p>
   </div>
+  {% elif slot_title_locked and form.media.value %}
+  <div class="media-entry__readonly">
+    <strong data-media-current-name>{{ form.media_filename.value }}</strong>
+    <p>Currently set for this fill-in. Choose another file to replace it.</p>
+  </div>
   {% endif %}
   <div class="media-entry__tabs" role="tablist" aria-label="Choose media source" data-media-tab="upload">
     <span class="media-entry__tab-thumb" aria-hidden="true"></span>

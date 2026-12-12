@@ -525,11 +525,43 @@ def _locked_slot_title(request, tatib, kind):
     `entry`. Either way the slot must be a fill-in on this same Tata Ibadah — an option's
     Add form and an ordinary Add never match, so their titles stay editable.
     """
-    raw = request.GET.get('slot') or request.GET.get('entry') or request.POST.get('entry')
+    raw = (request.GET.get('slot') or request.GET.get('entry')
+           or request.POST.get('slot') or request.POST.get('entry'))
     if not raw or kind not in ('text', 'media'):
         return None
     return (tatib_models.ServiceEntry.objects
             .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN).first())
+
+
+def _settled_slot_form(request, tatib, kind, form):
+    """A settled fill-in reopened for editing: its kind's form bound to the values
+    it was settled with, so Edit shows what Set chose instead of a blank New form.
+
+    The values travel as `initial__<field>` pairs (the generate dialog holds them;
+    nothing about a slot is stored server-side) and are only honoured when `slot`
+    names a fill-in on this same Tata Ibadah — any other form, an ordinary Add or
+    an option's own, opens blank exactly as it did. Returns the form and the slot
+    it bound (or None), so the caller can head the fragment as an Edit.
+    """
+    if kind not in entry_forms.KINDS or kind in ('fill_in', 'choice'):
+        return form, None
+    initial = QueryDict(mutable=True)
+    for source in (request.GET, request.POST):
+        for key in source:
+            if key.startswith('initial__') and key != 'initial__':
+                initial.setlist(key[len('initial__'):], source.getlist(key))
+    if not initial:
+        return form, None
+    raw = request.GET.get('slot') or request.POST.get('slot')
+    slot = (tatib_models.ServiceEntry.objects
+            .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN)
+            .first() if raw else None)
+    if slot is None:
+        return form, None
+    if 'kind' not in initial:
+        initial.setlist('kind', [str(entry_forms.KINDS[kind])])
+    bound = entry_forms.build_entry_form(kind, data=initial, tatib=tatib)
+    return (bound, slot) if bound is not None else (form, None)
 
 
 def entry_form(request, kind=None, pk=None):
@@ -554,6 +586,9 @@ def entry_form(request, kind=None, pk=None):
             form = entry_forms.build_entry_form(kind, tatib=tatib)
     if form is None:
         raise Http404('Unknown kind.')
+    settled_slot = None
+    if pk is None and parent is None:
+        form, settled_slot = _settled_slot_form(request, tatib, kind, form)
     if pk is None and kind in ('fill_in', 'choice'):
         return render(request, 'reading/_slot_form.html', {
             'form': form, 'kind': kind, 'tatib': tatib,
@@ -568,7 +603,10 @@ def entry_form(request, kind=None, pk=None):
         form.initial['title'] = locked_slot.title
     return render(request, 'reading/_entry_form.html', {
         'form': form, 'kind': kind, 'entry': None if pk is None else entry,
-        'title': entry_forms.entry_title(kind, None if pk is None else entry),
+        # A settled slot reopened for editing reads as an Edit (spec 280), like the
+        # row's own button; a first Set keeps the New form's heading.
+        'title': entry_forms.entry_title(
+            kind, entry if pk is not None else settled_slot),
         'tatib': tatib, 'books': books, 'book_edition': book_edition,
         'song': getattr(form, 'song', None),
         'song_label': _entry_song_option_label(getattr(form, 'song', None)),

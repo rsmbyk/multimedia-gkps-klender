@@ -123,6 +123,20 @@
     var active = 'upload';
     var files = [];
     var uploadState = { xhr: null, cancelled: false, busy: false };
+    /* A settled fill-in reopened for editing arrives with its file already
+       chosen: the hidden fields hold it and the form posts to the validate
+       endpoint, never to a save. It starts as the library selection — its real
+       library record replaces it when the companion answers — and re-saving it
+       unchanged settles again without re-registering bytes already registered. */
+    var mediaField = form.querySelector('[name="media"]');
+    var filenameField = form.querySelector('[name="media_filename"]');
+    var isSlotForm = !!form.dataset.slotEntry
+      || (form.action || '').indexOf('/entry/validate') !== -1;
+    var prefilled = (!isEdit && isSlotForm && mediaField && mediaField.value)
+      ? { sha256: mediaField.value,
+          name: filenameField ? filenameField.value : '', initial: true }
+      : null;
+    if (prefilled) selected.library = prefilled;
     function cancelUpload() {
       uploadState.cancelled = true;
       if (uploadState.xhr) {
@@ -246,6 +260,10 @@
         var result = await responseJson(await fetch(helper + '/files', { mode: 'cors', cache: 'no-store' }));
         files = result.files || [];
         if (isEdit) selected.library = files.find(function (file) { return file.sha256 === currentHash; }) || null;
+        else if (prefilled) {
+          var found = files.find(function (file) { return file.sha256 === prefilled.sha256; });
+          if (found) selected.library = Object.assign({}, found, { initial: true });
+        }
         if (form.isConnected) renderLibrary();
       } catch (problem) {
         if (form.isConnected) {
@@ -376,6 +394,7 @@
     drop.ondragover = function (event) { event.preventDefault(); drop.classList.add('is-dragging'); };
     drop.ondragleave = function () { drop.classList.remove('is-dragging'); };
     drop.ondrop = function (event) { event.preventDefault(); drop.classList.remove('is-dragging'); choose(event.dataTransfer.files[0]); };
+    if (prefilled) selectTab('library');
     refreshLibrary();
     sync();
 
@@ -385,6 +404,15 @@
       event.stopImmediatePropagation();
       var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
+      /* The fill-in's settled file, unchanged: the hidden fields already carry
+         it to the validate endpoint, so there is nothing to upload or register. */
+      if (item.initial && !item.sourceFile) {
+        form.dataset.mediaReady = 'true';
+        save.textContent = 'Save';
+        save.disabled = false;
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        return;
+      }
       uploadState.cancelled = false;
       uploadState.busy = true;
       save.disabled = true;

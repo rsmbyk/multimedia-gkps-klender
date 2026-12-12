@@ -212,6 +212,15 @@
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'fetch' }
     };
+    /* A settled slot reopening for editing posts its values so the server can
+       render the form bound to them (see entries.js openSlotForm); every other
+       form load stays a plain GET. */
+    if (options.method && options.method !== 'GET') {
+      fetchOptions.method = options.method;
+      if (options.body) fetchOptions.body = options.body;
+      var token = csrfToken();
+      if (token) fetchOptions.headers['X-CSRFToken'] = token;
+    }
     if (controller) fetchOptions.signal = controller.signal;
 
     fetch(options.url, fetchOptions).then(function (response) {
