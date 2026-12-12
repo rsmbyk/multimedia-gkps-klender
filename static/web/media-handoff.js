@@ -5,6 +5,8 @@
   const paths = {
     upload: '<path d="M12 16V4m0 0L8 8m4-4 4 4M4.5 15.5v3.3c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-3.3"/>',
     download: '<path d="M12 4v12m0 0-4-4m4 4 4-4M4.5 15.5v3.3c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-3.3"/>',
+    youtube: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.8v4.4l4-2.2z"/>',
+    drive: '<path d="M9.2 4h5.6L20.5 14 17 20H7L3.5 14z"/><path d="M3.5 14h17"/>',
     both: '<path d="M8 18V5m0 0L5 8m3-3 3 3M16 6v13m0 0-3-3m3 3 3-3"/>',
     finished: '<circle cx="12" cy="12" r="8.3"/><path d="M12 7v5l3.2 2"/>',
     cloudCheck: '<path d="M7 18.5H5.8A4.3 4.3 0 0 1 5.5 10a6.6 6.6 0 0 1 12.7-1.4A4.6 4.6 0 0 1 18 18.5h-1m-9.2-3 2.4 2.4 4.3-4.5"/>',
@@ -70,10 +72,22 @@
         const divider = document.createElement('hr'); divider.className = 'media-transfers__divider'; host.append(divider); separated = true;
       }
       const row = document.createElement('div'); row.className = 'media-transfers__row';
-      const mark = document.createElement('span'); mark.className = 'media-transfers__mark'; mark.innerHTML = glyph(t.direction);
+      row.title = t.error || '';
+      const mark = document.createElement('span'); mark.className = 'media-transfers__mark';
+      mark.innerHTML = glyph(t.service === 'YouTube' ? 'youtube' : t.service === 'Google Drive' ? 'drive' : t.direction);
       const main = document.createElement('div'); main.className = 'media-transfers__main';
       const name = document.createElement('strong'); name.textContent = t.name; main.append(name);
-      const state = document.createElement('span'); state.textContent = t.status === 'active' ? Math.min(100, Math.round(100 * t.bytes_done / Math.max(1, t.size))) + '%' : t.status === 'completed' ? 'Completed' : t.status === 'cancelled' ? 'Cancelled' : 'Failed'; main.append(state);
+      const state = document.createElement('span');
+      state.textContent = t.status === 'active'
+        ? (t.size > 0 ? Math.min(100, Math.round(100 * t.bytes_done / t.size)) + '%' : (window.gkpsFormatSize ? window.gkpsFormatSize(t.bytes_done || 0) : (t.bytes_done || 0) + ' B'))
+        : t.status === 'completed' ? 'Completed' : t.status === 'cancelled' ? 'Cancelled' : (t.error ? 'Failed — ' + t.error : 'Failed');
+      main.append(state);
+      if (t.source_url) {
+        const source = document.createElement('span'); source.className = 'media-transfers__source';
+        source.textContent = (t.service ? t.service + ' · ' : '') + t.source_url;
+        source.title = t.source_url;
+        main.append(source);
+      }
       row.append(mark, main); host.append(row);
     };
     /* The rail is a progress popover, not the history: it keeps its active rows and its seen divider and

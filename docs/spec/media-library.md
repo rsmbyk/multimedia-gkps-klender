@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-13
-**slices**: `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -267,10 +267,11 @@ this list only. (spec 282)
 
 The handoff polls the companion every 2 seconds and dispatches `media:status` on every
 cycle. The Media Library SHALL redraw its file list on such an event only when the event's
-`online` or `transfers` payload differs (by serialized value) from the payload the rows
+`online`, `transfers`, or `files` payload differs (by serialized value) from the payload the rows
 were last drawn from. An unchanged poll SHALL leave the row DOM nodes, keyboard focus and
 hover exactly as they are — no rebuild, no blink. A changed payload (a file coming
-online, transfer progress advancing or finishing) SHALL redraw as before. Refresh
+online, a file arriving in the inventory, transfer progress advancing or finishing) SHALL
+redraw as before. Refresh
 actions (initial load, Share, Remove, Save setting) are unaffected and still draw the
 list exactly once. The poll itself, its cadence and the event's shape SHALL NOT change.
 (spec 283)
@@ -285,3 +286,48 @@ list exactly once. The poll itself, its cadence and the event's shape SHALL NOT 
   redraws and the cancel ring's progress moves.
 - **Given** Share, Remove or Save setting, **When** the refresh completes, **Then** the
   list is drawn exactly once and no row moves.
+- **Given** a file imported on this computer while the page is open, **When** its inventory
+  arrives, **Then** the list redraws once with the new row and no idle poll blinks.
+  (modified 2026-12-13 by `284-media-link-download`)
+
+### R11 — A file can be added to the library from a link, downloaded in the background by the companion
+
+The Media Library page SHALL offer an Add from link button in its header actions — disabled
+while the companion is unavailable — opening a modal where the operator pastes a link, asks
+for its information, and begins the download. Parsing happens companion-side and is a
+preview only: a Google Drive file link or a direct HTTPS file link answers with the declared
+filename, content type, and size when the host offers them (a known size over 200 MB
+disables Begin with the reason shown; a Drive folder link is refused with a direction to use
+a file link), and a YouTube link is extracted without downloading media bytes, answering
+with the title and the automatically chosen format — the best quality (resolution, then
+frame rate, then codec/container suitability, then estimated size) whose estimated total is
+at most 200 MB, labelled approximate. Downloading SHALL stream to a temporary file under the
+companion's control, survive the modal closing, be cancellable from Transfers, and
+re-resolve its download or stream URLs at start; the Transfers dialog and rail SHALL show
+each link job's service (Google Drive, YouTube, or Direct link), its source link, and its
+progress (a percentage against a known or estimated total, otherwise bytes downloaded). The
+streamed bytes SHALL abort the transfer as failed the moment they exceed 200 MB — the limit
+is unchanged on every path — and on completion the companion SHALL decide from the bytes'
+content signatures, never the declared values: a supported file is imported into the library
+through the existing import path (identical bytes already present are reused) and appears in
+the list without a page reload, while an unsupported or malformed result fails the transfer
+with nothing saved. Separated YouTube streams SHALL arrive as one merged file, downloaded
+through yt-dlp's own session. Fetched URLs SHALL be HTTPS without embedded credentials,
+every redirect re-validated, and destinations resolving to private, loopback, link-local, or
+reserved addresses refused. No service entry is created by this flow and no bytes pass
+through Django. (spec 284)
+
+**Scenarios**
+
+- **Given** the Media Library connected, **When** a Drive or direct link is parsed, **Then**
+  the modal shows its declared filename, type, and size (or unknown) before any download.
+- **Given** a YouTube link, **When** it is parsed, **Then** the modal shows the title and the
+  chosen format estimated at or under 200 MB, with no stream URLs exposed.
+- **Given** Begin download and the modal closed, **When** the companion finishes a supported
+  file within 200 MB, **Then** the Transfers row completes with the file's fingerprint filled
+  in and the file lists in the Media Library like an upload.
+- **Given** a download exceeding 200 MB, an unsupported signature, a folder link, or a
+  non-public destination, **Then** the refusal is named (modal or transfer row) and the
+  library is unchanged.
+- **Given** the companion unavailable, **When** the page loads, **Then** Add from link is
+  disabled beside the other companion-only actions.

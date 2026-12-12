@@ -939,6 +939,12 @@ dialog[open],
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+.media-link__field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 13px; color: var(--head-ink); }
+.media-link__input { min-height: 38px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); font: inherit; }
+.media-link__preview { margin: 0 0 14px; }
+.media-link__preview .media-library__status-row strong { overflow-wrap: anywhere; }
+.media-library__dialog .media-link__error { color: var(--danger); margin: 0 0 14px; }
+.media-transfers__source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A confirmation is a question, not a sheet: it carries no rule under its title and
    none above its answers. The sheets behind them (settings, editor form, generate,
    preview) keep both. Scoped to the confirmations — the settings dialog shares the
