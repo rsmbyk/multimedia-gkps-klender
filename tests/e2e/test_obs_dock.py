@@ -161,6 +161,16 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         dock.locator('#mediaPromptStay').click()
         dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
         self.assertEqual(self._raw(dock), before)
+        # Enter confirms wherever the focus sits (the reading confirmations' key)
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 7}))")
+        before = self._raw(dock)
+        dock.locator('#nextBtn').click()
+        expect_prompt()
+        dock.keyboard.press('Enter')
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertNotEqual(self._raw(dock), before)
         context.close()
 
     def _close_browser(self):

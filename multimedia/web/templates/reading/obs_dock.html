@@ -222,12 +222,19 @@ and Space never presses whatever was last clicked.
       </div>
     </div>
 
-    <!-- Spec 276 FR-010: the playing-video switch guard's prompt. -->
-    <div class="mediaprompt" id="mediaSwitchPrompt" hidden role="alertdialog" aria-label="Video is playing">
-      <p class="mediaprompt__text">Video is playing — pause it and switch?</p>
-      <div class="mediaprompt__row">
-        <button type="button" class="tbtn" id="mediaPromptStay" tabindex="-1">Stay</button>
-        <button type="button" class="tbtn tbtn-primary" id="mediaPromptSwitch" tabindex="-1">Pause &amp; switch</button>
+    <!-- Spec 276 FR-010: the playing-video switch guard's prompt, styled and
+         behaving like the reading page's confirmations (Enter confirms,
+         Escape and scrim dismiss stay) in dock tokens. -->
+    <div class="mediaprompt" id="mediaSwitchPrompt" hidden>
+      <div class="mediaprompt__scrim" id="mediaPromptScrim"></div>
+      <div class="mediaprompt__card" role="alertdialog" aria-modal="true" aria-labelledby="mediaPromptTitle">
+        <h3 class="mediaprompt__title" id="mediaPromptTitle">Pause the video?</h3>
+        <p class="mediaprompt__lead">A video is playing. Switching now will pause it where it
+          is — you can resume it when you come back.</p>
+        <div class="mediaprompt__actions">
+          <button type="button" class="tbtn" id="mediaPromptStay" tabindex="-1">Stay</button>
+          <button type="button" class="tbtn tbtn-primary" id="mediaPromptSwitch" tabindex="-1">Pause &amp; switch</button>
+        </div>
       </div>
     </div>
 
@@ -316,6 +323,6 @@ and Space never presses whatever was last clicked.
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/display-transitions.js' %}"></script>
-<script src="{% static 'web/obs-dock.js' %}?v=276-4"></script>
+<script src="{% static 'web/obs-dock.js' %}?v=276-5"></script>
 </body>
 </html>

@@ -2735,18 +2735,30 @@
     hideMediaPrompt276();
     focusPanel();
   });
-  document.getElementById('mediaPromptSwitch').addEventListener('click', function () {
+  function confirmMediaPrompt276() {
     var cb = mediaPromptPending276;
     hideMediaPrompt276();
     if (cb) cb();
     focusPanel();
+  }
+  document.getElementById('mediaPromptSwitch').addEventListener('click', confirmMediaPrompt276);
+  document.getElementById('mediaPromptScrim').addEventListener('click', function () {
+    hideMediaPrompt276();
+    focusPanel();
   });
   document.addEventListener('keydown', function (event) {
-    if (!elMediaPrompt276.hidden && event.key === 'Escape') {
+    if (elMediaPrompt276.hidden) return;
+    /* The reading confirmations' keys: Enter confirms wherever focus sits,
+       Escape stays — neither reaches the dock behind the prompt. */
+    if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       hideMediaPrompt276();
       focusPanel();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      confirmMediaPrompt276();
     }
   }, true);
   (function wrapDisplayVerbs276() {
