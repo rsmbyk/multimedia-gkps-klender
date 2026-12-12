@@ -410,40 +410,47 @@ def download_youtube_streams(url, choice, work_dir, *, cancel_event=None, progre
         args = [binary or 'yt-dlp', '--no-warnings', '--no-playlist', '--socket-timeout', '30',
                 '-f', selector, '--merge-output-format', choice['ext'],
                 '-o', str(tmpdir / 'download.%(ext)s'), '--', url]
-        try:
-            if popen_factory is None:
-                # To a file, not a pipe: a slow download's progress lines must never
-                # fill a pipe buffer and stall yt-dlp mid-transfer.
-                log_handle = (tmpdir / 'yt-dlp.log').open('wb')
-                proc = subprocess.Popen(args, stdout=log_handle, stderr=subprocess.STDOUT)
-            else:
-                proc = popen_factory(args)
-        except FileNotFoundError as exc:
-            raise LinkDownloadError('YouTube downloads are not available on this companion yet (yt-dlp is missing). Rebuild the companion image to enable them.') from exc
         final_path = tmpdir / f"download.{choice['ext']}"
-        while True:
-            # Count downloaded stream bytes once: the `download.f*` part files are the
-            # streams; merge outputs (download.temp.* while merging, then the final
-            # file) are copies of the same bytes coexisting with the parts, so they
-            # only ever raise the reported progress, never add to it.
-            stream_parts = sum(p.stat().st_size for p in tmpdir.iterdir()
-                               if p.is_file() and p.name.startswith('download.f') and p != final_path)
-            outputs = [final_path, tmpdir / f"download.temp.{choice['ext']}",
-                       tmpdir / f"download.{choice['ext']}.part"]
-            output_size = max((p.stat().st_size for p in outputs if p.is_file()), default=0)
-            done = max(stream_parts, output_size)
-            if progress:
-                progress(done)
-            if cancel_event is not None and cancel_event.is_set():
-                proc.terminate()
-                raise LinkCancelled()
-            if done > MAX_BYTES:
-                proc.kill()
-                raise LinkDownloadError('Download exceeded the 200 MB limit.')
-            if proc.poll() is not None:
+        # YouTube stream hosts intermittently refuse a download partway through
+        # (HTTP 403 observed live, clearing on a fresh attempt). Retry in the same
+        # temp dir so yt-dlp resumes the .part file instead of starting over.
+        for attempt in range(3):
+            try:
+                if popen_factory is None:
+                    # To a file, not a pipe: a slow download's progress lines must never
+                    # fill a pipe buffer and stall yt-dlp mid-transfer.
+                    if log_handle is not None:
+                        log_handle.close()
+                    log_handle = (tmpdir / 'yt-dlp.log').open('wb')
+                    proc = subprocess.Popen(args, stdout=log_handle, stderr=subprocess.STDOUT)
+                else:
+                    proc = popen_factory(args)
+            except FileNotFoundError as exc:
+                raise LinkDownloadError('YouTube downloads are not available on this companion yet (yt-dlp is missing). Rebuild the companion image to enable them.') from exc
+            while True:
+                # Count downloaded stream bytes once: the `download.f*` part files are the
+                # streams; merge outputs (download.temp.* while merging, then the final
+                # file) are copies of the same bytes coexisting with the parts, so they
+                # only ever raise the reported progress, never add to it.
+                stream_parts = sum(p.stat().st_size for p in tmpdir.iterdir()
+                                   if p.is_file() and p.name.startswith('download.f') and p != final_path)
+                outputs = [final_path, tmpdir / f"download.temp.{choice['ext']}",
+                           tmpdir / f"download.{choice['ext']}.part"]
+                output_size = max((p.stat().st_size for p in outputs if p.is_file()), default=0)
+                done = max(stream_parts, output_size)
+                if progress:
+                    progress(done)
+                if cancel_event is not None and cancel_event.is_set():
+                    proc.terminate()
+                    raise LinkCancelled()
+                if done > MAX_BYTES:
+                    proc.kill()
+                    raise LinkDownloadError('Download exceeded the 200 MB limit.')
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.25)
+            if proc.returncode == 0:
                 break
-            time.sleep(0.25)
-        if proc.returncode != 0:
             output = ''
             if log_handle is not None:
                 log_handle.close()
@@ -457,6 +464,9 @@ def download_youtube_streams(url, choice, work_dir, *, cancel_event=None, progre
                     output = proc.communicate()[0] or ''
                 except Exception:
                     output = ''
+            if attempt < 2 and ('403' in output or 'Forbidden' in output):
+                time.sleep(1)
+                continue
             lines = [line.strip() for line in output.splitlines() if 'ERROR' in line]
             detail = lines[-1][:240] if lines else ''
             raise LinkDownloadError(f'Download failed: {detail}' if detail else 'Download failed.')

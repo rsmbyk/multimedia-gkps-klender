@@ -312,8 +312,9 @@ class LinkDownloadTests(TestCase):
 
 
 class FakeProcess:
-    def __init__(self, create, polls=(0,)):
+    def __init__(self, create, polls=(0,), output='ERROR: [youtube] Private video\n'):
         self._polls = list(polls)
+        self._output = output
         self.returncode = None
         self.terminated = False
         self.killed = False
@@ -336,7 +337,7 @@ class FakeProcess:
         self._polls = [-9]
 
     def communicate(self):
-        return ('ERROR: [youtube] Private video\n', None)
+        return (self._output, None)
 
 
 class YoutubeStreamDownloadTests(TestCase):
@@ -379,6 +380,25 @@ class YoutubeStreamDownloadTests(TestCase):
                                          self.work, popen_factory=make)
         self.assertEqual(list(self.work.glob('.link-yt-*')), [])
         self.assertEqual(list(self.work.glob('.link-*')), [])
+
+    def test_forbidden_mid_download_retries_in_the_same_temp_dir(self):
+        calls = []
+
+        def factory(args):
+            calls.append(args)
+            outdir = Path(args[args.index('-o') + 1]).parent
+            if len(calls) == 1:
+                return FakeProcess(
+                    lambda: (outdir / 'download.f399.mp4.part').write_bytes(b'x' * 50),
+                    polls=(1,), output='ERROR: unable to download video data: HTTP Error 403: Forbidden\n')
+            return FakeProcess(lambda: (outdir / 'download.mp4').write_bytes(b'x' * 100), polls=(0,))
+
+        dest = download_youtube_streams(
+            'https://www.youtube.com/watch?v=x', self.choice, self.work, popen_factory=factory)
+        self.addCleanup(dest.unlink, missing_ok=True)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(dest.stat().st_size, 100)
+        self.assertEqual(list(self.work.glob('.link-yt-*')), [])
 
     def test_merge_output_coexisting_with_parts_is_not_double_counted(self):
         def make(args):
