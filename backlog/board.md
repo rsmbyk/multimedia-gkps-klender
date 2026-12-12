@@ -58,6 +58,8 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | [#715](https://github.com/rsmbyk/multimedia-gkps-klender/pull/715) | 2026-12-12 |
+
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
