@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-13
-**slices**: `285-share-unregistered-media`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `285-share-unregistered-media`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -263,7 +263,30 @@ this list only. (spec 282)
   the single stop move row to row; Tab again enters the focused row's buttons, walked with
   Arrow Left/Right, and no other row's buttons answer Tab.
 
-### R10 — A local file can be shared before any entry registers it
+### R10 — An unchanged status poll does not redraw the file list
+
+The handoff polls the companion every 2 seconds and dispatches `media:status` on every
+cycle. The Media Library SHALL redraw its file list on such an event only when the event's
+`online` or `transfers` payload differs (by serialized value) from the payload the rows
+were last drawn from. An unchanged poll SHALL leave the row DOM nodes, keyboard focus and
+hover exactly as they are — no rebuild, no blink. A changed payload (a file coming
+online, transfer progress advancing or finishing) SHALL redraw as before. Refresh
+actions (initial load, Share, Remove, Save setting) are unaffected and still draw the
+list exactly once. The poll itself, its cadence and the event's shape SHALL NOT change.
+(spec 283)
+
+**Scenarios**
+
+- **Given** the connected list idle, **When** several poll cycles pass unchanged, **Then**
+  the same row nodes remain — hover and focus survive, and nothing blinks.
+- **Given** a file gaining an `online` deadline, **When** that status arrives, **Then** the
+  list redraws and the row shows its available-online glyph.
+- **Given** an active upload, **When** a poll's transfer bytes advance, **Then** the list
+  redraws and the cancel ring's progress moves.
+- **Given** Share, Remove or Save setting, **When** the refresh completes, **Then** the
+  list is drawn exactly once and no row moves.
+
+### R11 — A local file can be shared before any entry registers it
 
 Share online SHALL work for every file in the local library, including a file no saved
 service entry ever referenced: the share-begin request carries the file's metadata

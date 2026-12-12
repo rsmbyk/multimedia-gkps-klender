@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
 - **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 
+### Fixed
+
+- **Media Library list no longer blinks on idle polls.** The companion's 2-second status poll no longer rebuilds the file list when nothing changed, so the rows stop repainting twice a second and hover and keyboard focus survive the poll. (spec 283, ITEM-306)
+
 ### Changed
 
 - **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)

@@ -305,7 +305,13 @@
   refresh();
   document.addEventListener('media:status', function (event) {
     if (!page.isConnected) return;
-    cloud = event.detail.online || {}; jobs = event.detail.transfers || [];
+    /* The handoff polls every 2 seconds and dispatches whether or not anything changed;
+       redraw only on a real change, or every idle poll rebuilds (and blinks) the whole
+       list and takes hover/focus with it (spec 283). */
+    var nextCloud = event.detail.online || {}, nextJobs = event.detail.transfers || [];
+    if (JSON.stringify(nextCloud) === JSON.stringify(cloud)
+        && JSON.stringify(nextJobs) === JSON.stringify(jobs)) return;
+    cloud = nextCloud; jobs = nextJobs;
     if (connected) render();
   });
   }
