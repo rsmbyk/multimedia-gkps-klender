@@ -605,6 +605,35 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " && document.querySelector('#mediaDpad [data-dir=\"left\"]').disabled"
             " && document.querySelector('#mediaDpad [data-dir=\"right\"]').disabled",
             timeout=5000)
+
+        def held_face(direction):
+            return dock.evaluate(
+                "() => { const b = document.querySelector('#mediaDpad [data-dir=\"" + direction + "\"]');"
+                " const cs = getComputedStyle(b);"
+                " return {held: b.classList.contains('is-held'), shadow: cs.boxShadow,"
+                " bg: cs.backgroundColor}; }")
+
+        # Pressing a disabled button must paint no pressed face at all:
+        # Chromium still delivers pointerdown to disabled buttons, so the
+        # hold must be refused, not merely dimmed.
+        self._hold_dir(dock, 'down', 300)
+        face = held_face('down')
+        self.assertFalse(face['held'])
+        self.assertEqual(face['shadow'], 'none')
+        self.assertIn(face['bg'], ('rgba(0, 0, 0, 0)', 'transparent'))
+        dock.mouse.up()
+
+        # Holding up into the top clamp disables the button mid-hold: the
+        # held face must clear then and there, not at release.
+        self._hold_dir(dock, 'up', 3500)
+        dock.wait_for_function(
+            "() => document.querySelector('#mediaDpad [data-dir=\"up\"]').disabled",
+            timeout=5000)
+        face = held_face('up')
+        self.assertFalse(face['held'])
+        self.assertEqual(face['shadow'], 'none')
+        self.assertIn(face['bg'], ('rgba(0, 0, 0, 0)', 'transparent'))
+        dock.mouse.up()
         dock.locator('#fitChip').click()   # height: pan recenters
         dock.wait_for_timeout(400)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]

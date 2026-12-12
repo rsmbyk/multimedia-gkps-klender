@@ -2694,11 +2694,15 @@
         ? info : null;
       elDpad276.querySelectorAll('[data-dir]').forEach(function (b) {
         var dir = b.dataset.dir;
-        if (!padInfo276) { b.disabled = true; return; }
+        if (!padInfo276) { b.disabled = true; releaseDpadDir276(dir, b); return; }
         var vertical = dir === 'up' || dir === 'down';
         var lim = Number(vertical ? padInfo276.overflow.y : padInfo276.overflow.x) || 0;
         var pos = Number(vertical ? padInfo276.pan.y : padInfo276.pan.x) || 0;
         b.disabled = lim <= 2 || ((dir === 'up' || dir === 'left') ? pos >= lim : pos <= -lim);
+        /* Reaching the end under a held finger: end the hold now. The
+           browser fires no capture loss for a mid-hold disable, so the
+           held face would otherwise stick until release. */
+        if (b.disabled) releaseDpadDir276(dir, b);
       });
     }
     elSeekWrap276.hidden = !isVideo276;
@@ -2800,9 +2804,21 @@
     y = Math.max(-1, Math.min(1, y));
     if (mediaChannel276) mediaChannel276.postMessage({type: 'pan-rate', x: x, y: y});
   }
+  /* Ending one direction's hold: shared by the pointer release and by
+     the paint disabling a button under a finger. */
+  function releaseDpadDir276(dir, btn) {
+    if (typeof dpadHeld276 === 'undefined' || !dpadHeld276 || !dpadHeld276[dir]) return false;
+    dpadHeld276[dir] = false;
+    if (btn) btn.classList.remove('is-held');
+    postDpadRate276();
+    return true;
+  }
   elDpad276.querySelectorAll('[data-dir]').forEach(function (btn) {
     var dir = btn.dataset.dir;
     btn.addEventListener('pointerdown', function (event) {
+      /* Chromium still delivers pointerdown to disabled buttons: a
+         direction with nowhere to go must not take a hold (or paint one). */
+      if (btn.disabled) return;
       event.preventDefault();
       try { btn.setPointerCapture(event.pointerId); } catch (e) { /* synthetic */ }
       dpadHeld276[dir] = true;
@@ -2810,11 +2826,7 @@
       postDpadRate276();
     });
     function release() {
-      if (!dpadHeld276[dir]) return;
-      dpadHeld276[dir] = false;
-      btn.classList.remove('is-held');
-      postDpadRate276();
-      focusPanel();
+      if (releaseDpadDir276(dir, btn)) focusPanel();
     }
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);

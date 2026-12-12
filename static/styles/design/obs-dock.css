@@ -1423,7 +1423,18 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 .mediadpad__btn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
 .mediadpad__btn.is-held { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .mediadpad__btn:disabled { opacity: .45; cursor: default; }
-.mediadpad__btn:disabled:hover { border-color: var(--divider); background: none; }
+/* Disabled means inert-looking too: no hover face, press wash or held
+   face survives on a direction with nowhere to go, however it got there
+   (a press landing on the disabled button, or a hold disabled mid-way). */
+.mediadpad__btn:disabled:hover,
+.mediadpad__btn:disabled:active,
+.mediadpad__btn:disabled.is-held {
+  border-color: var(--divider);
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+  transition: none;
+}
 .mediadpad__up { grid-column: 2; grid-row: 1; }
 .mediadpad__left { grid-column: 1; grid-row: 2; }
 .mediadpad__center { grid-column: 2; grid-row: 2; display: grid; place-items: center; }
