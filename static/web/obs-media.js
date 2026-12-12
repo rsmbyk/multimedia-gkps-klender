@@ -92,7 +92,7 @@
   }
 
   var info = {entry_key: null, sha256: null, page_count: null, page: 1,
-              fit: 'contain', playing: false, play_blocked: false,
+              fit: 'contain', playing: false,
               position_s: 0, overflow: {x: 0, y: 0}};
   function publish(force) {
     var now = Date.now();
@@ -266,12 +266,6 @@
       el.className = 'media-el';
       el.playsInline = true;
       el.preload = 'auto';
-      /* Direct manipulation for plain-browser viewing, where a dock press in
-         another tab carries no user activation for unmuted playback. */
-      el.addEventListener('click', function () {
-        if (el.paused) playVideo();
-        else pauseVideo();
-      });
       host.appendChild(el);
       /* Blob-load by identity, like the projector: a direct <video src> to
          the companion URL is refused by Chromium's media pipeline (its
@@ -295,7 +289,6 @@
           onError: fail,
           onPlayback: function (playingNow) {
             info.playing = playingNow;
-            if (playingNow) info.play_blocked = false;
             if (!playingNow) savePosition();
             publish(true);
           },
@@ -346,12 +339,7 @@
     var p = v.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === 'AbortError') return;   /* interrupted by a newer command */
-      info.playing = false;
-      /* Chrome blocks unmuted play() without activation in this document
-         (a dock press in another tab carries none): tell the dock, which
-         tells the operator to click the video itself. */
-      if (err && err.name === 'NotAllowedError') info.play_blocked = true;
-      publish(true);
+      info.playing = false; publish(true);
     });
   }
 

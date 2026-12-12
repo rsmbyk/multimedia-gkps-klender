@@ -2482,7 +2482,7 @@
       return mediaComp276;
     });
   }
-  function updateByteState276(m) {
+  function updateByteState276(m, info) {
     var node = elMediaByteState276;
     if (!m) { node.hidden = true; return; }
     if (!mediaComp276.reachable) {
@@ -2608,7 +2608,7 @@
     }
     if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
     if (m) {
-      updateByteState276(m);
+      updateByteState276(m, info);
       if (!mediaComp276.files[m.sha]) maybeReconcile276(m);
     } else {
       elMediaByteState276.hidden = true;
