@@ -72,6 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Picker menus fade out with the entrance.** Closing a picker now runs the same 190ms
   modal-out morph on the panel and modal-backdrop-out fade on the scrim while the popover stays
   open, then hides it; reduced motion closes instantly. (spec 277, ITEM-301)
+- **Editing a settled fill-in reopens its form filled.** **Edit** in the Generate modal now opens
+  the fill-in's form with the values it was settled with — words and screen mode, song and ticked
+  verses, passage in its settled edition, media file preselected — under an `Edit <kind>` heading,
+  instead of a blank form; saving unchanged settles the same values, with no upload for media.
+  (spec 280, ITEM-304)
 
 ## [1.37.22] - 2026-11-30
 
