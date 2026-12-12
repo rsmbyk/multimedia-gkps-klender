@@ -98,6 +98,23 @@
     clearTimeout(imageCloseTimer);
   }
 
+  /* A file chosen in a modal has no library identity yet: its own object URL is
+     the only copy the browser has, so the preview reads it directly. */
+  function loadInlineImage(source, signal) {
+    return new Promise(function (resolve, reject) {
+      var image = new Image();
+      if (signal && signal.aborted) { reject(new DOMException('Image request cancelled', 'AbortError')); return; }
+      if (signal) signal.addEventListener('abort', function () {
+        reject(new DOMException('Image request cancelled', 'AbortError'));
+      }, {once: true});
+      image.onload = function () {
+        resolve({url: source, width: image.naturalWidth, height: image.naturalHeight});
+      };
+      image.onerror = function () { reject(new Error('Image unavailable on this computer')); };
+      image.src = source;
+    });
+  }
+
   function loadImagePreview() {
     var host = content.querySelector('[data-preview-image]');
     if (!host) return;
@@ -107,13 +124,19 @@
     image.hidden = true;
     imageController = new AbortController();
     var token = ++imageToken;
-    window.GKPSMediaImage.load(host.dataset.previewImage, imageController.signal)
-      .then(function (result) {
-        if (token !== imageToken || !modal.open) { URL.revokeObjectURL(result.url); return; }
+    var loading = host.dataset.previewInline === 'true'
+      ? loadInlineImage(host.dataset.previewImage, imageController.signal)
+      : window.GKPSMediaImage.load(host.dataset.previewImage, imageController.signal);
+    loading.then(function (result) {
+        var inline = host.dataset.previewInline === 'true';
+        if (token !== imageToken || !modal.open) {
+          if (!inline) URL.revokeObjectURL(result.url);
+          return;
+        }
         imageController = null;
-        imageUrl = result.url;
+        imageUrl = inline ? null : result.url;
         imageSize = result;
-        image.src = imageUrl;
+        image.src = result.url;
         image.hidden = false;
         sizeImagePreview();
       }).catch(function () {
@@ -144,9 +167,16 @@
     missing.hidden = true;
     audioController = new AbortController();
     var token = ++audioToken;
-    window.GKPSMediaAudio.load(host.dataset.previewAudio, audioController.signal).then(function (url) {
-      if (token !== audioToken || !modal.open) { URL.revokeObjectURL(url); return; }
-      audioUrl = url;
+    var loading = host.dataset.previewInline === 'true'
+      ? Promise.resolve(host.dataset.previewAudio)
+      : window.GKPSMediaAudio.load(host.dataset.previewAudio, audioController.signal);
+    loading.then(function (url) {
+      var inline = host.dataset.previewInline === 'true';
+      if (token !== audioToken || !modal.open) {
+        if (!inline) URL.revokeObjectURL(url);
+        return;
+      }
+      audioUrl = inline ? null : url;
       audioPlayer = window.GKPSMediaAudio.attach(host, {
         onReady: function () { if (token === audioToken) player.hidden = false; },
         onError: function () { if (token === audioToken) { player.hidden = true; missing.hidden = false; } }
@@ -177,9 +207,16 @@
     unavailable.hidden = true;
     videoController = new AbortController();
     var token = ++videoToken;
-    window.GKPSMediaVideo.load(host.dataset.previewVideo, videoController.signal).then(function (url) {
-      if (token !== videoToken || !modal.open) { URL.revokeObjectURL(url); return; }
-      videoUrl = url;
+    var loading = host.dataset.previewInline === 'true'
+      ? Promise.resolve(host.dataset.previewVideo)
+      : window.GKPSMediaVideo.load(host.dataset.previewVideo, videoController.signal);
+    loading.then(function (url) {
+      var inline = host.dataset.previewInline === 'true';
+      if (token !== videoToken || !modal.open) {
+        if (!inline) URL.revokeObjectURL(url);
+        return;
+      }
+      videoUrl = inline ? null : url;
       videoPlayer = window.GKPSMediaVideo.attach(host, {
         onReady: function () { if (token === videoToken) player.hidden = false; },
         onError: function () {
@@ -252,9 +289,11 @@
     pdfController = new AbortController();
     var signal = pdfController.signal;
     var token = ++pdfToken;
-    var loading = host.dataset.previewSlides
-      ? window.GKPSMediaPDF.loadSlides(host.dataset.previewSlides, signal)
-      : window.GKPSMediaPDF.load(host.dataset.previewPdf, signal);
+    var loading = host.dataset.previewInline === 'true'
+      ? window.GKPSMediaPDF.loadBytes(host.dataset.previewSlides || host.dataset.previewPdf, signal)
+      : host.dataset.previewSlides
+        ? window.GKPSMediaPDF.loadSlides(host.dataset.previewSlides, signal)
+        : window.GKPSMediaPDF.load(host.dataset.previewPdf, signal);
     loading.then(function (document) {
       if (signal.aborted || token !== pdfToken || !modal.open) { document.destroy(); return; }
       pdfDocument = document;
@@ -409,7 +448,7 @@
   }
 
   function saveBreaks(next, nextMode) {
-    if (saving || !split || split.dataset.canEdit !== 'true') return;
+    if (saving || !split) return;
     saving = true;
     var activeSplit = split;
     var action = feedback && feedback.beginAction({
@@ -494,43 +533,47 @@
     }
   });
 
+  function openContent(html, opener, keyboard) {
+    clearImagePreview();
+    clearAudioPreview();
+    clearVideoPreview();
+    clearPDFPreview();
+    content.innerHTML = html;
+    markShortcut(false);   /* a preview never inherits the last one's suppression (spec 159) */
+    modal.classList.toggle('is-image-preview', Boolean(content.querySelector('[data-preview-image]')));
+    modal.classList.toggle('is-audio-preview', Boolean(content.querySelector('[data-preview-audio]')));
+    modal.classList.toggle('is-video-preview', Boolean(content.querySelector('[data-preview-video]')));
+    modal.classList.toggle('is-pdf-preview', Boolean(content.querySelector('[data-preview-pdf], [data-preview-slides]')));
+    liftIdentity();
+    /* the scope is the whole dialog: a song's tabs live in the header, its panels in the body */
+    wireTabs(modal);
+    wireSplit();
+    if (!modal.open) {
+      modal.showModal();
+      origin = opener && opener.closest('.tatib__item, .tatib__eos');
+      if (origin) origin.classList.add('is-modal-origin');
+    }
+    trigger = opener || null;
+    keyboardOpened = Boolean(keyboard);
+    /* The dialog opens on what is read, not on a control (spec 153): the verse tabs used to be its
+       first focusable descendant, so showModal() landed on tab 1 and painted its ring. The scroller
+       already takes that focus wherever there are no tabs, and its arrow/PageUp/PageDown handling
+       lives there. */
+    content.focus({ preventScroll: true });
+    if (modal.classList.contains('is-image-preview')) loadImagePreview();
+    if (modal.classList.contains('is-audio-preview')) loadAudioPreview();
+    if (modal.classList.contains('is-video-preview')) loadVideoPreview();
+    if (modal.classList.contains('is-pdf-preview')) loadPDFPreview();
+  }
+
   document.addEventListener('click', function (event) {
     var opener = event.target.closest('[data-preview-open]');
     if (opener) {
       event.preventDefault();
-      clearImagePreview();
-      clearAudioPreview();
-      clearVideoPreview();
-      clearPDFPreview();
-      trigger = opener;
-      keyboardOpened = event.detail === 0;
       var anchor = opener.dataset.previewFor;
       var data = anchor && document.querySelector(
         '.entry__preview-src[data-preview-for="' + anchor + '"]');
-      content.innerHTML = data ? data.textContent : '';
-      markShortcut(false);   /* a preview never inherits the last one's suppression (spec 159) */
-      modal.classList.toggle('is-image-preview', Boolean(content.querySelector('[data-preview-image]')));
-      modal.classList.toggle('is-audio-preview', Boolean(content.querySelector('[data-preview-audio]')));
-      modal.classList.toggle('is-video-preview', Boolean(content.querySelector('[data-preview-video]')));
-      modal.classList.toggle('is-pdf-preview', Boolean(content.querySelector('[data-preview-pdf], [data-preview-slides]')));
-      liftIdentity();
-      /* the scope is the whole dialog: a song's tabs live in the header, its panels in the body */
-      wireTabs(modal);
-      wireSplit();
-      if (!modal.open) {
-        modal.showModal();
-        origin = opener.closest('.tatib__item, .tatib__eos');
-        if (origin) origin.classList.add('is-modal-origin');
-      }
-      /* The dialog opens on what is read, not on a control (spec 153): the verse tabs used to be its
-         first focusable descendant, so showModal() landed on tab 1 and painted its ring. The scroller
-         already takes that focus wherever there are no tabs, and its arrow/PageUp/PageDown handling
-         lives there. */
-      content.focus({ preventScroll: true });
-      if (modal.classList.contains('is-image-preview')) loadImagePreview();
-      if (modal.classList.contains('is-audio-preview')) loadAudioPreview();
-      if (modal.classList.contains('is-video-preview')) loadVideoPreview();
-      if (modal.classList.contains('is-pdf-preview')) loadPDFPreview();
+      openContent(data ? data.textContent : '', opener, event.detail === 0);
       return;
     }
     var gap = event.target.closest('[data-break-after]');
@@ -665,7 +708,20 @@
     if (event.target === modal && !confirmIsOpen() && !saving) closePreview();
   });
 
+  function revokeInlineContent() {
+    var hosts = content.querySelectorAll(
+      '[data-preview-image], [data-preview-audio], [data-preview-video], [data-preview-pdf], [data-preview-slides]');
+    Array.prototype.forEach.call(hosts, function (host) {
+      ['data-preview-image', 'data-preview-audio', 'data-preview-video',
+        'data-preview-pdf', 'data-preview-slides'].forEach(function (attribute) {
+        var source = host.getAttribute(attribute);
+        if (source && source.indexOf('blob:') === 0) URL.revokeObjectURL(source);
+      });
+    });
+  }
+
   modal.addEventListener('close', function () {
+    revokeInlineContent();
     clearImagePreview();
     clearAudioPreview();
     clearVideoPreview();
@@ -700,4 +756,5 @@
     keyboardOpened = false;
     trigger = null;
   });
+  window.gkpsPreview = {open: openContent};
 })();

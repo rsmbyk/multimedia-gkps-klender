@@ -33,13 +33,15 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from multimedia.bible import models as bible_models
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
 from multimedia import media_handoff
-from multimedia.tatib.screen_breaks import eligible_boundaries, single_screen_boundaries, valid_breaks
+from multimedia.tatib.screen_breaks import (eligible_boundaries, line_shape,
+                                           single_screen_boundaries, valid_breaks)
 from multimedia.web.reading import date_buckets
 from multimedia.web.reading import editors
 from multimedia.web.reading import entries as entry_forms
@@ -1519,26 +1521,42 @@ def _text_signature(text):
 
 
 def _screen_state_signature(entry):
-    state = json.dumps([entry.default_screen_mode, entry.screen_breaks], separators=(',', ':'))
-    return hashlib.sha256(state.encode('utf-8')).hexdigest()
+    return _screen_state_signature_parts(entry.default_screen_mode, entry.screen_breaks)
 
 
-def _text_preview(entry):
-    raw = (entry.text or '').split('\n')
-    multi_boundaries = eligible_boundaries(entry.text)
-    single_boundaries = single_screen_boundaries(entry.text)
-    paragraphs = _paragraphs(entry.text)
-    return {'kind': 'editable_text', 'title': entry.title,
+def _text_preview_values(title, text, breaks, default_screen_mode, reset_notice=False):
+    """The editable-text payload for one text state, without a save URL."""
+    raw = (text or '').split('\n')
+    multi_boundaries = eligible_boundaries(text)
+    single_boundaries = single_screen_boundaries(text)
+    paragraphs = _paragraphs(text)
+    return {'kind': 'editable_text', 'title': title,
             'lines': [dict(para, index=index, present=bool(raw[index - 1].strip()),
                            can_break_after=index in single_boundaries,
                            multi_boundary=index in multi_boundaries)
                       for index, para in enumerate(paragraphs, 1)],
-            'breaks_json': json.dumps(entry.screen_breaks),
-            'default_screen_mode': entry.default_screen_mode,
-            'screen_state_signature': _screen_state_signature(entry),
-            'signature': _text_signature(entry.text),
-            'save_url': reverse('web-entry-screen-breaks', args=[entry.pk]),
-            'reset_notice': entry.screen_breaks_reset}
+            'breaks_json': json.dumps(breaks),
+            'default_screen_mode': default_screen_mode,
+            'single_screen_paragraphs': bool(default_screen_mode == 'single_screen'
+                                            and any(not line.strip()
+                                                    for line in (text or '').split('\n'))),
+            'screen_state_signature': _screen_state_signature_parts(default_screen_mode, breaks),
+            'signature': _text_signature(text),
+            'save_url': '',
+            'reset_notice': reset_notice}
+
+
+def _screen_state_signature_parts(default_screen_mode, breaks):
+    state = json.dumps([default_screen_mode, breaks], separators=(',', ':'))
+    return hashlib.sha256(state.encode('utf-8')).hexdigest()
+
+
+def _text_preview(entry):
+    preview = _text_preview_values(entry.title, entry.text, entry.screen_breaks,
+                                  entry.default_screen_mode,
+                                  reset_notice=entry.screen_breaks_reset)
+    preview['save_url'] = reverse('web-entry-screen-breaks', args=[entry.pk])
+    return preview
 
 
 PANE_TEXT_LINES = 3
@@ -1587,6 +1605,78 @@ def _entry_preview(entry, kind_key):
     return {'kind': 'song', 'heading': heading,
             'verses': [{'number': verse.number, 'lines': (verse.lyric or '').split('\n')}
                        for verse in verses]}
+
+
+def _modal_entry(kind, payload):
+    """A transient ServiceEntry carrying one form's values, for a preview only."""
+    entry_kind = {'scripture': tatib_models.ServiceEntryKind.SCRIPTURE,
+                  'song': tatib_models.ServiceEntryKind.SONG}[kind]
+    chapter = payload.get('chapter')
+    return tatib_models.ServiceEntry(
+        kind=entry_kind,
+        title=payload.get('title') or '',
+        text=payload.get('text') or '',
+        default_screen_mode=(payload.get('default_screen_mode')
+                             or tatib_models.TextScreenMode.MULTI_LINE),
+        book_translation_id=payload.get('book_translation') or None,
+        chapter=int(chapter) if chapter else None,
+        verse_start=int(payload.get('verse_start') or 0) or None,
+        verse_end=int(payload.get('verse_end') or 0) or None,
+        song_id=payload.get('song') or None,
+        verses=[int(verse) for verse in (payload.get('verses') or [])
+                if str(verse).isdigit()],
+    )
+
+
+def _preview_error(message):
+    return JsonResponse({'error': message}, status=400)
+
+
+@require_POST
+def entry_preview(request):
+    """Build the read-only preview of a service entry from its modal's current values."""
+    try:
+        payload = json.loads(request.body or 'null')
+    except (TypeError, ValueError):
+        return _preview_error('Preview request is not valid JSON.')
+    if not isinstance(payload, dict):
+        return _preview_error('Preview request is not valid JSON.')
+    kind = payload.get('kind')
+    if kind == 'text':
+        entry_id = payload.get('entry')
+        text = payload.get('text') or ''
+        mode = payload.get('default_screen_mode') or tatib_models.TextScreenMode.MULTI_LINE
+        if mode not in (tatib_models.TextScreenMode.MULTI_LINE,
+                        tatib_models.TextScreenMode.SINGLE_SCREEN):
+            mode = tatib_models.TextScreenMode.MULTI_LINE
+        breaks, reset = None, False
+        if entry_id:
+            saved = tatib_models.ServiceEntry.objects.filter(
+                pk=entry_id, kind=tatib_models.ServiceEntryKind.TEXT).first()
+            if saved:
+                mode = saved.default_screen_mode
+                if line_shape(saved.text) == line_shape(text):
+                    breaks = saved.screen_breaks
+                else:
+                    reset = bool(saved.screen_breaks)
+        preview = _text_preview_values(payload.get('title') or '', text, breaks, mode,
+                                      reset_notice=reset)
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'scripture':
+        if not (payload.get('book_translation') and payload.get('chapter')
+                and payload.get('verse_start')):
+            return _preview_error('A passage needs a book, chapter and start verse.')
+        preview = _entry_preview(_modal_entry(kind, payload), 'scripture')
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'song':
+        if not payload.get('song') or not payload.get('verses'):
+            return _preview_error('A song needs a song and at least one verse.')
+        preview = _entry_preview(_modal_entry(kind, payload), 'song')
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    return _preview_error('Unknown kind.')
 
 
 def _entry_jump(entry):
@@ -1787,9 +1877,10 @@ def _tatib_stage(service):
             elif clipped:
                 preview = {'kind': 'text', 'title': title, 'paras': _paragraphs(body)}
         block['preview'] = preview
-        block['preview_readonly'] = bool(row.parent_id or
-                                        (kind_key == 'text' and
-                                         row.default_screen_mode == 'single_screen'))
+        block['preview_readonly'] = bool(
+            row.parent_id
+            or (kind_key == 'text' and getattr(row, 'default_screen_mode', None) == 'single_screen')
+        )
         items.append(block)
         if row.parent_id is None:
             text_count += 1

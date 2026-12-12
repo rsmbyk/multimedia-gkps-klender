@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-12
-**slices**: `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-13
+**slices**: `281-entry-modal-preview`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2740,3 +2740,51 @@ which fails identically on the base.
 - WHEN the operator Tabs through the verse grid and the All/Clear pair
 - THEN All is `aria-disabled` but focusable and the ring reaches All before Clear; the song-picker Tab
   commit focuses All even when it is aria-disabled, waiting for the verse panel to reveal
+
+### R83 — Preview the current value in a service entry's new/edit modal
+
+Every service entry modal — Text, Passage, Song and Media, in Create and Edit — carries a
+**Preview** control at the left end of its action row, before **Cancel** and **Save**. Pressing it
+opens the existing read-only `#previewModal` built from the form's current values, not from the
+saved row, so unsaved changes appear; a media file chosen but not saved is read from the browser's
+file bytes, and a slides file chosen but not saved is imported to the Media Library first so its
+slides can render. The preview is read-only: it shows the value, it does not edit it, and no save
+request is sent. For a text entry whose line shape has changed, the preview shows the reset split
+the way Save will store it, with the reset notice. The control is disabled until the form can be
+previewed — empty text, a passage without book/chapter/start verse, a song without a song or
+verses, and media without a chosen file or library item — and it follows Save's availability.
+Escape or a click on the overlay closes only the preview; the entry modal stays open with its
+values and focus returns to Preview. The dialog sits above the page sidebars, and its confirm layer
+is hidden while its popover is closed. (spec 167; the preview dialog is documented by spec 032 and
+its header by spec 085; added 2026-12-13 by `281-entry-modal-preview` (ITEM-305))
+
+#### Scenario: a new text entry previews its words and mode
+- WHEN a new Text entry has non-blank text and the operator opens Preview
+- THEN the dialog shows the words under the selected Multi-line/Single-screen mode, read-only,
+  with no editable gap and the mode in the footer
+
+#### Scenario: an edited text entry previews the unsaved words and the saved split
+- WHEN an existing Text entry is edited, its text and line shape are unchanged, and Preview is opened
+- THEN the preview shows the current words and the saved custom split; when the text is edited so
+  its line shape changed, it shows the default-mode split with no custom breaks and the reset notice
+
+#### Scenario: a passage, song or media preview shows its current value
+- WHEN a Passage with book/chapter/start verse, a Song with a song and at least one verse, or a
+  Media entry with a chosen file or library item has Preview opened
+- THEN the dialog shows the reference and every verse in the range, the heading and the selected
+  verses under their tabs, or the image/audio/video/PDF/slides from the value; a chosen file is
+  read from the browser and a library file by its sha256
+
+#### Scenario: Preview is disabled when the form cannot be previewed
+- WHEN a form has empty text, no passage book/chapter/start verse, no song/verses, or media with
+  no chosen file or library item
+- THEN Preview is disabled, as is Save where Save is disabled, and no preview is sent
+
+#### Scenario: closing the preview leaves the entry modal open
+- WHEN Preview is open and Escape or an overlay click is used
+- THEN only the preview closes, the entry modal stays open with its values, and focus returns to
+  Preview
+
+#### Scenario: a read-only preview never saves
+- WHEN any control in the preview is activated
+- THEN no save or screen-break request is sent and the entry modal's values are unchanged
