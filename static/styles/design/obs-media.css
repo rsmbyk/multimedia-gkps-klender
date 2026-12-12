@@ -1,0 +1,29 @@
+/* The OBS media source (spec 276): a transparent stage the size of the OBS
+   source box. The held media element is centred and panned by transform;
+   the stage clips whatever the current fit overflows. */
+html, body.obs-media {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  height: 100%;
+}
+
+.obs-media__stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.media-host {
+  position: absolute;
+  inset: 0;
+}
+
+.media-el {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  max-width: none;
+}

@@ -551,7 +551,7 @@
     renderList();
     var freshState = Object.assign({}, state, {screen: Math.max(0, Number(next) || 0)});
     sync(freshState);
-    if (state.screen !== freshState.screen) gkpsDisplay.screen(freshState.screen);
+    if (state.screen !== freshState.screen) unguardedMedia(function () { gkpsDisplay.screen(freshState.screen); });
   }
 
   function refreshService() {
@@ -1126,6 +1126,7 @@
     if (!live || !options.length) {
       transChip.hidden = true;
       transChip.setAttribute('aria-pressed', 'false');
+      paintMediaTransport();
       return;
     }
     var entry = dock.entries[activeEntry] || {};
@@ -1135,6 +1136,7 @@
     transChip.textContent = shown;
     transChip.dataset.editions = options.join(',');
     transChip.setAttribute('aria-pressed', shown !== own ? 'true' : 'false');
+    paintMediaTransport();
   }
 
   function updateBaitFades() {
@@ -2113,7 +2115,11 @@
     if (key === 'End') { event.preventDefault(); edgeOf(unit, true); return; }
     if (ctrl) return;                                   /* leave other combos alone */
     if (key === ' ') { event.preventDefault(); blankBtn.click(); return; }
-    if (key === 't' || key === 'T') flipEdition();
+    if (key === 't' || key === 'T') {
+      var liveMedia = liveMediaEntry();
+      if (liveMedia && (liveMedia.family === 'image' || liveMedia.family === 'pdf')) cycleFit();
+      else flipEdition();
+    }
   });
 
   panel.addEventListener('keyup', function (event) {
@@ -2292,6 +2298,472 @@
         .catch(function () { /* the next poll retries */ });
     }, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
   })();
+
+  /* ---------- media transport (spec 276) -------------------------------------
+     The dock's transport row gains media controls in its contextual slot:
+     a page strip for PDFs/decks, white-list byte state, video transport,
+     and — for images/PDFs — the fit toggle plus the conditional joystick
+     pad row. Commands travel on `gkps-media`; the source answers on
+     `gkps-media-info` (research D004). While a held video plays, every
+     navigation that would move the live entry prompts first (FR-010). */
+
+  var elFitChip276 = document.getElementById('fitChip');
+  var elFitIcon276 = document.getElementById('fitIcon');
+  var elMediaPages276 = document.getElementById('mediaPages');
+  var elMediaPageChips276 = document.getElementById('mediaPageChips');
+  var elMediaByteState276 = document.getElementById('mediaByteState');
+  var elMediaVideoCtl276 = document.getElementById('mediaVideoCtl');
+  var elPlayPauseBtn276 = document.getElementById('playPauseBtn');
+  var elPPIcon276 = document.getElementById('ppIcon');
+  var elMediaStopBtn276 = document.getElementById('mediaStopBtn');
+  var elMediaPadRow276 = document.getElementById('mediaPadRow');
+  var elJoypad276 = document.getElementById('joypad');
+  var elJoynub276 = document.getElementById('joynub');
+  var elMediaPrompt276 = document.getElementById('mediaSwitchPrompt');
+  var MEDIA_CMD_KEY = 'gkps-media';
+  var MEDIA_INFO_KEY = 'gkps-media-info';
+  var mediaChannel276 = null;
+  try { mediaChannel276 = new BroadcastChannel('gkps-media-channel'); } catch (e) { mediaChannel276 = null; }
+
+  var FIT_SVGS_276 = {
+    contain: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8L2.5 2.5M2.5 7.5v-5h5M12 8l5.5-5.5M17.5 7.5V2.5h-5M8 12L2.5 17.5M2.5 12.5v5h5M12 12l5.5 5.5M17.5 12.5v5h-5"/></svg>',
+    width: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10H2M5.5 6.5L2 10l3.5 3.5M11 10h7M14.5 6.5L18 10l-3.5 3.5"/></svg>',
+    height: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 9V2M6.5 5.5L10 2l3.5 3.5M10 11v7M6.5 14.5L10 18l3.5-3.5"/></svg>'
+  };
+  var PP_GLYPHS_276 = {
+    play: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v11l9-5.5z"/></svg>',
+    pause: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM11 4.5h2.6v11H11z"/></svg>'
+  };
+
+  function readMediaInfo276() {
+    try { return JSON.parse(localStorage.getItem(MEDIA_INFO_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function readMediaCmd276() {
+    try { return JSON.parse(localStorage.getItem(MEDIA_CMD_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function writeMediaCmd276(patch) {
+    var cur = readMediaCmd276() || {};
+    var next = {
+      entry_key: patch.entry_key !== undefined ? patch.entry_key : (cur.entry_key || null),
+      page: patch.page !== undefined ? patch.page : (cur.page || 1),
+      fit: patch.fit || cur.fit || 'contain',
+      intent: patch.intent !== undefined ? patch.intent : (cur.intent || null)
+    };
+    try { localStorage.setItem(MEDIA_CMD_KEY, JSON.stringify(next)); } catch (e) { /* private mode */ }
+    if (mediaChannel276) mediaChannel276.postMessage({type: 'cmd'});
+    return next;
+  }
+
+  function mediaFamilyOfScreen276(screen) {
+    if (!screen || screen.blank) return null;
+    var keys = [['image_sha256', 'image'], ['video_sha256', 'video'],
+                ['pdf_sha256', 'pdf'], ['slides_sha256', 'slides']];
+    for (var i = 0; i < keys.length; i++) {
+      if (screen[keys[i][0]]) return {family: keys[i][1], sha: screen[keys[i][0]]};
+    }
+    return null;
+  }
+
+  function liveMediaEntry() {
+    var idx = liveEntry();
+    if (idx < 0) return null;
+    var entry = dock.entries[idx];
+    if (!entry || entry.type !== 'media') return null;
+    for (var s = entry.start; s <= entry.end; s++) {
+      var m = mediaFamilyOfScreen276(dock.screens[s]);
+      if (m) return {entry: entry, index: idx, family: m.family, sha: m.sha,
+                     key: entry.pk != null ? 'entry-' + entry.pk : entry.key};
+    }
+    return null;
+  }
+
+  function cmdFitFor276(m) {
+    var info = readMediaInfo276();
+    var cmd = readMediaCmd276();
+    if (info && info.entry_key === m.key && info.fit) return info.fit;
+    if (cmd && cmd.entry_key === m.key && cmd.fit) return cmd.fit;
+    return 'contain';
+  }
+
+  var lastFitGlyph276 = null;
+  function setFitGlyph276(fit) {
+    elFitChip276.title = 'Fit: ' + fit + ' (T)';
+    elFitChip276.setAttribute('aria-label', 'Fit: ' + fit);
+    var active = fit !== 'contain';
+    elFitChip276.classList.toggle('is-fit-active', active);
+    elFitChip276.setAttribute('aria-pressed', String(active));
+    if (lastFitGlyph276 === fit) return;
+    lastFitGlyph276 = fit;
+    elFitIcon276.innerHTML = FIT_SVGS_276[fit];
+    elFitIcon276.classList.remove('ic-in');
+    void elFitIcon276.offsetWidth;
+    elFitIcon276.classList.add('ic-in');
+  }
+
+  function cycleFit() {
+    var m = liveMediaEntry();
+    if (!m || (m.family !== 'image' && m.family !== 'pdf')) return;
+    var cur = cmdFitFor276(m);
+    var next = cur === 'contain' ? 'width' : cur === 'width' ? 'height' : 'contain';
+    writeMediaCmd276({entry_key: m.key, fit: next});
+    setFitGlyph276(next);
+  }
+
+  var lastPlayGlyph276 = null;
+  function setPlayGlyph276(playing) {
+    var glyph = playing ? 'pause' : 'play';
+    elPlayPauseBtn276.classList.toggle('tbtn-primary', !playing);
+    elPlayPauseBtn276.setAttribute('aria-pressed', String(playing));
+    elPlayPauseBtn276.title = playing ? 'Pause' : 'Play';
+    elPlayPauseBtn276.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (lastPlayGlyph276 === glyph) return;
+    lastPlayGlyph276 = glyph;
+    elPPIcon276.innerHTML = PP_GLYPHS_276[glyph];
+    elPPIcon276.classList.remove('ic-in');
+    void elPPIcon276.offsetWidth;
+    elPPIcon276.classList.add('ic-in');
+  }
+
+  var lastStripKey276 = '';
+  function paintPageChips276(m, info, cmd) {
+    var sameHeld = info && info.entry_key === m.key;
+    var count = sameHeld ? info.page_count : null;
+    var current = sameHeld && info.page ? info.page : (cmd && cmd.entry_key === m.key ? cmd.page : 1) || 1;
+    var stripKey = m.key + '|' + count + '|' + current;
+    if (stripKey === lastStripKey276) return;
+    lastStripKey276 = stripKey;
+    elMediaPageChips276.replaceChildren();
+    var total = count || current;
+    for (var n = 1; n <= total; n++) {
+      var chip = el('button', 'bait', String(n));
+      chip.type = 'button';
+      chip.tabIndex = -1;
+      chip.dataset.page = String(n);
+      chip.setAttribute('aria-pressed', n === current ? 'true' : 'false');
+      (function (page) {
+        chip.addEventListener('click', function () {
+          writeMediaCmd276({entry_key: m.key, page: page});
+          focusPanel();
+        });
+      })(n);
+      elMediaPageChips276.appendChild(chip);
+    }
+  }
+
+  /* ---------- companion byte state + reconcile (FR-006, D006) ---------- */
+
+  var mediaComp276 = {token: '', files: {}, transfers: [], busy: false};
+  var mediaByteTimer276 = null;
+  function companion276(path, options) {
+    options = options || {};
+    options.mode = 'cors';
+    options.cache = 'no-store';
+    return fetch('http://127.0.0.1:63174/v1' + path, options)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('companion ' + path)); });
+  }
+  function refreshCompanion276() {
+    return companion276('/status').then(function (status) {
+      mediaComp276.token = status.write_token || '';
+      return Promise.all([companion276('/transfers'), companion276('/files')]);
+    }).then(function (res) {
+      mediaComp276.transfers = res[0].transfers || [];
+      mediaComp276.files = {};
+      (res[1].files || []).forEach(function (f) { mediaComp276.files[f.sha256] = f; });
+      return mediaComp276;
+    }).catch(function () {
+      mediaComp276.files = {};
+      mediaComp276.transfers = [];
+      return mediaComp276;
+    });
+  }
+  function updateByteState276(m) {
+    var node = elMediaByteState276;
+    if (!m) { node.hidden = true; return; }
+    if (mediaComp276.files[m.sha]) { node.hidden = true; node.textContent = ''; node.classList.remove('warn'); return; }
+    var job = null;
+    mediaComp276.transfers.forEach(function (t) {
+      if (t.sha256 === m.sha && t.direction === 'download' && t.status === 'active') job = t;
+    });
+    node.hidden = false;
+    if (job) {
+      var pct = job.size ? Math.round(((job.bytes_done || 0) / job.size) * 100) : 0;
+      node.textContent = 'Downloading ' + pct + '%';
+      node.classList.remove('warn');
+    } else {
+      node.textContent = 'Missing on this computer';
+      node.classList.add('warn');
+    }
+  }
+  function startMediaBytePoll276() {
+    if (mediaByteTimer276) return;
+    mediaByteTimer276 = setInterval(function () {
+      var m = liveMediaEntry();
+      if (!m || mediaComp276.files[m.sha]) {
+        clearInterval(mediaByteTimer276);
+        mediaByteTimer276 = null;
+        paintMediaTransport();
+        return;
+      }
+      refreshCompanion276().then(function () { paintMediaTransport(); });
+    }, 2000);
+  }
+  function maybeReconcile276(m) {
+    if (!m || mediaComp276.busy || mediaComp276.files[m.sha]) return;
+    mediaComp276.busy = true;
+    refreshCompanion276().then(function () {
+      if (mediaComp276.files[m.sha]) { mediaComp276.busy = false; paintMediaTransport(); return null; }
+      return fetch('/media-library/cloud/manifest/', {credentials: 'same-origin', cache: 'no-store'})
+        .then(function (r) { return r.ok ? r.json() : {files: []}; })
+        .then(function (man) {
+          var file = null;
+          (man.files || []).forEach(function (f) { if (f.sha256 === m.sha) file = f; });
+          if (!file) { mediaComp276.busy = false; paintMediaTransport(); return null; }
+          var headers = {'Content-Type': 'application/json', 'X-GKPS-Media-Token': mediaComp276.token};
+          return fetch('http://127.0.0.1:63174/v1/auto-downloads/sync',
+                       {method: 'POST', mode: 'cors', headers: headers,
+                        body: JSON.stringify({hashes: (man.files || []).map(function (f) { return f.sha256; })})})
+            .catch(function () { /* the transfer below still starts it */ })
+            .then(function () {
+              return fetch('/media-library/cloud/' + m.sha + '/download/',
+                           {credentials: 'same-origin', cache: 'no-store'});
+            })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('download permission')); })
+            .then(function (perm) {
+              var body = {direction: 'download', automatic: true, eligible_until: file.eligible_until};
+              Object.keys(perm).forEach(function (k) { body[k] = perm[k]; });
+              return fetch('http://127.0.0.1:63174/v1/transfers',
+                           {method: 'POST', mode: 'cors', headers: headers, body: JSON.stringify(body)});
+            })
+            .then(function () {
+              mediaComp276.busy = false;
+              return refreshCompanion276();
+            })
+            .then(function () {
+              paintMediaTransport();
+              startMediaBytePoll276();
+            });
+        });
+    }).catch(function () { mediaComp276.busy = false; });
+  }
+
+  /* ---------- paint the transport's media slot --------------------------- */
+
+  function grabMediaEls276() {
+    /* The dock boots (and paints) before this section's assignments run;
+       resolve lazily so an early paint can never dereference undefined. */
+    elFitChip276 = elFitChip276 || document.getElementById('fitChip');
+    elFitIcon276 = elFitIcon276 || document.getElementById('fitIcon');
+    elMediaPages276 = elMediaPages276 || document.getElementById('mediaPages');
+    elMediaPageChips276 = elMediaPageChips276 || document.getElementById('mediaPageChips');
+    elMediaByteState276 = elMediaByteState276 || document.getElementById('mediaByteState');
+    elMediaVideoCtl276 = elMediaVideoCtl276 || document.getElementById('mediaVideoCtl');
+    elPlayPauseBtn276 = elPlayPauseBtn276 || document.getElementById('playPauseBtn');
+    elPPIcon276 = elPPIcon276 || document.getElementById('ppIcon');
+    elMediaStopBtn276 = elMediaStopBtn276 || document.getElementById('mediaStopBtn');
+    elMediaPadRow276 = elMediaPadRow276 || document.getElementById('mediaPadRow');
+    elJoypad276 = elJoypad276 || document.getElementById('joypad');
+    elJoynub276 = elJoynub276 || document.getElementById('joynub');
+    elMediaPrompt276 = elMediaPrompt276 || document.getElementById('mediaSwitchPrompt');
+  }
+
+  function paintMediaTransport() {
+    grabMediaEls276();
+    if (!elFitChip276) return;
+    var m = liveMediaEntry();
+    var info = readMediaInfo276();
+    var cmd = readMediaCmd276();
+    var fitOn = !!(m && (m.family === 'image' || m.family === 'pdf'));
+    elFitChip276.hidden = !fitOn;
+    if (fitOn) setFitGlyph276(cmdFitFor276(m));
+    elMediaPages276.hidden = !(m && (m.family === 'pdf' || m.family === 'slides'));
+    elMediaVideoCtl276.hidden = !(m && m.family === 'video');
+    if (m && m.family === 'video' && info) setPlayGlyph276(!!info.playing);
+    if (m && (!cmd || cmd.entry_key !== m.key)) {
+      var sameHeld = info && info.entry_key === m.key;
+      writeMediaCmd276({
+        entry_key: m.key,
+        page: sameHeld && info.page ? info.page : 1,
+        fit: fitOn ? cmdFitFor276(m) : 'contain',
+        intent: null
+      });
+    }
+    if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
+    if (m) {
+      updateByteState276(m);
+      if (!mediaComp276.files[m.sha]) maybeReconcile276(m);
+    } else {
+      elMediaByteState276.hidden = true;
+    }
+    var padOpen = !!(fitOn && info && info.entry_key === m.key && info.overflow &&
+                     (info.overflow.x > 2 || info.overflow.y > 2));
+    elMediaPadRow276.classList.toggle('is-open', padOpen);
+    lastStripKey276 = (m && (m.family === 'pdf' || m.family === 'slides')) ? lastStripKey276 : '';
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === MEDIA_INFO_KEY) paintMediaTransport();
+  });
+
+  elFitChip276.addEventListener('click', function () { cycleFit(); focusPanel(); });
+  elPlayPauseBtn276.addEventListener('click', function () {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video') return;
+    var info = readMediaInfo276();
+    writeMediaCmd276({entry_key: m.key, intent: info && info.playing ? 'pause' : 'play'});
+    focusPanel();
+  });
+  elMediaStopBtn276.addEventListener('click', function () {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video') return;
+    writeMediaCmd276({entry_key: m.key, intent: 'stop'});
+    focusPanel();
+  });
+
+  /* ---------- the joystick: spring-back rate pad, pointer-only ------------ */
+
+  var joyPosted276 = false;
+  var joyPending276 = null;
+  function postPanRate276(x, y) {
+    joyPending276 = {x: x, y: y};
+    if (joyPosted276) return;
+    joyPosted276 = true;
+    requestAnimationFrame(function () {
+      joyPosted276 = false;
+      var pending = joyPending276;
+      joyPending276 = null;
+      if (pending && mediaChannel276) {
+        mediaChannel276.postMessage({type: 'pan-rate', x: pending.x, y: pending.y});
+      }
+    });
+  }
+  elJoypad276.addEventListener('pointerdown', function (event) {
+    event.preventDefault();
+    try { elJoypad276.setPointerCapture(event.pointerId); } catch (e) { /* already gone */ }
+    var rect = elJoypad276.getBoundingClientRect();
+    var R = 18;
+    function move(ev) {
+      var dx = ev.clientX - (rect.left + rect.width / 2);
+      var dy = ev.clientY - (rect.top + rect.height / 2);
+      var len = Math.hypot(dx, dy);
+      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+      /* Straight directions only: the dominant axis wins. */
+      if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
+      elJoynub276.style.transition = '';
+      elJoynub276.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+      postPanRate276(dx / R, dy / R);
+    }
+    function up() {
+      elJoypad276.removeEventListener('pointermove', move);
+      elJoypad276.removeEventListener('pointerup', up);
+      elJoypad276.removeEventListener('pointercancel', up);
+      postPanRate276(0, 0);
+      elJoynub276.style.transition = 'transform 120ms cubic-bezier(.4,0,.2,1)';
+      elJoynub276.style.transform = 'translate(-50%,-50%)';
+      setTimeout(function () { elJoynub276.style.transition = ''; }, 130);
+      focusPanel();
+    }
+    elJoypad276.addEventListener('pointermove', move);
+    elJoypad276.addEventListener('pointerup', up);
+    elJoypad276.addEventListener('pointercancel', up);
+    move(event);
+  });
+
+  /* ---------- the playing-video switch guard (FR-010, D005) --------------- */
+
+  var mediaPromptPending276 = null;
+  var mediaGuardOff276 = false;
+  function unguardedMedia(fn) {
+    mediaGuardOff276 = true;
+    try { fn(); } finally { mediaGuardOff276 = false; }
+  }
+  function infoEntryKey276() {
+    var i = readMediaInfo276();
+    return i ? i.entry_key : null;
+  }
+  function entryKeyForCall276(service, screen) {
+    var data = cache[service];
+    if (!data) return null;
+    for (var i = 0; i < data.entries.length; i++) {
+      var entry = data.entries[i];
+      if (screen >= entry.start && screen <= entry.end) {
+        return entry.pk != null ? 'entry-' + entry.pk : entry.key;
+      }
+    }
+    return null;
+  }
+  function showMediaPrompt276(onConfirm) {
+    mediaPromptPending276 = onConfirm;
+    elMediaPrompt276.hidden = false;
+  }
+  function hideMediaPrompt276() {
+    elMediaPrompt276.hidden = true;
+    mediaPromptPending276 = null;
+  }
+  function guardMove276(targetKey, exec) {
+    var info = readMediaInfo276();
+    if (mediaGuardOff276 || !info || !info.playing) { exec(); return; }
+    if (targetKey && targetKey === info.entry_key) { exec(); return; }
+    if (!elMediaPrompt276.hidden) return;
+    showMediaPrompt276(function () {
+      writeMediaCmd276({intent: 'pause'});
+      exec();
+    });
+  }
+  document.getElementById('mediaPromptStay').addEventListener('click', function () {
+    hideMediaPrompt276();
+    focusPanel();
+  });
+  document.getElementById('mediaPromptSwitch').addEventListener('click', function () {
+    var cb = mediaPromptPending276;
+    hideMediaPrompt276();
+    if (cb) cb();
+    focusPanel();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (!elMediaPrompt276.hidden && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      hideMediaPrompt276();
+      focusPanel();
+    }
+  }, true);
+  (function wrapDisplayVerbs276() {
+    var origShow = gkpsDisplay.show;
+    var origScreen = gkpsDisplay.screen;
+    var origGoTo = gkpsDisplay.goTo;
+    var origBack = gkpsDisplay.back;
+    var origRelease = gkpsDisplay.release;
+    gkpsDisplay.show = function (service, screen) {
+      guardMove276(entryKeyForCall276(Number(service), Number(screen) || 0),
+                   function () { origShow(service, screen); });
+    };
+    gkpsDisplay.screen = function (screen) {
+      var st = gkpsDisplay.read();
+      guardMove276(entryKeyForCall276(st.service, Number(screen) || 0),
+                   function () { origScreen(screen); });
+    };
+    gkpsDisplay.goTo = function (g) {
+      guardMove276('__goto__', function () { origGoTo(g); });
+    };
+    gkpsDisplay.back = function () {
+      var st = gkpsDisplay.read();
+      guardMove276(entryKeyForCall276(st.service, st.screen),
+                   function () { origBack(); });
+    };
+    gkpsDisplay.release = function () {
+      guardMove276(null, function () { origRelease(); });
+    };
+    switchBtn.addEventListener('click', function (event) {
+      var info = readMediaInfo276();
+      if (!info || !info.playing || mediaGuardOff276) return;
+      event.stopPropagation();
+      guardMove276(null, function () { setView('pick', true); });
+    }, true);
+  })();
+
+  refreshCompanion276().then(function () { paintMediaTransport(); });
 
   /* A refresh lands where the operator already is (FR-016): the service on air opens
      in the runner — or, when the go to stands alone, the runner holding its block.

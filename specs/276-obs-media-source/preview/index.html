@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 276 preview — OBS media source transport</title>
+<link rel="stylesheet" href="../../../static/styles/design/fonts.css">
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/obs-dock.css">
+<style>
+  /* Preview-only scaffolding (not part of the slice): stage, scenario switcher, prompt. */
+  body { background: var(--bg, #14171c); padding: 20px; }
+  .pv-wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; max-width: 1080px; margin: 0 auto; }
+  .pv-left { flex: 1 1 360px; min-width: 320px; }
+  .pv-right { flex: 1 1 420px; min-width: 320px; }
+  .pv-scenarios { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .pv-scenarios button { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--ink); font: 650 11px/1 var(--font-sans); letter-spacing: .08em; cursor: pointer; }
+  .pv-scenarios button[aria-pressed="true"] { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  .pv-stage { position: relative; aspect-ratio: 16/9; border: 1px solid var(--divider); border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(#20242b 0% 25%, #181c22 0% 50%) 0 0/28px 28px; }
+  .pv-page { position: absolute; left: 50%; top: 50%; background: #f4f1e8; color: #23211c; padding: 26px 30px; box-sizing: border-box; overflow: hidden; }
+  .pv-page h4 { margin: 0 0 10px; font-size: 17px; }
+  .pv-page p { margin: 0 0 9px; font-size: 12.5px; line-height: 1.55; }
+  .pv-stage-label { position: absolute; left: 10px; bottom: 8px; color: var(--ink); font: 650 10px/1 var(--font-sans); letter-spacing: .1em; opacity: .65; }
+  .pv-note { color: var(--ink); opacity: .75; font-size: 13px; line-height: 1.55; margin-top: 12px; }
+  /* The conditional pad row (the slice's new markup, dock classes around it). */
+  .padrow { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 180ms cubic-bezier(.4,0,.2,1), opacity 180ms cubic-bezier(.4,0,.2,1); }
+  .padrow.is-open { grid-template-rows: 1fr; opacity: 1; }
+  .padrow:not(.is-open) { pointer-events: none; }
+  .padrow-inner { display: flex; align-items: center; justify-content: center; padding: 4px 14px 0; overflow: hidden; min-height: 0; }
+  .joypad { position: relative; width: 56px; height: 56px; border: 1px solid var(--divider); border-radius: 12px; background: none; touch-action: none; cursor: grab; flex: none; }
+  .joypad::before, .joypad::after { content: ""; position: absolute; background: var(--divider); opacity: .7; }
+  .joypad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; }
+  .joypad::after { top: 50%; left: 6px; right: 6px; height: 1px; }
+  .joynub { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--active-bg); border: 1px solid var(--divider); transform: translate(-50%,-50%); pointer-events: none; z-index: 1; }
+  .tbtn { height: 34px; min-width: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; }
+  .tbtn svg { width: 16px; height: 16px; }
+  .tbtn-primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  .tbtn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
+  /* Hover / press discipline, matching the dock's own buttons. */
+  .tbtn, #fitChip { transition: background 180ms cubic-bezier(.4,0,.2,1), border-color 180ms cubic-bezier(.4,0,.2,1), color 180ms cubic-bezier(.4,0,.2,1), transform 100ms cubic-bezier(.4,0,.2,1); }
+  .tbtn:hover, #fitChip:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+  .tbtn-primary:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); border-color: var(--active-bg); }
+  .tbtn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: var(--danger); }
+  .tbtn:active, #fitChip:active { transform: scale(.96); }
+  #fitChip { width: 34px; padding: 0; display: grid; place-items: center; }
+  #fitChip[hidden] { display: none; }
+  #fitChip.is-fit-active { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  #fitChip.is-fit-active:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); }
+  .joypad { transition: border-color 180ms cubic-bezier(.4,0,.2,1), background 180ms cubic-bezier(.4,0,.2,1); }
+  .joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
+  .joypad:hover .joynub, .joypad:active .joynub { box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-bg) 35%, transparent); }
+  .ic { display: inline-grid; place-items: center; transition: transform 180ms cubic-bezier(.4,0,.2,1), opacity 180ms cubic-bezier(.4,0,.2,1); }
+  .ic-in { animation: iconin 180ms cubic-bezier(.4,0,.2,1); }
+  @keyframes iconin { from { transform: scale(.5) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .joypad:active { cursor: grabbing; }
+  .mediastate { color: var(--ink); font-size: 12px; opacity: .8; }
+  .mediastate.warn { color: #e0a63f; opacity: 1; }
+  /* Switch prompt (preview-local) */
+  .pv-prompt { position: absolute; inset: auto 12px 12px 12px; border: 1px solid var(--divider); border-radius: 12px; background: var(--rail-bg); padding: 14px; color: var(--ink); }
+  .pv-prompt p { margin: 0 0 10px; font-size: 14px; }
+  .pv-prompt .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .pv-prompt button { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--ink); font: 650 11px/1 var(--font-sans); letter-spacing: .08em; cursor: pointer; }
+  .pv-prompt button.primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+</style>
+</head>
+<body>
+<div class="pv-wrap">
+  <div class="pv-left">
+    <div class="pv-scenarios" role="group" aria-label="Preview scenarios">
+      <button type="button" data-scenario="song" aria-pressed="true">SONG (TODAY)</button>
+      <button type="button" data-scenario="pdf" aria-pressed="false">PDF FIT-WIDTH</button>
+      <button type="button" data-scenario="pdfcontain" aria-pressed="false">PDF CONTAIN</button>
+      <button type="button" data-scenario="image" aria-pressed="false">IMAGE MISSING</button>
+      <button type="button" data-scenario="video" aria-pressed="false">VIDEO PLAYING</button>
+    </div>
+
+    <!-- The dock, runner view, assembled from obs_dock.html's own markup/classes.
+         Only the transport area gains the slice's controls. -->
+    <main class="dock" data-view="run" aria-label="Operator dock (preview)">
+      <div class="dock__body" id="runBody" style="padding:14px">
+        <p style="margin:0 0 6px;color:var(--ink);font-weight:700" id="pvLiveName">Kidung Pujian 12 — Sungguh Indah</p>
+        <p style="margin:0;color:var(--ink);opacity:.7;font-size:13px" id="pvNextName">Next: Video — Kasih Setia-Mu.mp4</p>
+        <ul style="margin:16px 0 0;padding:0;list-style:none;color:var(--ink);opacity:.75;font-size:13px;line-height:2">
+          <li>Kidung Pujian 12 — Sungguh Indah</li>
+          <li>Video — Kasih Setia-Mu.mp4</li>
+          <li>PDF — slides-ibadah.pdf</li>
+          <li>Gambar — sunrise.jpg</li>
+          <li>Doa Syafaat</li>
+        </ul>
+      </div>
+
+      <div class="dock__transport">
+        <!-- FR-014 pad row: conditonal, pad only, morphs in/out. -->
+        <div class="padrow" id="padRow">
+          <div class="padrow-inner">
+            <div class="joypad" id="joypad" role="application" aria-label="Pan joystick: hold displaced to scroll, release to stop">
+              <span class="joynub" id="joynub"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bandswap">
+          <div class="bandswap__row transportrow" id="transportRow">
+            <button type="button" class="transchip" id="fitChip" hidden aria-pressed="false" title="Fit: contain (T)" aria-label="Fit: contain"><span id="fitIcon" class="ic"></span></button>
+            <button type="button" class="transchip" id="transChip" hidden aria-pressed="false" title="Flip TB / SIM (T)">TB</button>
+            <div class="baits" id="baitStrip">
+              <span class="baitstrip" id="baitChips"></span>
+            </div>
+            <span class="mediastate warn" id="mediaState" hidden></span>
+            <span id="videoCtl" hidden>
+              <button type="button" class="tbtn tbtn-primary" id="playPauseBtn" aria-pressed="false" title="Play" aria-label="Play"><span class="ic" id="ppIcon"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M7 4.5v11l9-5.5z"/></svg></span></button>
+              <button type="button" class="tbtn tbtn-danger" id="stopBtn" title="Stop" aria-label="Stop"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
+            </span>
+            <span class="navpair">
+              <button type="button" class="navbtn" id="prevBtn" title="Previous screen" aria-label="Previous screen">
+                <svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"></path></svg>
+              </button>
+              <button type="button" class="navbtn" id="centreBtn" aria-pressed="true" title="Centre the live entry" aria-label="Centre the live entry">
+                <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.2"></circle><path d="M10 2.6v2.6M10 14.8v2.6M2.6 10h2.6M14.8 10h2.6"></path></svg>
+              </button>
+              <button type="button" class="navbtn" id="nextBtn" title="Next screen" aria-label="Next screen">
+                <svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"></path></svg>
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </main>
+    <p class="pv-note">Main row: navigation unchanged; the contextual slot (today: bait strip / TB chip) carries page chips, fit, byte state or video transport during media entries. Pad row: conditional, pad only, morphs in/out with overflow.</p>
+  </div>
+
+  <div class="pv-right">
+    <div class="pv-stage" id="stage">
+      <div class="pv-page" id="page">
+        <h4>Tata Ibadah — halaman 3</h4>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Halaman ini sengaja dibuat lebih tinggi daripada lebar kotak sumbernya, supaya fit-to-width meluap ke bawah dan joystick punya ruang untuk menggeser.</p>
+        <p>Baris-baris teks ini hanya penanda posisi: ketika halaman bergeser, operator harus bisa membaca kalimat mana yang sedang tampil di program.</p>
+        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.</p>
+        <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.</p>
+      </div>
+      <span class="pv-stage-label">MEDIA SOURCE (PREVIEW)</span>
+      <div class="pv-prompt" id="prompt" hidden role="alertdialog" aria-label="Video sedang diputar">
+        <p>Video sedang diputar. Jeda dan pindah?</p>
+        <div class="row">
+          <button type="button" id="promptStay">STAY (ESC)</button>
+          <button type="button" class="primary" id="promptSwitch">PAUSE &amp; SWITCH</button>
+        </div>
+      </div>
+    </div>
+    <p class="pv-note" id="pvCaption">Today's dock on a song: bait strip only. Switch scenario to see the media transport states. The stage at right is a stand-in for the OBS media source box; fit and pan math here mirrors the projector's (spec 158).</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var stage = document.getElementById('stage'), page = document.getElementById('page');
+  var padRow = document.getElementById('padRow'), pad = document.getElementById('joypad'), nub = document.getElementById('joynub');
+  var fitChip = document.getElementById('fitChip'), baitStrip = document.getElementById('baitStrip'), baitChips = document.getElementById('baitChips');
+  var transChip = document.getElementById('transChip'), mediaState = document.getElementById('mediaState');
+  var videoCtl = document.getElementById('videoCtl'), stopBtn = document.getElementById('stopBtn');
+  var prompt = document.getElementById('prompt'), caption = document.getElementById('pvCaption');
+  var liveName = document.getElementById('pvLiveName');
+  var playPauseBtn = document.getElementById('playPauseBtn'), fitIcon = document.getElementById('fitIcon');
+  var ppIcon = document.getElementById('ppIcon');
+  var PP_GLYPHS = {
+    play: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M7 4.5v11l9-5.5z"/></svg>',
+    pause: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M6.5 4.5h2.6v11H6.5zM11 4.5h2.6v11H11z"/></svg>'
+  };
+  /* Fit glyphs (owner-supplied direction): contain = four diagonal arrows
+     pointing outward to the corners; width = left+right arrows; height =
+     up+down arrows. Bold strokes so they read at 16px. */
+  var FIT_SVGS = {
+    contain: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8L2.5 2.5M2.5 7.5v-5h5M12 8l5.5-5.5M17.5 7.5V2.5h-5M8 12L2.5 17.5M2.5 12.5v5h5M12 12l5.5 5.5M17.5 12.5v5h-5"/></svg>',
+    width: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10H2M5.5 6.5L2 10l3.5 3.5M11 10h7M14.5 6.5L18 10l-3.5 3.5"/></svg>',
+    height: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 9V2M6.5 5.5L10 2l3.5 3.5M10 11v7M6.5 14.5L10 18l3.5-3.5"/></svg>'
+  };
+  function setPlaying(v) {
+    playing = v;
+    ppIcon.innerHTML = v ? PP_GLYPHS.pause : PP_GLYPHS.play;
+    ppIcon.classList.remove('ic-in'); void ppIcon.offsetWidth; ppIcon.classList.add('ic-in');
+    playPauseBtn.classList.toggle('tbtn-primary', !v);
+    playPauseBtn.setAttribute('aria-pressed', String(v));
+    playPauseBtn.title = v ? 'Pause' : 'Play';
+    playPauseBtn.setAttribute('aria-label', v ? 'Pause' : 'Play');
+  }
+  var NATURAL = { w: 800, h: 1100 };           // portrait PDF page stand-in
+  var fit = 'contain', pan = { x: 0, y: 0 }, overflow = { x: 0, y: 0 };
+  var scenario = 'song', playing = false, raf = null, lastT = 0, disp = { x: 0, y: 0 };
+  var MAX_SPEED = 420;                          // px/s at full displacement (preview tuning)
+  var DEADZONE = 0.12;
+
+  function chips(n, current, label) {
+    var html = '';
+    for (var i = 1; i <= n; i++) {
+      html += '<button type="button" class="bait" aria-pressed="' + (i === current) + '">' + i + '</button>';
+    }
+    baitChips.innerHTML = html;
+    baitChips.querySelectorAll('.bait').forEach(function (b, i) {
+      b.addEventListener('click', function () {
+        baitChips.querySelectorAll('.bait').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        page.querySelector('h4').textContent = label + ' — halaman ' + (i + 1);
+        pan = { x: 0, y: 0 }; applyPan();
+      });
+    });
+  }
+
+  function fitScale(box) {
+    var bw = box.width / NATURAL.w, bh = box.height / NATURAL.h;
+    return fit === 'width' ? bw : fit === 'height' ? bh : Math.min(bw, bh);
+  }
+
+  function applyPan() {
+    var box = stage.getBoundingClientRect();
+    var s = fitScale(box);
+    var w = Math.floor(NATURAL.w * s), h = Math.floor(NATURAL.h * s);
+    overflow = { x: Math.max(0, Math.floor((w - box.width) / 2)), y: Math.max(0, Math.floor((h - box.height) / 2)) };
+    pan.x = Math.min(overflow.x, Math.max(-overflow.x, pan.x));
+    pan.y = Math.min(overflow.y, Math.max(-overflow.y, pan.y));
+    page.style.width = w + 'px'; page.style.height = h + 'px';
+    page.style.transform = 'translate(calc(-50% + ' + Math.round(pan.x) + 'px), calc(-50% + ' + Math.round(pan.y) + 'px))';
+    var showPad = (scenario === 'pdf' || scenario === 'pdfcontain') && (overflow.x > 2 || overflow.y > 2);
+    padRow.classList.toggle('is-open', showPad);
+  }
+
+  function setFit(next) {
+    fit = next;
+    fitIcon.innerHTML = FIT_SVGS[fit];
+    fitIcon.classList.remove('ic-in'); void fitIcon.offsetWidth; fitIcon.classList.add('ic-in');
+    fitChip.title = 'Fit: ' + fit + ' (T)';
+    fitChip.setAttribute('aria-label', 'Fit: ' + fit);
+    var fitActive = fit !== 'contain';
+    fitChip.classList.toggle('is-fit-active', fitActive);
+    fitChip.setAttribute('aria-pressed', String(fitActive));
+    pan = { x: 0, y: 0 }; applyPan();
+  }
+  fitChip.addEventListener('click', function () {
+    setFit(fit === 'contain' ? 'width' : fit === 'width' ? 'height' : 'contain');
+  });
+
+  /* Spring-back rate joystick: displacement = velocity, release = stop dead. */
+  function nubTo(dx, dy) {
+    nub.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+  }
+  function step(now) {
+    var dt = Math.min(50, now - lastT) / 1000; lastT = now;
+    var mx = Math.max(-1, Math.min(1, disp.x)), my = Math.max(-1, Math.min(1, disp.y));
+    if (Math.abs(mx) < DEADZONE) mx = 0;
+    if (Math.abs(my) < DEADZONE) my = 0;
+    pan.x += mx * MAX_SPEED * dt; pan.y += my * MAX_SPEED * dt;
+    applyPan();
+    raf = requestAnimationFrame(step);
+  }
+  function release() {
+    if (raf) cancelAnimationFrame(raf); raf = null; disp = { x: 0, y: 0 };
+    nub.style.transition = 'transform 120ms cubic-bezier(.4,0,.2,1)'; nubTo(0, 0);
+    setTimeout(function () { nub.style.transition = ''; }, 130);
+  }
+  pad.addEventListener('pointerdown', function (e) {
+    pad.setPointerCapture(e.pointerId);
+    var rect = pad.getBoundingClientRect(), R = 18;
+    function move(ev) {
+      var dx = ev.clientX - (rect.left + rect.width / 2), dy = ev.clientY - (rect.top + rect.height / 2);
+      var len = Math.hypot(dx, dy);
+      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+      /* Straight directions only: the dominant axis wins, the other locks to centre. */
+      if (Math.abs(dx) >= Math.abs(dy)) { dy = 0; } else { dx = 0; }
+      disp = { x: dx / R, y: dy / R }; nubTo(dx, dy);
+    }
+    move(e);
+    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(step); }
+    function up() { pad.removeEventListener('pointermove', move); pad.removeEventListener('pointerup', up); pad.removeEventListener('pointercancel', up); release(); }
+    pad.addEventListener('pointermove', move); pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  });
+
+  function showScenario(name) {
+    scenario = name; playing = false; prompt.hidden = true;
+    document.querySelectorAll('[data-scenario]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.scenario === name));
+    });
+    transChip.hidden = true; fitChip.hidden = true; videoCtl.hidden = true; mediaState.hidden = true;
+    baitStrip.hidden = true;
+    if (name === 'song') {
+      liveName.textContent = 'Kidung Pujian 12 — Sungguh Indah';
+      baitStrip.hidden = false; chips(5, 3, 'Bait');
+      page.style.display = 'none';
+      caption.textContent = 'Today\u2019s dock on a song: bait strip only, no media controls anywhere.';
+    } else if (name === 'pdf' || name === 'pdfcontain') {
+      liveName.textContent = 'PDF — slides-ibadah.pdf';
+      baitStrip.hidden = false; chips(12, 3, 'Tata Ibadah');
+      page.style.display = ''; fitChip.hidden = false;
+      setFit(name === 'pdf' ? 'width' : 'contain');
+      caption.textContent = name === 'pdf'
+        ? 'PDF at fit-to-width: page strip in the bait slot, fit chip, and the pad row morphed in because the page overflows vertically. Hold the nub down to scroll; release and it springs home and stops dead.'
+        : 'Same PDF at contain: no overflow, so the pad row is gone entirely. Toggle FIT to WIDTH and watch it morph back in.';
+    } else if (name === 'image') {
+      liveName.textContent = 'Gambar — sunrise.jpg';
+      page.style.display = 'none';
+      mediaState.hidden = false; mediaState.textContent = 'Missing on this computer — downloading auto-starts';
+      fitChip.hidden = false; setFit('contain');
+      caption.textContent = 'Bytes not local: the source would paint transparent; the dock transport carries the state instead. Fit chip present, pad row absent (nothing painted, nothing overflowing).';
+    } else if (name === 'video') {
+      liveName.textContent = 'Video — Kasih Setia-Mu.mp4';
+      page.style.display = ''; videoCtl.hidden = false; setPlaying(true);
+      caption.textContent = 'Video playing: transport carries the play/pause toggle (icon morphed to pause) and stop. Try the next/prev arrows or the entry list \u2014 the guard prompts before any switch (Escape = stay). Cancel leaves playback running; Pause & switch pauses in place.';
+    }
+    applyPan();
+  }
+  document.querySelectorAll('[data-scenario]').forEach(function (b) {
+    b.addEventListener('click', function () { showScenario(b.dataset.scenario); });
+  });
+
+  function guard() {
+    if (scenario === 'video' && playing) { prompt.hidden = false; return true; }
+    return false;
+  }
+  document.getElementById('nextBtn').addEventListener('click', guard);
+  document.getElementById('prevBtn').addEventListener('click', guard);
+  document.getElementById('promptStay').addEventListener('click', function () { prompt.hidden = true; });
+  document.getElementById('promptSwitch').addEventListener('click', function () {
+    prompt.hidden = true; setPlaying(false);
+    caption.textContent = 'Confirmed: video paused in place (position remembered), pointer switched. In the real dock the live entry would now be the next one; here, press the play icon to resume from the paused frame.';
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !prompt.hidden) prompt.hidden = true;
+    /* FR-013 shortcut, contextual like the projector's T: only while an image/PDF is live. */
+    if ((e.key === 't' || e.key === 'T') && (scenario === 'pdf' || scenario === 'pdfcontain' || scenario === 'image')) {
+      fitChip.click();
+    }
+  });
+  playPauseBtn.addEventListener('click', function () { setPlaying(!playing); });
+  stopBtn.addEventListener('click', function () { setPlaying(false); });
+
+  window.addEventListener('resize', applyPan);
+  showScenario('song');
+})();
+</script>
+</body>
+</html>

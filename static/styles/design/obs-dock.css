@@ -1360,3 +1360,141 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   color: var(--active-ink);
   -webkit-text-stroke: 0;
 }
+
+/* ---------- media transport (spec 276) ------------------------------------ */
+
+/* The pad row morphs in/out by height (the bandswap pattern), pad only,
+   centred horizontally, no text. */
+.mediapadrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 180ms cubic-bezier(.4, 0, .2, 1),
+              opacity 180ms cubic-bezier(.4, 0, .2, 1);
+}
+.mediapadrow.is-open { grid-template-rows: 1fr; opacity: 1; }
+.mediapadrow:not(.is-open) { pointer-events: none; }
+.mediapadrow__inner {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 2px;
+}
+.joypad {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  touch-action: none;
+  cursor: grab;
+  transition: border-color 180ms cubic-bezier(.4,0,.2,1),
+              background 180ms cubic-bezier(.4,0,.2,1);
+}
+.joypad::before, .joypad::after {
+  content: "";
+  position: absolute;
+  background: var(--divider);
+  opacity: .7;
+}
+.joypad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; }
+.joypad::after { top: 50%; left: 6px; right: 6px; height: 1px; }
+.joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
+.joypad:active { cursor: grabbing; }
+.joynub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--active-bg);
+  border: 1px solid var(--divider);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+  transition: box-shadow 180ms cubic-bezier(.4,0,.2,1);
+}
+.joypad:hover .joynub, .joypad:active .joynub {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-bg) 35%, transparent);
+}
+
+/* Square icon-only fit toggle at the row's start; primary face whenever a
+   non-contain fit is active. */
+.transchip.mediafit {
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.transchip.mediafit[hidden] { display: none; }
+.transchip.mediafit.is-fit-active {
+  background: var(--active-bg);
+  border-color: var(--active-bg);
+  color: var(--active-ink);
+}
+.transchip.mediafit.is-fit-active:hover {
+  background: color-mix(in srgb, var(--active-bg) 88%, var(--ink));
+}
+.mediafit__icon { display: inline-grid; place-items: center; }
+.ic { display: inline-grid; place-items: center; }
+.ic-in { animation: mediaiconin 180ms cubic-bezier(.4,0,.2,1); }
+@keyframes mediaiconin {
+  from { transform: scale(.5) rotate(-12deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Icon-only transport buttons (spec 266 faces). */
+.tbtn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: none;
+  color: var(--ink);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 180ms cubic-bezier(.4,0,.2,1),
+              border-color 180ms cubic-bezier(.4,0,.2,1),
+              color 180ms cubic-bezier(.4,0,.2,1),
+              transform 100ms cubic-bezier(.4,0,.2,1);
+}
+.tbtn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.tbtn:active { transform: scale(.96); }
+.tbtn-primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+.tbtn-primary:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); border-color: var(--active-bg); }
+.tbtn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.tbtn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: var(--danger); }
+.tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
+
+.mediastate {
+  font: 650 11px/1 var(--font-sans);
+  letter-spacing: .08em;
+  color: var(--ink);
+  opacity: .8;
+  white-space: nowrap;
+}
+.mediastate.warn { color: var(--danger); opacity: 1; }
+
+/* The playing-video switch prompt: above the transport, Escape = stay. */
+.mediaprompt {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--transport-h, 40px) + 44px);
+  z-index: 30;
+  background: var(--rail-bg);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.mediaprompt[hidden] { display: none; }
+.mediaprompt__text { margin: 0 0 10px; color: var(--ink); font-size: 14px; }
+.mediaprompt__row { display: flex; gap: 8px; justify-content: flex-end; }
+.mediaprompt .tbtn { padding: 0 14px; font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }

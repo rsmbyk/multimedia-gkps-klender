@@ -159,13 +159,34 @@ and Space never presses whatever was last clicked.
     <!-- The band and its scrim are a layer over BOTH views (spec 187 FR-002): a go to
          can be started from the picker, so the footer cannot live inside the runner. -->
     <div class="dock__transport">
+      <!-- Spec 276: the pan pad row. Morphs in above the transport row only
+           while a held image/PDF overflows at the current fit; pad only. -->
+      <div class="mediapadrow" id="mediaPadRow">
+        <div class="mediapadrow__inner">
+          <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
+            <span class="joynub" id="joynub"></span>
+          </div>
+        </div>
+      </div>
       <div class="bandswap" id="bandSwap">
       <div class="bandswap__row transportrow" id="transportRow">
+        <button type="button" class="transchip mediafit" id="fitChip" hidden tabindex="-1"
+                aria-pressed="false" title="Fit: contain (T)" aria-label="Fit: contain"><span class="mediafit__icon" id="fitIcon"></span></button>
         <button type="button" class="transchip" id="transChip" hidden tabindex="-1"
                 aria-pressed="false" title="Flip TB / SIM (T)">TB</button>
         <div class="baits" id="baitStrip" hidden>
           <span class="baitstrip" id="baitChips"></span>
         </div>
+        <div class="baits" id="mediaPages" hidden>
+          <span class="baitstrip" id="mediaPageChips"></span>
+        </div>
+        <span class="mediastate" id="mediaByteState" hidden></span>
+        <span id="mediaVideoCtl" hidden>
+          <button type="button" class="tbtn tbtn-primary" id="playPauseBtn" tabindex="-1"
+                  aria-pressed="false" title="Play" aria-label="Play"><span class="ic" id="ppIcon"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v11l9-5.5z"/></svg></span></button>
+          <button type="button" class="tbtn tbtn-danger" id="mediaStopBtn" tabindex="-1"
+                  title="Stop" aria-label="Stop"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
+        </span>
         <span class="navpair">
           <button type="button" class="navbtn" id="prevBtn" tabindex="-1"
                   title="Previous screen" aria-label="Previous screen">
@@ -198,6 +219,15 @@ and Space never presses whatever was last clicked.
           </button>
         </div>
       </div>
+      </div>
+    </div>
+
+    <!-- Spec 276 FR-010: the playing-video switch guard's prompt. -->
+    <div class="mediaprompt" id="mediaSwitchPrompt" hidden role="alertdialog" aria-label="Video is playing">
+      <p class="mediaprompt__text">Video is playing — pause it and switch?</p>
+      <div class="mediaprompt__row">
+        <button type="button" class="tbtn" id="mediaPromptStay" tabindex="-1">Stay</button>
+        <button type="button" class="tbtn tbtn-primary" id="mediaPromptSwitch" tabindex="-1">Pause &amp; switch</button>
       </div>
     </div>
 
@@ -250,6 +280,7 @@ and Space never presses whatever was last clicked.
               <section class="ksgroup">
                 <h4>Passage</h4>
                 <p class="krow"><span class="kfn">Flip TB / SIM</span><span class="chord"><span class="k">T</span></span></p>
+                <p class="krow"><span class="kfn">Fit Media</span><span class="chord"><span class="k">T</span></span></p>
                 <p class="krow"><span class="kfn">First Verse</span><span class="chord"><span class="k nav">Home</span></span></p>
                 <p class="krow"><span class="kfn">Last Verse</span><span class="chord"><span class="k nav">End</span></span></p>
                 <p class="krow"><span class="kfn">Next Chapter</span><span class="chord"><span class="k glyph ww"><svg aria-hidden="true"><use href="#shift-arrow"/></svg></span><span class="k glyph"><svg aria-hidden="true"><use href="#arrow-right"/></svg></span><span class="or">or</span><span class="k glyph ww"><svg aria-hidden="true"><use href="#shift-arrow"/></svg></span><span class="k nav">PgDn</span></span></p>

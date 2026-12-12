@@ -1,8 +1,8 @@
 # overlay
 
 **capability**: `overlay`
-**last folded**: 2026-11-21
-**slices**: `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
+**last folded**: 2026-12-12
+**slices**: `276-obs-media-source`, `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
 
 The OBS browser source: what the stream shows the congregation while a service runs. It is a listen-only page — the
 dock drives it and the projector shows the room the same screens — so everything here is what the page *paints* from a
@@ -178,7 +178,8 @@ it SHALL stay flush at the plate's content edge. (spec 180, 211)
 ### R6 — Blank, media, break and released screens paint nothing
 
 A screen that is the built-in rest, a section break, or a media payload SHALL paint nothing, and `hide` or `release`
-SHALL empty the stage. No object survives a rest. (spec 180)
+SHALL empty the stage. No object survives a rest. (spec 180) This rule governs the caption overlay; service media
+paints on the separate media source (R9), never here. (spec 276)
 
 #### Scenario: the rest after a verse
 - WHEN the entry's trailing blank is on air
@@ -224,3 +225,38 @@ the body, both changing together. (spec 180)
 #### Scenario: flipping with no second edition
 - WHEN `T` is pressed on a screen with no other edition
 - THEN the plate repaints unchanged
+
+### R9 — The media source holds the dock's last media entry
+
+A second listen-only browser source, placed only in media scenes, SHALL paint the last media entry the dock
+pointed at — image, PDF, deck or video bytes from the local companion by verified identity — and SHALL hold it,
+paused if it was playing, across songs, text and Go To detours, which it ignores. Each media entry SHALL remember
+its page, video position and (images/PDFs) fit and pan in the OBS browser profile; returning to an entry SHALL
+restore its frozen frame or page and SHALL NOT resume playback, which is always the operator's play press in the
+dock transport. Becoming active (Studio Mode preview) or reaching program SHALL restart a held video from the
+beginning; leaving both SHALL pause and rewind. Decks and video SHALL always paint contain-fit; images and PDFs
+SHALL paint at the entry's remembered fit (contain, width or height), panned at a rate the dock's spring-back
+joystick commands while held and stopping dead on release, the pad row present only while the current fit
+overflows. Unavailable bytes SHALL paint transparent — never a spinner or error. While a video is playing, any
+dock navigation that would move the live entry SHALL prompt first; confirming pauses the video in place
+(position remembered) and switches. (spec 276)
+
+#### Scenario: prepared before the transition
+- WHEN the dock points at a media entry while a camera scene is on program
+- THEN the media scene in preview already shows that image, page or clip, and cutting to it reveals it with no loading state
+
+#### Scenario: a misclicked song entry
+- WHEN the dock pointer moves from a playing video to a song entry
+- THEN the video pauses on its frozen frame in the media source, and clicking back shows the same frame, still paused
+
+#### Scenario: scene entry restarts a clip
+- WHEN the held video's scene becomes active in preview, or reaches program
+- THEN the clip restarts from the beginning and plays
+
+#### Scenario: the file under a held entry is replaced
+- WHEN the entry's bytes change mid-service and the source re-reads
+- THEN the new bytes take over without a refresh, that entry's remembered state reset
+
+#### Scenario: bytes not on this computer
+- WHEN the held entry's file is neither local nor downloadable
+- THEN the source paints transparent and the dock transport shows the missing state

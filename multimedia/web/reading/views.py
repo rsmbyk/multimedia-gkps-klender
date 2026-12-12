@@ -2040,7 +2040,7 @@ def _projector_data(service):
                 .values_list('pk', 'number', 'lyric')), ensure_ascii=False)
         else:
             title, content = row.title or '', row.text or ''
-        entries.append({'key': key, 'version': version, 'title': title, 'content': content,
+        entries.append({'key': key, 'pk': row.pk, 'version': version, 'title': title, 'content': content,
                         'type': entry_type, 'label': label, 'untitled': untitled,
                         'start': start, 'end': len(screens) - 1, 'baits': baits,
                         'translation': (row.book_translation.version.abbreviation.upper()
@@ -2132,6 +2132,18 @@ def obs_overlay(request):
     in this slice.
     """
     return render(request, 'reading/obs_overlay.html', {'page_title': 'Overlay'})
+
+
+def obs_media(request):
+    """The OBS media source (spec 276): a listen-only browser source for media.
+
+    Like the caption overlay it carries no controls and no server data: it
+    subscribes to the browser-local display state and paints the last media
+    entry the dock pointed at, holding it across songs and text. It is placed
+    only in media scenes, so OBS scene composition decides when the
+    congregation sees it; this page never knows which scene it is in.
+    """
+    return render(request, 'reading/obs_media.html', {'page_title': 'Media'})
 
 
 def obs_blank(request):
