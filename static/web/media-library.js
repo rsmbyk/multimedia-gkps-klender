@@ -52,6 +52,43 @@
     }
     return 'Unused · Kept on this computer';
   }
+  function escHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* The entry Preview dialog's payload for one library file (spec 282): the same media
+     branches reading/_preview_src.html draws for a service entry, with the filename as its
+     title, so preview.js and its loaders serve a row click exactly as an entry preview. */
+  function previewMarkup(file) {
+    var title = escHtml(file.name), sha = file.sha256;
+    if (file.family === 'image') return '<p class="preview__ref">' + title + '</p>'
+      + '<div class="preview__image" data-preview-image="' + sha + '"><img alt="' + title + '" hidden>'
+      + '<div class="preview__image-unavailable" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9M12 5l24 38"/></svg><span>Image unavailable on this computer</span></div></div>';
+    if (file.family === 'audio') return '<p class="preview__ref">' + title + '</p>'
+      + '<div class="preview__audio" data-preview-audio="' + sha + '"><div class="audio-player" hidden>'
+      + '<button type="button" class="audio-player__play" data-audio-play aria-label="Play audio"></button>'
+      + '<div class="audio-player__timeline"><div class="audio-player__filename">' + title + '</div>'
+      + '<input class="audio-player__seek" data-audio-seek type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek audio">'
+      + '<div class="audio-player__times"><span data-audio-elapsed>0:00</span><span class="audio-player__separator">/</span><span data-audio-total>0:00</span></div></div></div>'
+      + '<div class="preview__audio-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><path d="m12 5 24 38M19 18v13m0-13 12-3v13m-12 3c-6 0-6 7 0 7s6-7 0-7m12-3c-6 0-6 7 0 7s6-7 0-7"/></svg><span>Audio unavailable on this computer</span></div></div>';
+    if (file.family === 'video') return '<p class="preview__ref">' + title + '</p>'
+      + '<div class="preview__video" data-preview-video="' + sha + '"><div class="preview__video-frame">'
+      + '<video class="preview__video-element" playsinline preload="metadata" hidden></video>'
+      + '<button type="button" class="preview__video-overlay-play" data-video-play aria-label="Play video"></button></div>'
+      + '<div class="preview__video-controls"><button type="button" class="preview__video-play" data-video-play aria-label="Play video"></button>'
+      + '<input class="preview__video-seek" data-video-seek type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek video"></div>'
+      + '<div class="preview__video-meta"><span class="preview__video-filename">' + title + '</span><span><span data-video-elapsed>0:00</span> / <span data-video-total>0:00</span></span></div></div>'
+      + '<div class="preview__video-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m20 17 12 7-12 7zM12 5l24 38"/></svg><span>Video unavailable on this computer</span></div>';
+    if (file.family === 'pdf') return '<p class="preview__ref">' + title + '</p>'
+      + '<div class="preview__pdf" data-preview-pdf="' + sha + '"><div class="preview__pdf-page"><canvas aria-label="PDF page"></canvas></div>'
+      + '<div class="preview__pdf-controls" hidden><button type="button" data-pdf-prev aria-label="Previous PDF page">←</button><span data-pdf-count aria-live="polite"></span><button type="button" data-pdf-next aria-label="Next PDF page">→</button></div>'
+      + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 4h17l9 9v27H11a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM28 4v9h9M15 23h15M12 6l27 36"/></svg><span>PDF unavailable on this computer</span></div></div>';
+    if (file.family === 'slides') return '<p class="preview__ref">' + title + '</p>'
+      + '<div class="preview__pdf" data-preview-slides="' + sha + '"><div class="preview__pdf-preparing" role="status">Preparing slides…</div>'
+      + '<div class="preview__pdf-page"><canvas aria-label="PowerPoint slide"></canvas></div>'
+      + '<div class="preview__pdf-controls" hidden><button type="button" data-pdf-prev aria-label="Previous slide">←</button><span data-pdf-count aria-live="polite"></span><button type="button" data-pdf-next aria-label="Next slide">→</button></div>'
+      + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="3"/><path d="M13 15h22M13 33h22M17 25l5-5 4 4 5-5M12 5l27 38"/></svg><span>PowerPoint unavailable on this computer</span></div></div>';
+    return '<p class="preview__ref">' + title + '</p>';
+  }
   function row(file) {
     var el = node('div', 'media-library__file' + (uses && !(uses[file.sha256] || []).length ? ' is-unused' : ''));
     var icon = node('div', 'media-library__file-icon'); icon.innerHTML = window.gkpsMediaIcon ? window.gkpsMediaIcon(file.family) : ''; el.appendChild(icon);
@@ -71,12 +108,13 @@
       }); main.appendChild(links);
     } else if (uses) main.appendChild(node('div', 'media-library__unused', unusedLabel(file)));
     else main.appendChild(node('div', 'media-library__unused', 'Service uses unavailable'));
-    el.appendChild(main);
-    /* The row's own buttons answer Tab once and the arrows inside: the file's
-       uses above them are links to services, and stay stops of their own. */
+    /* The row itself is the list's one keyboard stop (spec 282): arrows move between rows,
+       Tab enters the focused row's buttons, whose own arrows walk left/right. The cells are
+       appended icon, actions, main so that Tab order; the grid columns place them. The
+       actions group deliberately carries no stage-nav group marking: stage-nav would keep a
+       holder stop in every row, and this list keeps exactly one. */
+    el.dataset.sha = file.sha256;
     var acts = node('div', 'media-library__acts');
-    acts.setAttribute('data-nav-group', '');
-    acts.setAttribute('role', 'group');
     acts.setAttribute('aria-label', 'File actions');
     var cloudControl = node('div', 'media-library__cloud');
     var upload = jobs.find(function (job) { return job.sha256 === file.sha256 && job.direction === 'upload' && job.status === 'active'; });
@@ -95,13 +133,26 @@
       cloudControl.appendChild(share);
     }
     acts.appendChild(cloudControl);
+    el.appendChild(acts);
+    el.appendChild(main);
     var remove = node('button', 'media-library__remove'); remove.type = 'button';
     remove.setAttribute('aria-label', 'Remove ' + file.name); remove.title = 'Remove file';
     remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>';
     if (protectedFiles.has(file.sha256)) { remove.style.visibility = 'hidden'; remove.disabled = true; }
     remove.addEventListener('click', function () { refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) return; pendingRemove = file; $('mediaRemoveCopy').textContent = 'Remove “' + file.name + '” from this computer? Tata Ibadah entries that use it will remain.'; openDialog($('mediaRemoveDialog')); }); });
     acts.appendChild(remove);
-    el.appendChild(acts);
+    /* Clicking the row itself — never its buttons or service-use links — opens the file's
+       preview through the entry Preview dialog's own opener (spec 282). */
+    var src = document.createElement('script'); src.type = 'text/template';
+    src.className = 'entry__preview-src'; src.dataset.previewFor = file.sha256;
+    src.textContent = previewMarkup(file); el.appendChild(src);
+    var opener = node('button'); opener.type = 'button'; opener.hidden = true; opener.tabIndex = -1;
+    opener.setAttribute('data-preview-open', ''); opener.dataset.previewFor = file.sha256; opener.dataset.rowOpener = '';
+    el.appendChild(opener);
+    el.addEventListener('click', function (event) {
+      if (event.target.closest('a, button')) return;
+      opener.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    });
     return el;
   }
   function render() {
@@ -126,7 +177,62 @@
       shown.forEach(function (file) { list.appendChild(row(file)); });
     }
     if (connected) setStatus({ write_token: token, retention: retention });
+    syncRowStops();
   }
+  /* One keyboard stop for the whole file list (spec 282): the focused row carries
+     tabindex 0 and its actions' first button carries the stop Tab reaches next; every
+     other row and button sits at -1 until the arrows bring it the ring. */
+  var focusedSha = null;
+  function fileRows() { return Array.prototype.slice.call($('mediaFileList').querySelectorAll('.media-library__file')); }
+  function actButtons(rowEl) {
+    return Array.prototype.slice.call(rowEl.querySelectorAll('.media-library__acts button:not([disabled])'))
+      .filter(function (b) { return b.offsetWidth || b.getClientRects().length; });
+  }
+  function syncRowStops() {
+    var rows = fileRows(); if (!rows.length) return;
+    var current = rows.filter(function (r) { return r.dataset.sha === focusedSha; })[0] || rows[0];
+    rows.forEach(function (r) {
+      r.tabIndex = r === current ? 0 : -1;
+      actButtons(r).forEach(function (b, i) { b.tabIndex = (r === current && i === 0) ? 0 : -1; });
+    });
+  }
+  $('mediaFileList').addEventListener('focusin', function (event) {
+    var rowEl = event.target.closest ? event.target.closest('.media-library__file') : null;
+    if (!rowEl) return;
+    if (focusedSha !== rowEl.dataset.sha) { focusedSha = rowEl.dataset.sha; syncRowStops(); }
+  });
+  $('mediaFileList').addEventListener('keydown', function (event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    var rowEl = event.target.closest ? event.target.closest('.media-library__file') : null;
+    if (!rowEl) return;
+    if (event.target === rowEl) {
+      var rows = fileRows(), at = rows.indexOf(rowEl), to = null;
+      if (event.key === 'ArrowDown') to = rows[Math.min(rows.length - 1, at + 1)];
+      else if (event.key === 'ArrowUp') to = rows[Math.max(0, at - 1)];
+      else if (event.key === 'Home') to = rows[0];
+      else if (event.key === 'End') to = rows[rows.length - 1];
+      if (to) { event.preventDefault(); focusedSha = to.dataset.sha; syncRowStops(); to.focus(); return; }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        var openerBtn = rowEl.querySelector('[data-row-opener]');
+        if (openerBtn) openerBtn.click();
+      }
+      return;
+    }
+    if (event.target.closest('.media-library__acts')) {
+      var buttons = actButtons(rowEl), from = buttons.indexOf(event.target), toIndex = from;
+      if (from < 0) return;
+      if (event.key === 'ArrowRight') toIndex = Math.min(buttons.length - 1, from + 1);
+      else if (event.key === 'ArrowLeft') toIndex = Math.max(0, from - 1);
+      else if (event.key === 'Home') toIndex = 0;
+      else if (event.key === 'End') toIndex = buttons.length - 1;
+      else return;
+      if (toIndex === from) return;
+      event.preventDefault();
+      buttons.forEach(function (b, i) { b.tabIndex = i === toIndex ? 0 : -1; });
+      buttons[toIndex].focus();
+    }
+  });
   function openDialog(dialog) { dialog.showModal(); }
   function closeDialog(dialog) {
     if (!dialog.open) return;

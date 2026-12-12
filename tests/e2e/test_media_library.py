@@ -498,6 +498,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
         share = page.locator('.media-library__cloud-button[title="Share online"]')
         expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
 
         with patch('multimedia.web.reading.views.media_handoff.begin_share',
                    return_value=(None, SimpleNamespace(
@@ -888,6 +890,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#mediaSettingsDialog')).to_be_visible()
         page.locator('#mediaSettingsDialog [data-media-close]').click()
         expect(page.locator('#mediaSettingsDialog')).not_to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         page.locator('.media-library__remove').click()
         expect(page.locator('#mediaRemoveDialog')).to_be_visible()
         page.locator('#mediaRemoveDialog [data-media-close]').click()
@@ -1357,6 +1361,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
 
     @staticmethod
     def _cancel_remove(page):
+        # resting row buttons take no pointer events until the row is hovered (spec 282)
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         page.locator('.media-library__remove').first.click()
         expect(page.locator('#mediaRemoveDialog')).to_be_visible()
         page.keyboard.press('Escape')
@@ -1382,6 +1389,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page = self._sampled_library(self.referenced_media, extra_row=True)
         share = page.locator('.media-library__cloud-button[title="Share online"]').first
         expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         self._reset_sampler(page)
         with patch('multimedia.web.reading.views.media_handoff.begin_share',
                    return_value=(None, SimpleNamespace(
