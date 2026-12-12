@@ -2467,12 +2467,14 @@
     lastStripKey276 = stripKey;
     elMediaPageChips276.replaceChildren();
     var total = count || current;
+    var liveChip = null;
     for (var n = 1; n <= total; n++) {
       var chip = el('button', 'bait', String(n));
       chip.type = 'button';
       chip.tabIndex = -1;
       chip.dataset.page = String(n);
       chip.setAttribute('aria-pressed', n === current ? 'true' : 'false');
+      if (n === current) liveChip = chip;
       (function (page) {
         chip.addEventListener('click', function () {
           writeMediaCmd276({entry_key: m.key, page: page});
@@ -2481,7 +2483,21 @@
       })(n);
       elMediaPageChips276.appendChild(chip);
     }
+    updateMediaPageFades276();
+    /* Centre the current page, exactly as the bait strip centres its live bait. */
+    if (liveChip) {
+      var target = liveChip.offsetLeft - (elMediaPageChips276.clientWidth - liveChip.offsetWidth) / 2;
+      try { elMediaPageChips276.scrollTo({left: target, behavior: reduceMotion.matches ? 'auto' : 'smooth'}); }
+      catch (e) { elMediaPageChips276.scrollLeft = target; }
+    }
   }
+
+  function updateMediaPageFades276() {
+    var max = elMediaPageChips276.scrollWidth - elMediaPageChips276.clientWidth;
+    elMediaPageChips276.classList.toggle('is-left', elMediaPageChips276.scrollLeft > 2);
+    elMediaPageChips276.classList.toggle('is-right', max > 2 && elMediaPageChips276.scrollLeft < max - 2);
+  }
+  elMediaPageChips276.addEventListener('scroll', updateMediaPageFades276, {passive: true});
 
   /* ---------- companion byte state + reconcile (FR-006, D006) ---------- */
 

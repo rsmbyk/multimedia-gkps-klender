@@ -60,12 +60,36 @@ def _pdf():
     return bytes(data)
 
 
+def _long_pdf(pages=12):
+    """A many-page portrait PDF so the page strip overflows a narrow dock."""
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>']
+    kids = b' '.join(f'{n} 0 R'.encode() for n in range(3, 3 + pages))
+    objects.append(b'<< /Type /Pages /Count ' + str(pages).encode() + b' /Kids [' + kids + b'] >>')
+    content_at = 3 + pages
+    for n in range(3, 3 + pages):
+        objects.append(b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents '
+                       + str(content_at).encode() + b' 0 R >>')
+    objects.append(b'<< /Length 0 >>\nstream\n\nendstream')
+    data = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(data))
+        data.extend(f'{number} 0 obj\n'.encode() + body + b'\nendobj\n')
+    start = len(data)
+    data.extend(f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode())
+    for offset in offsets[1:]:
+        data.extend(f'{offset:010d} 00000 n \n'.encode())
+    data.extend(f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode())
+    return bytes(data)
+
+
 @tag('e2e')
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
 class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
     # entry indexes in the dock list, in service order
     TEXT, IMAGE, VIDEO, PDF, PORTRAIT, SLIDES, CLOSING = range(7)
+    LONGPDF = 7
 
     def setUp(self):
         super().setUp()
@@ -76,12 +100,15 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             title='Opening', text='Welcome')
         self.pdf_bytes = _pdf()
         self.pdf_sha = hashlib.sha256(self.pdf_bytes).hexdigest()
+        self.long_pdf_bytes = _long_pdf()
+        self.long_pdf_sha = hashlib.sha256(self.long_pdf_bytes).hexdigest()
         self.files = {
             'a' * 64: _png(24, 6),
             'b' * 64: DEMO_WEBM,
             self.pdf_sha: self.pdf_bytes,
             'd' * 64: _png(300, 400),
             'e' * 64: self.pdf_bytes,
+            self.long_pdf_sha: self.long_pdf_bytes,
         }
         specs = [
             (2, 'a' * 64, 'image', 'church.png', 'Church image'),
@@ -89,6 +116,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             (4, self.pdf_sha, 'pdf', 'order.pdf', 'Order PDF'),
             (5, 'd' * 64, 'image', 'portrait.png', 'Portrait image'),
             (6, 'e' * 64, 'slides', 'deck.pptx', 'Slide deck'),
+            (8, self.long_pdf_sha, 'pdf', 'long.pdf', 'Long PDF'),
         ]
         for order, sha, family, filename, title in specs:
             media = tatib.MediaIdentity.objects.create(
@@ -503,6 +531,28 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "([before]) => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && Math.abs(i.overflow.y - before) > 50; }", arg=[before])
+        context.close()
+
+    def test_page_strip_centres_current_page_like_bait_strip(self):
+        context, dock, source = self._open_pair()
+        dock.set_viewport_size({'width': 480, 'height': 900})
+        self._project(dock, self.LONGPDF)
+        self._wait_painted(source, '#mediaStage canvas')
+        dock.wait_for_selector('#mediaPages .bait[data-page="9"]')
+        dock.locator('#mediaPages .bait[data-page="9"]').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page === 9; }")
+        # like renderBaits: the current chip is scrolled to the strip's centre
+        dock.wait_for_function(
+            "() => { const strip = document.getElementById('mediaPageChips');"
+            " const chip = strip.querySelector('.bait[data-page=\"9\"]');"
+            " if (!chip || !strip.clientWidth) return false;"
+            " const s = strip.getBoundingClientRect(), c = chip.getBoundingClientRect();"
+            " return Math.abs((c.left + c.width / 2) - (s.left + s.width / 2)) < 70; }",
+            timeout=5000)
+        self.assertGreater(dock.evaluate(
+            "() => document.getElementById('mediaPageChips').scrollLeft"), 0)
         context.close()
 
     def test_transport_contextual_slot_by_entry_kind(self):
