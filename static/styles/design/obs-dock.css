@@ -1385,12 +1385,16 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   justify-content: center;
   /* Anchored to the row's top edge, like the bandswap rows: the clip grows
      downward from a fixed edge instead of centring the pad in the
-     partially-grown track (which reads as a jump while morphing). */
+     partially-grown track (which reads as a jump while morphing). The row
+     height is fixed (the D-pad's), so swapping payloads (D-pad <-> seek
+     slider) never changes the transport's height either. */
   align-items: flex-start;
   overflow: hidden;
   min-height: 0;
+  height: 112px;
   padding-top: 2px;
 }
+.mediaseek { align-self: center; }
 /* The pan D-pad: four hold-to-pan buttons (no dragging), dock button
    discipline throughout; a direction disables at its travel end. */
 .mediadpad {

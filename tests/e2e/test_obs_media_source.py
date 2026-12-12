@@ -453,6 +453,22 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.locator('#playPauseBtn').click()
         dock.wait_for_function(
             "() => document.getElementById('mediaSeek').value > 450")
+        # switching payloads (seek -> D-pad) must not change the row height:
+        # the transport does not jump when the family changes under it
+        dock.locator('#playPauseBtn').click()   # pause, or the guard prompts below
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === false; }")
+        video_row_h = dock.locator('#mediaPadRow').bounding_box()['height']
+        self._project(dock, self.PDF)
+        self._wait_painted(source, '#mediaStage canvas')
+        dock.locator('#fitChip').click()   # width: pad row opens for the D-pad
+        dock.wait_for_function(
+            "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
+        dock.wait_for_function(
+            "() => document.getElementById('mediaDpad').getBoundingClientRect().height >= 100")
+        self.assertAlmostEqual(
+            dock.locator('#mediaPadRow').bounding_box()['height'], video_row_h, delta=3)
         context.close()
 
     def test_video_transport_play_pause_stop_semantics(self):
