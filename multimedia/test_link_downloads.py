@@ -313,6 +313,9 @@ class YoutubeStreamDownloadTests(TestCase):
         self.addCleanup(dest.unlink, missing_ok=True)
         self.assertEqual(dest.read_bytes(), b'v' * 100)
         self.assertIn('137+140', seen['args'])
+        # A watch URL copied from a Mix/radio queue carries &list=…; without this the
+        # download walks the whole playlist after finishing the requested video.
+        self.assertIn('--no-playlist', seen['args'])
         self.assertIn(100, progress)
         self.assertEqual(list(self.work.glob('.link-yt-*')), [])
 

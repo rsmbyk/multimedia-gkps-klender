@@ -347,7 +347,7 @@ def download_youtube_streams(url, choice, work_dir, *, cancel_event=None, progre
     proc = None
     log_handle = None
     try:
-        args = [binary or 'yt-dlp', '--no-warnings', '--socket-timeout', '30',
+        args = [binary or 'yt-dlp', '--no-warnings', '--no-playlist', '--socket-timeout', '30',
                 '-f', selector, '--merge-output-format', choice['ext'],
                 '-o', str(tmpdir / 'download.%(ext)s'), '--', url]
         try:
