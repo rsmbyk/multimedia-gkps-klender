@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
+
 ### Changed
 
 - **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)

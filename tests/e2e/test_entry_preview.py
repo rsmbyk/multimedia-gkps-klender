@@ -5,6 +5,8 @@ A read-only modal: the entry's identity in a pinned header, a scrolling body, an
 sticky Close. Esc and the overlay dismiss it, and focus returns to the trigger. The dialog opens on
 its scrolling body, never on a verse tab.
 """
+import base64
+import tempfile
 from datetime import date
 import unittest
 
@@ -44,7 +46,10 @@ class EntryPreviewE2ETests(StaticLiveServerTestCase):
         song = songs.Song.objects.create(book=songbook, number=152, title='Ada Kuasa')
         for number in (1, 2, 3):
             songs.Verse.objects.create(song=song, number=number, lyric=f'bait {number}')
-
+        # ServiceEntry.verses stores verse IDs, not numbers (spec 189): use the
+        # created verses' own IDs so the fixture is valid on any database, not
+        # only one where the auto-increment happens to start at 1.
+        song_verse_ids = list(song.verse_set.order_by('number').values_list('pk', flat=True)[:2])
         self.tatib = tatib.TataIbadah.objects.create(
             name='Ibadah Minggu', date=date(2026, 10, 4), is_active=True)
         tatib.ServiceEntry.objects.create(
@@ -52,20 +57,23 @@ class EntryPreviewE2ETests(StaticLiveServerTestCase):
             book_translation=matius, chapter=5, verse_start=2, verse_end=3)
         song_entry = tatib.ServiceEntry.objects.create(
             tatib=self.tatib, order_number=2, kind=tatib.ServiceEntryKind.SONG,
-            song=song, verses=[1, 2])
+            song=song, verses=song_verse_ids)
         if self._testMethodName == 'test_a_song_preview_verse_tabs_keep_equal_circles_and_scroll':
             for number in range(4, 13):
                 songs.Verse.objects.create(song=song, number=number, lyric=f'bait {number}')
-            song_entry.verses = list(range(1, 13))
+            # Still verse IDs (spec 189), not the numbers 1-12.
+            song_entry.verses = list(
+                song.verse_set.order_by('number').values_list('pk', flat=True))
             song_entry.save(update_fields=['verses'])
         if self._testMethodName == 'test_a_song_preview_gives_its_long_title_the_header_width':
             long_song = songs.Song.objects.create(
                 book=songbook, number=581, title='Sangap di Jahowa ' + 'A' * 47)
             for number in (1, 2):                        # two verses, so the tab row renders
                 songs.Verse.objects.create(song=long_song, number=number, lyric=f'bait {number}')
+            long_verse_ids = list(long_song.verse_set.order_by('number').values_list('pk', flat=True))
             tatib.ServiceEntry.objects.create(
                 tatib=self.tatib, order_number=5, kind=tatib.ServiceEntryKind.SONG,
-                song=long_song, verses=[1, 2])
+                song=long_song, verses=long_verse_ids)
         tatib.ServiceEntry.objects.create(
             tatib=self.tatib, order_number=3, kind=tatib.ServiceEntryKind.TEXT,
             title='Long prayer', text='\n'.join(f'Line {number}' for number in range(1, 70)))
@@ -99,6 +107,56 @@ class EntryPreviewE2ETests(StaticLiveServerTestCase):
         item.hover()
         item.locator('[data-preview-open]').click()
         page.wait_for_selector('#previewModal[open]')
+
+    def test_the_modal_preview_shows_each_kind_before_saving(self):
+        page = self._page()
+
+        def open_modal(text):
+            item = page.locator('.tatib__item', has_text=text).first
+            item.hover()
+            item.locator('[data-entry-edit]').click()
+            page.wait_for_selector('#editorModal[open]')
+            return page.locator('#editorContent form[data-entry-form]')
+
+        def close_modals():
+            if page.locator('#previewModal').evaluate("el => el.open"):
+                page.keyboard.press('Escape')
+                page.wait_for_timeout(150)
+            if page.locator('#editorModal').evaluate("el => el.open"):
+                page.keyboard.press('Escape')
+                page.wait_for_timeout(150)
+            if page.locator('#editorLeaveDialog').evaluate("el => el.open"):
+                page.locator('[data-leave-accept]').click()
+                page.wait_for_timeout(150)
+
+        form = open_modal('Matius 5:2-3')
+        form.locator('[data-entry-preview]').click()
+        page.wait_for_selector('#previewModal[open]')
+        expect(page.locator('#previewContent')).to_contain_text('ayat 2', timeout=10000)
+        self.assertEqual(page.locator('#previewTitle').inner_text(), 'Matius 5:2-3')
+        close_modals()
+
+        form = open_modal('Ada Kuasa')
+        form.locator('[data-entry-preview]').click()
+        page.wait_for_selector('#previewModal[open]')
+        expect(page.locator('#previewContent')).to_contain_text('bait 1', timeout=10000)
+        self.assertIn('Ada Kuasa', page.locator('#previewTitle').inner_text())
+        close_modals()
+
+        page.locator('.entry__add-btn[data-entry-open="media"]').last.click(force=True)
+        page.wait_for_selector('#editorModal[open]')
+        form = page.locator('#editorContent form[data-entry-form="media"]')
+        handle, path = tempfile.mkstemp(suffix='.png')
+        with open(handle, 'wb') as handle_file:
+            handle_file.write(base64.b64decode(
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+                '+A8AAQUBAScY42YAAAAASUVORK5CYII='))
+        form.locator('input[data-media-file]').set_input_files(path)
+        expect(form.locator('[data-entry-preview]')).to_be_enabled(timeout=5000)
+        form.locator('[data-entry-preview]').click()
+        page.wait_for_selector('#previewModal[open]')
+        expect(page.locator('#previewContent img').first).to_be_visible(timeout=10000)
+        close_modals()
 
     def test_a_passage_preview_shows_its_reference_and_full_text(self):
         page = self._page()
@@ -376,3 +434,26 @@ class EntryPreviewE2ETests(StaticLiveServerTestCase):
                          'true')
         page.keyboard.press('Shift+Tab')
         self.assertEqual(page.evaluate('document.activeElement.id'), 'previewContent')
+
+    def test_the_modal_preview_shows_the_edited_text_before_saving(self):
+        page = self._page()
+        item = page.locator('.tatib__item', has_text='Marilah kita bangun berdiri').first
+        item.hover()
+        item.locator('[data-entry-edit]').click()
+        page.wait_for_selector('#editorModal[open]')
+        form = page.locator('#editorContent form[data-entry-form="text"]')
+        form.locator('textarea[name="text"]').fill('Edited in the modal, not saved yet.')
+        form.locator('[data-entry-preview]').click()
+        page.wait_for_selector('#previewModal[open]')
+        self.assertIn('Edited in the modal, not saved yet.',
+                      page.locator('#previewContent').inner_text())
+        page.keyboard.press('Escape')
+        page.wait_for_function("!document.querySelector('#previewModal[open]')")
+        self.assertNotIn('Edited in the modal, not saved yet.',
+                         page.locator('.stage').inner_text())
+    def _open_entry_modal(self, page, text):
+        item = page.locator('.tatib__item', has_text=text).first
+        item.hover()
+        item.locator('[data-entry-edit]').click()
+        page.wait_for_selector('#editorModal[open]')
+        return page.locator('#editorContent form[data-entry-form]')
