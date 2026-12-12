@@ -145,6 +145,18 @@ class LinkParseTests(TestCase):
         parsed = parse_link('https://cdn.example.org/x', fetch_headers=headers, resolver=PUBLIC)
         self.assertFalse(parsed['fits'])
 
+    def test_drive_html_response_is_refused_as_a_sharing_problem(self):
+        # A non-public Drive file redirects the download to Google sign-in HTML; the
+        # modal must name the sharing fix, not a bare "text/html" declared type.
+        for headers in (
+            {'filename': '', 'content_type': 'text/html', 'size': None,
+             'final_url': 'https://accounts.google.com/ServiceLogin?service=wise'},
+            {'filename': '', 'content_type': 'text/html', 'size': None},
+        ):
+            with self.subTest(headers=headers), self.assertRaisesRegex(InvalidLink, 'anyone with the link'):
+                parse_link('https://drive.google.com/file/d/AbC-123_x/view',
+                           fetch_headers=lambda url, h=headers: h, resolver=PUBLIC)
+
     def test_native_slides_parse_uses_the_export_url(self):
         seen = {}
 

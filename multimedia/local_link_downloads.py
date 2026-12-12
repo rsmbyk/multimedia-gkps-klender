@@ -214,8 +214,21 @@ def _head_headers(url, resolver=None):
                 'filename': _header_filename(headers.get('Content-Disposition')),
                 'content_type': (headers.get('Content-Type') or '').split(';')[0].strip().lower(),
                 'size': size,
+                'final_url': response.geturl(),
             }
     raise InvalidLink('This link could not be reached.')
+
+
+DRIVE_HTML_MESSAGE = ('Google Drive returned a web page instead of the file. This file usually is not shared '
+                      'with "anyone with the link" yet — open it in Drive, choose Share, set General access '
+                      'to "Anyone with the link", copy the link again, and retry.')
+
+
+def _reject_drive_html(headers):
+    """A Drive download landing on HTML means sign-in/sharing, never a media file (FR-002)."""
+    final_url = headers.get('final_url') or ''
+    if 'accounts.google.com' in final_url or (headers.get('content_type') or '').startswith('text/html'):
+        raise InvalidLink(DRIVE_HTML_MESSAGE)
 
 
 def _declared_filename(headers, source_url):
@@ -459,6 +472,8 @@ def parse_link(url, *, fetch_headers=None, extract_info=None, resolver=None):
         }
     normalized = google_download_url(url, classified)
     headers = (fetch_headers or (lambda u: _head_headers(u, resolver=resolver)))(normalized)
+    if classified['service'] == 'google-drive':
+        _reject_drive_html(headers)
     size = headers.get('size')
     return {
         'service': classified['label'],
@@ -541,6 +556,8 @@ def fetch_link_file(url, work_dir, *, cancel_event=None, progress=None, on_plan=
 
         normalized = google_download_url(url, classified)
         headers = (fetch_headers or (lambda u: _head_headers(u, resolver=resolver)))(normalized)
+        if classified['service'] == 'google-drive':
+            _reject_drive_html(headers)
         filename = _declared_filename(headers, url)
         if on_plan:
             on_plan({'filename': filename, 'size': headers.get('size')})
