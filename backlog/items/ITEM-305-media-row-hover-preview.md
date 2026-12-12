@@ -1,6 +1,6 @@
 ---
 id: ITEM-305
-status: in-progress
+status: in-review
 title: 'Media Library file rows: fix the action buttons, reveal them on hover, click a row to preview'
 type: feat
 priority: P1
@@ -9,8 +9,8 @@ created: 2026-12-12
 updated: 2026-12-13
 spec: specs/282-media-row-hover-preview
 branch: feat/282-media-row-hover-preview
-pr:
-issue:
+pr: 725
+issue: 724
 closed_at:
 closed_reason:
 bump: minor
