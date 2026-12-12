@@ -326,6 +326,24 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " return i && i.playing === true && i.position_s < 0.6; }")
         context.close()
 
+    def test_play_after_scene_exit_stop_plays_again(self):
+        """Regression (live report): a repeated play press after a scene-exit
+        stop rewound the clip must act, even though the stored intent value
+        is unchanged ('play' -> 'play' — intents are edges, stamped by seq)."""
+        context, dock, source = self._open_pair()
+        self._play_video(dock, source, seconds=1.2)
+        source.evaluate(
+            "() => window.dispatchEvent(new CustomEvent('obsSourceActiveChanged',"
+            " {detail: {active: false}}))")
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === false && i.position_s < 0.05; }")
+        dock.locator('#playPauseBtn').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === true; }")
+        context.close()
+
     def test_video_transport_play_pause_stop_semantics(self):
         context, dock, source = self._open_pair()
         self._play_video(dock, source, seconds=1.2)

@@ -2349,7 +2349,9 @@
       entry_key: patch.entry_key !== undefined ? patch.entry_key : (cur.entry_key || null),
       page: patch.page !== undefined ? patch.page : (cur.page || 1),
       fit: patch.fit || cur.fit || 'contain',
-      intent: patch.intent !== undefined ? patch.intent : (cur.intent || null)
+      intent: patch.intent !== undefined ? patch.intent : (cur.intent || null),
+      /* Every transport press is a new edge, even a repeated play (spec 276 fix). */
+      seq: patch.intent !== undefined ? (Number(cur.seq) || 0) + 1 : (Number(cur.seq) || 0)
     };
     try { localStorage.setItem(MEDIA_CMD_KEY, JSON.stringify(next)); } catch (e) { /* private mode */ }
     if (mediaChannel276) mediaChannel276.postMessage({type: 'cmd'});

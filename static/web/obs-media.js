@@ -74,8 +74,8 @@
     return m;
   }
 
-  var cmd = {entry_key: null, page: 1, fit: 'contain', intent: null};
-  var lastIntent = null;
+  var cmd = {entry_key: null, page: 1, fit: 'contain', intent: null, seq: 0};
+  var lastIntentSeq = 0;
   function readCmd() {
     var raw = readJSON(CMD_KEY);
     if (raw && typeof raw === 'object') {
@@ -84,7 +84,8 @@
         page: Math.max(1, Number(raw.page) || 1),
         fit: raw.fit === 'width' || raw.fit === 'height' ? raw.fit : 'contain',
         intent: raw.intent === 'play' || raw.intent === 'pause' || raw.intent === 'stop'
-          ? raw.intent : null
+          ? raw.intent : null,
+        seq: Number(raw.seq) || 0
       };
     }
     return cmd;
@@ -264,6 +265,12 @@
       el.className = 'media-el';
       el.playsInline = true;
       el.preload = 'auto';
+      /* Direct manipulation for plain-browser viewing, where a dock press in
+         another tab carries no user activation for unmuted playback. */
+      el.addEventListener('click', function () {
+        if (el.paused) playVideo();
+        else pauseVideo();
+      });
       host.appendChild(el);
       window.GKPSMediaVideo.load(candidate.sha, signal).then(function (url) {
         if (token !== loadToken) { URL.revokeObjectURL(url); return; }
@@ -392,8 +399,11 @@
       else applyPan();
       publish(true);
     }
-    if (cmd.intent && cmd.intent !== lastIntent) {
-      lastIntent = cmd.intent;
+    /* Intents are edges, not levels: the dock stamps every press with a
+       sequence number, so a repeated play after the clip ended (or was
+       rewound by a scene exit, which never touches this record) still acts. */
+    if (cmd.intent && cmd.seq !== lastIntentSeq) {
+      lastIntentSeq = cmd.seq;
       if (held.family === 'video') {
         if (cmd.intent === 'play') playVideo();
         else if (cmd.intent === 'pause') pauseVideo();

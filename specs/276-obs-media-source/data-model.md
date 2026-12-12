@@ -16,6 +16,7 @@ is browser-profile state on the OBS computer (research D004).
 | `page` | int ≥ 1 | clamped to the count in `gkps-media-info` once known | FR-012 |
 | `fit` | `contain` \| `width` \| `height` | images/PDFs only; decks/video ignore | FR-013 |
 | `intent` | `play` \| `pause` \| `stop` | last transport press for the held entry | FR-009 |
+| `seq` | int | incremented on every transport press; intents are edges, so a repeated play after a scene-exit stop still acts | FR-009 |
 | `pan_rate` | `{x, y}` in −1..1 | dominant-axis only, transient while held (D004) | FR-014 |
 
 **Relationships**: points at one **Held entry**; read by the source on
