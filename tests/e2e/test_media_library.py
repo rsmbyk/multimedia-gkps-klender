@@ -261,6 +261,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertGreater(parse_box['x'], url_box['x'])
         page.locator('#mediaLinkParse').click()
         expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        self.assertTrue(page.locator('#mediaLinkPreview').evaluate("el => el.classList.contains('is-shown')"))
         expect(page.locator('#mediaLinkService')).to_have_text('Google Drive')
         expect(page.locator('#mediaLinkName')).to_have_text('notes.pdf')
         expect(page.locator('#mediaLinkSize')).to_have_text('2 KB')

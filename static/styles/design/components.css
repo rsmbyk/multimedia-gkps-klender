@@ -945,7 +945,18 @@ dialog[open],
 .media-link__parse { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; flex: none; }
 .media-link__parse:disabled { opacity: .45; cursor: default; }
 .media-link__input { min-height: 38px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); font: inherit; }
-.media-link__preview { margin: 0 0 14px; }
+.media-link__preview { display: grid; grid-template-rows: 0fr; opacity: 0; margin: 0 0 14px; transition: grid-template-rows 220ms cubic-bezier(.2,.8,.2,1), opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.media-link__preview[hidden] { display: none; }
+.media-link__preview.is-shown { grid-template-rows: 1fr; opacity: 1; }
+.media-link__preview-inner { overflow: hidden; min-height: 0; }
+.media-link__preview.is-shown .media-library__status-row { animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(2) { animation-delay: 35ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(3) { animation-delay: 70ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(4) { animation-delay: 105ms; }
+@media (prefers-reduced-motion: reduce) {
+  .media-link__preview { transition: opacity 120ms linear; }
+  .media-link__preview.is-shown .media-library__status-row { animation: none; }
+}
 .media-link__preview .media-library__status-row strong { overflow-wrap: anywhere; }
 .media-library__dialog .media-link__error { color: var(--danger); margin: 0 0 14px; }
 .media-transfers__source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

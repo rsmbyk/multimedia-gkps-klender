@@ -273,9 +273,18 @@
     el.hidden = !message;
     el.textContent = message || '';
   }
-  function resetLinkPreview() {
+  function hideLinkPreview(instant) {
+    var preview = $('mediaLinkPreview');
+    preview.classList.remove('is-shown');
+    clearTimeout(preview._hideTimer);
+    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { preview.hidden = true; return; }
+    preview._hideTimer = setTimeout(function () {
+      if (!preview.classList.contains('is-shown')) preview.hidden = true;
+    }, 230);
+  }
+  function resetLinkPreview(instant) {
     linkParsed = null;
-    $('mediaLinkPreview').hidden = true;
+    hideLinkPreview(instant);
     $('mediaLinkBegin').disabled = true;
     linkError('');
   }
@@ -305,7 +314,10 @@
       $('mediaLinkSizeLabel').textContent = parsed.estimated ? 'Estimated size' : 'Declared size';
       $('mediaLinkSize').textContent = parsed.size === null || parsed.size === undefined
         ? 'Unknown' : (parsed.estimated ? '≈ ' : '') + fmtSize(parsed.size);
-      $('mediaLinkPreview').hidden = false;
+      var preview = $('mediaLinkPreview');
+      clearTimeout(preview._hideTimer);
+      preview.hidden = false;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { preview.classList.add('is-shown'); }); });
       var unsupported = parsed.supported === false;
       $('mediaLinkBegin').disabled = !parsed.fits || unsupported;
       var problems = [];
@@ -334,7 +346,7 @@
       await write('/link-downloads', 'POST', { url: $('mediaLinkUrl').value.trim() });
       $('mediaLinkUrl').value = '';
       $('mediaLinkParse').disabled = true;
-      resetLinkPreview();
+      resetLinkPreview(true);
       closeDialog($('mediaLinkDialog'));
       refresh();
       if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.open('library');
