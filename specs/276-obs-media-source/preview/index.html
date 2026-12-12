@@ -332,7 +332,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !prompt.hidden) prompt.hidden = true;
-    if (e.key === 'Enter' && !prompt.hidden) document.getElementById('promptSwitch').click();
+    if (e.key === 'Enter' && !prompt.hidden) { e.preventDefault(); /* swallowed: no accidental confirm */ }
     /* FR-013 shortcut, contextual like the projector's T: only while an image/PDF is live. */
     if ((e.key === 't' || e.key === 'T') && (scenario === 'pdf' || scenario === 'pdfcontain' || scenario === 'image')) {
       fitChip.click();

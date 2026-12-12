@@ -168,7 +168,11 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         before = self._raw(dock)
         dock.locator('#nextBtn').click()
         expect_prompt()
-        dock.keyboard.press('Enter')
+        dock.keyboard.press('Enter')   # swallowed: no accidental confirm
+        dock.wait_for_timeout(300)
+        self.assertTrue(dock.locator('#mediaSwitchPrompt').is_visible())
+        self.assertEqual(self._raw(dock), before)
+        dock.locator('#mediaPromptSwitch').click()
         dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
         self.assertNotEqual(self._raw(dock), before)
         # the eye (hide/stop) verb is guarded too: live entry is text now, so

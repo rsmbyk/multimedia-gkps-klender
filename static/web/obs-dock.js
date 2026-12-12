@@ -2764,15 +2764,14 @@
   document.addEventListener('keydown', function (event) {
     if (elMediaPrompt276.hidden) return;
     /* While the prompt is up it owns the keyboard, like the keysheet and
-       the find band: Enter confirms wherever focus sits, Escape stays,
-       and every other shortcut is swallowed before it reaches the dock. */
+       the find band: Escape stays, and everything else — Enter included —
+       is swallowed before it reaches the dock, so no stray keypress can
+       confirm a switch the operator did not choose. */
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape') {
       hideMediaPrompt276();
       focusPanel();
-    } else if (event.key === 'Enter') {
-      confirmMediaPrompt276();
     }
   }, true);
   (function wrapDisplayVerbs276() {
