@@ -1,6 +1,6 @@
 ---
 id: ITEM-304
-status: in-progress
+status: in-review
 title: 'Projector media screens show a loading indicator instead of blank'
 type: feat
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-12
 updated: 2026-12-12
 spec: specs/280-projector-media-loading
 branch: feat/280-projector-media-loading
-pr:
-issue:
+pr: #720
+issue: #721
 closed_at:
 closed_reason:
 bump: patch
