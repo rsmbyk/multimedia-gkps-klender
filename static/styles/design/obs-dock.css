@@ -1391,10 +1391,8 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   align-items: flex-start;
   overflow: hidden;
   min-height: 0;
-  height: 112px;
   padding-top: 2px;
 }
-.mediaseek { align-self: center; }
 /* The pan D-pad: four hold-to-pan buttons (no dragging), dock button
    discipline throughout; a direction disables at its travel end. */
 .mediadpad {
