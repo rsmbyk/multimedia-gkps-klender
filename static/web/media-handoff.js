@@ -113,9 +113,13 @@
         source.setAttribute('aria-label', 'Copy link: ' + t.source_url);
         source.addEventListener('click', async function () {
           const ok = await copyLinkText(t.source_url);
+          source.disabled = true;
           source.textContent = ok ? 'Copied to clipboard' : 'Copy failed — the link is in the tooltip';
           clearTimeout(source._copyTimer);
-          source._copyTimer = setTimeout(function () { source.textContent = labelText; }, 1600);
+          source._copyTimer = setTimeout(function () {
+            source.textContent = labelText;
+            source.disabled = false;
+          }, 1600);
         });
         main.append(source);
       }

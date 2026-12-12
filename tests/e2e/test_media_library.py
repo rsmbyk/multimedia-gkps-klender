@@ -277,6 +277,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         source = row.locator('.media-transfers__source-button')
         source.click()
         expect(source).to_contain_text('Copied')
+        expect(source).to_be_disabled()
         page.keyboard.press('Escape')
         expect(page.locator('#mediaTransfersDialog')).not_to_be_visible()
         expect(page.locator('#mediaFileList')).to_contain_text('notes.pdf')
