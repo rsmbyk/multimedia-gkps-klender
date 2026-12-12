@@ -26,6 +26,40 @@
   ];
 
   var stage = document.getElementById('mediaStage');
+  var placeholderEl = document.getElementById('mediaPlaceholder');
+  var phIcon = document.getElementById('mediaPlaceholderIcon');
+  var phTitle = document.getElementById('mediaPlaceholderTitle');
+  var phMsg = document.getElementById('mediaPlaceholderMsg');
+  var phSpinner = document.getElementById('mediaSpinner');
+  var PH_ICONS = {
+    empty: '<svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9"/></svg>',
+    error: '<svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 7 43 40H5z"/><path d="M24 19v9"/><circle cx="24" cy="33.5" r="1.4" fill="currentColor" stroke="none"/></svg>'
+  };
+  var phKind = null;
+  /* Fullscreen placeholders (FR-020): empty / loading / error morph in and
+     out over the stage instead of leaving a blank page. */
+  function showPlaceholder(kind, msg) {
+    if (!placeholderEl) return;
+    if (kind === 'none') { placeholderEl.classList.remove('is-shown'); phKind = null; return; }
+    placeholderEl.dataset.kind = kind;
+    phIcon.innerHTML = kind === 'error' ? PH_ICONS.error : PH_ICONS.empty;
+    phIcon.style.display = kind === 'loading' ? 'none' : '';
+    phSpinner.hidden = kind !== 'loading';
+    phTitle.textContent = kind === 'loading' ? 'Loading media'
+      : kind === 'error' ? 'Media unavailable' : 'No media';
+    phMsg.textContent = msg || '';
+    placeholderEl.classList.remove('is-shown');
+    void placeholderEl.offsetWidth;
+    placeholderEl.classList.add('is-shown');
+    phKind = kind;
+  }
+  function errorMessage(err, fallback) {
+    if (err && err.name === 'TypeError') {
+      return 'Local library unavailable — check the Media Library companion is running.';
+    }
+    if (err && err.message) return err.message;
+    return fallback || 'This media could not be shown on this computer.';
+  }
   var cache = {};            /* service id -> {screens, entries} */
   var pending = {};          /* service id -> callbacks */
   var held = null;           /* {key, sha, family} currently painted */
@@ -197,6 +231,7 @@
         if (token !== loadToken) return;
         own = r.own;
         applyPan();
+        showPlaceholder('none');
         publish(true);
       })
       .catch(function () { /* missing/broken bytes paint nothing */ });
@@ -210,7 +245,7 @@
     heldUrls = [];
     doc = null; pageCount = null; own = null; videoReady = false;
     host = null; el = null;
-    stage.replaceChildren();
+    stage.replaceChildren(placeholderEl);
   }
 
   function loadCandidate(candidate, entry) {
@@ -237,14 +272,19 @@
 
     host = document.createElement('div');
     host.className = 'media-host';
-    stage.replaceChildren(host);
+    stage.appendChild(host);
+    showPlaceholder('loading');
 
-    function fail() {
+    function fail(err) {
       if (token !== loadToken) return;
       loadFailed = true;
       host.replaceChildren();
       el = null; own = null;
       info.playing = false;
+      var fallback = candidate.family === 'video' ? 'Video unavailable on this computer.'
+        : candidate.family === 'image' ? 'Image unavailable on this computer.'
+        : 'This media could not be shown on this computer.';
+      showPlaceholder('error', errorMessage(err, fallback));
       publish(true);
     }
 
@@ -259,6 +299,7 @@
         el.src = r.url;
         own = {w: r.width, h: r.height};
         applyPan();
+        showPlaceholder('none');
         publish(true);
       }).catch(fail);
     } else if (candidate.family === 'video') {
@@ -283,6 +324,7 @@
             var pos = (mem && Number(mem.position_s)) || 0;
             if (pos > 0) { try { el.currentTime = pos; } catch (e) { /* not seekable yet */ } }
             applyPan();
+            showPlaceholder('none');
             publish(true);
             if (cmd.intent === 'play') playVideo();
           },
@@ -422,8 +464,11 @@
     var dt = Math.min(50, now - panLast) / 1000;
     panLast = now;
     if ((panRate.x || panRate.y) && held) {
-      pan.x += (panRate.x || 0) * (overflow.x || 0) * 0.5 * dt;
-      pan.y += (panRate.y || 0) * (overflow.y || 0) * 0.5 * dt;
+      /* Dragging the nub toward an edge scrolls the content that way:
+         down reveals the bottom, right reveals the right — the content
+         itself moves opposite the nub, as in every scroll surface. */
+      pan.x -= (panRate.x || 0) * (overflow.x || 0) * 0.5 * dt;
+      pan.y -= (panRate.y || 0) * (overflow.y || 0) * 0.5 * dt;
       applyPan();
       if (now - panSavedAt > 100) {
         panSavedAt = now;
@@ -452,8 +497,19 @@
   function sync() {
     readCmd();
     var state = readState();
-    if (state.goto) return;                    /* a detour never moves the held media */
-    if (!state.service) return;
+    if (state.goto) {                          /* a detour never moves the held media */
+      if (!held) showPlaceholder('empty');
+      return;
+    }
+    if (!state.service) {
+      if (!held) showPlaceholder('empty');
+      return;
+    }
+    if (!state.on) {                           /* hidden: placeholder over the hold */
+      if (held && held.family === 'video') pauseVideo();
+      showPlaceholder('empty');
+      return;
+    }
     ensure(state.service, function (data) {
       if (!data) return;
       var latest = readState();
@@ -462,9 +518,9 @@
       var entry = screen && screen.entry_index != null
         ? data.entries[screen.entry_index] || null : null;
       var media = mediaOf(screen);
+      var entryId = entry ? (entry.pk != null ? 'entry-' + entry.pk : entry.key) : null;
       if (entry && entry.type === 'media' && media) {
-        var candidate = {key: entry.pk != null ? 'entry-' + entry.pk : entry.key,
-                         sha: media.sha, family: media.family};
+        var candidate = {key: entryId, sha: media.sha, family: media.family};
         if (!held || held.key !== candidate.key || held.sha !== candidate.sha || loadFailed) {
           if (held && held.family === 'video' && candidate.key !== held.key) pauseVideo();
           loadCandidate(candidate, entry);
@@ -472,14 +528,19 @@
           return;
         }
         applyCmd();
+        if (el && own) showPlaceholder('none');
+        else if (!loadFailed) showPlaceholder('loading');
         return;
       }
-      if (entry && entry.type === 'media' && !media && held && entry.key === held.key) {
+      if (entry && entry.type === 'media' && !media && held && entryId === held.key) {
         pauseVideo();                          /* the entry's trailing rest */
+        showPlaceholder('empty');
         return;
       }
       /* A non-media entry (or a break): hold, paused. */
       if (held && held.family === 'video' && videoCtl && !videoCtl.video.paused) pauseVideo();
+      if (!held) showPlaceholder('empty');
+      else if (el && own) showPlaceholder('none');
     });
   }
 
@@ -525,6 +586,7 @@
     if (info.playing) { savePosition(); publish(true); }
   }, 1000);
 
+  showPlaceholder('empty');
   readCmd();
   sync();
   publish(true);

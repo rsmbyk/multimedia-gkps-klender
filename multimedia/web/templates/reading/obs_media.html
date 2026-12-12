@@ -17,12 +17,19 @@ songs or text; placed only in media scenes, its presence there is the cue.
 <link rel="stylesheet" href="{% static 'styles/design/obs-media.css' %}">
 </head>
 <body class="obs-media">
-<div class="obs-media__stage" id="mediaStage" aria-live="polite"></div>
+<div class="obs-media__stage" id="mediaStage" aria-live="polite">
+  <div class="media-placeholder" id="mediaPlaceholder">
+    <span class="media-placeholder__icon" id="mediaPlaceholderIcon"></span>
+    <span class="media-spinner" id="mediaSpinner" hidden></span>
+    <p class="media-placeholder__title" id="mediaPlaceholderTitle">No media</p>
+    <p class="media-placeholder__msg" id="mediaPlaceholderMsg"></p>
+  </div>
+</div>
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/media-fit.js' %}"></script>
 <script src="{% static 'web/media-image.js' %}"></script>
 <script src="{% static 'web/media-video.js' %}"></script>
 <script src="{% static 'web/media-pdf.js' %}" data-pdfjs-source="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}"></script>
-<script src="{% static 'web/obs-media.js' %}?v=276-4"></script>
+<script src="{% static 'web/obs-media.js' %}?v=276-5"></script>
 </body>
 </html>

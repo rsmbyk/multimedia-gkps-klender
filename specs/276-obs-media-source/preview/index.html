@@ -256,7 +256,7 @@
     var mx = Math.max(-1, Math.min(1, disp.x)), my = Math.max(-1, Math.min(1, disp.y));
     if (Math.abs(mx) < DEADZONE) mx = 0;
     if (Math.abs(my) < DEADZONE) my = 0;
-    pan.x += mx * MAX_SPEED * dt; pan.y += my * MAX_SPEED * dt;
+    pan.x -= mx * MAX_SPEED * dt; pan.y -= my * MAX_SPEED * dt;
     applyPan();
     raf = requestAnimationFrame(step);
   }
