@@ -648,6 +648,27 @@
     return -1;
   }
 
+  /* A rest row is a blank screen with nothing to control: while one is live
+     the transport's contextual slot resets to neutral — no fit chip, page
+     strip, video controls, pad row, bait strip or edition chip — for every
+     entry kind (spec 276 amendment). A service entry rests on its trailing
+     blank; a go to song rests on each bait's blank. The prev/next/centre
+     navigation is not contextual and always stays. */
+  function liveScreenIsRest276() {
+    var state = gkpsDisplay.read();
+    if (!state) return false;
+    if (state.goto) {
+      if (state.goto.kind !== 'song' || !shown.payload || shown.payload.kind !== 'song') {
+        return false;
+      }
+      var gotoScreen = (shown.payload.screens || [])[state.goto.index];
+      return !!(gotoScreen && gotoScreen.blank);
+    }
+    if (state.service == null || state.service !== dock.service) return false;
+    var screen = dock.screens[state.screen];
+    return !!(screen && screen.blank);
+  }
+
   /* The one question every painter asks (FR-006): does this entry's block stand
      open? The live entry's does — locked open while its service is on air — and
      any other answers the page-memory override its header's toggle recorded
@@ -1162,6 +1183,8 @@
 
   function renderBaits(live, activeEntry) {
     baitChips.replaceChildren();
+    /* At a rest row the slot resets: no bait strip, whatever the entry. */
+    if (liveScreenIsRest276()) { baitStrip.hidden = true; return; }
     var entry = live && activeEntry >= 0 ? dock.entries[activeEntry] : null;
     var baits = (entry && entry.baits) || [];
     baitStrip.hidden = !baits.length;
@@ -1398,8 +1421,13 @@
   function paintGotoTransport(state) {
     var payload = shown.payload;
     var goto = state.goto;
+    /* At a rest row the slot resets with every other entry kind's: no chip,
+       no baits, and the media slot closes too (spec 276 amendment). The
+       prev/next disabling below still runs — navigation is not contextual. */
+    var atRest = liveScreenIsRest276();
+    if (atRest) paintMediaTransport();
     /* Edition chip: the go to's own editions, with the one it shows (FR-002). */
-    if (payload && payload.kind === 'passage') {
+    if (!atRest && payload && payload.kind === 'passage') {
       var codes = Object.keys(payload.editions || {});
       if (codes.length) {
         transChip.hidden = false;
@@ -1415,8 +1443,8 @@
     /* Baits: the song's own, with the one on air pressed. */
     baitChips.replaceChildren();
     var baits = (payload && payload.kind === 'song' && payload.baits) || [];
-    baitStrip.hidden = !baits.length;
-    if (baits.length) {
+    baitStrip.hidden = !baits.length || atRest;
+    if (baits.length && !atRest) {
       baits.forEach(function (bait) {
         var chip = el('button', 'bait', String(bait.number));
         chip.type = 'button';
@@ -2135,9 +2163,11 @@
     if (key === ' ') {
       event.preventDefault();
       /* On a live video entry Space is play/pause, as on the projector;
-         everywhere else it keeps its show/hide meaning (spec 276). */
+         everywhere else it keeps its show/hide meaning (spec 276). At a
+         rest row the transport has reset, so Space is show/hide again —
+         never a play press on a clip held behind the placeholder. */
       var liveVideo = liveMediaEntry();
-      if (dock.on && liveVideo && liveVideo.family === 'video') {
+      if (dock.on && liveVideo && liveVideo.family === 'video' && !liveScreenIsRest276()) {
         var vinfo = readMediaInfo276();
         writeMediaCmd276({entry_key: liveVideo.key, intent: vinfo && vinfo.playing ? 'pause' : 'play'});
       } else {
@@ -2440,6 +2470,7 @@
   function cycleFit() {
     var m = liveMediaEntry();
     if (!m || (m.family !== 'image' && m.family !== 'pdf')) return;
+    if (liveScreenIsRest276()) return;   /* the transport resets at rest */
     var cur = cmdFitFor276(m);
     var next = cur === 'contain' ? 'width' : cur === 'width' ? 'height' : 'contain';
     writeMediaCmd276({entry_key: m.key, fit: next});
@@ -2614,6 +2645,24 @@
     grabMediaEls276();
     if (!elFitChip276) return;
     var m = liveMediaEntry();
+    /* At a rest row the media slot resets with the rest of the transport
+       (spec 276 amendment): entry-level liveness still counts for the eye
+       and the byte poll, but nothing here paints, presses or pans. */
+    var atRest276 = liveScreenIsRest276();
+    if (atRest276) {
+      m = null;
+      /* A held D-pad direction or a dragging seek must not outlive the
+         reset: stop dead, exactly as a release does. */
+      seekDragging276 = false;
+      if (elDpad276 && typeof dpadHeld276 !== 'undefined' && dpadHeld276) {
+        var anyHeld276 = Object.keys(dpadHeld276).some(function (dir) { return dpadHeld276[dir]; });
+        Object.keys(dpadHeld276).forEach(function (dir) { dpadHeld276[dir] = false; });
+        elDpad276.querySelectorAll('[data-dir].is-held').forEach(function (b) {
+          b.classList.remove('is-held');
+        });
+        if (anyHeld276) postDpadRate276();
+      }
+    }
     var info = readMediaInfo276();
     var cmd = readMediaCmd276();
     var fitOn = !!(m && (m.family === 'image' || m.family === 'pdf'));
@@ -2632,7 +2681,7 @@
     /* The pad row swaps payload by family: joystick for image/PDF pan,
        a seek slider for video (same conditional row). */
     var isVideo276 = !!(m && m.family === 'video');
-    elDpad276.hidden = isVideo276;
+    elDpad276.hidden = isVideo276 || atRest276;
     /* A direction at its travel end disables — the source publishes pan. */
     if (info && info.pan && info.overflow && elDpad276) {
       elDpad276.querySelectorAll('[data-dir]').forEach(function (b) {
@@ -2674,14 +2723,14 @@
   elFitChip276.addEventListener('click', function () { cycleFit(); focusPanel(); });
   elPlayPauseBtn276.addEventListener('click', function () {
     var m = liveMediaEntry();
-    if (!m || m.family !== 'video') return;
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
     var info = readMediaInfo276();
     writeMediaCmd276({entry_key: m.key, intent: info && info.playing ? 'pause' : 'play'});
     focusPanel();
   });
   elMediaStopBtn276.addEventListener('click', function () {
     var m = liveMediaEntry();
-    if (!m || m.family !== 'video') return;
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
     writeMediaCmd276({entry_key: m.key, intent: 'stop'});
     focusPanel();
   });
@@ -2699,7 +2748,7 @@
      release — the clip follows the thumb instead of jumping at let-go. */
   function commitSeek276() {
     var m = liveMediaEntry();
-    if (!m || m.family !== 'video') return;
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
     var info = readMediaInfo276();
     var dur = info ? Number(info.duration_s) || 0 : 0;
     if (!dur) return;

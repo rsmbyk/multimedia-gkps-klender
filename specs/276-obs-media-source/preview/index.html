@@ -81,6 +81,7 @@
       <button type="button" data-scenario="pdfcontain" aria-pressed="false">PDF CONTAIN</button>
       <button type="button" data-scenario="image" aria-pressed="false">IMAGE MISSING</button>
       <button type="button" data-scenario="video" aria-pressed="false">VIDEO PLAYING</button>
+      <button type="button" data-scenario="rest" aria-pressed="false">REST ROW (ANY ENTRY)</button>
     </div>
 
     <!-- The dock, runner view, assembled from obs_dock.html's own markup/classes.
@@ -317,6 +318,10 @@
       mediaState.hidden = false; mediaState.textContent = 'Missing on this computer — downloading auto-starts';
       fitChip.hidden = false; setFit('contain');
       caption.textContent = 'Bytes not local: the source would paint transparent; the dock transport carries the state instead. Fit chip present, pad row absent (nothing painted, nothing overflowing).';
+    } else if (name === 'rest') {
+      liveName.textContent = 'Doa Syafaat \u2014 Rest';
+      page.style.display = 'none';
+      caption.textContent = 'Any entry at its rest row: the transport resets \u2014 no bait strip, edition chip, page strip, fit toggle, video transport or pad row. Only prev/centre/next remain; stepping back to a screen brings that entry\u2019s controls back, memory intact.';
     } else if (name === 'video') {
       liveName.textContent = 'Video — Kasih Setia-Mu.mp4';
       page.style.display = ''; videoCtl.hidden = false; setPlaying(true);

@@ -15,6 +15,8 @@ from pathlib import Path
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
 
+from multimedia.bible import models as bible
+from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
@@ -90,6 +92,9 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
     # entry indexes in the dock list, in service order
     TEXT, IMAGE, VIDEO, PDF, PORTRAIT, SLIDES, CLOSING = range(7)
     LONGPDF = 7
+    # Appended after LONGPDF so the indexes above keep their meaning.
+    SONG = 8
+    PASSAGE = 9
 
     def setUp(self):
         super().setUp()
@@ -128,6 +133,33 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.service, kind=tatib.ServiceEntryKind.TEXT, order_number=7,
             title='Closing', text='Amen')
+        # A song and a passage at the tail, so the transport-reset test can
+        # visit every entry kind's rest row (bait strip / edition chip).
+        song_book = songs.Book.objects.create(
+            name='Kidung Baru', short_name='KB', is_hymn_book=True)
+        rest_song = songs.Song.objects.create(
+            book=song_book, number=99, title='Rest Song')
+        verse_one = songs.Verse.objects.create(
+            song=rest_song, number=1, lyric='First verse line')
+        verse_two = songs.Verse.objects.create(
+            song=rest_song, number=2, lyric='Second verse line')
+        tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.SONG, order_number=9,
+            title='Pujian', song=rest_song, verses=[verse_one.pk, verse_two.pk])
+        language = bible.Language.objects.create(name='Indonesia')
+        version = bible.Version.objects.create(
+            lang=language, name='Terjemahan Baru', abbreviation='TB')
+        book = bible.Book.objects.create(
+            name='Mat', testament='new', number_of_chapters=28)
+        translation = bible.BookTranslation.objects.create(
+            version=version, book=book, translation='Matius')
+        for number, text in ((1, 'Verse one text'), (2, 'Verse two text')):
+            bible.Verse.objects.create(
+                book_translation=translation, chapter=5, verse=number, text=text)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.SCRIPTURE, order_number=10,
+            title='Firman', book_translation=translation, chapter=5,
+            verse_start=1, verse_end=2)
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -779,6 +811,82 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._project(dock, self.TEXT)
         dock.wait_for_function(
             "() => document.getElementById('blankBtn').disabled === false")
+        context.close()
+
+    def test_transport_resets_at_rest_rows_for_every_entry_kind(self):
+        """At a rest row the transport's contextual slot is neutral — no fit
+        chip, page strip, video transport, seek/D-pad row, bait strip or
+        edition chip — whatever kind of entry the rest belongs to. Stepping
+        back to the entry's screen restores its controls (memory intact)."""
+        context, dock, source = self._open_pair()
+
+        def wait_neutral():
+            dock.wait_for_function(
+                "() => ['fitChip', 'transChip', 'baitStrip', 'mediaPages',"
+                " 'mediaVideoCtl', 'mediaSeekWrap', 'mediaDpad'].every("
+                "id => document.getElementById(id).hidden)"
+                " && !document.getElementById('mediaPadRow').classList.contains('is-open')",
+                timeout=8000)
+
+        def click_rest_row(index):
+            dock.evaluate(
+                "(i) => { const li = document.querySelector('.entryli[data-index=\"' + i + '\"]');"
+                " li.querySelectorAll('.screenerow')[1].click(); }", index)
+
+        # PDF at fit-width: fit chip, page strip and the open pad row all go.
+        self._project(dock, self.PDF)
+        self._wait_painted(source, '#mediaStage canvas')
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page_count === 3; }")
+        dock.locator('#fitChip').click()
+        dock.wait_for_function(
+            "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
+        self.assertTrue(dock.locator('#mediaPages').is_visible())
+        click_rest_row(self.PDF)
+        wait_neutral()
+        dock.locator('#prevBtn').click()   # back to the media screen: controls return
+        dock.wait_for_function(
+            "() => !document.getElementById('fitChip').hidden"
+            " && !document.getElementById('mediaPages').hidden")
+
+        # Video (paused, so no guard): transport buttons and the seek row go.
+        self._project(dock, self.VIDEO)
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.duration_s > 5; }")
+        self.assertTrue(dock.locator('#mediaVideoCtl').is_visible())
+        self.assertTrue(dock.locator('#mediaSeekWrap').is_visible())
+        dock.locator('#nextBtn').click()
+        wait_neutral()
+
+        # Slides: the page strip goes.
+        self._project(dock, self.SLIDES)
+        self._wait_painted(source, '#mediaStage canvas')
+        dock.wait_for_function(
+            "() => !document.getElementById('mediaPages').hidden")
+        click_rest_row(self.SLIDES)
+        wait_neutral()
+
+        # Text: already neutral, and stays neutral at its rest.
+        self._project(dock, self.TEXT)
+        dock.locator('#nextBtn').click()
+        wait_neutral()
+
+        # Song: the bait strip goes at the bait's rest row.
+        self._project(dock, self.SONG)
+        dock.wait_for_function(
+            "() => !document.getElementById('baitStrip').hidden")
+        dock.locator('#nextBtn').click()
+        wait_neutral()
+
+        # Passage: the edition chip goes at the trailing rest.
+        self._project(dock, self.PASSAGE)
+        dock.wait_for_function(
+            "() => !document.getElementById('transChip').hidden")
+        dock.locator('#nextBtn').click()   # verse 2: chip still there
+        dock.locator('#nextBtn').click()   # trailing rest
+        wait_neutral()
         context.close()
 
     def test_keysheet_media_group_lists_fit_and_play_pause(self):
