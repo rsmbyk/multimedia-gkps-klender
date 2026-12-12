@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
 - **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 
 ### Changed
