@@ -23,7 +23,7 @@
   .pv-stage-label { position: absolute; left: 10px; bottom: 8px; color: var(--ink); font: 650 10px/1 var(--font-sans); letter-spacing: .1em; opacity: .65; }
   .pv-note { color: var(--ink); opacity: .75; font-size: 13px; line-height: 1.55; margin-top: 12px; }
   /* The conditional pad row (the slice's new markup, dock classes around it). */
-  .padrow { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 180ms cubic-bezier(.4,0,.2,1), opacity 180ms cubic-bezier(.4,0,.2,1); }
+  .padrow { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms cubic-bezier(.32,.72,.28,1), opacity 200ms cubic-bezier(.32,.72,.28,1); }
   .padrow.is-open { grid-template-rows: 1fr; opacity: 1; }
   .padrow:not(.is-open) { pointer-events: none; }
   .padrow-inner { display: flex; align-items: center; justify-content: center; padding: 4px 14px 0; overflow: hidden; min-height: 0; }
@@ -38,30 +38,33 @@
   .tbtn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
   .tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
   /* Hover / press discipline, matching the dock's own buttons. */
-  .tbtn, #fitChip { transition: background 180ms cubic-bezier(.4,0,.2,1), border-color 180ms cubic-bezier(.4,0,.2,1), color 180ms cubic-bezier(.4,0,.2,1), transform 100ms cubic-bezier(.4,0,.2,1); }
+  .tbtn, #fitChip { transition: background var(--ease), border-color var(--ease), color var(--ease); }
   .tbtn:hover, #fitChip:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
-  .tbtn-primary:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); border-color: var(--active-bg); }
-  .tbtn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: var(--danger); }
-  .tbtn:active, #fitChip:active { transform: scale(.96); }
+  .tbtn-primary:hover { background: var(--active-bg); border-color: var(--active-bg); }
+  .tbtn-danger:hover { background: var(--danger); border-color: var(--danger); }
+  .tbtn:active:not(:disabled), #fitChip:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+  .tbtn:disabled { opacity: .45; cursor: default; }
   #fitChip { width: 34px; padding: 0; display: grid; place-items: center; }
   #fitChip[hidden] { display: none; }
   #fitChip.is-fit-active { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
-  #fitChip.is-fit-active:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); }
-  .joypad { transition: border-color 180ms cubic-bezier(.4,0,.2,1), background 180ms cubic-bezier(.4,0,.2,1); }
+  #fitChip.is-fit-active:hover { background: var(--active-bg); }
+  .joypad { transition: border-color var(--ease), background var(--ease); }
   .joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
-  .joypad:hover .joynub, .joypad:active .joynub { box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-bg) 35%, transparent); }
-  .ic { display: inline-grid; place-items: center; transition: transform 180ms cubic-bezier(.4,0,.2,1), opacity 180ms cubic-bezier(.4,0,.2,1); }
-  .ic-in { animation: iconin 180ms cubic-bezier(.4,0,.2,1); }
+  .ic { display: inline-grid; place-items: center; transition: transform 200ms cubic-bezier(.32,.72,.28,1), opacity 200ms cubic-bezier(.32,.72,.28,1); }
+  .ic-in { animation: iconin 200ms cubic-bezier(.32,.72,.28,1); }
   @keyframes iconin { from { transform: scale(.5) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
   .joypad:active { cursor: grabbing; }
-  .mediastate { color: var(--ink); font-size: 12px; opacity: .8; }
-  .mediastate.warn { color: #e0a63f; opacity: 1; }
+  .mediastate { color: var(--head-ink); font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }
+  .mediastate.warn { color: var(--danger); }
   /* Switch prompt (preview-local) */
-  .pv-prompt { position: absolute; inset: auto 12px 12px 12px; border: 1px solid var(--divider); border-radius: 12px; background: var(--rail-bg); padding: 14px; color: var(--ink); }
-  .pv-prompt p { margin: 0 0 10px; font-size: 14px; }
-  .pv-prompt .row { display: flex; gap: 8px; justify-content: flex-end; }
-  .pv-prompt button { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--ink); font: 650 11px/1 var(--font-sans); letter-spacing: .08em; cursor: pointer; }
-  .pv-prompt button.primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+  .pv-prompt { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; }
+  .pv-prompt[hidden] { display: none; }
+  .pv-prompt__scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+  .pv-prompt__card { position: relative; box-sizing: border-box; width: min(448px, calc(100% - 28px)); padding: 20px 22px 18px; border: 1px solid var(--divider); border-radius: 14px; background: var(--rail-bg); color: var(--ink); }
+  .pv-prompt__title { margin: 0 0 14px; font: 650 16px/1.25 var(--font-sans); color: var(--ink); }
+  .pv-prompt__lead { margin: 0 0 14px; font: 400 13px/1.55 var(--font-sans); color: var(--head-ink); }
+  .pv-prompt__actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .pv-prompt .tbtn { padding: 0 14px; font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }
 </style>
 </head>
 <body>
@@ -140,11 +143,15 @@
         <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.</p>
       </div>
       <span class="pv-stage-label">MEDIA SOURCE (PREVIEW)</span>
-      <div class="pv-prompt" id="prompt" hidden role="alertdialog" aria-label="Video sedang diputar">
-        <p>Video sedang diputar. Jeda dan pindah?</p>
-        <div class="row">
-          <button type="button" id="promptStay">STAY (ESC)</button>
-          <button type="button" class="primary" id="promptSwitch">PAUSE &amp; SWITCH</button>
+      <div class="pv-prompt" id="prompt" hidden>
+        <div class="pv-prompt__scrim"></div>
+        <div class="pv-prompt__card" role="alertdialog" aria-modal="true" aria-labelledby="pvPromptTitle">
+          <h3 class="pv-prompt__title" id="pvPromptTitle">Pause the video?</h3>
+          <p class="pv-prompt__lead">A video is playing. Switching now will pause it where it is — you can resume it when you come back.</p>
+          <div class="pv-prompt__actions">
+            <button type="button" class="tbtn" id="promptStay">Stay</button>
+            <button type="button" class="tbtn tbtn-primary" id="promptSwitch">Pause &amp; switch</button>
+          </div>
         </div>
       </div>
     </div>
@@ -255,7 +262,7 @@
   }
   function release() {
     if (raf) cancelAnimationFrame(raf); raf = null; disp = { x: 0, y: 0 };
-    nub.style.transition = 'transform 120ms cubic-bezier(.4,0,.2,1)'; nubTo(0, 0);
+    nub.style.transition = 'transform 120ms cubic-bezier(.32,.72,.28,1)'; nubTo(0, 0);
     setTimeout(function () { nub.style.transition = ''; }, 130);
   }
   pad.addEventListener('pointerdown', function (e) {
@@ -325,6 +332,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !prompt.hidden) prompt.hidden = true;
+    if (e.key === 'Enter' && !prompt.hidden) document.getElementById('promptSwitch').click();
     /* FR-013 shortcut, contextual like the projector's T: only while an image/PDF is live. */
     if ((e.key === 't' || e.key === 'T') && (scenario === 'pdf' || scenario === 'pdfcontain' || scenario === 'image')) {
       fitChip.click();

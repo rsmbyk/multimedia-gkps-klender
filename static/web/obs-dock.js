@@ -2679,7 +2679,7 @@
       elJoypad276.removeEventListener('pointerup', up);
       elJoypad276.removeEventListener('pointercancel', up);
       postPanRate276(0, 0);
-      elJoynub276.style.transition = 'transform 120ms cubic-bezier(.4,0,.2,1)';
+      elJoynub276.style.transition = 'transform var(--ease)';
       elJoynub276.style.transform = 'translate(-50%,-50%)';
       setTimeout(function () { elJoynub276.style.transition = ''; }, 130);
       focusPanel();

@@ -1370,8 +1370,8 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 180ms cubic-bezier(.4, 0, .2, 1),
-              opacity 180ms cubic-bezier(.4, 0, .2, 1);
+  transition: grid-template-rows 200ms var(--ease-timing),
+              opacity var(--ease);
 }
 .mediapadrow.is-open { grid-template-rows: 1fr; opacity: 1; }
 .mediapadrow:not(.is-open) { pointer-events: none; }
@@ -1391,8 +1391,7 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   border-radius: 12px;
   touch-action: none;
   cursor: grab;
-  transition: border-color 180ms cubic-bezier(.4,0,.2,1),
-              background 180ms cubic-bezier(.4,0,.2,1);
+  transition: border-color var(--ease), background var(--ease);
 }
 .joypad::before, .joypad::after {
   content: "";
@@ -1416,10 +1415,6 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 1;
-  transition: box-shadow 180ms cubic-bezier(.4,0,.2,1);
-}
-.joypad:hover .joynub, .joypad:active .joynub {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-bg) 35%, transparent);
 }
 
 /* Square icon-only fit toggle at the row's start; primary face whenever a
@@ -1431,23 +1426,19 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   place-items: center;
 }
 .transchip.mediafit[hidden] { display: none; }
-.transchip.mediafit.is-fit-active {
-  background: var(--active-bg);
-  border-color: var(--active-bg);
-  color: var(--active-ink);
-}
-.transchip.mediafit.is-fit-active:hover {
-  background: color-mix(in srgb, var(--active-bg) 88%, var(--ink));
-}
+/* The active-fit face is the transchip's own aria-pressed face above —
+   no separate colours here. */
 .mediafit__icon { display: inline-grid; place-items: center; }
 .ic { display: inline-grid; place-items: center; }
-.ic-in { animation: mediaiconin 180ms cubic-bezier(.4,0,.2,1); }
+.ic-in { animation: mediaiconin var(--ease); }
 @keyframes mediaiconin {
   from { transform: scale(.5) rotate(-12deg); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 
-/* Icon-only transport buttons (spec 266 faces). */
+/* Icon-only transport buttons: the transchip/iconbtn discipline exactly —
+   same hover face, same press wash, same disabled fade (filled faces do
+   not change on hover, like the chips' pressed face). */
 .tbtn {
   height: 34px;
   min-width: 34px;
@@ -1459,17 +1450,15 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   display: inline-grid;
   place-items: center;
   cursor: pointer;
-  transition: background 180ms cubic-bezier(.4,0,.2,1),
-              border-color 180ms cubic-bezier(.4,0,.2,1),
-              color 180ms cubic-bezier(.4,0,.2,1),
-              transform 100ms cubic-bezier(.4,0,.2,1);
+  transition: border-color var(--ease), background var(--ease), color var(--ease);
 }
 .tbtn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
-.tbtn:active { transform: scale(.96); }
+.tbtn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.tbtn:disabled { opacity: .45; cursor: default; }
 .tbtn-primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
-.tbtn-primary:hover { background: color-mix(in srgb, var(--active-bg) 88%, var(--ink)); border-color: var(--active-bg); }
+.tbtn-primary:hover { background: var(--active-bg); border-color: var(--active-bg); }
 .tbtn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.tbtn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: var(--danger); }
+.tbtn-danger:hover { background: var(--danger); border-color: var(--danger); }
 .tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
 
 .mediastate {
@@ -1515,8 +1504,7 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 .mediaprompt__lead {
   margin: 0 0 14px;
   font: 400 13px/1.55 var(--font-sans);
-  color: var(--ink);
-  opacity: .85;
+  color: var(--head-ink);
 }
 .mediaprompt__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .mediaprompt .tbtn { padding: 0 14px; font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }

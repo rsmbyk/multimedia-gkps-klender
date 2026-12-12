@@ -252,12 +252,13 @@ Measured from `obs-dock.css` at preview build:
   play state — play glyph in the primary face (`--active-bg` fill) while
   paused, pause glyph in the outline face while playing (spec 266 faces);
   stop is the danger face (`--danger` fill, the confirm buttons' face). Every new
-  control carries the dock's hover/press discipline: hover takes the focus
-  border and `--icon-hover-bg` (primary/danger faces deepen), press scales
-  to `0.96`, all on the `180ms` `cubic-bezier(.4, 0, .2, 1)` ease the chips
-  already transition with. The pad's crosshair sits under the nub (nub stacks
-  above it); the pad takes the same hover border, and its nub gains a halo
-  on hover/drag.
+  control carries the dock's own button discipline exactly — `transchip`/
+  `iconbtn` hover (focus border + `--icon-hover-bg`, filled faces unchanged),
+  the inset `--row-press-wash` press shadow (no scaling anywhere), `opacity:
+  .45` disabled, all transitioned on `var(--ease)` (200ms
+  `cubic-bezier(.32,.72,.28,1)`); the fit toggle's active face is the
+  transchip's own `aria-pressed` face. The pad's crosshair sits under the
+  nub (nub stacks above it); pad hover is the same focus border.
 - **States**: pad row hidden (no overflow / wrong family) · morphing in/out ·
   nub centred · nub held displaced (any of 4 directions, axis-locked to the
   overflowing axis) · pan clamped at an edge · page chip current ·
@@ -266,13 +267,13 @@ Measured from `obs-dock.css` at preview build:
   keyboard focus trapped by the prompt, Escape = stay). Hover/focus/active
   faces reuse the transport buttons' existing rules.
 - **Motion**: pad row morphs in/out as a height animation (the bandswap
-  pattern: clipped row growing/shrinking `0fr → 1fr`) on the dock's
-  established 180 ms `cubic-bezier(.4, 0, .2, 1)` arrival with fade, leaving
-  over 120 ms; reduced-motion users get a cut (the overlay's R7 rule). Fit
-  glyph and play/pause glyph morph between states on the same 180 ms ease;
-  button faces and the `.96` press settle on the chips' own transitions.
+  pattern: clipped row growing/shrinking `0fr → 1fr`) over `200ms
+  var(--ease-timing)` with a `var(--ease)` fade; reduced-motion users get a
+  cut (the overlay's R7 rule). Fit glyph and play/pause glyph morph between
+  states on `var(--ease)`; button faces transition on `var(--ease)` and
+  press settles with the inset wash, exactly like the existing chips.
   Joystick pan is a direct rate follow — no easing, no inertia, stop dead
-  on release.
+  on release (nub springs home on `var(--ease)`).
 - **Responsive**: the dock is a fixed-purpose panel at the transport row's
   existing geometry — the contextual slot flexes (`1 1 auto`) and the bait
   strip scrolls sideways, so the page strip inherits long-deck behaviour
