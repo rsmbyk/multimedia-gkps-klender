@@ -26,7 +26,7 @@
   .padrow { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms cubic-bezier(.32,.72,.28,1), opacity 200ms cubic-bezier(.32,.72,.28,1); }
   .padrow.is-open { grid-template-rows: 1fr; opacity: 1; }
   .padrow:not(.is-open) { pointer-events: none; }
-  .padrow-inner { display: flex; align-items: center; justify-content: center; padding: 4px 14px 0; overflow: hidden; min-height: 0; }
+  .padrow-inner { display: flex; align-items: flex-start; justify-content: center; padding: 4px 14px 0; overflow: hidden; min-height: 0; }
   .mediadpad { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); gap: 4px; flex: none; }
   .mediadpad__btn { border: 1px solid var(--divider); border-radius: 9px; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; touch-action: none; transition: border-color var(--ease), background var(--ease), color var(--ease); }
   .mediadpad__btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }

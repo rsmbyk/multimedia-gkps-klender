@@ -1383,6 +1383,10 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 .mediapadrow__inner {
   display: flex;
   justify-content: center;
+  /* Anchored to the row's top edge, like the bandswap rows: the clip grows
+     downward from a fixed edge instead of centring the pad in the
+     partially-grown track (which reads as a jump while morphing). */
+  align-items: flex-start;
   overflow: hidden;
   min-height: 0;
   padding-top: 2px;
