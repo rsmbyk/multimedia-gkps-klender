@@ -47,7 +47,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-304](./items/ITEM-304-edit-fill-in-prefill.md) | Editing a settled fill-in reopens filled | **Edit** in Generate (Use template) opens the kind's blank New form; a settled fill-in should reopen filled with the words, song, passage or file it was settled with | fix | P2 | M | [280](../specs/280-edit-fill-in-prefill/spec.md) | 2026-12-12 |
 
 ## Ready
 
@@ -60,6 +59,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-304](./items/ITEM-304-edit-fill-in-prefill.md) | Editing a settled fill-in reopens filled | **Edit** in Generate (Use template) opens the kind's blank New form; a settled fill-in should reopen filled with the words, song, passage or file it was settled with | fix | P2 | M | [280](../specs/280-edit-fill-in-prefill/spec.md) | [#719](https://github.com/rsmbyk/multimedia-gkps-klender/pull/719) | 2026-12-12 |
 
 ## Done
 
