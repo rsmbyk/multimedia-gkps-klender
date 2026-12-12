@@ -42,11 +42,13 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
+
 ## In progress
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-305](./items/ITEM-305-media-row-hover-preview.md) | Media Library file rows: fix the buttons, reveal on hover, click to preview | The cloud and remove buttons stack inside one grid column because their group has no styles; repair the row, show its buttons only on hover/focus (always on touch), and open the file in the existing Preview dialog on a row click | feat | P1 | S | [282](../specs/282-media-row-hover-preview/spec.md) | 2026-12-13 |
 
 ## Ready
 

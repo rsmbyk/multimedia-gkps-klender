@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-11
-**slices**: `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-13
+**slices**: `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -217,3 +217,48 @@ upload and transfer flow. (spec 265)
 - **Given** a derivative converted before this change, **When** the next request arrives after the
   revision changes, **Then** the deck is converted again once and the library's record is
   unchanged.
+
+### R9 — A file row's buttons sit together, show on hover or focus, and the row opens the file's preview
+
+A Media Library file row SHALL grid as file icon, main cell and one actions group; the cloud
+control (share online, cancel upload, or the available-online glyph with its remaining-days
+count) and the remove button SHALL sit side by side at the row's right, 36×36px on one line,
+and the row SHALL take no extra height from them. The row's buttons SHALL paint at opacity 0
+with no pointer response at rest — their space reserved, so nothing moves — and SHALL appear
+on row hover or while the row holds keyboard focus, and SHALL be painted outright where there
+is no hover to reveal them with. A hovered row SHALL take the `--icon-hover-bg` fill; an
+unused row SHALL keep its 3px left border while hovered. The available-online glyph and its
+days SHALL stay painted at rest. A protected file's remove button SHALL stay hidden and
+disabled, hovered or not.
+
+Clicking a row outside its buttons and service-use links, or pressing Enter/Space on the
+focused row, SHALL open the entry Preview dialog (`#previewModal`) with that file's payload —
+its filename as title and its SHA-256 under the family's image, audio, video, PDF or slides
+host — with the dialog's existing sizing, loaders, unavailable states and close rules. A
+click on any button or service-use link inside the row SHALL NOT open the preview.
+
+The list SHALL be one keyboard stop: the focused row carries `tabindex="0"`, every other row
+`tabindex="-1"`; Arrow Up/Down and Home/End SHALL move focus and the stop between rows; Tab
+from a row SHALL enter that row's action buttons — the only row whose buttons are Tab stops —
+walked with Arrow Left/Right and Home/End; service-use links SHALL keep their own stops,
+after the focused row's actions. This supersedes `reading/R81`'s per-row actions stop for
+this list only. (spec 282)
+
+**Scenarios**
+
+- **Given** the Media Library with files listed, **When** a row is measured at 1440px or
+  390px, **Then** its cloud and remove buttons sit side by side, 36×36px, centres level, and
+  the row is no taller for them.
+- **Given** a row at rest, **When** the pointer hovers it, **Then** the row takes the
+  `--icon-hover-bg` fill, its buttons paint and answer the pointer, and no box moves; an
+  unused row keeps its 3px left border under the fill.
+- **Given** a row reached by Tab, **When** it takes focus, **Then** its buttons appear; on a
+  touch device with no hover they are shown outright.
+- **Given** any family's row, **When** its icon or text area is clicked (or Enter/Space is
+  pressed on the focused row), **Then** the Preview dialog opens with that file, or its
+  existing unavailable state when the companion cannot serve the bytes; Escape closes it.
+- **Given** a row, **When** its share, cancel-upload or remove button is clicked, or a
+  service-use link is followed, **Then** that control acts and the dialog does not open.
+- **Given** the list reached by Tab, **When** Arrow Down/Up is pressed, **Then** focus and
+  the single stop move row to row; Tab again enters the focused row's buttons, walked with
+  Arrow Left/Right, and no other row's buttons answer Tab.

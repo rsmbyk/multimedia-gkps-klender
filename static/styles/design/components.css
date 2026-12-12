@@ -895,7 +895,7 @@ dialog[open],
 .media-library__sort [role="menu"] button { display: block; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .media-library__sort [role="menu"] button:hover, .media-library__sort [aria-checked="true"] { background: var(--icon-hover-bg); }
 .media-library__group { color: var(--head-ink); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 6px; }
-.media-library__file { display: grid; grid-template-columns: 42px minmax(0,1fr) 42px; gap: 13px; padding: 14px 8px; border-bottom: 1px solid var(--divider); align-items: center; }
+.media-library__file { display: grid; grid-template-columns: 42px minmax(0,1fr) auto; gap: 13px; padding: 14px 8px; border-bottom: 1px solid var(--divider); align-items: center; }
 .media-library__file:last-child { border-bottom: 0; }
 .media-library__file.is-unused { background: color-mix(in srgb, #a0763a 7%, transparent); border-left: 3px solid #c6a570; padding-left: 5px; }
 .media-library__file-icon { width: 42px; height: 42px; border-radius: 8px; display: grid; place-items: center; color: var(--focus); background: color-mix(in srgb, var(--focus) 11%, transparent); }
@@ -3697,7 +3697,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 }
 
 /* Temporary media handoff */
-.media-library__file { grid-template-columns: 42px minmax(0, 1fr) 66px 42px; padding-inline: 12px; }
+.media-library__file { grid-template-columns: 42px minmax(0, 1fr) auto; padding-inline: 12px; }
 .media-library__file.is-unused { padding-left: 9px; }
 .media-library__cloud { min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--head-ink); }
 .media-library__cloud small { font-size: 10px; white-space: nowrap; }
@@ -3706,6 +3706,29 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .media-library__cloud-available { font-size: 22px; color: var(--focus); }
 .media-library__remove { border: 1px solid var(--divider); background: var(--canvas); }
 .media-library__remove:hover { border-color: var(--danger); }
+/* The file row's actions (spec 282): the group takes the row's last column as one flex row;
+   its buttons show only while the row is hovered or holds focus — the .entry__acts contract —
+   and outright where there is no hover to reveal them with. Their space stays reserved, so a
+   reveal never moves a row. The available-online glyph is state, not an action, and its
+   column keeps its seat. */
+.media-library__acts { display: flex; align-items: center; gap: 8px; }
+.media-library__file { transition: background-color var(--ease); }
+.media-library__file:hover { background: var(--icon-hover-bg); }
+.media-library__file-icon, .media-library__file-main { cursor: pointer; }
+.media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 0; pointer-events: none; transition: opacity var(--ease); }
+.media-library__file:hover .media-library__acts :is(.media-library__cloud-button, .media-library__remove),
+.media-library__file:focus-within .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 1; pointer-events: auto; }
+@media (hover: none) and (pointer: coarse) {
+  .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 1; pointer-events: auto; }
+}
+/* The row itself is the list's one keyboard stop (spec 282): it carries the focus ring inset
+   so the list's edge never clips it, and the cells sit in their grid columns whatever order
+   the script appends them in — DOM order here is icon, actions, main, so Tab from a focused
+   row reaches its buttons before its service-use links. */
+.media-library__file-icon { grid-column: 1; grid-row: 1; }
+.media-library__file-main { grid-column: 2; grid-row: 1; }
+.media-library__acts { grid-column: 3; grid-row: 1; }
+.media-library__file:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .media-library__uses a.is-past { color: var(--ink); }
 .media-handoff__ring { --progress: 0%; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--canvas) 82%, transparent 85%), conic-gradient(var(--focus) var(--progress), var(--divider) var(--progress)); color: var(--ink); cursor: pointer; font-size: 19px; }
 .media-handoff__ring:hover { background: radial-gradient(closest-side, var(--icon-hover-bg) 82%, transparent 85%), conic-gradient(var(--focus) var(--progress), var(--divider) var(--progress)); }
@@ -3757,7 +3780,7 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .service-media__states [data-online-state] { color: var(--focus); }
 .service-media__states [data-local-state] { color: var(--focus); }
 .read__project { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 600px) { .media-library__file { grid-template-columns: 40px minmax(0,1fr) 44px 38px; gap: 6px; } .media-library__cloud small { font-size: 9px; } }
+@media (max-width: 600px) { .media-library__file { grid-template-columns: 40px minmax(0,1fr) auto; gap: 6px; } .media-library__cloud small { font-size: 9px; } }
 .media-handoff__ring { width: 40px; height: 40px; background: radial-gradient(closest-side, var(--canvas) 79%, transparent 81%), conic-gradient(var(--focus) var(--progress), var(--divider) var(--progress)); }
 .media-handoff__ring:hover { background: radial-gradient(closest-side, var(--icon-hover-bg) 79%, transparent 81%), conic-gradient(var(--focus) var(--progress), var(--divider) var(--progress)); }
 .media-handoff__retry { color: var(--head-ink); font-size: 22px; }
