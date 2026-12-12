@@ -551,7 +551,7 @@
     renderList();
     var freshState = Object.assign({}, state, {screen: Math.max(0, Number(next) || 0)});
     sync(freshState);
-    if (state.screen !== freshState.screen) gkpsDisplay.screen(freshState.screen);
+    if (state.screen !== freshState.screen) unguardedMedia(function () { gkpsDisplay.screen(freshState.screen); });
   }
 
   function refreshService() {
@@ -581,6 +581,21 @@
     /* The transport steps what is on air: the go to while one is up, the service
        otherwise (FR-015). */
     if (state.goto) { stepGoto(delta); return; }
+    /* PDF/deck entries page first (spec 276): the arrows move pages within
+       the live entry and only step screens at the page boundaries — and
+       only while the media screen itself is live, not at its trailing rest. */
+    var liveMedia = liveMediaEntry();
+    var onMediaScreen = mediaFamilyOfScreen276(dock.screens[state.screen]);
+    if (onMediaScreen && liveMedia && (liveMedia.family === 'pdf' || liveMedia.family === 'slides')) {
+      var minfo = readMediaInfo276();
+      if (minfo && minfo.entry_key === liveMedia.key && minfo.page_count) {
+        var wantPage = (minfo.page || 1) + delta;
+        if (wantPage >= 1 && wantPage <= minfo.page_count) {
+          writeMediaCmd276({entry_key: liveMedia.key, page: wantPage});
+          return;
+        }
+      }
+    }
     var base = state.service === dock.service ? state.screen : -1;
     var list = dock.stops;
     var at = list.indexOf(base);
@@ -636,6 +651,27 @@
       return entryOfScreen(state.screen);
     }
     return -1;
+  }
+
+  /* A rest row is a blank screen with nothing to control: while one is live
+     the transport's contextual slot resets to neutral — no fit chip, page
+     strip, video controls, pad row, bait strip or edition chip — for every
+     entry kind (spec 276 amendment). A service entry rests on its trailing
+     blank; a go to song rests on each bait's blank. The prev/next/centre
+     navigation is not contextual and always stays. */
+  function liveScreenIsRest276() {
+    var state = gkpsDisplay.read();
+    if (!state) return false;
+    if (state.goto) {
+      if (state.goto.kind !== 'song' || !shown.payload || shown.payload.kind !== 'song') {
+        return false;
+      }
+      var gotoScreen = (shown.payload.screens || [])[state.goto.index];
+      return !!(gotoScreen && gotoScreen.blank);
+    }
+    if (state.service == null || state.service !== dock.service) return false;
+    var screen = dock.screens[state.screen];
+    return !!(screen && screen.blank);
   }
 
   /* The one question every painter asks (FR-006): does this entry's block stand
@@ -1131,6 +1167,7 @@
     if (!live || !options.length) {
       transChip.hidden = true;
       transChip.setAttribute('aria-pressed', 'false');
+      paintMediaTransport();
       return;
     }
     var entry = dock.entries[activeEntry] || {};
@@ -1140,6 +1177,7 @@
     transChip.textContent = shown;
     transChip.dataset.editions = options.join(',');
     transChip.setAttribute('aria-pressed', shown !== own ? 'true' : 'false');
+    paintMediaTransport();
   }
 
   function updateBaitFades() {
@@ -1150,6 +1188,8 @@
 
   function renderBaits(live, activeEntry) {
     baitChips.replaceChildren();
+    /* At a rest row the slot resets: no bait strip, whatever the entry. */
+    if (liveScreenIsRest276()) { baitStrip.hidden = true; return; }
     var entry = live && activeEntry >= 0 ? dock.entries[activeEntry] : null;
     var baits = (entry && entry.baits) || [];
     baitStrip.hidden = !baits.length;
@@ -1386,8 +1426,13 @@
   function paintGotoTransport(state) {
     var payload = shown.payload;
     var goto = state.goto;
+    /* At a rest row the slot resets with every other entry kind's: no chip,
+       no baits, and the media slot closes too (spec 276 amendment). The
+       prev/next disabling below still runs — navigation is not contextual. */
+    var atRest = liveScreenIsRest276();
+    if (atRest) paintMediaTransport();
     /* Edition chip: the go to's own editions, with the one it shows (FR-002). */
-    if (payload && payload.kind === 'passage') {
+    if (!atRest && payload && payload.kind === 'passage') {
       var codes = Object.keys(payload.editions || {});
       if (codes.length) {
         transChip.hidden = false;
@@ -1403,8 +1448,8 @@
     /* Baits: the song's own, with the one on air pressed. */
     baitChips.replaceChildren();
     var baits = (payload && payload.kind === 'song' && payload.baits) || [];
-    baitStrip.hidden = !baits.length;
-    if (baits.length) {
+    baitStrip.hidden = !baits.length || atRest;
+    if (baits.length && !atRest) {
       baits.forEach(function (bait) {
         var chip = el('button', 'bait', String(bait.number));
         chip.type = 'button';
@@ -1527,6 +1572,9 @@
     blankBtn.setAttribute('aria-pressed', dock.on ? 'false' : 'true');
     var title = dock.on ? 'Hide words'
       : (dock.goto ? 'Show words' : 'Display this service');
+    /* Media entries cannot be hidden while they are on air (spec 276). */
+    blankBtn.disabled = !!(dock.on && !dock.goto && liveMediaEntry());
+    if (blankBtn.disabled) title = 'Media on screen cannot be hidden';
     blankBtn.title = title;
     blankBtn.setAttribute('aria-label', title);
 
@@ -2117,8 +2165,26 @@
     if (key === 'Home') { event.preventDefault(); edgeOf(unit, false); return; }
     if (key === 'End') { event.preventDefault(); edgeOf(unit, true); return; }
     if (ctrl) return;                                   /* leave other combos alone */
-    if (key === ' ') { event.preventDefault(); blankBtn.click(); return; }
-    if (key === 't' || key === 'T') flipEdition();
+    if (key === ' ') {
+      event.preventDefault();
+      /* On a live video entry Space is play/pause, as on the projector;
+         everywhere else it keeps its show/hide meaning (spec 276). At a
+         rest row the transport has reset, so Space is show/hide again —
+         never a play press on a clip held behind the placeholder. */
+      var liveVideo = liveMediaEntry();
+      if (dock.on && liveVideo && liveVideo.family === 'video' && !liveScreenIsRest276()) {
+        var vinfo = readMediaInfo276();
+        writeMediaCmd276({entry_key: liveVideo.key, intent: vinfo && vinfo.playing ? 'pause' : 'play'});
+      } else {
+        blankBtn.click();
+      }
+      return;
+    }
+    if (key === 't' || key === 'T') {
+      var liveMedia = liveMediaEntry();
+      if (liveMedia && (liveMedia.family === 'image' || liveMedia.family === 'pdf')) cycleFit();
+      else flipEdition();
+    }
   });
 
   panel.addEventListener('keyup', function (event) {
@@ -2297,6 +2363,602 @@
         .catch(function () { /* the next poll retries */ });
     }, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
   })();
+
+  /* ---------- media transport (spec 276) -------------------------------------
+     The dock's transport row gains media controls in its contextual slot:
+     a page strip for PDFs/decks, white-list byte state, video transport,
+     and — for images/PDFs — the fit toggle plus the conditional joystick
+     pad row. Commands travel on `gkps-media`; the source answers on
+     `gkps-media-info` (research D004). While a held video plays, every
+     navigation that would move the live entry prompts first (FR-010). */
+
+  var elFitChip276 = document.getElementById('fitChip');
+  var elFitIcon276 = document.getElementById('fitIcon');
+  var elMediaPages276 = document.getElementById('mediaPages');
+  var elMediaPageChips276 = document.getElementById('mediaPageChips');
+  var elMediaVideoCtl276 = document.getElementById('mediaVideoCtl');
+  var elPlayPauseBtn276 = document.getElementById('playPauseBtn');
+  var elPPIcon276 = document.getElementById('ppIcon');
+  var elMediaStopBtn276 = document.getElementById('mediaStopBtn');
+  var elMediaPadRow276 = document.getElementById('mediaPadRow');
+  var elDpad276 = document.getElementById('mediaDpad');
+  var elSeekWrap276 = document.getElementById('mediaSeekWrap');
+  var elSeek276 = document.getElementById('mediaSeek');
+  var elSeekTime276 = document.getElementById('mediaSeekTime');
+  var elMediaPrompt276 = document.getElementById('mediaSwitchPrompt');
+  var MEDIA_CMD_KEY = 'gkps-media';
+  var MEDIA_INFO_KEY = 'gkps-media-info';
+  var mediaChannel276 = null;
+  try { mediaChannel276 = new BroadcastChannel('gkps-media-channel'); } catch (e) { mediaChannel276 = null; }
+
+  var FIT_SVGS_276 = {
+    contain: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8L2.5 2.5M2.5 7.5v-5h5M12 8l5.5-5.5M17.5 7.5V2.5h-5M8 12L2.5 17.5M2.5 12.5v5h5M12 12l5.5 5.5M17.5 12.5v5h-5"/></svg>',
+    width: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10H2M5.5 6.5L2 10l3.5 3.5M11 10h7M14.5 6.5L18 10l-3.5 3.5"/></svg>',
+    height: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 9V2M6.5 5.5L10 2l3.5 3.5M10 11v7M6.5 14.5L10 18l3.5-3.5"/></svg>'
+  };
+  var PP_GLYPHS_276 = {
+    play: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v11l9-5.5z"/></svg>',
+    pause: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM11 4.5h2.6v11H11z"/></svg>'
+  };
+
+  function readMediaInfo276() {
+    try { return JSON.parse(localStorage.getItem(MEDIA_INFO_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function readMediaCmd276() {
+    try { return JSON.parse(localStorage.getItem(MEDIA_CMD_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function writeMediaCmd276(patch) {
+    var cur = readMediaCmd276() || {};
+    var next = {
+      entry_key: patch.entry_key !== undefined ? patch.entry_key : (cur.entry_key || null),
+      page: patch.page !== undefined ? patch.page : (cur.page || 1),
+      fit: patch.fit || cur.fit || 'contain',
+      intent: patch.intent !== undefined ? patch.intent : (cur.intent || null),
+      seek_s: patch.seek_s !== undefined ? patch.seek_s : (cur.seek_s != null ? cur.seek_s : null),
+      seek_seq: patch.seek_seq !== undefined ? patch.seek_seq : (Number(cur.seek_seq) || 0),
+      /* Every transport press is a new edge, even a repeated play (spec 276 fix). */
+      seq: patch.intent !== undefined ? (Number(cur.seq) || 0) + 1 : (Number(cur.seq) || 0)
+    };
+    try { localStorage.setItem(MEDIA_CMD_KEY, JSON.stringify(next)); } catch (e) { /* private mode */ }
+    if (mediaChannel276) mediaChannel276.postMessage({type: 'cmd'});
+    return next;
+  }
+
+  function mediaFamilyOfScreen276(screen) {
+    if (!screen || screen.blank) return null;
+    var keys = [['image_sha256', 'image'], ['video_sha256', 'video'],
+                ['pdf_sha256', 'pdf'], ['slides_sha256', 'slides']];
+    for (var i = 0; i < keys.length; i++) {
+      if (screen[keys[i][0]]) return {family: keys[i][1], sha: screen[keys[i][0]]};
+    }
+    return null;
+  }
+
+  function liveMediaEntry() {
+    var idx = liveEntry();
+    if (idx < 0) return null;
+    var entry = dock.entries[idx];
+    if (!entry || entry.type !== 'media') return null;
+    for (var s = entry.start; s <= entry.end; s++) {
+      var m = mediaFamilyOfScreen276(dock.screens[s]);
+      if (m) return {entry: entry, index: idx, family: m.family, sha: m.sha,
+                     key: entry.pk != null ? 'entry-' + entry.pk : entry.key};
+    }
+    return null;
+  }
+
+  function cmdFitFor276(m) {
+    var info = readMediaInfo276();
+    var cmd = readMediaCmd276();
+    if (info && info.entry_key === m.key && info.fit) return info.fit;
+    if (cmd && cmd.entry_key === m.key && cmd.fit) return cmd.fit;
+    return 'contain';
+  }
+
+  var lastFitGlyph276 = null;
+  function setFitGlyph276(fit) {
+    elFitChip276.title = 'Fit: ' + fit + ' (T)';
+    elFitChip276.setAttribute('aria-label', 'Fit: ' + fit);
+    var active = fit !== 'contain';
+    elFitChip276.classList.toggle('is-fit-active', active);
+    elFitChip276.setAttribute('aria-pressed', String(active));
+    if (lastFitGlyph276 === fit) return;
+    lastFitGlyph276 = fit;
+    elFitIcon276.innerHTML = FIT_SVGS_276[fit];
+    elFitIcon276.classList.remove('ic-in');
+    void elFitIcon276.offsetWidth;
+    elFitIcon276.classList.add('ic-in');
+  }
+
+  function cycleFit() {
+    var m = liveMediaEntry();
+    if (!m || (m.family !== 'image' && m.family !== 'pdf')) return;
+    if (liveScreenIsRest276()) return;   /* the transport resets at rest */
+    var cur = cmdFitFor276(m);
+    var next = cur === 'contain' ? 'width' : cur === 'width' ? 'height' : 'contain';
+    writeMediaCmd276({entry_key: m.key, fit: next});
+    setFitGlyph276(next);
+  }
+
+  var lastPlayGlyph276 = null;
+  function setPlayGlyph276(playing) {
+    var glyph = playing ? 'pause' : 'play';
+    elPlayPauseBtn276.classList.toggle('tbtn-primary', !playing);
+    elPlayPauseBtn276.setAttribute('aria-pressed', String(playing));
+    elPlayPauseBtn276.title = playing ? 'Pause' : 'Play';
+    elPlayPauseBtn276.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (lastPlayGlyph276 === glyph) return;
+    lastPlayGlyph276 = glyph;
+    elPPIcon276.innerHTML = PP_GLYPHS_276[glyph];
+    elPPIcon276.classList.remove('ic-in');
+    void elPPIcon276.offsetWidth;
+    elPPIcon276.classList.add('ic-in');
+  }
+
+  var lastStripKey276 = '';
+  function paintPageChips276(m, info, cmd) {
+    var sameHeld = info && info.entry_key === m.key;
+    var count = sameHeld ? info.page_count : null;
+    var current = sameHeld && info.page ? info.page : (cmd && cmd.entry_key === m.key ? cmd.page : 1) || 1;
+    var stripKey = m.key + '|' + count + '|' + current;
+    if (stripKey === lastStripKey276) return;
+    lastStripKey276 = stripKey;
+    elMediaPageChips276.replaceChildren();
+    var total = count || current;
+    var liveChip = null;
+    for (var n = 1; n <= total; n++) {
+      var chip = el('button', 'bait', String(n));
+      chip.type = 'button';
+      chip.tabIndex = -1;
+      chip.dataset.page = String(n);
+      chip.setAttribute('aria-pressed', n === current ? 'true' : 'false');
+      if (n === current) liveChip = chip;
+      (function (page) {
+        chip.addEventListener('click', function () {
+          writeMediaCmd276({entry_key: m.key, page: page});
+          focusPanel();
+        });
+      })(n);
+      elMediaPageChips276.appendChild(chip);
+    }
+    updateMediaPageFades276();
+    /* Centre the current page, exactly as the bait strip centres its live bait. */
+    if (liveChip) {
+      var target = liveChip.offsetLeft - (elMediaPageChips276.clientWidth - liveChip.offsetWidth) / 2;
+      try { elMediaPageChips276.scrollTo({left: target, behavior: reduceMotion.matches ? 'auto' : 'smooth'}); }
+      catch (e) { elMediaPageChips276.scrollLeft = target; }
+    }
+  }
+
+  function updateMediaPageFades276() {
+    var max = elMediaPageChips276.scrollWidth - elMediaPageChips276.clientWidth;
+    elMediaPageChips276.classList.toggle('is-left', elMediaPageChips276.scrollLeft > 2);
+    elMediaPageChips276.classList.toggle('is-right', max > 2 && elMediaPageChips276.scrollLeft < max - 2);
+  }
+  elMediaPageChips276.addEventListener('scroll', updateMediaPageFades276, {passive: true});
+
+  /* ---------- companion byte state + reconcile (FR-006, D006) ---------- */
+
+  var mediaComp276 = {token: '', files: {}, transfers: [], busy: false, reachable: false};
+  var mediaByteTimer276 = null;
+  function companion276(path, options) {
+    options = options || {};
+    options.mode = 'cors';
+    options.cache = 'no-store';
+    return fetch('http://127.0.0.1:63174/v1' + path, options)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('companion ' + path)); });
+  }
+  function refreshCompanion276() {
+    return companion276('/status').then(function (status) {
+      mediaComp276.token = status.write_token || '';
+      return Promise.all([companion276('/transfers'), companion276('/files')]);
+    }).then(function (res) {
+      mediaComp276.reachable = true;
+      mediaComp276.transfers = res[0].transfers || [];
+      mediaComp276.files = {};
+      (res[1].files || []).forEach(function (f) { mediaComp276.files[f.sha256] = f; });
+      return mediaComp276;
+    }).catch(function () {
+      mediaComp276.reachable = false;
+      mediaComp276.files = {};
+      mediaComp276.transfers = [];
+      return mediaComp276;
+    });
+  }
+  /* Byte state is not narrated in the transport row (owner call): the
+     reconcile below fetches silently and the source's own placeholders
+     (loading/error) are the feedback. */
+  function startMediaBytePoll276() {
+    if (mediaByteTimer276) return;
+    mediaByteTimer276 = setInterval(function () {
+      var m = liveMediaEntry();
+      if (!m || mediaComp276.files[m.sha]) {
+        clearInterval(mediaByteTimer276);
+        mediaByteTimer276 = null;
+        paintMediaTransport();
+        return;
+      }
+      refreshCompanion276().then(function () { paintMediaTransport(); });
+    }, 2000);
+  }
+  function maybeReconcile276(m) {
+    if (!m || mediaComp276.busy || mediaComp276.files[m.sha]) return;
+    var now = Date.now();
+    if (mediaComp276.lastTry && now - mediaComp276.lastTry < 5000) return;
+    mediaComp276.lastTry = now;
+    mediaComp276.busy = true;
+    refreshCompanion276().then(function () {
+      if (mediaComp276.files[m.sha]) { mediaComp276.busy = false; paintMediaTransport(); return null; }
+      return fetch('/media-library/cloud/manifest/', {credentials: 'same-origin', cache: 'no-store'})
+        .then(function (r) { return r.ok ? r.json() : {files: []}; })
+        .then(function (man) {
+          var file = null;
+          (man.files || []).forEach(function (f) { if (f.sha256 === m.sha) file = f; });
+          if (!file) { mediaComp276.busy = false; paintMediaTransport(); return null; }
+          var headers = {'Content-Type': 'application/json', 'X-GKPS-Media-Token': mediaComp276.token};
+          return fetch('http://127.0.0.1:63174/v1/auto-downloads/sync',
+                       {method: 'POST', mode: 'cors', headers: headers,
+                        body: JSON.stringify({hashes: (man.files || []).map(function (f) { return f.sha256; })})})
+            .catch(function () { /* the transfer below still starts it */ })
+            .then(function () {
+              return fetch('/media-library/cloud/' + m.sha + '/download/',
+                           {credentials: 'same-origin', cache: 'no-store'});
+            })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('download permission')); })
+            .then(function (perm) {
+              var body = {direction: 'download', automatic: true, eligible_until: file.eligible_until};
+              Object.keys(perm).forEach(function (k) { body[k] = perm[k]; });
+              return fetch('http://127.0.0.1:63174/v1/transfers',
+                           {method: 'POST', mode: 'cors', headers: headers, body: JSON.stringify(body)});
+            })
+            .then(function () {
+              mediaComp276.busy = false;
+              return refreshCompanion276();
+            })
+            .then(function () {
+              paintMediaTransport();
+              startMediaBytePoll276();
+            });
+        });
+    }).catch(function () { mediaComp276.busy = false; });
+  }
+
+  /* ---------- paint the transport's media slot --------------------------- */
+
+  function grabMediaEls276() {
+    /* The dock boots (and paints) before this section's assignments run;
+       resolve lazily so an early paint can never dereference undefined. */
+    elFitChip276 = elFitChip276 || document.getElementById('fitChip');
+    elFitIcon276 = elFitIcon276 || document.getElementById('fitIcon');
+    elMediaPages276 = elMediaPages276 || document.getElementById('mediaPages');
+    elMediaPageChips276 = elMediaPageChips276 || document.getElementById('mediaPageChips');
+    elMediaVideoCtl276 = elMediaVideoCtl276 || document.getElementById('mediaVideoCtl');
+    elPlayPauseBtn276 = elPlayPauseBtn276 || document.getElementById('playPauseBtn');
+    elPPIcon276 = elPPIcon276 || document.getElementById('ppIcon');
+    elMediaStopBtn276 = elMediaStopBtn276 || document.getElementById('mediaStopBtn');
+    elMediaPadRow276 = elMediaPadRow276 || document.getElementById('mediaPadRow');
+    elDpad276 = elDpad276 || document.getElementById('mediaDpad');
+    elSeekWrap276 = elSeekWrap276 || document.getElementById('mediaSeekWrap');
+    elSeek276 = elSeek276 || document.getElementById('mediaSeek');
+    elSeekTime276 = elSeekTime276 || document.getElementById('mediaSeekTime');
+    elMediaPrompt276 = elMediaPrompt276 || document.getElementById('mediaSwitchPrompt');
+  }
+
+  function paintMediaTransport() {
+    grabMediaEls276();
+    if (!elFitChip276) return;
+    var m = liveMediaEntry();
+    /* At a rest row the media slot resets with the rest of the transport
+       (spec 276 amendment): entry-level liveness still counts for the eye
+       and the byte poll, but nothing here paints, presses or pans. */
+    var atRest276 = liveScreenIsRest276();
+    if (atRest276) {
+      m = null;
+      /* A held D-pad direction or a dragging seek must not outlive the
+         reset: stop dead, exactly as a release does. */
+      seekDragging276 = false;
+      if (elDpad276 && typeof dpadHeld276 !== 'undefined' && dpadHeld276) {
+        var anyHeld276 = Object.keys(dpadHeld276).some(function (dir) { return dpadHeld276[dir]; });
+        Object.keys(dpadHeld276).forEach(function (dir) { dpadHeld276[dir] = false; });
+        elDpad276.querySelectorAll('[data-dir].is-held').forEach(function (b) {
+          b.classList.remove('is-held');
+        });
+        if (anyHeld276) postDpadRate276();
+      }
+    }
+    var info = readMediaInfo276();
+    var cmd = readMediaCmd276();
+    var fitOn = !!(m && (m.family === 'image' || m.family === 'pdf'));
+    elFitChip276.hidden = !fitOn;
+    if (fitOn) setFitGlyph276(cmdFitFor276(m));
+    elMediaPages276.hidden = !(m && (m.family === 'pdf' || m.family === 'slides'));
+    elMediaVideoCtl276.hidden = !(m && m.family === 'video');
+    if (m && m.family === 'video') {
+      /* No local bytes, nothing to play: disable rather than appear dead. */
+      var bytesReady = !!mediaComp276.files[m.sha];
+      elPlayPauseBtn276.disabled = !bytesReady;
+      elMediaStopBtn276.disabled = !bytesReady;
+      elSeek276.disabled = !bytesReady;
+      if (info) setPlayGlyph276(!!info.playing);
+    }
+    /* The pad row swaps payload by family: joystick for image/PDF pan,
+       a seek slider for video (same conditional row). */
+    var isVideo276 = !!(m && m.family === 'video');
+    elDpad276.hidden = isVideo276 || atRest276;
+    /* A direction disables where it has nowhere to go: an axis with no
+       overflow, or pan already at that end of its travel. The source
+       publishes pan signed opposite the scroll direction — holding
+       down/right drives pan to -limit, up/left to +limit — so down/right
+       disable at -limit and up/left at +limit. Only the current entry's
+       own published pan counts; until the source answers for it, every
+       direction reads disabled rather than inviting a dead press. */
+    if (elDpad276) {
+      var padInfo276 = (info && m && info.entry_key === m.key && info.pan && info.overflow)
+        ? info : null;
+      elDpad276.querySelectorAll('[data-dir]').forEach(function (b) {
+        var dir = b.dataset.dir;
+        if (!padInfo276) { b.disabled = true; releaseDpadDir276(dir, b); return; }
+        var vertical = dir === 'up' || dir === 'down';
+        var lim = Number(vertical ? padInfo276.overflow.y : padInfo276.overflow.x) || 0;
+        var pos = Number(vertical ? padInfo276.pan.y : padInfo276.pan.x) || 0;
+        b.disabled = lim <= 2 || ((dir === 'up' || dir === 'left') ? pos >= lim : pos <= -lim);
+        /* Reaching the end under a held finger: end the hold now. The
+           browser fires no capture loss for a mid-hold disable, so the
+           held face would otherwise stick until release. */
+        if (b.disabled) releaseDpadDir276(dir, b);
+      });
+    }
+    elSeekWrap276.hidden = !isVideo276;
+    if (isVideo276 && info && !seekDragging276) {
+      var dur276 = Number(info.duration_s) || 0;
+      elSeek276.value = String(dur276 ? Math.round(((Number(info.position_s) || 0) / dur276) * 1000) : 0);
+      elSeekTime276.textContent = mediaClock276(info.position_s) + ' / ' + mediaClock276(dur276);
+    }
+    if (m && (!cmd || cmd.entry_key !== m.key)) {
+      var sameHeld = info && info.entry_key === m.key;
+      writeMediaCmd276({
+        entry_key: m.key,
+        page: sameHeld && info.page ? info.page : 1,
+        fit: fitOn ? cmdFitFor276(m) : 'contain',
+        intent: null
+      });
+    }
+    if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
+    if (m && !mediaComp276.files[m.sha]) maybeReconcile276(m);
+    var padOpen = !!((fitOn && info && info.entry_key === m.key && info.overflow &&
+                     (info.overflow.x > 2 || info.overflow.y > 2)) || isVideo276);
+    elMediaPadRow276.classList.toggle('is-open', padOpen);
+    elMediaPadRow276.classList.toggle('has-seek', isVideo276);
+    lastStripKey276 = (m && (m.family === 'pdf' || m.family === 'slides')) ? lastStripKey276 : '';
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === MEDIA_INFO_KEY) paintMediaTransport();
+  });
+
+  elFitChip276.addEventListener('click', function () { cycleFit(); focusPanel(); });
+  elPlayPauseBtn276.addEventListener('click', function () {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
+    var info = readMediaInfo276();
+    writeMediaCmd276({entry_key: m.key, intent: info && info.playing ? 'pause' : 'play'});
+    focusPanel();
+  });
+  elMediaStopBtn276.addEventListener('click', function () {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
+    writeMediaCmd276({entry_key: m.key, intent: 'stop'});
+    focusPanel();
+  });
+
+  /* ---------- video seek slider (spec 276) ---------------------------------- */
+
+  function mediaClock276(seconds) {
+    seconds = Number(seconds) || 0;
+    if (!isFinite(seconds) || seconds < 0) seconds = 0;
+    return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  }
+  var seekDragging276 = false;
+  var seekLastCommit276 = 0;
+  /* Seek on press-down and live while dragging (throttled), final commit on
+     release — the clip follows the thumb instead of jumping at let-go. */
+  function commitSeek276() {
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video' || liveScreenIsRest276()) return;
+    var info = readMediaInfo276();
+    var dur = info ? Number(info.duration_s) || 0 : 0;
+    if (!dur) return;
+    seekLastCommit276 = Date.now();
+    var cmdNow = readMediaCmd276() || {};
+    writeMediaCmd276({
+      entry_key: m.key,
+      seek_s: (Number(elSeek276.value) / 1000) * dur,
+      seek_seq: (Number(cmdNow.seek_seq) || 0) + 1
+    });
+  }
+  elSeek276.addEventListener('pointerdown', function () {
+    seekDragging276 = true;
+    commitSeek276();
+  });
+  elSeek276.addEventListener('input', function () {
+    var info = readMediaInfo276();
+    var dur = info ? Number(info.duration_s) || 0 : 0;
+    if (dur) {
+      elSeekTime276.textContent = mediaClock276((Number(elSeek276.value) / 1000) * dur) +
+        ' / ' + mediaClock276(dur);
+    }
+    if (Date.now() - seekLastCommit276 > 120) commitSeek276();
+  });
+  elSeek276.addEventListener('change', function () {
+    seekDragging276 = false;
+    commitSeek276();
+  });
+
+  /* ---------- the D-pad: hold a direction to pan, release stops dead ------ */
+
+  var dpadHeld276 = {};
+  var DPAD_VEC276 = {up: {x: 0, y: -1}, down: {x: 0, y: 1}, left: {x: -1, y: 0}, right: {x: 1, y: 0}};
+  function postDpadRate276() {
+    var x = 0, y = 0;
+    Object.keys(dpadHeld276).forEach(function (dir) {
+      if (dpadHeld276[dir]) { x += DPAD_VEC276[dir].x; y += DPAD_VEC276[dir].y; }
+    });
+    x = Math.max(-1, Math.min(1, x));
+    y = Math.max(-1, Math.min(1, y));
+    if (mediaChannel276) mediaChannel276.postMessage({type: 'pan-rate', x: x, y: y});
+  }
+  /* Ending one direction's hold: shared by the pointer release and by
+     the paint disabling a button under a finger. */
+  function releaseDpadDir276(dir, btn) {
+    if (typeof dpadHeld276 === 'undefined' || !dpadHeld276 || !dpadHeld276[dir]) return false;
+    dpadHeld276[dir] = false;
+    if (btn) btn.classList.remove('is-held');
+    postDpadRate276();
+    return true;
+  }
+  elDpad276.querySelectorAll('[data-dir]').forEach(function (btn) {
+    var dir = btn.dataset.dir;
+    btn.addEventListener('pointerdown', function (event) {
+      /* Chromium still delivers pointerdown to disabled buttons: a
+         direction with nowhere to go must not take a hold (or paint one). */
+      if (btn.disabled) return;
+      event.preventDefault();
+      try { btn.setPointerCapture(event.pointerId); } catch (e) { /* synthetic */ }
+      dpadHeld276[dir] = true;
+      btn.classList.add('is-held');
+      postDpadRate276();
+    });
+    function release() {
+      if (releaseDpadDir276(dir, btn)) focusPanel();
+    }
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+  });
+
+  /* ---------- the playing-video switch guard (FR-010, D005) --------------- */
+
+  var mediaPromptPending276 = null;
+  var mediaGuardOff276 = false;
+  function unguardedMedia(fn) {
+    mediaGuardOff276 = true;
+    try { fn(); } finally { mediaGuardOff276 = false; }
+  }
+  function infoEntryKey276() {
+    var i = readMediaInfo276();
+    return i ? i.entry_key : null;
+  }
+  /* The guard compares screens, not entries: moving within the video
+     entry to its trailing rest row is still leaving the playing screen. */
+  function screenKey276(service, screen) {
+    return service == null ? null : Number(service) + ':' + (Number(screen) || 0);
+  }
+  function currentScreenKey276() {
+    var st = gkpsDisplay.read();
+    return screenKey276(st.service, st.screen);
+  }
+  function showMediaPrompt276(onConfirm) {
+    mediaPromptPending276 = onConfirm;
+    elMediaPrompt276.hidden = false;
+  }
+  function hideMediaPrompt276() {
+    elMediaPrompt276.hidden = true;
+    mediaPromptPending276 = null;
+  }
+  function guardMove276(targetKey, exec) {
+    var info = readMediaInfo276();
+    if (mediaGuardOff276 || !info || !info.playing) { exec(); return; }
+    if (targetKey && targetKey === currentScreenKey276()) { exec(); return; }
+    if (!elMediaPrompt276.hidden) return;
+    showMediaPrompt276(function () {
+      writeMediaCmd276({intent: 'pause'});
+      exec();
+    });
+  }
+  document.getElementById('mediaPromptStay').addEventListener('click', function () {
+    hideMediaPrompt276();
+    focusPanel();
+  });
+  function confirmMediaPrompt276() {
+    var cb = mediaPromptPending276;
+    hideMediaPrompt276();
+    if (cb) cb();
+    focusPanel();
+  }
+  document.getElementById('mediaPromptSwitch').addEventListener('click', confirmMediaPrompt276);
+  document.getElementById('mediaPromptScrim').addEventListener('click', function () {
+    hideMediaPrompt276();
+    focusPanel();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (elMediaPrompt276.hidden) return;
+    /* While the prompt is up it owns the keyboard, like the keysheet and
+       the find band: Escape stays, and everything else — Enter included —
+       is swallowed before it reaches the dock, so no stray keypress can
+       confirm a switch the operator did not choose. */
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      hideMediaPrompt276();
+      focusPanel();
+    }
+  }, true);
+  (function wrapDisplayVerbs276() {
+    var origShow = gkpsDisplay.show;
+    var origScreen = gkpsDisplay.screen;
+    var origGoTo = gkpsDisplay.goTo;
+    var origBack = gkpsDisplay.back;
+    var origRelease = gkpsDisplay.release;
+    var origHide = gkpsDisplay.hide;
+    var origResume = gkpsDisplay.resume;
+    var origStepGoto = gkpsDisplay.stepGoto;
+    /* `shown` (spec 275) rides through the guard: an item click that keeps
+       the words hidden must still land hidden after a Pause & switch. */
+    gkpsDisplay.show = function (service, screen, shown) {
+      guardMove276(screenKey276(Number(service), Number(screen) || 0),
+                   function () { origShow(service, screen, shown); });
+    };
+    gkpsDisplay.screen = function (screen, shown) {
+      var st = gkpsDisplay.read();
+      guardMove276(screenKey276(st.service, Number(screen) || 0),
+                   function () { origScreen(screen, shown); });
+    };
+    gkpsDisplay.goTo = function (g) {
+      guardMove276('__goto__', function () { origGoTo(g); });
+    };
+    gkpsDisplay.back = function () {
+      var st = gkpsDisplay.read();
+      guardMove276(screenKey276(st.service, st.screen),
+                   function () { origBack(); });
+    };
+    gkpsDisplay.release = function () {
+      guardMove276(null, function () { origRelease(); });
+    };
+    /* The stop (eye) verb and its keyboard twin Space route through hide —
+       guard them too; resume keeps the place, so it only prompts when the
+       return would land on a different entry than the held video. */
+    gkpsDisplay.hide = function () {
+      guardMove276(null, function () { origHide(); });
+    };
+    gkpsDisplay.resume = function () {
+      var st = gkpsDisplay.read();
+      guardMove276(screenKey276(st.service, st.screen),
+                   function () { origResume(); });
+    };
+    gkpsDisplay.stepGoto = function (position) {
+      guardMove276('__goto__', function () { origStepGoto(position); });
+    };
+    switchBtn.addEventListener('click', function (event) {
+      var info = readMediaInfo276();
+      if (!info || !info.playing || mediaGuardOff276) return;
+      event.stopPropagation();
+      guardMove276(null, function () { setView('pick', true); });
+    }, true);
+  })();
+
+  refreshCompanion276().then(function () { paintMediaTransport(); });
 
   /* A refresh lands where the operator already is (FR-016): the service on air opens
      in the runner — or, when the go to stands alone, the runner holding its block.

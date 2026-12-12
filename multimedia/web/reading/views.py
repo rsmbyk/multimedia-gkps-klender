@@ -2043,7 +2043,7 @@ def _projector_data(service):
                 .values_list('pk', 'number', 'lyric')), ensure_ascii=False)
         else:
             title, content = row.title or '', row.text or ''
-        entries.append({'key': key, 'version': version, 'title': title, 'content': content,
+        entries.append({'key': key, 'pk': row.pk, 'version': version, 'title': title, 'content': content,
                         'type': entry_type, 'label': label, 'untitled': untitled,
                         'start': start, 'end': len(screens) - 1, 'baits': baits,
                         'translation': (row.book_translation.version.abbreviation.upper()
@@ -2121,10 +2121,12 @@ def obs_dock(request):
             service.long_date = search_lib.format_date_long(service.date)
             service.is_today = service.date == today
         groups.append({'key': key, 'label': label, 'services': rows})
-    return render(request, 'reading/obs_dock.html', {
+    response = render(request, 'reading/obs_dock.html', {
         'groups': groups,
         'page_title': 'Dock — Service Entries',
     })
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 def obs_overlay(request):
@@ -2135,6 +2137,20 @@ def obs_overlay(request):
     in this slice.
     """
     return render(request, 'reading/obs_overlay.html', {'page_title': 'Overlay'})
+
+
+def obs_media(request):
+    """The OBS media source (spec 276): a listen-only browser source for media.
+
+    Like the caption overlay it carries no controls and no server data: it
+    subscribes to the browser-local display state and paints the last media
+    entry the dock pointed at, holding it across songs and text. It is placed
+    only in media scenes, so OBS scene composition decides when the
+    congregation sees it; this page never knows which scene it is in.
+    """
+    response = render(request, 'reading/obs_media.html', {'page_title': 'Media'})
+    response['Cache-Control'] = 'no-store'   # a passive OBS page must never run stale JS
+    return response
 
 
 def obs_blank(request):

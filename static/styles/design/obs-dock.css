@@ -1360,3 +1360,177 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   color: var(--active-ink);
   -webkit-text-stroke: 0;
 }
+
+/* ---------- media transport (spec 276) ------------------------------------ */
+
+/* The pad row morphs in/out by height (the bandswap pattern), pad only,
+   centred horizontally, no text. */
+.mediapadrow {
+  --pad-h: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--pad-h);
+  opacity: 0;
+  overflow: hidden;
+  transition: grid-template-rows 200ms var(--ease-timing),
+              opacity var(--ease);
+}
+.mediapadrow.is-open { --pad-h: 112px; opacity: 1; }
+/* Payload heights differ (D-pad 112px, seek slider 38px): animating the
+   explicit track height makes family swaps slide instead of snapping. */
+.mediapadrow.has-seek { --pad-h: 38px; }
+.mediaseek { align-self: center; }
+/* Inside the transport grid the pad row must leave no phantom gap when
+   closed: the block's row gap is spent only while the pad is open. */
+.dock__transport { row-gap: 0; }
+.mediapadrow.is-open ~ .bandswap { margin-top: 10px; }
+.mediapadrow:not(.is-open) { pointer-events: none; }
+.mediapadrow__inner {
+  display: flex;
+  justify-content: center;
+  /* Anchored to the row's top edge, like the bandswap rows: the clip grows
+     downward from a fixed edge instead of centring the pad in the
+     partially-grown track (which reads as a jump while morphing). The row
+     height is fixed (the D-pad's), so swapping payloads (D-pad <-> seek
+     slider) never changes the transport's height either. */
+  align-items: flex-start;
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 2px;
+}
+/* The pan D-pad: four hold-to-pan buttons (no dragging), dock button
+   discipline throughout; a direction disables at its travel end. */
+.mediadpad {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: repeat(3, 34px);
+  gap: 4px;
+  flex: none;
+}
+.mediadpad[hidden] { display: none; }
+.mediadpad__btn {
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  transition: border-color var(--ease), background var(--ease), color var(--ease);
+}
+.mediadpad__btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.mediadpad__btn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.mediadpad__btn.is-held { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+.mediadpad__btn:disabled { opacity: .45; cursor: default; }
+/* Disabled means inert-looking too: no hover face, press wash or held
+   face survives on a direction with nowhere to go, however it got there
+   (a press landing on the disabled button, or a hold disabled mid-way). */
+.mediadpad__btn:disabled:hover,
+.mediadpad__btn:disabled:active,
+.mediadpad__btn:disabled.is-held {
+  border-color: var(--divider);
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+  transition: none;
+}
+.mediadpad__up { grid-column: 2; grid-row: 1; }
+.mediadpad__left { grid-column: 1; grid-row: 2; }
+.mediadpad__center { grid-column: 2; grid-row: 2; display: grid; place-items: center; }
+.mediadpad__center::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--divider); }
+.mediadpad__right { grid-column: 3; grid-row: 2; }
+.mediadpad__down { grid-column: 2; grid-row: 3; }
+.mediaseek { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.mediaseek[hidden] { display: none; }
+.mediaseek input[type="range"] { flex: 1; min-width: 0; accent-color: var(--active-bg); }
+.mediaseek__time {
+  font: 650 11px/1 var(--font-sans);
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Square icon-only fit toggle at the row's start; primary face whenever a
+   non-contain fit is active. */
+.transchip.mediafit {
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.transchip.mediafit[hidden] { display: none; }
+/* The active-fit face is the transchip's own aria-pressed face above —
+   no separate colours here. */
+.mediafit__icon { display: inline-grid; place-items: center; }
+.ic { display: inline-grid; place-items: center; }
+.ic-in { animation: mediaiconin var(--ease); }
+@keyframes mediaiconin {
+  from { transform: scale(.5) rotate(-12deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Icon-only transport buttons: the transchip/iconbtn discipline exactly —
+   same hover face, same press wash, same disabled fade (filled faces do
+   not change on hover, like the chips' pressed face). */
+.tbtn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: none;
+  color: var(--ink);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color var(--ease), background var(--ease), color var(--ease);
+}
+.tbtn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
+.tbtn:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.tbtn:disabled { opacity: .45; cursor: default; }
+.tbtn-primary { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
+.tbtn-primary:hover { background: var(--active-bg); border-color: var(--active-bg); }
+.tbtn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.tbtn-danger:hover { background: var(--danger); border-color: var(--danger); }
+.tbtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--focus); }
+
+/* The playing-video switch prompt: the reading confirmations' shape
+   (dimmed layer, centred card, actions packed right) in dock tokens.
+   Enter confirms, Escape and a scrim click stay. */
+.mediaprompt {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+}
+.mediaprompt[hidden] { display: none; }
+.mediaprompt__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.mediaprompt__card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(448px, calc(100% - 28px));
+  padding: 20px 22px 18px;
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--rail-bg);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.mediaprompt__title {
+  margin: 0 0 14px;
+  font: 650 16px/1.25 var(--font-sans);
+  color: var(--ink);
+}
+.mediaprompt__lead {
+  margin: 0 0 14px;
+  font: 400 13px/1.55 var(--font-sans);
+  color: var(--head-ink);
+}
+.mediaprompt__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.mediaprompt .tbtn { padding: 0 14px; font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }

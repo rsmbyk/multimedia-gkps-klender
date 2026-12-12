@@ -42,6 +42,9 @@ urlpatterns = [
     # The operator dock and the OBS caption overlay (spec 119).
     path('obs/dock', reading_views.obs_dock, name='web-obs-dock'),
     path('obs/source/overlay', reading_views.obs_overlay, name='web-obs-overlay'),
+    # The OBS media source (spec 276): a second listen-only browser source for
+    # service media, placed only in media scenes and driven by the dock pointer.
+    path('obs/source/media', reading_views.obs_media, name='web-obs-media'),
     # spec 194 — where an old OBS source lands: transparent, one watermark note.
     # A live surface that outlives the retirement, so it is registered here beside
     # /obs/dock, not in multimedia/obs/, and next release does not delete it.

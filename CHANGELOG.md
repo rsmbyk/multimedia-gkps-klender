@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
+  image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
+  the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,
+  and a guard that prompts before any navigation away from a playing video. (spec 276, ITEM-301)
 - **Use template progress can be discarded.** The leave confirmation gained a danger Discard
   button left of Stay: it clears the saved seven-day draft and closes, so reopening starts
   empty, instead of keeping the progress for later as Leave does. (spec 274, ITEM-295)

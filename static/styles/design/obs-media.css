@@ -1,0 +1,80 @@
+/* The OBS media source (spec 276): a transparent stage the size of the OBS
+   source box. The held media element is centred and panned by transform;
+   the stage clips whatever the current fit overflows. */
+html, body.obs-media {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  height: 100%;
+}
+
+.obs-media__stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.media-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.media-el {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  max-width: none;
+}
+
+/* Fullscreen placeholders (spec 276 FR-020): empty / loading / error states
+   morph in and out over the stage instead of leaving a blank page. */
+.media-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  text-align: center;
+  background: #101114;
+  opacity: 0;
+  transform: translateY(6px) scale(.99);
+  pointer-events: none;
+  transition: opacity var(--ease), transform var(--ease);
+}
+.media-placeholder.is-shown { opacity: 1; transform: none; }
+.media-placeholder__logo { display: block; width: min(20cqh, 170px); height: auto; opacity: .22; }
+.media-placeholder__logo[hidden] { display: none; }
+.media-placeholder__icon { display: block; color: #8f8c82; }
+.media-placeholder[data-kind="error"] .media-placeholder__icon { color: var(--danger); }
+.media-placeholder__icon svg { width: 72px; height: 72px; }
+.media-placeholder__title {
+  margin: 0;
+  font: 600 clamp(22px, 4.2cqh, 38px)/1.25 var(--font-sans);
+  color: #ece9e2;
+}
+.media-placeholder__msg {
+  margin: 0;
+  max-width: 36rem;
+  font: 400 clamp(15px, 2.8cqh, 24px)/1.5 var(--font-sans);
+  color: color-mix(in srgb, #ece9e2 72%, transparent);
+}
+.media-placeholder__msg:empty { display: none; }
+.media-spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, #ece9e2 25%, transparent);
+  border-top-color: #ece9e2;
+  animation: media-spin 900ms linear infinite;
+}
+.media-spinner[hidden] { display: none; }
+@keyframes media-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .media-placeholder { transition: none; }
+  .media-spinner { animation: none; }
+}
