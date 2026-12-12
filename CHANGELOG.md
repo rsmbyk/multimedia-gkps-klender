@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)
+- **Keyboard navigation follows the eye's groups.** Tab now costs one stop per composite control —
+  the rail, each sidebar list and its row actions, each stage cluster, and each dialog choice group
+  or picker — with arrows moving inside the group and no stop that paints nothing; the song's verse
+  grip reorders with the arrow keys and persists. (spec 276, ITEM-301)
+- **The Generate chooser's chosen accent curves with the row.** The chosen option's 3px accent
+  is now the row's own left border on a full-size layer with the row's 10px radius, so it
+  curves like the notification toast instead of a straight slab clipped by the corner;
+  unchosen rows draw nothing. (spec 278, ITEM-302)
 - **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
   bright while scrolling and snap bright while dragging; padded panes reserve the lane in
   their padding so content never jumps, the grab-assist strip absorbs near-misses beside
@@ -46,6 +55,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 1px `--divider` ring and keeps the dimmed dialog shadow, so the strong edge is the top card's.
 - **Escape / overlay click inside a modal closes only the open picker** (book / chapter / verse /
   date / choice chooser), never the modal.
+
+### Fixed
+
+- **Dock item clicks keep the words hidden.** Clicking a screen row inside an entry (or the sticky
+  Next band) in the OBS dock moves the live screen but keeps the eye button's shown/hidden state,
+  instead of flashing the words back on after they were hidden. (spec 275, ITEM-300)
+- **Picker menus fade out with the entrance.** Closing a picker now runs the same 190ms
+  modal-out morph on the panel and modal-backdrop-out fade on the scrim while the popover stays
+  open, then hides it; reduced motion closes instantly. (spec 277, ITEM-301)
+
 ## [1.37.22] - 2026-11-30
 
 ### Added

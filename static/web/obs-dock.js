@@ -562,12 +562,17 @@
 
   /* ---------- projection (the state's verbs) -------------------------------- */
 
-  function projectScreen(index) {
+  /* `keepShown` (spec 275) is the item-click path's alone: a screen row (or the Next
+     band) moves the place and carries the eye's shown/hidden flag through, instead of
+     bringing the words up. With nothing on air there is no flag to keep, and the click
+     starts the display shown, as it always did. Every other caller omits it. */
+  function projectScreen(index, keepShown) {
     if (dock.service == null || !dock.screens.length) return;
     var target = Math.max(0, Math.min(index, dock.screens.length - 1));
     var state = gkpsDisplay.read();
-    if (state.service === dock.service) gkpsDisplay.screen(target);
-    else gkpsDisplay.show(dock.service, target);
+    var shown = keepShown && state.service != null ? state.on === true : true;
+    if (state.service === dock.service) gkpsDisplay.screen(target, shown);
+    else gkpsDisplay.show(dock.service, target, shown);
   }
 
   function step(delta) {
@@ -1699,7 +1704,7 @@
     var band = event.target.closest('.nextband');
     if (band) {
       setFollowing(true);                      /* the sticky band re-enters following */
-      projectScreen(Number(band.dataset.screen));
+      projectScreen(Number(band.dataset.screen), true);   /* an item click: keep the eye's flag */
       focusPanel();
       return;
     }
@@ -1717,7 +1722,7 @@
     var screenRow = event.target.closest('.screenerow');
     if (screenRow) {
       setFollowing(true);                      /* an item click re-enters following */
-      projectScreen(Number(screenRow.dataset.screen));
+      projectScreen(Number(screenRow.dataset.screen), true);   /* keep the eye's flag (spec 275) */
       focusPanel();
       return;
     }

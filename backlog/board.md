@@ -34,21 +34,26 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
 | [ITEM-224](./items/ITEM-224-token-only-line.md) | A speaker token alone on its line is not read as a speaker | `Paragenda:` / `P:` / `Bapa:` on one line is treated as ordinary text, so the line and its words lose the voice; 23 lines in the local snapshot use this shape | fix | P2 | S | — | 2026-11-21 |
 | [ITEM-262](./items/ITEM-262-hymn-song-order-e2e-red.md) | Hymn song-order E2E expects a different row order | Rendered order puts Legacy first and 12A/12B before 10; identical on develop | fix | P2 | S | — | 2026-11-26 |
+| [ITEM-301](./items/ITEM-301-picker-menu-backdrop.md) | Picker menus inside the entry modal get the modal's backdrop | The book filter and chapter/verse pickers are transparent popovers; they now paint half the modal's scrim (`--backdrop` at 50%) with the same 190ms animation, so the menu reads as a layer above the sheet, lighter than the modal | fix | P2 | S | [277](../specs/277-picker-menu-backdrop/spec.md) | develop via [#711](https://github.com/rsmbyk/multimedia-gkps-klender/pull/711) | 2026-12-11 |
+| [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | 2026-12-12 |
 
 ## Speccing
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-## Ready
 
-| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
-| --- | --- | --- | --- | --- | --- | --- | --- |
 ## In progress
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 | [ITEM-301](./items/ITEM-301-obs-media-source.md) | Show service media in the OBS media scenes | A second, listen-only OBS source in the media scenes follows the dock's last pointed media entry and holds it across songs; dock transport gains page strip, video transport, fit toggle, joystick and a playing-video switch guard | feat | P1 | L | [276](../specs/276-obs-media-source/spec.md) | 2026-12-12 |
+
+## Ready
+
+| ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
 
 
 ## In review
@@ -60,6 +65,10 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | develop via [#715](https://github.com/rsmbyk/multimedia-gkps-klender/pull/715) | 2026-12-12 |
+| [ITEM-302](./items/ITEM-302-chooser-accent-curve.md) | The Generate chooser chosen-option accent curves with the row | The chosen option's 3px accent follows the row's 10px corner like the notification toast, instead of a straight slab clipped by the corner. | fix | P2 | S | [278](../specs/278-chooser-accent-curve/spec.md) | develop via [#712](https://github.com/rsmbyk/multimedia-gkps-klender/pull/712) | 2026-12-12 |
+| [ITEM-301](./items/ITEM-301-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [276](../specs/276-reading-keyboard-navigation/spec.md) | develop via [#709](https://github.com/rsmbyk/multimedia-gkps-klender/pull/709) | 2026-12-11 |
+| [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | develop via [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
 | [ITEM-295](./items/ITEM-295-discard-use-template-progress.md) | Discard Use template progress from the leave confirmation | A danger Discard button left of Stay in the Generate leave confirmation clears the seven-day saved draft instead of keeping it | feat | P2 | S | [274](../specs/274-discard-use-template-progress/spec.md) | develop via [#705](https://github.com/rsmbyk/multimedia-gkps-klender/pull/705) | 2026-12-11 |
 | [ITEM-293](./items/ITEM-293-upload-media-without-companion.md) | Upload a media entry file without the companion | The Upload tab works when the companion is unreachable, so a media entry can be created — and its file replaced — from a computer without the local library | feat | P1 | L | [273](../specs/273-upload-media-without-companion/spec.md) | develop via [#703](https://github.com/rsmbyk/multimedia-gkps-klender/pull/703) | 2026-12-11 |
 | [ITEM-299](./items/ITEM-299-new-passage-book-filter-open.md) | The new passage modal opens with the Bible book filter open | Add Passage opens with the book filter dropdown already open and Book focused; Edit stays closed and keeps the stored book | feat | P2 | S | [272](../specs/272-open-book-filter-on-new-passage/spec.md) | develop via [#702](https://github.com/rsmbyk/multimedia-gkps-klender/pull/702) | 2026-12-11 |

@@ -2013,14 +2013,15 @@
              page, a new service, no navigation and no step-aside. */
           adoptService(target, Number(message.screen) || 0, function (index) {
             current = index;
-            showing = true;
+            /* The sender's flag rides the message (spec 275); absent means shown. */
+            showing = message.on !== false;
             translation = '';
             render(true);
           });
           return;
         }
         current = Number(message.screen != null ? message.screen : current);
-        showing = true;
+        showing = message.on !== false;
         render(true);
       } else if (message.type === 'hide') {
         showing = false;

@@ -338,6 +338,116 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         expect(page.locator('dialog[open]')).to_have_count(1)
         self.assertEqual(page.locator('[name=book_translation]').input_value(), before)
 
+    def _open_picker(self, page, picker):
+        trigger = page.locator(
+            f'[data-entry-picker="{picker}"] [data-menu-anchor], '
+            f'[data-entry-picker="{picker}"] [data-picker-trigger]'
+        ).first
+        trigger.click()
+        expect(page.locator(f'[data-entry-picker="{picker}"] .editor__picker-menu')).to_be_visible()
+
+    def _picker_backdrop_half(self, page, picker):
+        return page.evaluate(r"""picker => {
+          const menu = document.querySelector(
+            `[data-entry-picker="${picker}"] .editor__picker-menu`);
+          const dialog = document.querySelector('dialog.editor');
+          const parts = value => {
+                      const nums = value.match(/[\d.]+/g).map(Number);
+                      const scale = value.startsWith('color(srgb') ? 255 : 1;
+                      return {
+                        r: nums[0] * scale, g: nums[1] * scale, b: nums[2] * scale,
+                        a: nums.length > 3 ? nums[3] : 1,
+                      };
+                    };
+          const d = parts(getComputedStyle(dialog, '::backdrop').backgroundColor);
+          const m = parts(getComputedStyle(menu, '::backdrop').backgroundColor);
+          const half = { r: d.r, g: d.g, b: d.b, a: d.a / 2 };
+          return {
+            dialog: d, menu: m,
+            alphaHalf: Math.abs(m.a - half.a) < 0.002,
+            rgbSame: ['r', 'g', 'b'].every(k => Math.abs(m[k] - half[k]) < 1),
+          };
+        }""", picker)
+
+    def test_picker_menu_backdrop_is_half_the_modal_scrim(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+
+        # The filter dropdown: half the dialog's scrim, same hue — not full, not none.
+        self._open_picker(page, 'book')
+        pair = self._picker_backdrop_half(page, 'book')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
+
+        # A plain dropdown (chapter) is half too.
+        page.locator('#entry-book-menu [data-book]').first.click()
+        page.wait_for_timeout(300)
+        self._open_picker(page, 'chapter')
+        pair = self._picker_backdrop_half(page, 'chapter')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
+
+        # The same in the dark theme, where the scrim token is darker.
+        dark = self._page(width=1440)
+        for _ in range(5):
+            if dark.evaluate("() => document.documentElement.dataset.theme") == 'dark':
+                break
+            dark.locator('.rail__theme').first.click()
+            dark.wait_for_timeout(250)
+        self.assertEqual(dark.evaluate("() => document.documentElement.dataset.theme"), 'dark')
+        self._open_modal(dark, 'scripture')
+        self._open_picker(dark, 'book')
+        pair = self._picker_backdrop_half(dark, 'book')
+        self.assertTrue(pair['alphaHalf'])
+        self.assertTrue(pair['rgbSame'])
+
+    def test_picker_menu_exit_fades_with_the_modal_curve(self):
+        page = self._page(width=1440)
+        self._open_modal(page, 'scripture')
+        self._open_picker(page, 'book')
+        page.wait_for_timeout(350)  # the entrance is finished before the exit starts
+
+        # Sample from before the keypress, so the exit cannot be missed
+        # between the Escape dispatch and the first read.
+        page.evaluate("""() => {
+          const menu = document.querySelector('#entry-book-menu');
+          const start = performance.now();
+          const samples = [];
+          window.__pickerExit = samples;
+          (function tick() {
+            const cs = getComputedStyle(menu);
+            const bs = getComputedStyle(menu, '::backdrop');
+            samples.push({
+              t: Math.round(performance.now() - start),
+              open: menu.matches(':popover-open'),
+              opacity: parseFloat(cs.opacity),
+              scale: parseFloat(cs.scale),
+              transform: cs.transform,
+              backdropOpacity: parseFloat(bs.opacity),
+            });
+            if (performance.now() - start < 400) requestAnimationFrame(tick);
+          })();
+        }""")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+        samples = page.evaluate("() => window.__pickerExit")
+
+        # The exit must keep the menu in the top layer while it fades and
+        # scales down to the .97 of modal-out; the old code hid it on the
+        # Escape keydown, so no open sample existed after the keypress.
+        def scale(sample):
+            return sample.get('scale', 1.0)
+
+        open_samples = [s for s in samples if s['open']]
+        self.assertTrue(open_samples, samples[:3])
+        self.assertTrue(
+            any(0.02 < s['opacity'] < 0.7 for s in open_samples), open_samples)
+        self.assertTrue(
+            any(s['backdropOpacity'] < 0.7 for s in open_samples), open_samples)
+        self.assertTrue(
+            any(scale(s) < 0.99 for s in open_samples), open_samples)
+        self.assertFalse(samples[-1]['open'], samples[-1])
+
     def test_narrow_viewport_caps_the_open_book_menu(self):
         page = self._page(width=320, height=900)
         self._open_modal(page, 'scripture')

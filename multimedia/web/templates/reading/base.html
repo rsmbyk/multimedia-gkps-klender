@@ -19,7 +19,7 @@
 
 <link rel="shortcut icon" type="image/png" href="{% static 'assets/gkps.png' %}">
 <link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
-<link rel="stylesheet" href="{% static 'styles/design/components.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'styles/design/components.css' %}?v=7">
 <link rel="stylesheet" href="{% static 'styles/design/generate.css' %}">
 </head>
 <body>
@@ -217,7 +217,9 @@
   </div>
 
   <div class="panel__scrollwrap">
-    <button class="panel__ind" type="button" id="indUp" aria-label="Scroll up">
+    {% comment %}The scroll indicators are pointer affordances: the list's own
+    arrow keys walk and scroll it (spec 273, US2), so they take no Tab stop.{% endcomment %}
+    <button class="panel__ind" type="button" id="indUp" aria-label="Scroll up" tabindex="-1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M6 14.5l6-6 6 6"/>
@@ -228,7 +230,7 @@
       {% block panel_body %}{% endblock %}
     </div>
 
-    <button class="panel__ind" type="button" id="indDown" aria-label="Scroll down">
+    <button class="panel__ind" type="button" id="indDown" aria-label="Scroll down" tabindex="-1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M6 9.5l6 6 6-6"/>
@@ -346,7 +348,7 @@
   {% endif %}
 
   <div class="ch__wrap">
-    <button class="ch__ind" type="button" id="chUp" aria-label="Scroll up">
+    <button class="ch__ind" type="button" id="chUp" aria-label="Scroll up" tabindex="-1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M6 14.5l6-6 6 6"/>
@@ -355,7 +357,7 @@
 
     <div class="ch__body" id="chBody" tabindex="0" data-freshness-scope="list" data-book-id="{{ editor_book_id|default:'' }}"><ul id="chList">{% block ch_rows %}{% endblock %}</ul></div>
 
-    <button class="ch__ind" type="button" id="chDown" aria-label="Scroll down">
+    <button class="ch__ind" type="button" id="chDown" aria-label="Scroll down" tabindex="-1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M6 9.5l6 6 6-6"/>
@@ -472,6 +474,10 @@
 <div class="edit-toasts" id="editToastHost" popover="manual"
      aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
 <script src="{% static 'web/focus.js' %}"></script>
+<script src="{% static 'web/rail-nav.js' %}"></script>
+<script src="{% static 'web/list-nav.js' %}"></script>
+<script src="{% static 'web/stage-nav.js' %}"></script>
+<script src="{% static 'web/modal-nav.js' %}"></script>
 <script src="{% static 'web/enter-delete.js' %}"></script>
 <script src="{% static 'web/enter-primary.js' %}"></script>
 <script src="{% static 'web/scrollbars.js' %}"></script>

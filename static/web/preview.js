@@ -409,7 +409,7 @@
   }
 
   function saveBreaks(next, nextMode) {
-    if (saving || !split) return;
+    if (saving || !split || split.dataset.canEdit !== 'true') return;
     saving = true;
     var activeSplit = split;
     var action = feedback && feedback.beginAction({

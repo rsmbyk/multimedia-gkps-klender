@@ -72,6 +72,12 @@
     } else if (uses) main.appendChild(node('div', 'media-library__unused', unusedLabel(file)));
     else main.appendChild(node('div', 'media-library__unused', 'Service uses unavailable'));
     el.appendChild(main);
+    /* The row's own buttons answer Tab once and the arrows inside: the file's
+       uses above them are links to services, and stay stops of their own. */
+    var acts = node('div', 'media-library__acts');
+    acts.setAttribute('data-nav-group', '');
+    acts.setAttribute('role', 'group');
+    acts.setAttribute('aria-label', 'File actions');
     var cloudControl = node('div', 'media-library__cloud');
     var upload = jobs.find(function (job) { return job.sha256 === file.sha256 && job.direction === 'upload' && job.status === 'active'; });
     if (upload) {
@@ -88,13 +94,15 @@
       share.addEventListener('click', function () { if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.share(file.sha256).then(refresh).catch(function (error) { window.alert(error.message); }); });
       cloudControl.appendChild(share);
     }
-    el.appendChild(cloudControl);
+    acts.appendChild(cloudControl);
     var remove = node('button', 'media-library__remove'); remove.type = 'button';
     remove.setAttribute('aria-label', 'Remove ' + file.name); remove.title = 'Remove file';
     remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>';
     if (protectedFiles.has(file.sha256)) { remove.style.visibility = 'hidden'; remove.disabled = true; }
     remove.addEventListener('click', function () { refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) return; pendingRemove = file; $('mediaRemoveCopy').textContent = 'Remove “' + file.name + '” from this computer? Tata Ibadah entries that use it will remain.'; openDialog($('mediaRemoveDialog')); }); });
-    el.appendChild(remove); return el;
+    acts.appendChild(remove);
+    el.appendChild(acts);
+    return el;
   }
   function render() {
     var list = $('mediaFileList'); list.replaceChildren();

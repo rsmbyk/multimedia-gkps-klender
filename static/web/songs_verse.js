@@ -227,6 +227,31 @@
     startDrag(event, row);
   }, true);
 
+  /* The same grip, from the keyboard (spec 273, US4): Arrow Up/Down moves the
+     verse one row a press -- the service order's reorder grip works this way --
+     and the order is written once, without a reload. */
+  document.addEventListener('keydown', function (event) {
+    var grip = event.target.closest && event.target.closest('.v__grip');
+    if (!grip || grip.disabled) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    var row = grip.closest('.v');
+    var list = verses();
+    var at = list.indexOf(row);
+    var to = at + (event.key === 'ArrowUp' ? -1 : 1);
+    if (at < 0 || to < 0 || to >= list.length) return;
+    event.preventDefault();
+    if (to < at) row.parentNode.insertBefore(row, list[to]);
+    else row.parentNode.insertBefore(row, list[to].nextElementSibling);
+    paintNumbers();
+    var songEl = document.querySelector('[data-add-verse]');
+    var songPk = songEl ? Number(songEl.dataset.song) : null;
+    var orderedIds = verses().map(function (item) { return Number(item.dataset.verse); });
+    if (songPk && orderedIds.length) {
+      persist(orderedIds, songPk).catch(function () { location.reload(); });
+    }
+    grip.focus();
+  }, true);
+
   /* Add/Edit via the shared editor dialog. */
   document.addEventListener('click', function (event) {
     var add = event.target.closest && event.target.closest('[data-add-verse]');

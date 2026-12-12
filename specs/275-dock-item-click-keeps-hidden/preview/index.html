@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Dock item click keeps hidden words (spec 275)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/obs-dock.css">
+<style>
+  body.obs-dock { padding: 16px; }
+  .pv__tray { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+  .pv__tray .oc-button { margin: 0; }
+  .pv__cols { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 720px) { .pv__cols { grid-template-columns: 1fr; } }
+  .pv__stage { border: 1px solid var(--border); border-radius: 9px; min-height: 240px; display: grid; place-items: center; padding: 24px; text-align: center; }
+  .pv__stage[data-showing="false"] { background: #000; color: #555; }
+  .pv__readout { font-family: var(--font-mono, monospace); font-size: 13px; white-space: pre-wrap; margin-top: 12px; }
+  .screenerow[aria-current="true"], .entryrow[aria-current="true"] { outline: 2px solid var(--active-bg, #7c9cf0); outline-offset: -2px; }
+</style>
+</head>
+<body class="obs-dock">
+<main class="dock" id="dockPanel" data-view="run" tabindex="-1" aria-label="Operator dock preview">
+  <section class="view is-active" id="viewRun" aria-label="Runner">
+    <div class="dock__head">
+      <div class="dock__runheadrow">
+        <div class="dock__runtitles">
+          <p class="serviceline">Ibadah Minggu</p>
+          <p class="servicedate">Sunday, 13 December 2026</p>
+        </div>
+        <button type="button" class="iconbtn" id="blankBtn" aria-pressed="false"
+                title="Hide words" aria-label="Hide words" tabindex="-1">
+          <svg class="glyph glyph--display" viewBox="0 0 20 20">
+            <path d="M3 3l14 14"></path>
+            <path d="M6.6 6.7C4.1 8.2 2.6 10 2.6 10s2.8 4.6 7.4 4.6c1.5 0 2.8-.4 3.9-1"></path>
+            <path d="M9 5.5c.3 0 .7-.1 1-.1 4.6 0 7.4 4.6 7.4 4.6s-.8 1.4-2.2 2.6"></path>
+          </svg>
+          <svg class="glyph glyph--onscreen" viewBox="0 0 20 20">
+            <path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"></path>
+            <circle cx="10" cy="10" r="2.6"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="dock__body" id="runBody">
+      <ul id="entryList">
+        <li class="entryli" data-live="true">
+          <button type="button" class="entryrow" aria-current="true" aria-expanded="true">
+            <span class="entryrow__c">1</span><span class="entryrow__t">Salam dan Doa</span>
+          </button>
+          <div class="entryinner is-open" aria-hidden="false">
+            <div class="entryinner__clip"><div class="entryinner__body">
+              <button type="button" class="screenerow" data-screen="0" aria-current="true"><span class="screenerow__t--lines"><span class="screenerow__line">Damai sejahtera menyertai kamu</span></span></button>
+              <button type="button" class="screenerow" data-screen="1" aria-current="false"><span class="screenerow__t--lines"><span class="screenerow__line">Dan menyertai rohmu</span></span></button>
+            </div></div>
+          </div>
+        </li>
+        <li class="entryli" data-live="false">
+          <button type="button" class="entryrow" aria-current="false" aria-expanded="false">
+            <span class="entryrow__c">2</span><span class="entryrow__t">Kidung Jemaat 43 — “Tenangkan Hatiku”</span>
+          </button>
+          <div class="entryinner" aria-hidden="true">
+            <div class="entryinner__clip"><div class="entryinner__body">
+              <button type="button" class="screenerow" data-screen="2" aria-current="false"><span class="screenerow__t--lines"><span class="screenerow__line">Tenangkan hatiku, ya Tuhan</span></span></button>
+              <button type="button" class="screenerow" data-screen="3" aria-current="false"><span class="screenerow__t--lines"><span class="screenerow__line">Di tengah badai hidup ini</span></span></button>
+            </div></div>
+          </div>
+        </li>
+        <li class="entryli" data-live="false">
+          <button type="button" class="entryrow" aria-current="false" aria-expanded="false">
+            <span class="entryrow__c">3</span><span class="entryrow__t">Warta</span>
+          </button>
+          <div class="entryinner" aria-hidden="true">
+            <div class="entryinner__clip"><div class="entryinner__body">
+              <button type="button" class="screenerow" data-screen="4" aria-current="false"><span class="screenerow__t--lines"><span class="screenerow__line">Pengumuman minggu ini</span></span></button>
+            </div></div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="pv__tray" role="group" aria-label="Preview mode">
+  <button type="button" class="oc-button" id="modeBefore" data-variant="outline">Before — click shows words</button>
+  <button type="button" class="oc-button" id="modeAfter">After — click keeps eye state</button>
+  <button type="button" class="oc-button" id="resetBtn" data-variant="outline">Reset</button>
+</div>
+
+<div class="pv__cols">
+  <p class="oc-muted">Try it: press the <strong>eye</strong> in the dock head to hide the words
+  (the stage goes black), expand entry 2 or 3 by its header, then click a screen row inside it.
+  <strong>Before</strong> brings the words back; <strong>After</strong> moves the live row and
+  keeps them hidden. This page simulates the candidate logic on the real dock markup and CSS;
+  the shipped behaviour is verified live by the slice's E2E probe.</p>
+  <div>
+    <div class="pv__stage" id="stage" data-showing="true"><p id="stageWords">Damai sejahtera menyertai kamu</p></div>
+    <p class="pv__readout" id="readout"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var LINES = ['Damai sejahtera menyertai kamu', 'Dan menyertai rohmu',
+               'Tenangkan hatiku, ya Tuhan', 'Di tengah badai hidup ini',
+               'Pengumuman minggu ini'];
+  var state = {service: 1, screen: 0, on: true};
+  var mode = 'after';
+  var blankBtn = document.getElementById('blankBtn');
+  var stage = document.getElementById('stage');
+  var stageWords = document.getElementById('stageWords');
+  var readout = document.getElementById('readout');
+
+  function paint() {
+    blankBtn.setAttribute('aria-pressed', state.on ? 'false' : 'true');
+    var title = state.on ? 'Hide words' : 'Display this service';
+    blankBtn.title = title;
+    blankBtn.setAttribute('aria-label', title);
+    stage.dataset.showing = state.on ? 'true' : 'false';
+    stageWords.textContent = state.on ? LINES[state.screen] : '(words hidden)';
+    document.querySelectorAll('.screenerow').forEach(function (row) {
+      row.setAttribute('aria-current', Number(row.dataset.screen) === state.screen ? 'true' : 'false');
+    });
+    document.querySelectorAll('.entryli').forEach(function (li) {
+      var live = li.querySelector('.screenerow[aria-current="true"]') ? 'true' : 'false';
+      li.dataset.live = live;
+      var head = li.querySelector('.entryrow');
+      if (head) head.setAttribute('aria-current', live);
+    });
+    readout.textContent = 'mode: ' + mode + '\ndisplay state: ' + JSON.stringify(state) +
+      '\neye aria-pressed: ' + blankBtn.getAttribute('aria-pressed') + ' (' + title + ')';
+  }
+
+  function projectScreen(index) {  /* the candidate item-click move, and today's */
+    state.screen = index;
+    if (mode === 'before') state.on = true;            /* screen()/show() today */
+    /* after: on is carried through unchanged when a service is on air */
+  }
+
+  blankBtn.addEventListener('click', function () { state.on = !state.on; paint(); });
+  document.getElementById('entryList').addEventListener('click', function (event) {
+    var row = event.target.closest('.screenerow');
+    if (row) { projectScreen(Number(row.dataset.screen)); paint(); return; }
+    var head = event.target.closest('.entryrow');
+    if (!head || head.getAttribute('aria-current') === 'true') return;
+    var li = head.closest('.entryli');
+    var inner = li.querySelector('.entryinner');
+    var open = !inner.classList.contains('is-open');
+    inner.classList.toggle('is-open', open);
+    inner.setAttribute('aria-hidden', open ? 'false' : 'true');
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.getElementById('modeBefore').addEventListener('click', function () { mode = 'before'; paint(); });
+  document.getElementById('modeAfter').addEventListener('click', function () { mode = 'after'; paint(); });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    state = {service: 1, screen: 0, on: true}; paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
