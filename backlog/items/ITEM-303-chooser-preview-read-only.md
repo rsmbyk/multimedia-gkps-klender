@@ -1,6 +1,6 @@
 ---
 id: ITEM-303
-status: in_review
+status: done
 title: 'A text option previewed from the Generate chooser is read-only'
 type: fix
 priority: P2
@@ -11,10 +11,10 @@ spec: specs/279-chooser-preview-read-only
 branch: feat/279-chooser-preview-read-only
 pr: #715
 issue: #714
-closed_at:
-closed_reason:
+closed_at: 2026-12-12
+closed_reason: merged into develop (PR #715)
 bump: patch
-release_version:
+release_version: —
 ---
 
 # ITEM-303: A text option previewed from the Generate chooser is read-only
