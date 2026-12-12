@@ -2763,16 +2763,15 @@
   });
   document.addEventListener('keydown', function (event) {
     if (elMediaPrompt276.hidden) return;
-    /* The reading confirmations' keys: Enter confirms wherever focus sits,
-       Escape stays — neither reaches the dock behind the prompt. */
+    /* While the prompt is up it owns the keyboard, like the keysheet and
+       the find band: Enter confirms wherever focus sits, Escape stays,
+       and every other shortcut is swallowed before it reaches the dock. */
+    event.preventDefault();
+    event.stopPropagation();
     if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
       hideMediaPrompt276();
       focusPanel();
     } else if (event.key === 'Enter') {
-      event.preventDefault();
-      event.stopPropagation();
       confirmMediaPrompt276();
     }
   }, true);

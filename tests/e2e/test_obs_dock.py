@@ -182,6 +182,32 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         dock.locator('#mediaPromptStay').click()
         dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
         self.assertEqual(self._raw(dock), before)
+        # back to the first screen (Home prompts too, playback still seeded),
+        # so the transport arrows are enabled for the keyboard segment
+        dock.keyboard.press('Home')
+        expect_prompt()
+        dock.locator('#mediaPromptSwitch').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        # while the prompt is open the keyboard belongs to it: arrows, Space
+        # and K must not reach the dock behind it
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 11}))")
+        before = self._raw(dock)
+        dock.locator('#nextBtn').click()
+        expect_prompt()
+        dock.evaluate("() => document.getElementById('dockPanel').focus()")
+        dock.keyboard.press('ArrowRight')
+        dock.keyboard.press(' ')
+        dock.keyboard.press('k')
+        dock.wait_for_timeout(400)
+        self.assertEqual(self._raw(dock), before)
+        self.assertTrue(dock.locator('#mediaSwitchPrompt').is_visible())
+        self.assertTrue(dock.evaluate(
+            "() => document.getElementById('keysheet').hidden"))
+        dock.keyboard.press('Escape')
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
         context.close()
 
     def _close_browser(self):
