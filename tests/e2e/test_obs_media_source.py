@@ -126,6 +126,24 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         page.route('http://127.0.0.1:63174/v1/files/**', serve)
         page.route('http://127.0.0.1:63174/v1/slides/**', serve)
 
+        def companion(route):
+            url = route.request.url
+            headers = {'Access-Control-Allow-Origin': route.request.headers.get('origin', '*'),
+                       'Content-Type': 'application/json'}
+            if url.endswith('/v1/status'):
+                route.fulfill(status=200, headers=headers, body='{"write_token":"tok"}')
+            elif url.endswith('/v1/transfers'):
+                route.fulfill(status=200, headers=headers, body='{"transfers":[],"retrying":[]}')
+            elif url.endswith('/v1/files'):
+                files = [{'sha256': s} for s in self.files if s not in missing]
+                import json as _json
+                route.fulfill(status=200, headers=headers, body=_json.dumps({'files': files}))
+            else:
+                route.fulfill(status=404, headers=headers, body='{}')
+        page.route('http://127.0.0.1:63174/v1/status', companion)
+        page.route('http://127.0.0.1:63174/v1/files', companion)
+        page.route('http://127.0.0.1:63174/v1/transfers', companion)
+
     def _open_pair(self, missing=()):
         context = self.browser.new_context(viewport={'width': 1280, 'height': 900})
         context.add_init_script(

@@ -2454,7 +2454,7 @@
 
   /* ---------- companion byte state + reconcile (FR-006, D006) ---------- */
 
-  var mediaComp276 = {token: '', files: {}, transfers: [], busy: false};
+  var mediaComp276 = {token: '', files: {}, transfers: [], busy: false, reachable: false};
   var mediaByteTimer276 = null;
   function companion276(path, options) {
     options = options || {};
@@ -2468,11 +2468,13 @@
       mediaComp276.token = status.write_token || '';
       return Promise.all([companion276('/transfers'), companion276('/files')]);
     }).then(function (res) {
+      mediaComp276.reachable = true;
       mediaComp276.transfers = res[0].transfers || [];
       mediaComp276.files = {};
       (res[1].files || []).forEach(function (f) { mediaComp276.files[f.sha256] = f; });
       return mediaComp276;
     }).catch(function () {
+      mediaComp276.reachable = false;
       mediaComp276.files = {};
       mediaComp276.transfers = [];
       return mediaComp276;
@@ -2481,6 +2483,13 @@
   function updateByteState276(m) {
     var node = elMediaByteState276;
     if (!m) { node.hidden = true; return; }
+    if (!mediaComp276.reachable) {
+      /* No companion answered: the bytes cannot be checked, let alone played. */
+      node.hidden = false;
+      node.textContent = 'Local library unavailable';
+      node.classList.add('warn');
+      return;
+    }
     if (mediaComp276.files[m.sha]) { node.hidden = true; node.textContent = ''; node.classList.remove('warn'); return; }
     var job = null;
     mediaComp276.transfers.forEach(function (t) {
@@ -2579,7 +2588,13 @@
     if (fitOn) setFitGlyph276(cmdFitFor276(m));
     elMediaPages276.hidden = !(m && (m.family === 'pdf' || m.family === 'slides'));
     elMediaVideoCtl276.hidden = !(m && m.family === 'video');
-    if (m && m.family === 'video' && info) setPlayGlyph276(!!info.playing);
+    if (m && m.family === 'video') {
+      /* No local bytes, nothing to play: disable rather than appear dead. */
+      var bytesReady = !!mediaComp276.files[m.sha];
+      elPlayPauseBtn276.disabled = !bytesReady;
+      elMediaStopBtn276.disabled = !bytesReady;
+      if (info) setPlayGlyph276(!!info.playing);
+    }
     if (m && (!cmd || cmd.entry_key !== m.key)) {
       var sameHeld = info && info.entry_key === m.key;
       writeMediaCmd276({
