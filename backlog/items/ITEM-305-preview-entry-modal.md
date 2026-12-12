@@ -1,6 +1,6 @@
 ---
 id: ITEM-305
-status: in_review
+status: done
 title: 'Preview the current value in a service entry''s new/edit modal'
 type: feat
 priority: P2
@@ -11,10 +11,10 @@ spec: specs/281-entry-modal-preview
 branch: feat/281-entry-modal-preview
 pr: #723
 issue: #722
-closed_at:
-closed_reason:
+closed_at: 2026-12-13
+closed_reason: merged into develop (PR #723)
 bump: patch
-release_version:
+release_version: —
 ---
 
 # ITEM-305: Preview the current value in a service entry's new/edit modal
