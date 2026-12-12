@@ -939,7 +939,11 @@ dialog[open],
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+.media-link__url-row { display: flex; align-items: flex-end; gap: 8px; margin: 0 0 14px; }
+.media-link__url-row .media-link__field { flex: 1; min-width: 0; margin: 0; }
 .media-link__field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 13px; color: var(--head-ink); }
+.media-link__parse { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; flex: none; }
+.media-link__parse:disabled { opacity: .45; cursor: default; }
 .media-link__input { min-height: 38px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); font: inherit; }
 .media-link__preview { margin: 0 0 14px; }
 .media-link__preview .media-library__status-row strong { overflow-wrap: anywhere; }

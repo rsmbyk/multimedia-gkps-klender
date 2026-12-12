@@ -21,6 +21,7 @@ All interfaces below live on the loopback companion (`http://127.0.0.1:63174`), 
 - `size`: declared bytes (Drive/direct) or the chosen combination's estimated bytes (YouTube); `null` when unknown.
 - `estimated`: `true` for YouTube sizes, `false` otherwise; the modal prefixes such sizes with `≈`.
 - `fits`: `false` only when a known size exceeds 200 MB (Begin disabled with the reason shown); `true` when the size fits or is unknown.
+- `supported`: `true`/`false` when the declared type is known to be a library family or known-unsupported (Begin disabled for `false`, reason shown); `null` when the type is unknown (`application/octet-stream` or missing) — the signature check after download still decides.
 - `detail` (YouTube only): `{title, duration_seconds, quality}` for the preview line; stream URLs are never included.
 
 Errors are `{error}` with status 400 for: malformed or non-HTTPS URL, embedded credentials, a destination resolving to a non-public address, a Drive folder link, a YouTube extraction failure (including yt-dlp absent from the image), or no YouTube combination estimating ≤ 200 MB.

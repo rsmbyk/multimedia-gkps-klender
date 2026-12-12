@@ -306,8 +306,12 @@
       $('mediaLinkSize').textContent = parsed.size === null || parsed.size === undefined
         ? 'Unknown' : (parsed.estimated ? '≈ ' : '') + fmtSize(parsed.size);
       $('mediaLinkPreview').hidden = false;
-      $('mediaLinkBegin').disabled = !parsed.fits;
-      if (!parsed.fits) linkError('This file is larger than the 200 MB library limit.');
+      var unsupported = parsed.supported === false;
+      $('mediaLinkBegin').disabled = !parsed.fits || unsupported;
+      var problems = [];
+      if (!parsed.fits) problems.push('This file is larger than the 200 MB library limit.');
+      if (unsupported) problems.push('This file type (' + (parsed.declared_type || 'unknown') + ') is not supported — images, audio, video, PDF, and PPT/PPTX only.');
+      if (problems.length) linkError(problems.join(' '));
     } catch (error) {
       resetLinkPreview();
       linkError(error.message);
@@ -319,7 +323,10 @@
   $('mediaLinkParse').addEventListener('click', parseLink);
   $('mediaLinkForm').addEventListener('submit', async function (event) {
     event.preventDefault();
-    if (!linkParsed || !linkParsed.fits) { parseLink(); return; }
+    if (!linkParsed || !linkParsed.fits || linkParsed.supported === false) {
+      if (!linkParsed) parseLink();
+      return;
+    }
     var beginButton = $('mediaLinkBegin');
     beginButton.disabled = true;
     beginButton.textContent = 'Starting…';
@@ -330,11 +337,12 @@
       resetLinkPreview();
       closeDialog($('mediaLinkDialog'));
       refresh();
+      if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.open('library');
     } catch (error) {
       linkError(error.message);
     } finally {
       beginButton.textContent = 'Begin download';
-      beginButton.disabled = !(linkParsed && linkParsed.fits);
+      beginButton.disabled = !(linkParsed && linkParsed.fits && linkParsed.supported !== false);
     }
   });
   $('mediaConfirmRemove').addEventListener('click', function () { if (!pendingRemove) return; var file = pendingRemove; refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) { closeDialog($('mediaRemoveDialog')); return; } return write('/files/' + file.sha256, 'DELETE').then(function () { pendingRemove = null; closeDialog($('mediaRemoveDialog')); return refresh(); }); }).catch(function (error) { window.alert(error.message); }); });

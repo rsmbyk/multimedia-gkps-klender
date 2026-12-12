@@ -140,6 +140,18 @@ class LinkParseTests(TestCase):
         self.assertFalse(parsed['estimated'])
         self.assertTrue(parsed['fits'])
 
+    def test_declared_supported_verdict_matches_the_library_families(self):
+        cases = [('application/pdf', True), ('video/mp4', True), ('image/png', True),
+                 ('audio/mpeg', True),
+                 ('application/vnd.openxmlformats-officedocument.presentationml.presentation', True),
+                 ('text/html', False), ('application/zip', False), ('image/svg+xml', False),
+                 ('application/octet-stream', None), ('', None)]
+        for declared, expected in cases:
+            with self.subTest(declared=declared):
+                headers = lambda url, d=declared: {'filename': 'f.bin', 'content_type': d, 'size': 10}  # noqa: E731
+                parsed = parse_link('https://cdn.example.org/x', fetch_headers=headers, resolver=PUBLIC)
+                self.assertEqual(parsed['supported'], expected)
+
     def test_known_oversize_declared_size_does_not_fit(self):
         headers = lambda url: {'filename': 'big.mp4', 'content_type': 'video/mp4', 'size': 200_000_001}  # noqa: E731
         parsed = parse_link('https://cdn.example.org/x', fetch_headers=headers, resolver=PUBLIC)

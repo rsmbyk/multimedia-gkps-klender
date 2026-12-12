@@ -231,6 +231,32 @@ def _reject_drive_html(headers):
         raise InvalidLink(DRIVE_HTML_MESSAGE)
 
 
+SUPPORTED_DECLARED_TYPES = frozenset({
+    'application/pdf',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'audio/aac', 'audio/flac', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav',
+    'audio/webm', 'audio/x-aac', 'audio/x-flac', 'audio/x-m4a', 'audio/x-wav',
+    'image/avif', 'image/bmp', 'image/gif', 'image/jpeg', 'image/png', 'image/tiff',
+    'image/webp', 'image/x-ms-bmp',
+    'video/mp4', 'video/mpeg', 'video/ogg', 'video/quicktime', 'video/webm',
+    'video/x-msvideo',
+})
+
+
+def declared_supported(content_type):
+    """Preview verdict for a declared type: True supported, False known-unsupported, None unknown.
+
+    Mirrors what `detect_family` can accept; `application/octet-stream` and a missing
+    type are unknown rather than unsupported, and the signature check still decides.
+    """
+    declared = (content_type or '').split(';')[0].strip().lower()
+    if not declared or declared in ('application/octet-stream', 'application/binary',
+                                     'binary/octet-stream'):
+        return None
+    return declared in SUPPORTED_DECLARED_TYPES
+
+
 def _declared_filename(headers, source_url):
     name = plain_filename(headers.get('filename'), fallback='')
     if not name:
@@ -467,6 +493,7 @@ def parse_link(url, *, fetch_headers=None, extract_info=None, resolver=None):
             'size': choice['size'],
             'estimated': True,
             'fits': True,
+            'supported': True,
             'detail': {'title': title, 'duration_seconds': info.get('duration'),
                        'quality': choice['quality_label']},
         }
@@ -482,6 +509,7 @@ def parse_link(url, *, fetch_headers=None, extract_info=None, resolver=None):
         'size': size,
         'estimated': False,
         'fits': size is None or size <= MAX_BYTES,
+        'supported': declared_supported(headers.get('content_type')),
         'detail': {},
     }
 

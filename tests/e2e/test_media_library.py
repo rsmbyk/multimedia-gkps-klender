@@ -218,11 +218,15 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                 if 'big' in (posted.get('url') or ''):
                     payload = {'service': 'Google Drive', 'name': 'big.mp4',
                                'declared_type': 'video/mp4', 'size': 300_000_000,
-                               'estimated': False, 'fits': False, 'detail': {}}
+                               'estimated': False, 'fits': False, 'supported': True, 'detail': {}}
+                elif 'webpage' in (posted.get('url') or ''):
+                    payload = {'service': 'Direct link', 'name': 'webpage.html',
+                               'declared_type': 'text/html', 'size': 2048,
+                               'estimated': False, 'fits': True, 'supported': False, 'detail': {}}
                 else:
                     payload = {'service': 'Google Drive', 'name': 'notes.pdf',
                                'declared_type': 'application/pdf', 'size': 2048,
-                               'estimated': False, 'fits': True, 'detail': {}}
+                               'estimated': False, 'fits': True, 'supported': True, 'detail': {}}
             elif url.endswith('/link-downloads'):
                 state['started'] = True
                 payload = {'job_id': 1}
@@ -251,6 +255,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.locator('#mediaLinkButton').click()
         expect(page.locator('#mediaLinkDialog')).to_be_visible()
         page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        url_box = page.locator('#mediaLinkUrl').bounding_box()
+        parse_box = page.locator('#mediaLinkParse').bounding_box()
+        self.assertLess(abs(url_box['y'] - parse_box['y']), 8, 'Get info is not on the URL row')
+        self.assertGreater(parse_box['x'], url_box['x'])
         page.locator('#mediaLinkParse').click()
         expect(page.locator('#mediaLinkPreview')).to_be_visible()
         expect(page.locator('#mediaLinkService')).to_have_text('Google Drive')
@@ -259,7 +267,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#mediaLinkBegin')).to_be_enabled()
         page.locator('#mediaLinkBegin').click()
         expect(page.locator('#mediaLinkDialog')).not_to_be_visible()
-        page.locator('#mediaTransfersButton').click()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
         row = page.locator('#mediaTransfersList .media-transfers__row').first
         expect(row).to_contain_text('Google Drive')
         expect(row).to_contain_text('drive.google.com/file/d/AbC-123_x/view')
@@ -276,6 +284,16 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#mediaLinkPreview')).to_be_visible()
         expect(page.locator('#mediaLinkBegin')).to_be_disabled()
         expect(page.locator('#mediaLinkError')).to_contain_text('200 MB')
+
+    def test_add_from_link_unsupported_declared_type_disables_begin_with_the_reason(self):
+        page = self.link_download_page()
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://example.org/webpage')
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        expect(page.locator('#mediaLinkType')).to_have_text('text/html')
+        expect(page.locator('#mediaLinkBegin')).to_be_disabled()
+        expect(page.locator('#mediaLinkError')).to_contain_text('not supported')
 
     def test_add_from_link_is_disabled_while_the_companion_is_unavailable(self):
         page = self.page(reverse('web-media-library'))
