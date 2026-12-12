@@ -344,25 +344,25 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " return i && i.playing === true; }")
         context.close()
 
-    def test_play_falls_back_to_muted_start_when_unmuted_blocked(self):
-        """Chrome tabs: a dock press carries no activation in the source
-        document, so unmuted play() rejects NotAllowedError. The source
-        starts muted (always allowed) and unmutes once playing."""
+    def test_unmuted_play_blocked_stays_paused_not_muted_autoplay(self):
+        """Chrome tabs without activation in the source document reject
+        unmuted play() (NotAllowedError), and unmuting a muted start is
+        policed too (the element is paused). The source must stay paused —
+        never silently autoplay on air — and the dock glyph stays 'play'."""
         context, dock, source = self._open_pair()
         source.evaluate(
-            "() => { const orig = HTMLMediaElement.prototype.play;"
-            " HTMLMediaElement.prototype.play = function () {"
-            "   if (!this.muted) { const e = new Error('blocked'); e.name = 'NotAllowedError';"
-            "     return Promise.reject(e); }"
-            "   return orig.call(this); }; }")
+            "() => { HTMLMediaElement.prototype.play = function () {"
+            "   const e = new Error('blocked'); e.name = 'NotAllowedError';"
+            "   return Promise.reject(e); }; }")
         self._project(dock, self.VIDEO)
         self._wait_info(source, 'media-')
         source.wait_for_selector('#mediaStage video')
         dock.locator('#playPauseBtn').click()
-        source.wait_for_function(
-            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
-            " const v = document.querySelector('#mediaStage video');"
-            " return i && i.playing === true && v && v.muted === false; }")
+        source.wait_for_timeout(1200)
+        info = self._info(source)
+        self.assertFalse(info['playing'])
+        self.assertTrue(source.evaluate(
+            "() => document.querySelector('#mediaStage video').paused"))
         context.close()
 
     def test_video_transport_play_pause_stop_semantics(self):

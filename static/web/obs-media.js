@@ -339,19 +339,11 @@
     var p = v.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === 'AbortError') return;   /* interrupted by a newer command */
-      if (err && err.name === 'NotAllowedError') {
-        /* No user activation in this document (the gesture was a dock press
-           in another tab/window): muted playback is always allowed, and
-           unmuting after the start is not policed. OBS's browser never
-           reaches this path — its first play succeeds with sound. */
-        v.muted = true;
-        var p2 = v.play();
-        if (p2 && p2.then) {
-          p2.then(function () { v.muted = false; publish(true); })
-            .catch(function () { info.playing = false; publish(true); });
-        }
-        return;
-      }
+      /* NotAllowedError in a plain browser tab: Chrome requires activation
+         in THIS document, and a dock press in another tab carries none —
+         and unmuting a muted start is policed too (the element is paused
+         instead), so there is no script workaround. Stay paused rather
+         than ever play silently on air; OBS's browser allows the play. */
       info.playing = false; publish(true);
     });
   }
