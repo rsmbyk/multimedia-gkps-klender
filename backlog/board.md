@@ -57,11 +57,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-302](./items/ITEM-302-chooser-accent-curve.md) | The Generate chooser chosen-option accent curves with the row | The chosen option's 3px accent follows the row's 10px corner like the notification toast, instead of a straight slab clipped by the corner. | fix | P2 | S | [278](../specs/278-chooser-accent-curve/spec.md) | #712 | 2026-12-12 |
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-302](./items/ITEM-302-chooser-accent-curve.md) | The Generate chooser chosen-option accent curves with the row | The chosen option's 3px accent follows the row's 10px corner like the notification toast, instead of a straight slab clipped by the corner. | fix | P2 | S | [278](../specs/278-chooser-accent-curve/spec.md) | develop via [#712](https://github.com/rsmbyk/multimedia-gkps-klender/pull/712) | 2026-12-12 |
 | [ITEM-301](./items/ITEM-301-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [276](../specs/276-reading-keyboard-navigation/spec.md) | develop via [#709](https://github.com/rsmbyk/multimedia-gkps-klender/pull/709) | 2026-12-11 |
 | [ITEM-300](./items/ITEM-300-dock-item-click-keeps-hidden-words.md) | A dock item click keeps the words hidden | Clicking a screen row inside an entry (or the Next band) moves the screen but keeps the eye's shown/hidden flag, instead of flashing the words back on | fix | P1 | S | [275](../specs/275-dock-item-click-keeps-hidden/spec.md) | develop via [#707](https://github.com/rsmbyk/multimedia-gkps-klender/pull/707) | 2026-12-11 |
 | [ITEM-295](./items/ITEM-295-discard-use-template-progress.md) | Discard Use template progress from the leave confirmation | A danger Discard button left of Stay in the Generate leave confirmation clears the seven-day saved draft instead of keeping it | feat | P2 | S | [274](../specs/274-discard-use-template-progress/spec.md) | develop via [#705](https://github.com/rsmbyk/multimedia-gkps-klender/pull/705) | 2026-12-11 |
