@@ -1086,15 +1086,59 @@ class ServiceEntryViewTests(TestCase):
     @override_settings(SIDEBAR_EDITORS_REQUIRE_LOGIN=True)
     def test_viewer_can_read_preview_but_cannot_change_breaks(self):
         entry = self.make(kind=tatib.ServiceEntryKind.TEXT, text='one\ntwo')
+        single = self.make(kind=tatib.ServiceEntryKind.TEXT, title='Doa Lain',
+                           text='Satu\nDua\nTiga',
+                           default_screen_mode='single_screen', order_number=2)
         html = self.html()
         self.assertIn('data-preview-open', html)
         self.assertIn('data-can-edit="false"', html)
+        single_split = re.search(
+            r'data-default-screen-mode="single_screen".*?data-can-edit="([^"]+)"',
+            html, re.S)
+        self.assertIsNotNone(single_split, 'single-screen preview source missing')
+        self.assertEqual(single_split.group(1), 'false')
+        single_scripts = re.findall(
+            r'<script type="text/template" class="entry__preview-src"[^>]*>.*?</script>',
+            html, re.S)
+        single_script = next(
+            (s for s in single_scripts
+             if 'data-default-screen-mode="single_screen"' in s), None)
+        self.assertIsNotNone(single_script, 'single-screen preview script missing')
+        self.assertNotIn('data-break-after', single_script,
+                         'a read-only single-screen source must have no gap rows')
         response = self.client.post(
             reverse('web-entry-screen-breaks', args=[entry.pk]),
             data=json.dumps({'breaks': [1],
                              'text_signature': reading_views._text_signature(entry.text), 'screen_state_signature': reading_views._screen_state_signature(entry)}),
             content_type='application/json')
         self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            reverse('web-entry-screen-breaks', args=[single.pk]),
+            data=json.dumps({'breaks': [1],
+                             'text_signature': reading_views._text_signature(single.text), 'screen_state_signature': reading_views._screen_state_signature(single)}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 403)
+
+    @override_settings(SIDEBAR_EDITORS_REQUIRE_LOGIN=True)
+    def test_viewer_chooser_option_is_read_only(self):
+        template = tatib.TataIbadah.objects.create(
+            name='Viewer chooser', kind=tatib.TataIbadahKind.TEMPLATE)
+        choice = tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.CHOICE, title='Doa', order_number=1)
+        option = tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.TEXT, parent=choice,
+            order_number=2, title='Doa Damai', text='one\ntwo',
+            default_screen_mode='multi_line')
+        html = self.client.get(
+            reverse('web-tatib-service', args=[template.pk])).content.decode()
+        script = re.search(
+            rf'<script type="text/template" class="entry__preview-src" '
+            rf'data-preview-for="e{option.pk}"[^>]*>.*?</script>',
+            html, re.S)
+        self.assertIsNotNone(script, 'chooser option preview script missing')
+        source = script.group(0) if script else ''
+        self.assertIn('data-can-edit="false"', source)
+        self.assertIn('data-default-screen-mode="multi_line"', source)
 
     def test_editing_the_line_shape_resets_saved_breaks(self):
         entry = self.make(kind=tatib.ServiceEntryKind.TEXT, text='one\ntwo\nthree',

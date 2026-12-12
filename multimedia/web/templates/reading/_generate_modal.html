@@ -135,7 +135,7 @@ dismissal -- closing it must leave this modal where it was.{% endcomment %}
     {% endif %}{% endfor %}
 
     {% for item in items %}{% if item.slot and item.kind == 'choice' %}
-    {% for option in item.options %}{% if option.preview %}{% include 'reading/_preview_src.html' with item=option %}{% endif %}{% endfor %}
+    {% for option in item.options %}{% if option.preview %}{% include 'reading/_preview_src.html' with item=option preview_readonly=1 %}{% endif %}{% endfor %}
     {% endif %}{% endfor %}
 
     <div class="generate__confirm-layer" data-generate-confirm hidden>

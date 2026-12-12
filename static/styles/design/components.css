@@ -2861,6 +2861,19 @@ kbd {
 }
 .preview__gap:disabled { cursor: default; }
 .preview__gap:disabled:hover span { opacity: 0; }
+/* A read-only split must not draw the gap's hover affordance at all: the label is hidden,
+   but the marker would still answer the pointer as if a break could be added or removed. */
+.preview__split[data-can-edit="false"] .preview__gap,
+.preview__split[data-can-edit="false"] .preview__gap:hover::before,
+.preview__split[data-can-edit="false"] .preview__gap:focus-visible::before {
+  cursor: default;
+  pointer-events: none;
+}
+.preview__split[data-can-edit="false"] .preview__gap:hover::before,
+.preview__split[data-can-edit="false"] .preview__gap:focus-visible::before {
+  border-top: 0;
+  background: none;
+}
 .preview__panel[hidden] { display: none; }
 
 .entry__add-btn {
