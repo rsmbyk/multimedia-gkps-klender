@@ -1183,10 +1183,14 @@
   function renderVerses(box, verses, chosenIds) {
     /* The picker speaks IDs (spec 189's storage): the checkbox value is the verse's
        ID, its label is the number, and `data-number` carries that number so the
-       summary can read either render. A fresh pick starts at verse 1 (spec 210). */
-    var wanted = chosenIds || (verses.length ? [verses[0].id] : []);
+       summary can read either render. A fresh pick starts at verse 1 (spec 210);
+       an explicit empty array means "keep nothing" (a same-song re-pick after the
+       selection was cleared), which is not the same as a fresh pick. */
+    var wanted = chosenIds === undefined
+      ? (verses.length ? [String(verses[0].id)] : [])
+      : chosenIds.map(String);
     box.innerHTML = verses.map(function (verse) {
-      var on = wanted.indexOf(verse.id) !== -1 ? ' checked' : '';
+      var on = wanted.indexOf(String(verse.id)) !== -1 ? ' checked' : '';
       return '<div><label class="editor__verse-tile"><input type="checkbox" name="verses" value="'
         + verse.id + '" data-number="' + verse.number + '"' + on + '> <span>'
         + verse.number + '</span></label></div>';
@@ -1240,17 +1244,31 @@
             'Song options could not be loaded. Try again.');
         });
     }
+    function currentVerseIds() {
+      return [].slice.call(box.querySelectorAll('input[type=checkbox]:checked'))
+        .map(function (input) { return input.value; });
+    }
+    function notifyVerseChange() {
+      /* The checkboxes are the form's verse values; a programmatic render or
+         All/Clear/drag commit has to look like a change to the Save gate and the
+         rest of the form, which listen for the event rather than polling. */
+      var form = box.closest('form');
+      if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     function choose(option) {
       if (!option) return;
+      /* A same-song re-pick keeps the ticked IDs (filtered to the song's current
+         verses when they arrive); a different song is a fresh pick at verse 1. */
+      var keep = option.dataset.song === hidden.value ? currentVerseIds() : undefined;
       hidden.value = option.dataset.song;
       search.value = option.dataset.songLabel || option.dataset.songTitle || option.textContent.trim();
       list.innerHTML = '';
       options = [];
       active = -1;
       hideMenu();
-      loadVerses(option.dataset.song);
+      loadVerses(option.dataset.song, keep);
     }
-    function loadVerses(songId) {
+    function loadVerses(songId, keepIds) {
       var pattern = modal.dataset.entrySongVersesUrl || '/editor/entry/song/0/verses/';
       return fetch(pattern.replace('/0/', '/' + songId + '/'), { credentials: 'same-origin' })
         .then(function (response) {
@@ -1259,8 +1277,15 @@
         })
         .then(function (data) {
           if (!data || !Array.isArray(data.verses)) throw new Error('unexpected');
-          renderVerses(box, data.verses || []);
+          var verses = data.verses || [];
+          if (keepIds) {
+            var available = {};
+            verses.forEach(function (verse) { available[String(verse.id)] = true; });
+            keepIds = keepIds.filter(function (id) { return available[String(id)]; });
+          }
+          renderVerses(box, verses, keepIds);
           verseSummary(versesPicker, box, true);
+          notifyVerseChange();
           return data;
         })
         .catch(function () {
@@ -1416,6 +1441,7 @@
         item.classList.remove('is-preview');
       });
       syncVerse();
+      notifyVerseChange();
     }
 
     var allButton = scope.querySelector('[data-verse-all]');
@@ -1424,11 +1450,13 @@
       if (allButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = true; });
       syncVerse();
+      notifyVerseChange();
     });
     if (clearButton) clearButton.addEventListener('click', function () {
       if (clearButton.getAttribute('aria-disabled') === 'true') return;
       allInputs().forEach(function (input) { input.checked = false; });
       syncVerse();
+      notifyVerseChange();
     });
     syncVerse();                       /* editing: the boxes are already there */
     /* Add opens ready to type; Edit opens on the entry, not on the picker — focusing
