@@ -5,8 +5,6 @@
   const paths = {
     upload: '<path d="M12 16V4m0 0L8 8m4-4 4 4M4.5 15.5v3.3c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-3.3"/>',
     download: '<path d="M12 4v12m0 0-4-4m4 4 4-4M4.5 15.5v3.3c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-3.3"/>',
-    youtube: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.8v4.4l4-2.2z"/>',
-    drive: '<path d="M9.2 4h5.6L20.5 14 17 20H7L3.5 14z"/><path d="M3.5 14h17"/>',
     both: '<path d="M8 18V5m0 0L5 8m3-3 3 3M16 6v13m0 0-3-3m3 3 3-3"/>',
     finished: '<circle cx="12" cy="12" r="8.3"/><path d="M12 7v5l3.2 2"/>',
     cloudCheck: '<path d="M7 18.5H5.8A4.3 4.3 0 0 1 5.5 10a6.6 6.6 0 0 1 12.7-1.4A4.6 4.6 0 0 1 18 18.5h-1m-9.2-3 2.4 2.4 4.3-4.5"/>',
@@ -15,7 +13,30 @@
     localCheck: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3m-3.2-10 2.2 2.2 4.2-4.2"/>',
     localMissing: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3M9.5 9.5l5 5m0-5-5 5"/>'
   };
-  const glyph = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+  /* Brand marks for link services (Simple Icons paths, CC0), filled in brand colour
+     instead of the shared stroke style the direction arrows use. */
+  const brandGlyphs = {
+    youtube: { color: '#FF0000', d: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z' },
+    drive: { color: '#34A853', d: 'M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z' }
+  };
+  const glyph = name => brandGlyphs[name]
+    ? '<svg viewBox="0 0 24 24" fill="' + brandGlyphs[name].color + '" aria-hidden="true"><path d="' + brandGlyphs[name].d + '"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+  async function copyLinkText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (error) {
+      try {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        return ok;
+      } catch (ignored) { return false; }
+    }
+  }
   let token = '', connected = false, transfers = [], retrying = [], files = [], online = {}, session = null, source = 'library', lastCloudAt = 0;
   const $ = id => document.getElementById(id);
   const json = (url, options) => fetch(url, Object.assign({ cache: 'no-store' }, options || {})).then(async response => {
@@ -83,9 +104,19 @@
         : t.status === 'completed' ? 'Completed' : t.status === 'cancelled' ? 'Cancelled' : (t.error ? 'Failed — ' + t.error : 'Failed');
       main.append(state);
       if (t.source_url) {
-        const source = document.createElement('span'); source.className = 'media-transfers__source';
-        source.textContent = (t.service ? t.service + ' · ' : '') + t.source_url;
+        const source = document.createElement('button');
+        source.type = 'button';
+        source.className = 'media-transfers__source media-transfers__source-button';
+        const labelText = (t.service ? t.service + ' · ' : '') + t.source_url;
+        source.textContent = labelText;
         source.title = t.source_url;
+        source.setAttribute('aria-label', 'Copy link: ' + t.source_url);
+        source.addEventListener('click', async function () {
+          const ok = await copyLinkText(t.source_url);
+          source.textContent = ok ? 'Copied to clipboard' : 'Copy failed — the link is in the tooltip';
+          clearTimeout(source._copyTimer);
+          source._copyTimer = setTimeout(function () { source.textContent = labelText; }, 1600);
+        });
         main.append(source);
       }
       row.append(mark, main); host.append(row);
