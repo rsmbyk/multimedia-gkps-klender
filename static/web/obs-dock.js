@@ -2682,14 +2682,23 @@
        a seek slider for video (same conditional row). */
     var isVideo276 = !!(m && m.family === 'video');
     elDpad276.hidden = isVideo276 || atRest276;
-    /* A direction at its travel end disables — the source publishes pan. */
-    if (info && info.pan && info.overflow && elDpad276) {
+    /* A direction disables where it has nowhere to go: an axis with no
+       overflow, or pan already at that end of its travel. The source
+       publishes pan signed opposite the scroll direction — holding
+       down/right drives pan to -limit, up/left to +limit — so down/right
+       disable at -limit and up/left at +limit. Only the current entry's
+       own published pan counts; until the source answers for it, every
+       direction reads disabled rather than inviting a dead press. */
+    if (elDpad276) {
+      var padInfo276 = (info && m && info.entry_key === m.key && info.pan && info.overflow)
+        ? info : null;
       elDpad276.querySelectorAll('[data-dir]').forEach(function (b) {
         var dir = b.dataset.dir;
+        if (!padInfo276) { b.disabled = true; return; }
         var vertical = dir === 'up' || dir === 'down';
-        var lim = vertical ? info.overflow.y : info.overflow.x;
-        var pos = vertical ? info.pan.y : info.pan.x;
-        b.disabled = lim <= 2 || ((dir === 'up' || dir === 'left') ? pos <= -lim : pos >= lim);
+        var lim = Number(vertical ? padInfo276.overflow.y : padInfo276.overflow.x) || 0;
+        var pos = Number(vertical ? padInfo276.pan.y : padInfo276.pan.x) || 0;
+        b.disabled = lim <= 2 || ((dir === 'up' || dir === 'left') ? pos >= lim : pos <= -lim);
       });
     }
     elSeekWrap276.hidden = !isVideo276;

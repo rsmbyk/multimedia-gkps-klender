@@ -580,6 +580,14 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_function(
             "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
         pad = self._stable_pad_box(dock)
+        # Width fit overflows vertically only: left/right have nowhere to
+        # go and disable; up/down start available (pan centred).
+        dock.wait_for_function(
+            "() => document.querySelector('#mediaDpad [data-dir=\"left\"]').disabled"
+            " && document.querySelector('#mediaDpad [data-dir=\"right\"]').disabled"
+            " && !document.querySelector('#mediaDpad [data-dir=\"up\"]').disabled"
+            " && !document.querySelector('#mediaDpad [data-dir=\"down\"]').disabled",
+            timeout=5000)
         self._hold_dir(dock, 'down', 3000)   # long hold reaches the clamp
         dock.mouse.up()
         source.wait_for_function(
@@ -589,6 +597,14 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         info = self._info(source)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]
         self.assertAlmostEqual(mem['y'], -info['overflow']['y'], delta=2)
+        # At the bottom clamp the unavailable direction is down — up stays
+        # available, and the overflow-free axis stays disabled throughout.
+        dock.wait_for_function(
+            "() => document.querySelector('#mediaDpad [data-dir=\"down\"]').disabled"
+            " && !document.querySelector('#mediaDpad [data-dir=\"up\"]').disabled"
+            " && document.querySelector('#mediaDpad [data-dir=\"left\"]').disabled"
+            " && document.querySelector('#mediaDpad [data-dir=\"right\"]').disabled",
+            timeout=5000)
         dock.locator('#fitChip').click()   # height: pan recenters
         dock.wait_for_timeout(400)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]
