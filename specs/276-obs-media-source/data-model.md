@@ -16,6 +16,8 @@ is browser-profile state on the OBS computer (research D004).
 | `page` | int ≥ 1 | clamped to the count in `gkps-media-info` once known | FR-012 |
 | `fit` | `contain` \| `width` \| `height` | images/PDFs only; decks/video ignore | FR-013 |
 | `intent` | `play` \| `pause` \| `stop` | last transport press for the held entry | FR-009 |
+| `seek_s` | number \| null | committed slider position in seconds | FR-009 |
+| `seek_seq` | int | incremented per seek commit; seeks are edges like intents | FR-009 |
 | `seq` | int | incremented on every transport press; intents are edges, so a repeated play after a scene-exit stop still acts | FR-009 |
 | `pan_rate` | `{x, y}` in −1..1 | dominant-axis only, transient while held (D004) | FR-014 |
 
@@ -37,6 +39,7 @@ press; `pan_rate` returns to `{0,0}` on release (stop dead).
 | `page` | int ≥ 1 | the page currently painted | FR-012 |
 | `fit` | `contain` \| `width` \| `height` | the fit currently painted (images/PDFs) | FR-013 |
 | `playing` | bool | true only while the held video is actually playing | FR-010 |
+| `duration_s` | number | loaded clip duration in seconds (0 until ready) | FR-009 |
 | `position_s` | number | last known playhead, throttled writes | FR-003/FR-009 |
 | `overflow` | `{x, y}` px | measured for the current fit/page/box | FR-015/FR-016 |
 

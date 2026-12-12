@@ -167,6 +167,10 @@ and Space never presses whatever was last clicked.
           <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
             <span class="joynub" id="joynub"></span>
           </div>
+          <span class="mediaseek" id="mediaSeekWrap" hidden>
+            <input type="range" id="mediaSeek" min="0" max="1000" step="1" value="0" aria-label="Seek video">
+            <span class="mediaseek__time" id="mediaSeekTime">0:00 / 0:00</span>
+          </span>
         </div>
       </div>
       <div class="bandswap" id="bandSwap">
@@ -327,6 +331,6 @@ and Space never presses whatever was last clicked.
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/display-transitions.js' %}"></script>
-<script src="{% static 'web/obs-dock.js' %}?v=276-12"></script>
+<script src="{% static 'web/obs-dock.js' %}?v=276-13"></script>
 </body>
 </html>

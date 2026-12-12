@@ -2347,6 +2347,9 @@
   var elMediaStopBtn276 = document.getElementById('mediaStopBtn');
   var elMediaPadRow276 = document.getElementById('mediaPadRow');
   var elJoypad276 = document.getElementById('joypad');
+  var elSeekWrap276 = document.getElementById('mediaSeekWrap');
+  var elSeek276 = document.getElementById('mediaSeek');
+  var elSeekTime276 = document.getElementById('mediaSeekTime');
   var elJoynub276 = document.getElementById('joynub');
   var elMediaPrompt276 = document.getElementById('mediaSwitchPrompt');
   var MEDIA_CMD_KEY = 'gkps-media';
@@ -2379,6 +2382,8 @@
       page: patch.page !== undefined ? patch.page : (cur.page || 1),
       fit: patch.fit || cur.fit || 'contain',
       intent: patch.intent !== undefined ? patch.intent : (cur.intent || null),
+      seek_s: patch.seek_s !== undefined ? patch.seek_s : (cur.seek_s != null ? cur.seek_s : null),
+      seek_seq: patch.seek_seq !== undefined ? patch.seek_seq : (Number(cur.seek_seq) || 0),
       /* Every transport press is a new edge, even a repeated play (spec 276 fix). */
       seq: patch.intent !== undefined ? (Number(cur.seq) || 0) + 1 : (Number(cur.seq) || 0)
     };
@@ -2600,6 +2605,9 @@
     elMediaStopBtn276 = elMediaStopBtn276 || document.getElementById('mediaStopBtn');
     elMediaPadRow276 = elMediaPadRow276 || document.getElementById('mediaPadRow');
     elJoypad276 = elJoypad276 || document.getElementById('joypad');
+    elSeekWrap276 = elSeekWrap276 || document.getElementById('mediaSeekWrap');
+    elSeek276 = elSeek276 || document.getElementById('mediaSeek');
+    elSeekTime276 = elSeekTime276 || document.getElementById('mediaSeekTime');
     elJoynub276 = elJoynub276 || document.getElementById('joynub');
     elMediaPrompt276 = elMediaPrompt276 || document.getElementById('mediaSwitchPrompt');
   }
@@ -2620,7 +2628,18 @@
       var bytesReady = !!mediaComp276.files[m.sha];
       elPlayPauseBtn276.disabled = !bytesReady;
       elMediaStopBtn276.disabled = !bytesReady;
+      elSeek276.disabled = !bytesReady;
       if (info) setPlayGlyph276(!!info.playing);
+    }
+    /* The pad row swaps payload by family: joystick for image/PDF pan,
+       a seek slider for video (same conditional row). */
+    var isVideo276 = !!(m && m.family === 'video');
+    elJoypad276.hidden = isVideo276;
+    elSeekWrap276.hidden = !isVideo276;
+    if (isVideo276 && info && !seekDragging276) {
+      var dur276 = Number(info.duration_s) || 0;
+      elSeek276.value = String(dur276 ? Math.round(((Number(info.position_s) || 0) / dur276) * 1000) : 0);
+      elSeekTime276.textContent = mediaClock276(info.position_s) + ' / ' + mediaClock276(dur276);
     }
     if (m && (!cmd || cmd.entry_key !== m.key)) {
       var sameHeld = info && info.entry_key === m.key;
@@ -2633,8 +2652,8 @@
     }
     if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
     if (m && !mediaComp276.files[m.sha]) maybeReconcile276(m);
-    var padOpen = !!(fitOn && info && info.entry_key === m.key && info.overflow &&
-                     (info.overflow.x > 2 || info.overflow.y > 2));
+    var padOpen = !!((fitOn && info && info.entry_key === m.key && info.overflow &&
+                     (info.overflow.x > 2 || info.overflow.y > 2)) || isVideo276);
     elMediaPadRow276.classList.toggle('is-open', padOpen);
     lastStripKey276 = (m && (m.family === 'pdf' || m.family === 'slides')) ? lastStripKey276 : '';
   }
@@ -2656,6 +2675,38 @@
     if (!m || m.family !== 'video') return;
     writeMediaCmd276({entry_key: m.key, intent: 'stop'});
     focusPanel();
+  });
+
+  /* ---------- video seek slider (spec 276) ---------------------------------- */
+
+  function mediaClock276(seconds) {
+    seconds = Number(seconds) || 0;
+    if (!isFinite(seconds) || seconds < 0) seconds = 0;
+    return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  }
+  var seekDragging276 = false;
+  elSeek276.addEventListener('pointerdown', function () { seekDragging276 = true; });
+  elSeek276.addEventListener('input', function () {
+    var info = readMediaInfo276();
+    var dur = info ? Number(info.duration_s) || 0 : 0;
+    if (dur) {
+      elSeekTime276.textContent = mediaClock276((Number(elSeek276.value) / 1000) * dur) +
+        ' / ' + mediaClock276(dur);
+    }
+  });
+  elSeek276.addEventListener('change', function () {
+    seekDragging276 = false;
+    var m = liveMediaEntry();
+    if (!m || m.family !== 'video') return;
+    var info = readMediaInfo276();
+    var dur = info ? Number(info.duration_s) || 0 : 0;
+    if (!dur) return;
+    var cmdNow = readMediaCmd276() || {};
+    writeMediaCmd276({
+      entry_key: m.key,
+      seek_s: (Number(elSeek276.value) / 1000) * dur,
+      seek_seq: (Number(cmdNow.seek_seq) || 0) + 1
+    });
   });
 
   /* ---------- the joystick: spring-back rate pad, pointer-only ------------ */

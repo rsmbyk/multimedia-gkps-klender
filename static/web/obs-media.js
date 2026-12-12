@@ -120,8 +120,9 @@
     return m;
   }
 
-  var cmd = {entry_key: null, page: 1, fit: 'contain', intent: null, seq: 0};
+  var cmd = {entry_key: null, page: 1, fit: 'contain', intent: null, seq: 0, seek_s: null, seek_seq: 0};
   var lastIntentSeq = 0;
+  var lastSeekSeq = 0;
   function readCmd() {
     var raw = readJSON(CMD_KEY);
     if (raw && typeof raw === 'object') {
@@ -131,14 +132,16 @@
         fit: raw.fit === 'width' || raw.fit === 'height' ? raw.fit : 'contain',
         intent: raw.intent === 'play' || raw.intent === 'pause' || raw.intent === 'stop'
           ? raw.intent : null,
-        seq: Number(raw.seq) || 0
+        seq: Number(raw.seq) || 0,
+        seek_s: raw.seek_s != null ? Number(raw.seek_s) : null,
+        seek_seq: Number(raw.seek_seq) || 0
       };
     }
     return cmd;
   }
 
   var info = {entry_key: null, sha256: null, page_count: null, page: 1,
-              fit: 'contain', playing: false,
+              fit: 'contain', playing: false, duration_s: 0,
               position_s: 0, overflow: {x: 0, y: 0}};
   function publish(force) {
     var now = Date.now();
@@ -149,6 +152,8 @@
     info.page_count = pageCount;
     info.page = pageNow;
     info.fit = fitNow;
+    info.duration_s = (videoCtl && videoCtl.video && isFinite(videoCtl.video.duration))
+      ? videoCtl.video.duration : 0;
     info.overflow = {x: Math.round(overflow.x), y: Math.round(overflow.y)};
     if (videoCtl && videoCtl.video) info.position_s = Number(videoCtl.video.currentTime) || 0;
     writeJSON(INFO_KEY, info);
@@ -481,6 +486,16 @@
         if (cmd.intent === 'play') playVideo();
         else if (cmd.intent === 'pause') pauseVideo();
         else if (cmd.intent === 'stop') stopVideo();
+      }
+    }
+    if (cmd.seek_seq && cmd.seek_seq !== lastSeekSeq) {
+      lastSeekSeq = cmd.seek_seq;
+      if (held.family === 'video' && cmd.seek_s != null && isFinite(cmd.seek_s)) {
+        memSet(held.key, {position_s: cmd.seek_s});
+        if (videoCtl && videoCtl.video && videoReady) {
+          try { videoCtl.video.currentTime = cmd.seek_s; } catch (e) { /* not seekable yet */ }
+        }
+        publish(true);
       }
     }
   }

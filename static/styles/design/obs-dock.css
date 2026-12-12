@@ -1407,6 +1407,16 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 .joypad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; }
 .joypad::after { top: 50%; left: 6px; right: 6px; height: 1px; }
 .joypad:hover, .joypad:active { border-color: var(--focus); background: var(--icon-hover-bg); }
+.mediaseek { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.mediaseek[hidden] { display: none; }
+.mediaseek input[type="range"] { flex: 1; min-width: 0; accent-color: var(--active-bg); }
+.mediaseek__time {
+  font: 650 11px/1 var(--font-sans);
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
 .joypad:active { cursor: grabbing; }
 .joynub {
   position: absolute;

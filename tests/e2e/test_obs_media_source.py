@@ -419,6 +419,27 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         context.close()
 
+    def test_video_seek_slider_seeks_and_tracks_position(self):
+        context, dock, source = self._open_pair()
+        self._project(dock, self.VIDEO)
+        self._wait_info(source, 'media-')
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.duration_s > 5; }")
+        self.assertTrue(dock.locator('#mediaSeekWrap').is_visible())
+        self.assertFalse(dock.locator('#joypad').is_visible())
+        dock.evaluate(
+            "() => { const el = document.getElementById('mediaSeek'); el.value = '500';"
+            " el.dispatchEvent(new Event('input', {bubbles: true}));"
+            " el.dispatchEvent(new Event('change', {bubbles: true})); }")
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.position_s > 3 && i.position_s < 9; }")
+        dock.locator('#playPauseBtn').click()
+        dock.wait_for_function(
+            "() => document.getElementById('mediaSeek').value > 450")
+        context.close()
+
     def test_video_transport_play_pause_stop_semantics(self):
         context, dock, source = self._open_pair()
         self._play_video(dock, source, seconds=1.2)
@@ -485,10 +506,11 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         mem1 = self._memory(source)
         pan1 = [v['pan'] for v in mem1['entries'].values() if 'pan' in v]
         self.assertTrue(pan1 and pan1[0]['y'] < 0, f'no vertical pan recorded: {mem1}')
+        dock.wait_for_timeout(600)     # let the release frame land and the pump end
+        panA = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v]
         dock.wait_for_timeout(350)
-        mem2 = self._memory(source)
-        pan2 = [v['pan'] for v in mem2['entries'].values() if 'pan' in v]
-        self.assertEqual(pan1, pan2)   # stop dead on release
+        pan2 = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v]
+        self.assertEqual(panA, pan2)   # stop dead on release
         context.close()
 
     def test_pan_clamps_to_overflow_and_recenters_on_fit_change(self):
