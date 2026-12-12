@@ -1,6 +1,6 @@
 ---
 id: ITEM-306
-status: in-progress
+status: in-review
 title: 'Media Library file list blinks every few seconds'
 type: fix
 priority: P1
@@ -9,8 +9,8 @@ created: 2026-12-13
 updated: 2026-12-13
 spec: specs/283-library-poll-blink
 branch: fix/283-library-poll-blink
-pr:
-issue:
+pr: 727
+issue: 726
 closed_at:
 closed_reason:
 bump:
