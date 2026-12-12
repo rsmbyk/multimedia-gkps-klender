@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Projector media screens show they are loading.** While an image, audio, video, PDF or slide
+  entry loads or renders on the projector, a quiet ring now sits centred where the media will
+  appear instead of blank canvas; it clears when the media paints, gives way to the missing-file
+  glyph on failure, and never shows on rests or while the display is off. (spec 280, ITEM-304)
 - **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
   image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
   the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,
