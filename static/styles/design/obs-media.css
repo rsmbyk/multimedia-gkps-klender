@@ -40,33 +40,33 @@ html, body.obs-media {
   align-content: center;
   gap: 10px;
   text-align: center;
-  background: color-mix(in srgb, var(--ink) 88%, transparent);
+  background: #101114;
   opacity: 0;
   transform: translateY(6px) scale(.99);
   pointer-events: none;
   transition: opacity var(--ease), transform var(--ease);
 }
 .media-placeholder.is-shown { opacity: 1; transform: none; }
-.media-placeholder__icon { display: block; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.media-placeholder__icon { display: block; color: #8f8c82; }
 .media-placeholder[data-kind="error"] .media-placeholder__icon { color: var(--danger); }
 .media-placeholder__title {
   margin: 0;
   font: 600 17px/1.3 var(--font-sans);
-  color: var(--ink);
+  color: #ece9e2;
 }
 .media-placeholder__msg {
   margin: 0;
   max-width: 32rem;
   font: 400 13px/1.55 var(--font-sans);
-  color: var(--head-ink);
+  color: color-mix(in srgb, #ece9e2 72%, transparent);
 }
 .media-placeholder__msg:empty { display: none; }
 .media-spinner {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--ink) 25%, transparent);
-  border-top-color: var(--ink);
+  border: 3px solid color-mix(in srgb, #ece9e2 25%, transparent);
+  border-top-color: #ece9e2;
   animation: media-spin 900ms linear infinite;
 }
 .media-spinner[hidden] { display: none; }
