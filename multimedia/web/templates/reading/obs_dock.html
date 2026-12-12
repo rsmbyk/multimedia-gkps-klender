@@ -158,17 +158,17 @@ and Space never presses whatever was last clicked.
 
     <!-- The band and its scrim are a layer over BOTH views (spec 187 FR-002): a go to
          can be started from the picker, so the footer cannot live inside the runner. -->
-    <!-- Spec 276: the pan pad row. Morphs in above the transport only while
-         a held image/PDF overflows at the current fit; pad only. A sibling
-         of the transport grid, so closed it leaves no gap behind. -->
-    <div class="mediapadrow" id="mediaPadRow">
-      <div class="mediapadrow__inner">
-        <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
-          <span class="joynub" id="joynub"></span>
+    <div class="dock__transport">
+      <!-- Spec 276: the pan pad row, part of the transport block above its
+           row. Morphs in only while a held image/PDF overflows at the
+           current fit; pad only, and closed it leaves no gap behind. -->
+      <div class="mediapadrow" id="mediaPadRow">
+        <div class="mediapadrow__inner">
+          <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
+            <span class="joynub" id="joynub"></span>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="dock__transport">
       <div class="bandswap" id="bandSwap">
       <div class="bandswap__row transportrow" id="transportRow">
         <button type="button" class="transchip mediafit" id="fitChip" hidden tabindex="-1"

@@ -1371,12 +1371,14 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   grid-template-rows: 0fr;
   opacity: 0;
   overflow: hidden;
-  background: var(--rail-bg);
-  padding: 0 14px;
   transition: grid-template-rows 200ms var(--ease-timing),
               opacity var(--ease);
 }
 .mediapadrow.is-open { grid-template-rows: 1fr; opacity: 1; }
+/* Inside the transport grid the pad row must leave no phantom gap when
+   closed: the block's row gap is spent only while the pad is open. */
+.dock__transport { row-gap: 0; }
+.mediapadrow.is-open ~ .bandswap { margin-top: 10px; }
 .mediapadrow:not(.is-open) { pointer-events: none; }
 .mediapadrow__inner {
   display: flex;
