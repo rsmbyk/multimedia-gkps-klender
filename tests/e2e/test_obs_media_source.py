@@ -114,10 +114,14 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
 
     # ---------- helpers -----------------------------------------------------
 
-    def _serve_bytes(self, page, missing=()):
+    def _serve_bytes(self, page, missing=(), hold=()):
+        self._held_routes = {}
         def serve(route):
             url = route.request.url
             sha = url.rsplit('/', 1)[-1]
+            if sha in hold:
+                self._held_routes[sha] = route
+                return
             headers = {'Access-Control-Allow-Origin': route.request.headers.get('origin', '*'),
                        'Content-Type': 'application/octet-stream'}
             ok = sha in self.files and sha not in missing
@@ -144,7 +148,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         page.route('http://127.0.0.1:63174/v1/files', companion)
         page.route('http://127.0.0.1:63174/v1/transfers', companion)
 
-    def _open_pair(self, missing=()):
+    def _open_pair(self, missing=(), hold=()):
         context = self.browser.new_context(viewport={'width': 1280, 'height': 900})
         context.add_init_script(
             "window.GKPS_MEDIA_POLL_MS = 300; window.GKPS_FRESHNESS_INTERVAL = 300;")
@@ -155,7 +159,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_selector('.entryrow')
         source = context.new_page()
         source.set_viewport_size({'width': 1280, 'height': 720})
-        self._serve_bytes(source, missing)
+        self._serve_bytes(source, missing, hold)
         source.goto(self.live_server_url + '/obs/source/media')
         return context, dock, source
 
@@ -426,11 +430,11 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.mouse.up()
         source.wait_for_function(
             "() => { const m = JSON.parse(localStorage.getItem('gkps-media-memory') || 'null');"
-            " return m && Object.values(m.entries).some(v => v.pan && v.pan.y > 0); }",
+            " return m && Object.values(m.entries).some(v => v.pan && v.pan.y < 0); }",
             timeout=5000)
         mem1 = self._memory(source)
         pan1 = [v['pan'] for v in mem1['entries'].values() if 'pan' in v]
-        self.assertTrue(pan1 and pan1[0]['y'] > 0, f'no vertical pan recorded: {mem1}')
+        self.assertTrue(pan1 and pan1[0]['y'] < 0, f'no vertical pan recorded: {mem1}')
         dock.wait_for_timeout(350)
         mem2 = self._memory(source)
         pan2 = [v['pan'] for v in mem2['entries'].values() if 'pan' in v]
@@ -453,11 +457,11 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.mouse.up()
         source.wait_for_function(
             "() => { const m = JSON.parse(localStorage.getItem('gkps-media-memory') || 'null');"
-            " return m && Object.values(m.entries).some(v => v.pan && v.pan.y > 400); }",
+            " return m && Object.values(m.entries).some(v => v.pan && v.pan.y < -400); }",
             timeout=5000)
         info = self._info(source)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]
-        self.assertAlmostEqual(mem['y'], info['overflow']['y'], delta=2)
+        self.assertAlmostEqual(mem['y'], -info['overflow']['y'], delta=2)
         dock.locator('#fitChip').click()   # height: pan recenters
         dock.wait_for_timeout(400)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]
@@ -514,6 +518,118 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const img = document.querySelector('#mediaStage img');"
             " return img && img.naturalWidth === 300; }")
+        context.close()
+
+    def _placeholder(self, source):
+        return source.evaluate(
+            "() => { const p = document.getElementById('mediaPlaceholder');"
+            " return {shown: p.classList.contains('is-shown'), kind: p.dataset.kind,"
+            " title: document.getElementById('mediaPlaceholderTitle').textContent,"
+            " msg: document.getElementById('mediaPlaceholderMsg').textContent}; }")
+
+    def test_empty_placeholder_shows_without_state_and_at_rest(self):
+        context, dock, source = self._open_pair()
+        source.wait_for_function(
+            "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        self.assertEqual(self._placeholder(source)['title'], 'No media')
+        self._project(dock, self.IMAGE)
+        self._wait_painted(source, '#mediaStage img')
+        source.wait_for_function(
+            "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        dock.locator('#nextBtn').click()   # the entry's trailing rest
+        source.wait_for_function(
+            "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        self.assertEqual(self._placeholder(source)['kind'], 'empty')
+        dock.locator('#prevBtn').click()   # back to the media screen
+        self._wait_painted(source, '#mediaStage img')
+        source.wait_for_function(
+            "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        context.close()
+
+    def test_loading_placeholder_while_bytes_in_flight_then_paints(self):
+        context, dock, source = self._open_pair(hold=(self.pdf_sha,))
+        self._project(dock, self.PDF)
+        source.wait_for_function(
+            "() => { const p = document.getElementById('mediaPlaceholder');"
+            " return p.classList.contains('is-shown') && p.dataset.kind === 'loading'; }")
+        held = self._held_routes[self.pdf_sha]
+        held.fulfill(status=200, body=self.files[self.pdf_sha])
+        self._wait_painted(source, '#mediaStage canvas')
+        source.wait_for_function(
+            "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        context.close()
+
+    def test_error_placeholder_shows_failure_message(self):
+        context, dock, source = self._open_pair(missing=('a' * 64,))
+        self._project(dock, self.IMAGE)
+        source.wait_for_function(
+            "() => { const p = document.getElementById('mediaPlaceholder');"
+            " return p.classList.contains('is-shown') && p.dataset.kind === 'error'; }")
+        self.assertIn('unavailable', self._placeholder(source)['msg'].lower())
+        context.close()
+
+    def test_arrows_move_pdf_pages_and_cross_at_boundary(self):
+        context, dock, source = self._open_pair()
+        self._project(dock, self.PDF)
+        self._wait_painted(source, '#mediaStage canvas')
+        # The canvas exists before the document loads; page stepping needs
+        # the published page count, so wait for it before pressing arrows.
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page_count === 3; }")
+        dock.locator('#nextBtn').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page === 2; }")
+        dock.locator('#nextBtn').click()
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page === 3; }")
+        dock.locator('#nextBtn').click()   # boundary: steps to the rest screen
+        source.wait_for_function(
+            "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        dock.locator('#prevBtn').click()   # back to the media screen, still page 3
+        self._wait_painted(source, '#mediaStage canvas')
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.page === 3 && !document.getElementById('mediaPlaceholder').classList.contains('is-shown'); }")
+        context.close()
+
+    def test_space_toggles_video_and_eye_disabled_on_media(self):
+        context, dock, source = self._open_pair()
+        self._project(dock, self.VIDEO)
+        self._wait_info(source, 'media-')
+        source.wait_for_selector('#mediaStage video')
+        dock.wait_for_function(
+            "() => document.getElementById('blankBtn').disabled === true")
+        dock.evaluate("() => document.getElementById('dockPanel').focus()")
+        dock.keyboard.press(' ')
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === true; }")
+        dock.keyboard.press(' ')
+        source.wait_for_function(
+            "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
+            " return i && i.playing === false; }")
+        self._project(dock, self.TEXT)
+        dock.wait_for_function(
+            "() => document.getElementById('blankBtn').disabled === false")
+        context.close()
+
+    def test_keysheet_media_group_lists_fit_and_play_pause(self):
+        context, dock, source = self._open_pair()
+        dock.evaluate("() => document.getElementById('dockPanel').focus()")
+        dock.keyboard.press('k')
+        dock.wait_for_selector('#keysheet:not([hidden])')
+        groups = dock.evaluate(
+            "() => Array.from(document.querySelectorAll('.ksgroup')).map(g => ({"
+            " head: g.querySelector('h4').textContent, text: g.textContent }))")
+        media = [g for g in groups if g['head'] == 'Media']
+        self.assertTrue(media and 'Fit Media' in media[0]['text']
+                        and 'Play / Pause' in media[0]['text'], groups)
+        service = [g for g in groups if g['head'] == 'Service'][0]
+        self.assertNotIn('Fit Media', service['text'])
+        dock.keyboard.press('Escape')
         context.close()
 
     def test_dock_reconcile_downloads_missing_bytes_and_marks_ready(self):

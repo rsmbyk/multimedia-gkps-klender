@@ -1370,6 +1370,9 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   opacity: 0;
+  overflow: hidden;
+  background: var(--rail-bg);
+  padding: 0 14px;
   transition: grid-template-rows 200ms var(--ease-timing),
               opacity var(--ease);
 }

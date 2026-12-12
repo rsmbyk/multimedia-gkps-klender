@@ -158,16 +158,17 @@ and Space never presses whatever was last clicked.
 
     <!-- The band and its scrim are a layer over BOTH views (spec 187 FR-002): a go to
          can be started from the picker, so the footer cannot live inside the runner. -->
-    <div class="dock__transport">
-      <!-- Spec 276: the pan pad row. Morphs in above the transport row only
-           while a held image/PDF overflows at the current fit; pad only. -->
-      <div class="mediapadrow" id="mediaPadRow">
-        <div class="mediapadrow__inner">
-          <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
-            <span class="joynub" id="joynub"></span>
-          </div>
+    <!-- Spec 276: the pan pad row. Morphs in above the transport only while
+         a held image/PDF overflows at the current fit; pad only. A sibling
+         of the transport grid, so closed it leaves no gap behind. -->
+    <div class="mediapadrow" id="mediaPadRow">
+      <div class="mediapadrow__inner">
+        <div class="joypad" id="joypad" role="application" aria-label="Pan: hold displaced to scroll, release to stop">
+          <span class="joynub" id="joynub"></span>
         </div>
       </div>
+    </div>
+    <div class="dock__transport">
       <div class="bandswap" id="bandSwap">
       <div class="bandswap__row transportrow" id="transportRow">
         <button type="button" class="transchip mediafit" id="fitChip" hidden tabindex="-1"
@@ -287,7 +288,6 @@ and Space never presses whatever was last clicked.
               <section class="ksgroup">
                 <h4>Passage</h4>
                 <p class="krow"><span class="kfn">Flip TB / SIM</span><span class="chord"><span class="k">T</span></span></p>
-                <p class="krow"><span class="kfn">Fit Media</span><span class="chord"><span class="k">T</span></span></p>
                 <p class="krow"><span class="kfn">First Verse</span><span class="chord"><span class="k nav">Home</span></span></p>
                 <p class="krow"><span class="kfn">Last Verse</span><span class="chord"><span class="k nav">End</span></span></p>
                 <p class="krow"><span class="kfn">Next Chapter</span><span class="chord"><span class="k glyph ww"><svg aria-hidden="true"><use href="#shift-arrow"/></svg></span><span class="k glyph"><svg aria-hidden="true"><use href="#arrow-right"/></svg></span><span class="or">or</span><span class="k glyph ww"><svg aria-hidden="true"><use href="#shift-arrow"/></svg></span><span class="k nav">PgDn</span></span></p>
@@ -298,6 +298,11 @@ and Space never presses whatever was last clicked.
                 <p class="krow"><span class="kfn">Previous Book</span><span class="chord"><span class="k w">⌘</span><span class="k glyph"><svg aria-hidden="true"><use href="#arrow-left"/></svg></span></span></p>
                 <p class="krow"><span class="kfn">First Book</span><span class="chord"><span class="k w">⌘</span><span class="k nav">Home</span></span></p>
                 <p class="krow"><span class="kfn">Last Book</span><span class="chord"><span class="k w">⌘</span><span class="k nav">End</span></span></p>
+              </section>
+              <section class="ksgroup">
+                <h4>Media</h4>
+                <p class="krow"><span class="kfn">Play / Pause Video</span><span class="chord"><span class="k sp glyph" aria-label="Space"><span class="space-mark">␣</span></span></span></p>
+                <p class="krow"><span class="kfn">Fit Media</span><span class="chord"><span class="k">T</span></span></p>
               </section>
               <section class="ksgroup">
                 <h4>Display</h4>
@@ -323,6 +328,6 @@ and Space never presses whatever was last clicked.
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/display-transitions.js' %}"></script>
-<script src="{% static 'web/obs-dock.js' %}?v=276-6"></script>
+<script src="{% static 'web/obs-dock.js' %}?v=276-7"></script>
 </body>
 </html>

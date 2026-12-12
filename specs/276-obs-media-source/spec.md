@@ -171,16 +171,17 @@ become cueable on the source without refreshing any page.
 | FR-007 | Video SHALL always paint contain-fit, loaded paused at its remembered position (the beginning the first time). | `new: overlay` |
 | FR-008 | When the held video's source becomes active (preview entry) it SHALL restart from the beginning and play; when the program scene changes while the source is active it SHALL likewise restart from the beginning and play; when the source becomes inactive in both it SHALL pause and rewind. This behaviour is conditional on the Plan Phase 0 spike (Assumptions): if the events or unmuted programmatic playback are unavailable on the projector machine, scene-entry restart drops away and the dock's play press (FR-009) is the only start — the rest of the slice is unaffected. | `new: overlay` |
 | FR-009 | The dock transport row SHALL offer one play/pause toggle button and a separate stop button for the live video entry, icon-only: the toggle's glyph morphs between play and pause and its face follows the action it offers (primary while offering play, outline while offering pause, spec 266 faces); stop is the danger face. Play resumes from the remembered position, pause keeps it, stop forgets it (rewind). These controls SHALL be live whenever the live entry is that video, whether or not its scene is in preview or program. | `new: overlay` |
-| FR-010 | While the held video is playing, any dock navigation that would move the live entry — entry click, prev/next, strips, recenter, Go To selection, back to the service list — SHALL prompt first, styled and behaving like the reading page's confirmations in dock tokens (centred card over a dimmed layer, title + lead, actions packed right; Enter confirms, Escape or a scrim click stays); confirming SHALL pause the video (position remembered) and switch, cancelling SHALL leave pointer and playback untouched. The guard lives in the dock only. | `new: overlay` |
+| FR-010 | While the held video is playing, any dock navigation that would move the live entry — entry click, prev/next, strips, recenter, Go To selection, back to the service list, Hide (the eye stop button, incl. its Space key) and Go To stepping — SHALL prompt first, styled and behaving like the reading page's confirmations in dock tokens (centred card over a dimmed layer, title + lead, actions packed right; Enter confirms, Escape or a scrim click stays); confirming SHALL pause the video (position remembered) and switch, cancelling SHALL leave pointer and playback untouched. The guard lives in the dock only. | `new: overlay` |
 | FR-011 | Images, PDFs and decks SHALL paint contain-fit by default. Decks SHALL always contain-fit: no fit toggle, no pan, whatever the projector allows. | `new: overlay` |
-| FR-012 | For PDF and deck entries the transport row's contextual slot (the bait strip's place) SHALL show a page strip; tapping a page SHALL paint that page and become the entry's remembered page. | `new: overlay` |
+| FR-012 | For PDF and deck entries the transport row's contextual slot (the bait strip's place) SHALL show a page strip; tapping a page SHALL paint that page and become the entry's remembered page. The transport prev/next arrows (and plain arrow keys) SHALL move pages within a live PDF/deck entry, stepping screens only at the page boundaries. | `new: overlay` |
 | FR-013 | For image and PDF entries the transport SHALL offer an icon-only fit toggle at the start (left) of the transport row, cycling contain → width → height → contain. Its glyphs SHALL be the owner's directional set — four diagonal arrows pointing outward to the corners for contain, left-and-right arrows for width, up-and-down arrows for height — morphing between modes; the entry's fit SHALL be remembered (FR-003). The toggle SHALL also be bound to the dock's fit shortcut — `T` while an image or PDF entry is live, mirroring the projector's contextual `T` (spec 158) — and SHALL be listed in the dock's keyboard menu (keysheet). | `new: overlay` |
 | FR-014 | The transport SHALL have a second row, directly above it and below the next-entry strip, containing only a spring-back joystick pad, centred horizontally and carrying no text. It SHALL appear — morphing in — only while the live entry is an image or PDF whose current fit overflows, and morph out when it does not. The pad pans in straight directions only — up, down, left, right: the dominant drag axis wins and the other locks to centre. Holding the nub displaced SHALL pan at a rate proportional to displacement on that axis, clamped at the edges; releasing SHALL spring the nub to centre and stop dead. The pad is mouse/pointer-only; no keyboard binding. | `new: overlay` |
 | FR-015 | Pan SHALL clamp to the measured overflow on each axis (natural size scaled by the current fit against the source box; overflows under 2px ignored). Changing fit SHALL recenter the pan; neither fit nor pan SHALL be offered for decks or video. | `new: overlay` |
 | FR-016 | Overflow and pan detection SHALL be recomputed on load, page change, fit change and source resize, from the same scaled-size arithmetic the projector's fit uses. | `new: overlay` |
 | FR-017 | The dock SHALL gain no new panel and no section; the entry list and expanded entries SHALL be unchanged. Media controls SHALL exist only in the transport rows (main row contextual slot, plus FR-014's conditional row). | `new: overlay` |
-| FR-018 | The main transport row's navigation (prev/next entry) SHALL keep its current meaning for every entry kind, media included; the contextual slot SHALL show verses for songs and the edition chip for passages exactly as today, and media controls only while a media entry is live. | `new: overlay` |
+| FR-018 | The main transport row's navigation (prev/next entry) SHALL keep its current meaning for every entry kind, except that within a live PDF/deck entry the arrows move pages first (FR-012); the contextual slot SHALL show verses for songs and the edition chip for passages exactly as today, and media controls only while a media entry is live. While a media entry is on air the eye (hide) control SHALL be disabled — media entries cannot be hidden — and on a live video entry Space SHALL toggle play/pause instead of hide/show, listed in the Media group of the dock's keyboard menu alongside the fit shortcut. | `new: overlay` |
 | FR-019 | Entry and file changes SHALL propagate without refreshing any page: the source SHALL resolve its held entry by identity on the same ≤10 s re-read the overlay uses, and the dock SHALL keep its existing freshness poll, so new entries appear and replaced files take over on the held source. | `new: overlay` |
+| FR-020 | The source SHALL paint a fullscreen placeholder instead of a blank page: **empty** (nothing held, the held entry at rest, or the display hidden), **loading** (bytes in flight), and **error** showing the failure's message; placeholders SHALL morph in and out. | `new: overlay` |
 
 ### Key Entities
 
@@ -258,13 +259,18 @@ Measured from `obs-dock.css` at preview build:
   .45` disabled, all transitioned on `var(--ease)` (200ms
   `cubic-bezier(.32,.72,.28,1)`); the fit toggle's active face is the
   transchip's own `aria-pressed` face. The pad's crosshair sits under the
-  nub (nub stacks above it); pad hover is the same focus border.
+  nub (nub stacks above it); pad hover is the same focus border. Dragging
+  the nub toward an edge scrolls the content that way (down reveals the
+  bottom). The pause prompt is the reading confirmations' shape in dock
+  tokens: centred card over a dimmed layer, Enter confirms, Escape or a
+  scrim click stays.
 - **States**: pad row hidden (no overflow / wrong family) · morphing in/out ·
   nub centred · nub held displaced (any of 4 directions, axis-locked to the
   overflowing axis) · pan clamped at an edge · page chip current ·
   downloading (byte state in transport) · missing (byte state, source
-  transparent) · video playing/paused/ended · switch prompt open (dock
-  keyboard focus trapped by the prompt, Escape = stay). Hover/focus/active
+  placeholder) · source placeholder empty/loading/error morphing in/out ·
+  video playing/paused/ended · switch prompt open (dock keyboard focus
+  trapped by the prompt, Escape = stay). Hover/focus/active
   faces reuse the transport buttons' existing rules.
 - **Motion**: pad row morphs in/out as a height animation (the bandswap
   pattern: clipped row growing/shrinking `0fr → 1fr`) over `200ms
@@ -375,6 +381,16 @@ Measured from `obs-dock.css` at preview build:
   at 16px → A: first boldened (rejected by the owner), then spread
   corner-to-corner with thin 1.8 strokes at 18px so the four arrows stay
   separate (UI/UX); width/height arrows thinned to match.
+- Q (post-implementation fixes, owner list 2026-12-12): nub direction,
+  transport gap, page arrows, placeholders, guard coverage, keysheet
+  group, unhideable media, Space play/pause → A: nub inverted (drag toward
+  an edge scrolls that way); pad row moved out of the transport grid so its
+  collapsed state leaves no gap; prev/next move PDF/deck pages with screen
+  stepping only at boundaries; fullscreen empty/loading/error placeholders
+  morph in/out (FR-020); guard extended to Hide/stop and Go To stepping;
+  fit + play/pause shortcuts live in a Media keysheet group mirroring the
+  projector's contextual groupings; eye disabled while a media entry is on
+  air and Space toggles video playback on video entries (FR-010/012/018).
 
 ## Open questions
 

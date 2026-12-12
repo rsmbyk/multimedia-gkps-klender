@@ -171,6 +171,17 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         dock.keyboard.press('Enter')
         dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
         self.assertNotEqual(self._raw(dock), before)
+        # the eye (hide/stop) verb is guarded too: live entry is text now, so
+        # with playback seeded again the eye click prompts before hiding
+        dock.evaluate(
+            "() => localStorage.setItem('gkps-media-info', JSON.stringify("
+            "{entry_key: 'media-1', playing: true, position_s: 9}))")
+        before = self._raw(dock)
+        dock.locator('#blankBtn').click()
+        expect_prompt()
+        dock.locator('#mediaPromptStay').click()
+        dock.wait_for_selector('#mediaSwitchPrompt[hidden]', state='attached')
+        self.assertEqual(self._raw(dock), before)
         context.close()
 
     def _close_browser(self):

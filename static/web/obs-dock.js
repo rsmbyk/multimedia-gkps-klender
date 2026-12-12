@@ -576,6 +576,21 @@
     /* The transport steps what is on air: the go to while one is up, the service
        otherwise (FR-015). */
     if (state.goto) { stepGoto(delta); return; }
+    /* PDF/deck entries page first (spec 276): the arrows move pages within
+       the live entry and only step screens at the page boundaries — and
+       only while the media screen itself is live, not at its trailing rest. */
+    var liveMedia = liveMediaEntry();
+    var onMediaScreen = mediaFamilyOfScreen276(dock.screens[state.screen]);
+    if (onMediaScreen && liveMedia && (liveMedia.family === 'pdf' || liveMedia.family === 'slides')) {
+      var minfo = readMediaInfo276();
+      if (minfo && minfo.entry_key === liveMedia.key && minfo.page_count) {
+        var wantPage = (minfo.page || 1) + delta;
+        if (wantPage >= 1 && wantPage <= minfo.page_count) {
+          writeMediaCmd276({entry_key: liveMedia.key, page: wantPage});
+          return;
+        }
+      }
+    }
     var base = state.service === dock.service ? state.screen : -1;
     var list = dock.stops;
     var at = list.indexOf(base);
@@ -1524,6 +1539,9 @@
     blankBtn.setAttribute('aria-pressed', dock.on ? 'false' : 'true');
     var title = dock.on ? 'Hide words'
       : (dock.goto ? 'Show words' : 'Display this service');
+    /* Media entries cannot be hidden while they are on air (spec 276). */
+    blankBtn.disabled = !!(dock.on && !dock.goto && liveMediaEntry());
+    if (blankBtn.disabled) title = 'Media on screen cannot be hidden';
     blankBtn.title = title;
     blankBtn.setAttribute('aria-label', title);
 
@@ -2114,7 +2132,19 @@
     if (key === 'Home') { event.preventDefault(); edgeOf(unit, false); return; }
     if (key === 'End') { event.preventDefault(); edgeOf(unit, true); return; }
     if (ctrl) return;                                   /* leave other combos alone */
-    if (key === ' ') { event.preventDefault(); blankBtn.click(); return; }
+    if (key === ' ') {
+      event.preventDefault();
+      /* On a live video entry Space is play/pause, as on the projector;
+         everywhere else it keeps its show/hide meaning (spec 276). */
+      var liveVideo = liveMediaEntry();
+      if (dock.on && liveVideo && liveVideo.family === 'video') {
+        var vinfo = readMediaInfo276();
+        writeMediaCmd276({entry_key: liveVideo.key, intent: vinfo && vinfo.playing ? 'pause' : 'play'});
+      } else {
+        blankBtn.click();
+      }
+      return;
+    }
     if (key === 't' || key === 'T') {
       var liveMedia = liveMediaEntry();
       if (liveMedia && (liveMedia.family === 'image' || liveMedia.family === 'pdf')) cycleFit();
@@ -2767,6 +2797,9 @@
     var origGoTo = gkpsDisplay.goTo;
     var origBack = gkpsDisplay.back;
     var origRelease = gkpsDisplay.release;
+    var origHide = gkpsDisplay.hide;
+    var origResume = gkpsDisplay.resume;
+    var origStepGoto = gkpsDisplay.stepGoto;
     gkpsDisplay.show = function (service, screen) {
       guardMove276(entryKeyForCall276(Number(service), Number(screen) || 0),
                    function () { origShow(service, screen); });
@@ -2786,6 +2819,20 @@
     };
     gkpsDisplay.release = function () {
       guardMove276(null, function () { origRelease(); });
+    };
+    /* The stop (eye) verb and its keyboard twin Space route through hide —
+       guard them too; resume keeps the place, so it only prompts when the
+       return would land on a different entry than the held video. */
+    gkpsDisplay.hide = function () {
+      guardMove276(null, function () { origHide(); });
+    };
+    gkpsDisplay.resume = function () {
+      var st = gkpsDisplay.read();
+      guardMove276(entryKeyForCall276(st.service, st.screen),
+                   function () { origResume(); });
+    };
+    gkpsDisplay.stepGoto = function (position) {
+      guardMove276('__goto__', function () { origStepGoto(position); });
     };
     switchBtn.addEventListener('click', function (event) {
       var info = readMediaInfo276();
