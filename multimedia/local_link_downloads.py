@@ -102,6 +102,10 @@ def validate_public_https(url, resolver=None):
     return parsed
 
 
+NATIVE_DOCS_HOSTS = frozenset({'docs.google.com'})
+NATIVE_DOC_FORMATS = {'presentation': 'pptx', 'document': 'pdf', 'spreadsheets': 'pdf'}
+
+
 def classify_link(url):
     parsed = _split(url)
     host = parsed.hostname.lower().rstrip('.')
@@ -111,7 +115,24 @@ def classify_link(url):
         return {'service': 'youtube', 'label': 'YouTube'}
     if host in DRIVE_HOSTS:
         return {'service': 'google-drive', 'label': 'Google Drive'}
+    if host in NATIVE_DOCS_HOSTS and re.match(r'/(presentation|document|spreadsheets)/d/[^/]+', parsed.path):
+        return {'service': 'google-drive', 'label': 'Google Drive'}
     return {'service': 'direct', 'label': 'Direct link'}
+
+
+def google_download_url(url, classified):
+    """The fetchable URL for a Google link: uc-download for Drive files, /export for native Docs files."""
+    if classified['service'] != 'google-drive':
+        return url.strip()
+    parsed = _split(url)
+    if parsed.hostname.lower().rstrip('.') in NATIVE_DOCS_HOSTS:
+        match = re.match(r'/(presentation|document|spreadsheets)/d/([^/]+)', parsed.path)
+        kind, file_id = match.group(1), match.group(2)
+        if not re.fullmatch(r'[A-Za-z0-9_-]{5,}', file_id or ''):
+            raise InvalidLink('This Google link does not name a file.')
+        return (f'https://docs.google.com/{kind}/d/{urllib.parse.quote(file_id, safe="")}'
+                f'/export?format={NATIVE_DOC_FORMATS[kind]}')
+    return drive_download_url(url)
 
 
 def drive_download_url(url):
@@ -436,7 +457,7 @@ def parse_link(url, *, fetch_headers=None, extract_info=None, resolver=None):
             'detail': {'title': title, 'duration_seconds': info.get('duration'),
                        'quality': choice['quality_label']},
         }
-    normalized = drive_download_url(url) if classified['service'] == 'google-drive' else url.strip()
+    normalized = google_download_url(url, classified)
     headers = (fetch_headers or (lambda u: _head_headers(u, resolver=resolver)))(normalized)
     size = headers.get('size')
     return {
@@ -518,7 +539,7 @@ def fetch_link_file(url, work_dir, *, cancel_event=None, progress=None, on_plan=
                 url, choice, work_dir, cancel_event=cancel_event, progress=progress)
             return dest, filename, classified['label']
 
-        normalized = drive_download_url(url) if classified['service'] == 'google-drive' else url.strip()
+        normalized = google_download_url(url, classified)
         headers = (fetch_headers or (lambda u: _head_headers(u, resolver=resolver)))(normalized)
         filename = _declared_filename(headers, url)
         if on_plan:

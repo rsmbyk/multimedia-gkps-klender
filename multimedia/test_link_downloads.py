@@ -16,6 +16,7 @@ from multimedia.local_link_downloads import (
     LinkDownloadError,
     choose_format,
     download_youtube_streams,
+    google_download_url,
     classify_link,
     drive_download_url,
     fetch_link_file,
@@ -107,6 +108,18 @@ class LinkValidationTests(TestCase):
         with self.assertRaisesRegex(InvalidLink, 'folder'):
             drive_download_url('https://drive.google.com/drive/folders/AbC-123_x')
 
+    def test_native_docs_copy_links_export_to_a_library_format(self):
+        cases = [
+            ('https://docs.google.com/presentation/d/AbC-123_x/edit?usp=drive_link', 'pptx'),
+            ('https://docs.google.com/document/d/AbC-123_x/edit', 'pdf'),
+            ('https://docs.google.com/spreadsheets/d/AbC-123_x/view', 'pdf'),
+        ]
+        for url, fmt in cases:
+            with self.subTest(url=url):
+                classified = classify_link(url)
+                self.assertEqual(classified['service'], 'google-drive')
+                self.assertTrue(google_download_url(url, classified).endswith(f'/export?format={fmt}'))
+
     def test_plain_filename_strips_paths_controls_and_bounds_length(self):
         self.assertEqual(plain_filename('C:\\evil\\..\\song.mp3'), 'song.mp3')
         self.assertEqual(plain_filename('a/b\x01c.mp4'), 'bc.mp4')
@@ -131,6 +144,21 @@ class LinkParseTests(TestCase):
         headers = lambda url: {'filename': 'big.mp4', 'content_type': 'video/mp4', 'size': 200_000_001}  # noqa: E731
         parsed = parse_link('https://cdn.example.org/x', fetch_headers=headers, resolver=PUBLIC)
         self.assertFalse(parsed['fits'])
+
+    def test_native_slides_parse_uses_the_export_url(self):
+        seen = {}
+
+        def headers(url):
+            seen['url'] = url
+            return {'filename': 'Deck.pptx', 'content_type':
+                    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                    'size': 4096}
+
+        parsed = parse_link('https://docs.google.com/presentation/d/AbC-123_x/edit?usp=drive_link',
+                            fetch_headers=headers, resolver=PUBLIC)
+        self.assertEqual(parsed['service'], 'Google Drive')
+        self.assertEqual(parsed['name'], 'Deck.pptx')
+        self.assertTrue(seen['url'].endswith('/export?format=pptx'))
 
     def test_drive_folder_link_is_refused_at_parse(self):
         with self.assertRaisesRegex(InvalidLink, 'folder'):

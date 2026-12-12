@@ -124,7 +124,10 @@ byte count and the signatures are binding.
 
 Limits of the first version: Google Drive folder links are refused (copy a link to the file
 itself); Drive files must be shared "anyone with the link" — private shares cannot be
-fetched without credentials, which the companion deliberately does not handle. WhatsApp
+fetched without credentials, which the companion deliberately does not handle. Native
+Google Slides, Docs, and Sheets files work from their normal Copy link too: the companion
+downloads Google's export of the file (Slides as PPTX, Docs and Sheets as PDF) instead of
+the editor page the link opens in a browser. WhatsApp
 files still arrive by saving them to the computer and uploading, as there is no per-file
 link to paste. Fetching is HTTPS-only and refuses private or loopback destinations, so a
 pasted link cannot make the companion probe the local network.
