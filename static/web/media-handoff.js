@@ -16,15 +16,23 @@
   const glyph = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
   let token = '', connected = false, transfers = [], retrying = [], files = [], online = {}, session = null, source = 'library', lastCloudAt = 0;
   const $ = id => document.getElementById(id);
+  /* A refusal from below the view (CSRF, a proxy, a 500) arrives as HTML; naming the
+     HTTP status beats surfacing the JSON parser's complaint about `<!DOCTYPE`. */
   const json = (url, options) => fetch(url, Object.assign({ cache: 'no-store' }, options || {})).then(async response => {
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error || 'Transfer unavailable');
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = null; }
+    if (!response.ok) throw Error((data && data.error) || ('Transfer unavailable (HTTP ' + response.status + ')'));
+    if (!data) throw Error('Transfer unavailable');
     return data;
   });
   const local = (path, options) => json(endpoint + path, Object.assign({ mode: 'cors' }, options || {}));
   const write = (path, method, body) => local(path, { method, headers: { 'Content-Type': 'application/json', 'X-GKPS-Media-Token': token }, body: body === undefined ? undefined : JSON.stringify(body) });
   const csrf = () => (document.cookie.match(/(?:^|; )csrftoken=([^;]*)/) || [])[1] || '';
-  const post = (url) => json(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': decodeURIComponent(csrf()) } });
+  const post = (url, body) => json(url, {
+    method: 'POST', credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body),
+    headers: Object.assign({ 'X-CSRFToken': decodeURIComponent(csrf()) }, body === undefined ? {} : { 'Content-Type': 'application/json' })
+  });
   function close(dialog) {
     if (!dialog.open) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return dialog.close();
@@ -144,9 +152,12 @@
       }
     } catch (_) { /* Retry on the next poll/reconnect. */ }
   }
-  async function share(sha) {
+  async function share(sha, file) {
     if (!token) await poll();
-    const permission = await post('/media-library/cloud/' + sha + '/begin/');
+    /* The file's own metadata lets the server register a local file it has never
+       seen (spec 285); a registered identity simply agrees with it. */
+    const permission = await post('/media-library/cloud/' + sha + '/begin/',
+      file ? { sha256: sha, size: file.size, family: file.family, name: file.name } : undefined);
     if (!permission.online) await write('/transfers', 'POST', Object.assign({ direction: 'upload' }, permission));
     lastCloudAt = 0;
     poll();

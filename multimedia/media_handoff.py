@@ -70,7 +70,7 @@ def begin_share(media):
     from django.db import transaction
     with transaction.atomic():
         share = MediaShare.objects.select_for_update().filter(media=media).first()
-        if share and share.status == 'available' and share.expires_at > timezone.now():
+        if share and share.status == 'available' and share.expires_at and share.expires_at > timezone.now():
             return None, share
         key = object_key(media.sha256)
         token = secrets.token_urlsafe(32)
