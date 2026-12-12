@@ -1,16 +1,16 @@
 ---
 id: ITEM-301
-status: in-progress
+status: in-review
 title: 'Show service media in the OBS media scenes'
 type: feat
 priority: P1
 effort: L
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 spec: ../specs/276-obs-media-source/spec.md
 branch: feat/276-obs-media-source
-pr:
-issue:
+pr: #717
+issue: #716
 closed_at:
 closed_reason:
 bump:

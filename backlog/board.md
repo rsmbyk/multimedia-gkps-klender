@@ -47,7 +47,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-301](./items/ITEM-301-obs-media-source.md) | Show service media in the OBS media scenes | A second, listen-only OBS source in the media scenes follows the dock's last pointed media entry and holds it across songs; dock transport gains page strip, video transport, fit toggle, joystick and a playing-video switch guard | feat | P1 | L | [276](../specs/276-obs-media-source/spec.md) | 2026-12-12 |
 
 ## Ready
 
@@ -60,6 +59,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-301](./items/ITEM-301-obs-media-source.md) | Show service media in the OBS media scenes | A second, listen-only OBS source in the media scenes follows the dock's last pointed media entry and holds it across songs; dock transport gains page strip, video transport, fit toggle, D-pad pan and a playing-video switch guard | feat | P1 | L | [276](../specs/276-obs-media-source/spec.md) | [#717](https://github.com/rsmbyk/multimedia-gkps-klender/pull/717) | 2026-12-12 |
 
 ## Done
 
