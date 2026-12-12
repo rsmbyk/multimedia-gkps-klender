@@ -92,7 +92,8 @@
   }
 
   var info = {entry_key: null, sha256: null, page_count: null, page: 1,
-              fit: 'contain', playing: false, position_s: 0, overflow: {x: 0, y: 0}};
+              fit: 'contain', playing: false, play_blocked: false,
+              position_s: 0, overflow: {x: 0, y: 0}};
   function publish(force) {
     var now = Date.now();
     if (!force && now - lastInfoAt < 800) return;
@@ -272,12 +273,15 @@
         else pauseVideo();
       });
       host.appendChild(el);
-      /* Stream by identity instead of downloading the whole blob first:
-         the companion only serves verified files at this address, and a
-         large worship clip would otherwise sit dead for its full download
-         time before play could even begin. The projector keeps the blob
-         loader; this page is the streaming surface. */
-      videoCtl = window.GKPSMediaVideo.attach(host, {
+      /* Blob-load by identity, like the projector: a direct <video src> to
+         the companion URL is refused by Chromium's media pipeline (its
+         application/octet-stream + nosniff response), however fast the
+         download is. The fetch completes during standby preparation, and a
+         play pressed meanwhile is honoured on ready (onReady below). */
+      window.GKPSMediaVideo.load(candidate.sha, signal).then(function (url) {
+        if (token !== loadToken) { URL.revokeObjectURL(url); return; }
+        heldUrls.push(url);
+        videoCtl = window.GKPSMediaVideo.attach(host, {
           onReady: function () {
             if (token !== loadToken) return;
             videoReady = true;
@@ -291,6 +295,7 @@
           onError: fail,
           onPlayback: function (playingNow) {
             info.playing = playingNow;
+            if (playingNow) info.play_blocked = false;
             if (!playingNow) savePosition();
             publish(true);
           },
@@ -300,7 +305,8 @@
             publish(true);
           }
         });
-        videoCtl.setUrl('http://127.0.0.1:63174/v1/files/' + candidate.sha);
+        videoCtl.setUrl(url);
+      }).catch(fail);
     } else {
       el = document.createElement('canvas');
       el.className = 'media-el';
@@ -340,7 +346,12 @@
     var p = v.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === 'AbortError') return;   /* interrupted by a newer command */
-      info.playing = false; publish(true);
+      info.playing = false;
+      /* Chrome blocks unmuted play() without activation in this document
+         (a dock press in another tab carries none): tell the dock, which
+         tells the operator to click the video itself. */
+      if (err && err.name === 'NotAllowedError') info.play_blocked = true;
+      publish(true);
     });
   }
 
