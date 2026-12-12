@@ -215,28 +215,28 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         focusables = source.evaluate(
             "() => document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]').length")
         self.assertEqual(focusables, 0)
-        images = source.locator('#mediaStage img').count()
+        images = source.locator('#mediaStage .media-host img').count()
         self.assertEqual(images, 0)
         context.close()
 
     def test_media_source_holds_held_entry_across_a_song_entry(self):
         context, dock, source = self._open_pair()
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         self._wait_info(source, 'media-')
-        held_src = source.evaluate("() => document.querySelector('#mediaStage img').src")
+        held_src = source.evaluate("() => document.querySelector('#mediaStage .media-host img').src")
         self._project(dock, self.TEXT)
         source.wait_for_timeout(700)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         self.assertEqual(
-            source.evaluate("() => document.querySelector('#mediaStage img').src"), held_src)
+            source.evaluate("() => document.querySelector('#mediaStage .media-host img').src"), held_src)
         context.close()
 
     def test_media_source_paints_nothing_when_bytes_are_missing_locally(self):
         context, dock, source = self._open_pair(missing=('a' * 64,))
         self._project(dock, self.IMAGE)
         source.wait_for_timeout(900)
-        self.assertEqual(source.locator('#mediaStage img:visible').count(), 0)
+        self.assertEqual(source.locator('#mediaStage .media-host img:visible').count(), 0)
         context.close()
 
     def test_deck_has_no_fit_toggle_or_pad_row(self):
@@ -466,7 +466,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
     def test_pan_clamps_to_overflow_and_recenters_on_fit_change(self):
         context, dock, source = self._open_pair()
         self._project(dock, self.PORTRAIT)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         dock.locator('#fitChip').click()   # width
         dock.wait_for_function(
             "() => document.getElementById('mediaPadRow').classList.contains('is-open')")
@@ -511,7 +511,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self.assertFalse(dock.locator('#baitStrip').is_visible())   # no baits on a text entry
         self.assertFalse(dock.locator('#fitChip').is_visible())
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         self.assertTrue(dock.locator('#fitChip').is_visible())
         self.assertFalse(dock.locator('#mediaVideoCtl').is_visible())
         self._project(dock, self.VIDEO)
@@ -526,7 +526,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         context, dock, source = self._open_pair()
         old_sha, new_sha = 'a' * 64, 'd' * 64
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         self.assertEqual(self._info(source)['sha256'], old_sha)
 
         def swapped(route):
@@ -538,7 +538,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "([sha]) => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.sha256 === sha; }", arg=[new_sha])
         source.wait_for_function(
-            "() => { const img = document.querySelector('#mediaStage img');"
+            "() => { const img = document.querySelector('#mediaStage .media-host img');"
             " return img && img.naturalWidth === 300; }")
         context.close()
 
@@ -553,9 +553,13 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         context, dock, source = self._open_pair()
         source.wait_for_function(
             "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
-        self.assertEqual(self._placeholder(source)['title'], 'No media')
+        # empty state is branding only: washed GKPS logo, no title text shown
+        self.assertTrue(source.evaluate(
+            "() => { const l = document.getElementById('mediaPlaceholderLogo');"
+            " const t = document.getElementById('mediaPlaceholderTitle');"
+            " return l && !l.hidden && t.hidden; }"))
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         source.wait_for_function(
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         dock.locator('#nextBtn').click()   # the entry's trailing rest
@@ -569,7 +573,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " const hz = Number(getComputedStyle(document.querySelector('.media-host')).zIndex);"
             " return pz > hz; }"))
         dock.locator('#prevBtn').click()   # back to the media screen
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         source.wait_for_function(
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         context.close()
@@ -579,7 +583,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         at rest, the class stays put across poll cycles (no blink)."""
         context, dock, source = self._open_pair()
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         dock.locator('#nextBtn').click()   # trailing rest: empty placeholder
         source.wait_for_function(
             "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
@@ -755,5 +759,5 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_selector('.entryrow')
         source.goto(self.live_server_url + '/obs/source/media')
         self._project(dock, self.IMAGE)
-        self._wait_painted(source, '#mediaStage img')
+        self._wait_painted(source, '#mediaStage .media-host img')
         context.close()

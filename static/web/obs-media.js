@@ -31,6 +31,7 @@
   var phTitle = document.getElementById('mediaPlaceholderTitle');
   var phMsg = document.getElementById('mediaPlaceholderMsg');
   var phSpinner = document.getElementById('mediaSpinner');
+  var phLogo = document.getElementById('mediaPlaceholderLogo');
   var PH_ICONS = {
     empty: '<svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9"/></svg>',
     error: '<svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 7 43 40H5z"/><path d="M24 19v9"/><circle cx="24" cy="33.5" r="1.4" fill="currentColor" stroke="none"/></svg>'
@@ -50,7 +51,11 @@
         phMsg.textContent === (msg || '')) return;
     placeholderEl.dataset.kind = kind;
     phIcon.innerHTML = kind === 'error' ? PH_ICONS.error : PH_ICONS.empty;
-    phIcon.style.display = kind === 'loading' ? 'none' : '';
+    phIcon.style.display = (kind === 'loading' || kind === 'empty') ? 'none' : '';
+    /* Empty state is branding only: the washed GKPS logo, no text. */
+    if (phLogo) phLogo.hidden = kind !== 'empty';
+    phTitle.hidden = kind === 'empty';
+    phMsg.hidden = kind === 'empty';
     phSpinner.hidden = kind !== 'loading';
     phTitle.textContent = kind === 'loading' ? 'Loading media'
       : kind === 'error' ? 'Media unavailable' : 'No media';

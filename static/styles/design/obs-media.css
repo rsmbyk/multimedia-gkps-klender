@@ -47,6 +47,8 @@ html, body.obs-media {
   transition: opacity var(--ease), transform var(--ease);
 }
 .media-placeholder.is-shown { opacity: 1; transform: none; }
+.media-placeholder__logo { display: block; width: min(38cqh, 340px); height: auto; opacity: .22; }
+.media-placeholder__logo[hidden] { display: none; }
 .media-placeholder__icon { display: block; color: #8f8c82; }
 .media-placeholder[data-kind="error"] .media-placeholder__icon { color: var(--danger); }
 .media-placeholder__icon svg { width: 72px; height: 72px; }
