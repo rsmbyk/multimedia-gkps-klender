@@ -1,6 +1,6 @@
 ---
 id: ITEM-304
-status: in-review
+status: done
 title: 'Editing a settled fill-in reopens its form filled with its settled values'
 type: fix
 priority: P2
@@ -11,8 +11,8 @@ spec: specs/280-edit-fill-in-prefill
 branch: fix/280-edit-fill-in-prefill
 pr: 719
 issue: 718
-closed_at:
-closed_reason:
+closed_at: 2026-12-12
+closed_reason: merged into develop (PR #719)
 bump: patch
 release_version: —
 ---
