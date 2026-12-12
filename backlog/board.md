@@ -48,7 +48,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-307](./items/ITEM-307-share-unregistered-media.md) | Share online fails for local files the server has never registered | Identities exist only after a saved media entry, so companion files that never reached a save 404 as HTML at begin-share and the alert shows a JSON parse error; 6 of 15 files on the reporting machine cannot be shared | fix | P1 | S | [285](../specs/285-share-unregistered-media/spec.md) | 2026-12-13 |
+
 
 ## Ready
 
@@ -60,6 +60,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-307](./items/ITEM-307-share-unregistered-media.md) | Share online fails for local files the server has never registered | Identities exist only after a saved media entry, so companion files that never reached a save 404 as HTML at begin-share and the alert shows a JSON parse error; 6 of 15 files on the reporting machine cannot be shared | fix | P1 | S | [285](../specs/285-share-unregistered-media/spec.md) | [#730](https://github.com/rsmbyk/multimedia-gkps-klender/pull/730) | 2026-12-13 |
 
 ## Done
 

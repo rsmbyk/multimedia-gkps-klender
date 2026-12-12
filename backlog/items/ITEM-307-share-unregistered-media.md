@@ -1,6 +1,6 @@
 ---
 id: ITEM-307
-status: in-progress
+status: in-review
 title: 'Share online fails for local files the server has never registered'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-13
 updated: 2026-12-13
 spec: specs/285-share-unregistered-media
 branch: fix/285-share-unregistered-media
-pr:
+pr: 730
 issue: 728
 closed_at:
 closed_reason:
