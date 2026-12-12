@@ -1,6 +1,6 @@
 ---
 id: ITEM-308
-status: backlog
+status: done
 title: 'Re-picking the same song resets verses; new song Save stays disabled after verse 1 auto-selects'
 type: fix
 priority: P2
@@ -9,11 +9,11 @@ created: 2026-12-13
 updated: 2026-12-13
 spec: specs/286-song-verse-picker-reset-and-save-gate
 branch: fix/286-song-verse-picker-reset-and-save-gate
-pr:
-issue:
-closed_at:
-closed_reason:
-bump:
+pr: 732
+issue: 731
+closed_at: 2026-12-13
+closed_reason: merged into develop (PR #732)
+bump: patch
 release_version:
 ---
 
