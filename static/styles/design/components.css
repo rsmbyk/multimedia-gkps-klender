@@ -707,6 +707,7 @@ body:has(#editorModal[open]) #generateModal {
    scroll the editor under it, and hold the document still while any dialog is open
    (spec 257). */
 :root:has(dialog[open]) { overflow: hidden; }
+#previewModal,
 dialog[open],
 .editor__content,
 .editor__date-calendar,
@@ -717,6 +718,10 @@ dialog[open],
 .service-media__list,
 .generate__body,
 .choose__list { overscroll-behavior: contain; }
+/* The preview dialog is a native top-layer dialog, but the reading page's sidebars
+   (.chapters at z-index 41) would still intercept clicks aimed at the preview body
+   if the dialog were not in the top layer; keep the modal's own layer above them. */
+#previewModal { z-index: 2147483647; }
 /* The scroll belongs in here, not on the page behind: a dialog taller than the
    viewport scrolls the document it sits over, which is the scrollbar everybody
    notices and nobody wants. */
@@ -768,7 +773,7 @@ dialog[open],
 .media-entry__upload-icon { font-size: 36px; color: var(--focus); }
 .media-entry__upload-btn { margin-top: 5px; padding: 9px 15px; border: 1px solid var(--active-bg); border-radius: 9px; background: var(--active-bg); color: var(--active-ink); font-weight: 600; cursor: pointer; }
 .media-entry__upload-btn:hover { filter: brightness(1.12); box-shadow: 0 4px 12px #0002; }
-.media-entry__note { padding: 12px 0 0; }
+.media-entry__note { padding: 12px 0 0; width: fit-content; max-width: 100%; margin-inline: auto; text-align: center; }
 .media-entry__existing { color: var(--focus) !important; font-weight: 650; }
 .media-entry__file-icon { width: 54px; height: 54px; border-radius: 8px; display: grid; place-items: center; color: var(--focus); background: color-mix(in srgb, var(--focus) 12%, var(--canvas)); }
 .media-entry__file-icon svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1193,7 +1198,7 @@ dialog[open],
    the flex main axis, so justify-content:flex-end packs the row to the LEFT — that
    was the left-aligned-footer regression. With order the row keeps its right-packing
    and only the sequence changes, whatever order the markup already uses. */
-.editor__actions:has(.editor__save):not(:has(.editor__delete)) .editor__cancel,
+.editor__actions:has(.editor__save):not(:has(.editor__delete)):not(:has(.editor__preview)) .editor__cancel,
 .editor__actions:has(.editor__danger--confirm) .editor__cancel {
   order: -1;
 }
@@ -1228,6 +1233,25 @@ dialog[open],
 .editor__cancel:disabled, .editor__danger:disabled {
   opacity: .5; cursor: not-allowed;
 }
+/* The modal's own preview: the same quiet outline as Cancel, with the eye the
+   control is for, and the action slot before Cancel (spec 280). */
+.editor__preview {
+  height: 38px; padding: 0 14px; border-radius: 9px;
+  border: 1px solid var(--divider); background: none; color: var(--ink);
+  font: 600 13.5px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.editor__preview svg { width: 15px; height: 15px; flex: none; }
+.editor__preview:hover:not(:disabled) { border-color: var(--focus); background: var(--icon-hover-bg); }
+.editor__preview:active:not(:disabled) { background: color-mix(in srgb, var(--focus) 14%, var(--icon-hover-bg)); }
+.editor__preview:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.editor__preview:disabled { opacity: .5; cursor: not-allowed; }
+.editor__preview-status { margin: 0 auto 0 0; font: 400 12px/18px var(--font-sans); color: var(--head-ink); }
+.editor__actions:has(.editor__preview) { justify-content: flex-start; }
+.editor__actions:has(.editor__preview) .editor__preview { order: 0; }
+.editor__actions:has(.editor__preview) .editor__cancel { order: 1; margin-left: auto; }
+.editor__actions:has(.editor__preview) .editor__save { order: 2; }
 /* The verse delete is unavailable, not a half-lit danger button (spec 232):
    neutral tokens, faded like every other disabled control so it cannot be
    mistaken at a glance for the solid ghost beside it. */
@@ -2774,6 +2798,7 @@ kbd {
   max-width: none; max-height: none; border: 0;
   background: rgba(20, 20, 18, .30); padding: 24px;
 }
+.preview__confirm-layer:not(:popover-open) { display: none; }
 :root[data-theme="light"] .preview__confirm-layer { background: rgba(20, 20, 18, .30); }
 .preview__confirm {
   box-sizing: border-box; width: min(448px, 100%); padding: 22px 22px 20px;
@@ -2861,19 +2886,6 @@ kbd {
 }
 .preview__gap:disabled { cursor: default; }
 .preview__gap:disabled:hover span { opacity: 0; }
-/* A read-only split must not draw the gap's hover affordance at all: the label is hidden,
-   but the marker would still answer the pointer as if a break could be added or removed. */
-.preview__split[data-can-edit="false"] .preview__gap,
-.preview__split[data-can-edit="false"] .preview__gap:hover::before,
-.preview__split[data-can-edit="false"] .preview__gap:focus-visible::before {
-  cursor: default;
-  pointer-events: none;
-}
-.preview__split[data-can-edit="false"] .preview__gap:hover::before,
-.preview__split[data-can-edit="false"] .preview__gap:focus-visible::before {
-  border-top: 0;
-  background: none;
-}
 .preview__panel[hidden] { display: none; }
 
 .entry__add-btn {

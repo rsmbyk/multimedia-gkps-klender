@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
+
 ### Changed
 
 - **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)
@@ -26,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Projector media screens show they are loading.** While an image, audio, video, PDF or slide
+  entry loads or renders on the projector, a quiet ring now sits centred where the media will
+  appear instead of blank canvas; it clears when the media paints, gives way to the missing-file
+  glyph on failure, and never shows on rests or while the display is off. (spec 280, ITEM-304)
 - **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
   image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
   the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,

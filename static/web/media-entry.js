@@ -150,6 +150,7 @@
     function sync() {
       var item = selected[active] || (isEdit ? selected.library : null);
       save.disabled = !item;
+      form.dispatchEvent(new Event('change', {bubbles: true}));
       var showSelected = !!selected.upload;
       if (isEdit && selected.library && active !== 'library' && selected.library.sha256 !== currentHash) showSelected = true;
       form.querySelector('[data-media-prompt]').hidden = showSelected;
@@ -159,15 +160,17 @@
         form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(uploaded.family);
         form.querySelector('[data-media-selected-name]').textContent = uploaded.chosenName;
         form.querySelector('[data-media-selected-meta]').textContent = names[uploaded.family] + ' · ' + formatSize(uploaded.size);
-        form.querySelector('[data-media-existing]').hidden = !uploaded.reused;
+        form.querySelector('[data-media-existing]').hidden = !(uploaded.reused || uploaded.library);
         var filename = form.querySelector('[data-media-library-name]');
-        filename.hidden = !uploaded.reused;
-        filename.textContent = uploaded.reused ? 'Library filename: ' + uploaded.name : '';
+        filename.hidden = !(uploaded.reused || uploaded.library);
+        filename.textContent = (uploaded.reused || uploaded.library) ? 'Library filename: ' + uploaded.name : '';
         form.querySelector('[data-media-note]').textContent = uploaded.reused
           ? 'This entry will use ' + uploaded.name + '. No second file copy will be made.'
-          : uploaded.online
-            ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
-            : "The file will be copied to this computer's Media Library when the entry is saved.";
+          : uploaded.library
+            ? "This file is in this computer's Media Library."
+            : uploaded.online
+              ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
+              : "The file will be copied to this computer's Media Library when the entry is saved.";
         if (isEdit) form.querySelector('[data-media-note]').textContent += ' The current file stays in the library.';
       } else if (isEdit && selected.library && selected.library.sha256 !== currentHash) {
         var libraryItem = selected.library;
@@ -268,7 +271,7 @@
       } catch (problem) {
         if (form.isConnected) {
           libraryList.replaceChildren();
-          libraryList.classList.remove('is-empty');
+          libraryList.classList.add('is-empty');
           var unavailable = document.createElement('div');
           unavailable.className = 'media-entry__empty';
           unavailable.setAttribute('role', 'status');
@@ -394,6 +397,48 @@
     drop.ondragover = function (event) { event.preventDefault(); drop.classList.add('is-dragging'); };
     drop.ondragleave = function () { drop.classList.remove('is-dragging'); };
     drop.ondrop = function (event) { event.preventDefault(); drop.classList.remove('is-dragging'); choose(event.dataTransfer.files[0]); };
+    function label(family) { return names[family] || family; }
+    /* The identity behind the form's current media: a file chosen but not saved is a
+       blob URL (the browser's copy), a library file is its sha256. Preview reads it
+       directly instead of waiting for the save. */
+    function source() {
+      var item = selected[active] || (isEdit ? selected.library : null);
+      if (!item) return null;
+      var file = item.sourceFile || null;
+      return {
+        mode: file ? 'blob' : 'sha',
+        source: file ? URL.createObjectURL(file) : item.sha256,
+        filename: (file && file.name) || item.name || '',
+        title: item.name || (file && file.name) || '',
+        family: item.family || '',
+        size: item.size || 0
+      };
+    }
+    async function ensureInLibrary(file) {
+      try {
+        var local = await status();
+        return await responseJson(await fetch(helper + '/import', {
+          method: 'POST', mode: 'cors', body: file,
+          headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': file.name }
+        }));
+      } catch (problem) { return null; }
+    }
+    async function previewEntry(form) {
+      var entry = source(form);
+      var item = selected[active] || (isEdit ? selected.library : null);
+      if (entry && entry.family === 'slides' && item && item.sourceFile) {
+        var imported = await ensureInLibrary(item.sourceFile);
+        if (imported) {
+          imported.library = true;
+          selected.upload = imported;
+          sync();
+          entry = source(form);
+        }
+      }
+      return entry;
+    }
+    window.gkpsMediaEntry = {wire: wire, label: label, source: source, previewEntry: previewEntry};
+
     if (prefilled) selectTab('library');
     refreshLibrary();
     sync();

@@ -1520,6 +1520,183 @@
     });
   }
 
+  /* ---------- the form's Preview control ------------------------------------ */
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function previewField(form, name) {
+    var field = form.querySelector('[name="' + name + '"]');
+    return field ? field.value : '';
+  }
+
+  /* The values the preview endpoint needs, read from the same controls the form
+     submits (the pickers write hidden selects, the verses are checkboxes). */
+  function previewPayload(form) {
+    var kind = form.dataset.entryForm;
+    if (kind === 'text') {
+      return {kind: 'text', entry: form.dataset.entryId || '',
+        title: previewField(form, 'title'),
+        text: previewField(form, 'text'),
+        default_screen_mode: previewField(form, 'default_screen_mode') || 'multi_line'};
+    }
+    if (kind === 'scripture') {
+      return {kind: 'scripture', entry: form.dataset.entryId || '',
+        book_translation: previewField(form, 'book_translation'),
+        chapter: previewField(form, 'chapter'),
+        verse_start: previewField(form, 'verse_start'),
+        verse_end: previewField(form, 'verse_end')};
+    }
+    if (kind === 'song') {
+      return {kind: 'song', entry: form.dataset.entryId || '',
+        song: previewField(form, 'song'),
+        verses: [].map.call(form.querySelectorAll('[name="verses"]:checked'), function (input) {
+          return input.value;
+        })};
+    }
+    return null;
+  }
+
+  /* Media has no server-side copy until the save imports it, so the markup is
+     built here from the file or library item the form holds (spec 280). */
+  function mediaPreviewMarkup(form, entry) {
+    entry = entry || (window.gkpsMediaEntry && window.gkpsMediaEntry.source(form));
+    if (!entry) return '';
+    var label = window.gkpsMediaEntry.label(entry.family) || 'Media';
+    var title = entry.filename || entry.title || label;
+    var inline = entry.mode === 'blob';
+    var attribute = inline ? ' data-preview-inline="true"' : '';
+    var head = '<p class="preview__ref">' + escapeHtml(title) + '</p>';
+    if (entry.family === 'slides' && inline) {
+      return head
+        + '<div class="preview__media-note" role="status"><span>'
+        + 'Slides chosen for this entry will render here once the file is saved to the Media Library.</span></div>';
+    }
+    if (entry.family === 'image') {
+      return head
+        + '<div class="preview__image" data-preview-image="' + escapeHtml(entry.source) + '"' + attribute + '>'
+        + '<img alt="' + escapeHtml(title) + '" hidden>'
+        + '<div class="preview__image-unavailable" role="status">'
+        + '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9M12 5l24 38"/></svg>'
+        + '<span>Image unavailable on this computer</span></div></div>';
+    }
+    if (entry.family === 'audio') {
+      return head
+        + '<div class="preview__audio" data-preview-audio="' + escapeHtml(entry.source) + '"' + attribute + '>'
+        + '<div class="audio-player" hidden>'
+        + '<button type="button" class="audio-player__play" data-audio-play aria-label="Play audio"></button>'
+        + '<div class="audio-player__timeline">'
+        + '<div class="audio-player__filename">' + escapeHtml(title) + '</div>'
+        + '<input class="audio-player__seek" data-audio-seek type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek audio">'
+        + '<div class="audio-player__times"><span data-audio-elapsed>0:00</span><span class="audio-player__separator">/</span><span data-audio-total>0:00</span></div>'
+        + '</div></div>'
+        + '<div class="preview__audio-unavailable" role="status" hidden>'
+        + '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><path d="m12 5 24 38M19 18v13m0-13 12-3v13m-12 3c-6 0-6 7 0 7s6-7 0-7m12-3c-6 0-6 7 0 7s6-7 0-7"/></svg>'
+        + '<span>Audio unavailable on this computer</span></div></div>';
+    }
+    if (entry.family === 'video') {
+      return head
+        + '<div class="preview__video" data-preview-video="' + escapeHtml(entry.source) + '"' + attribute + '>'
+        + '<div class="preview__video-frame">'
+        + '<video class="preview__video-element" playsinline preload="metadata" hidden></video>'
+        + '<button type="button" class="preview__video-overlay-play" data-video-play aria-label="Play video"></button>'
+        + '</div>'
+        + '<div class="preview__video-controls">'
+        + '<button type="button" class="preview__video-play" data-video-play aria-label="Play video"></button>'
+        + '<input class="preview__video-seek" data-video-seek type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek video">'
+        + '</div>'
+        + '<div class="preview__video-meta"><span class="preview__video-filename">' + escapeHtml(title) + '</span><span><span data-video-elapsed>0:00</span> / <span data-video-total>0:00</span></span></div>'
+        + '</div>'
+        + '<div class="preview__video-unavailable" role="status" hidden>'
+        + '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><path d="m20 17 12 7-12 7zM12 5l24 38"/></svg>'
+        + '<span>Video unavailable on this computer</span></div>';
+    }
+    if (entry.family === 'pdf') {
+      return head
+        + '<div class="preview__pdf" data-preview-pdf="' + escapeHtml(entry.source) + '"' + attribute + '>'
+        + '<div class="preview__pdf-page"><canvas aria-label="PDF page"></canvas></div>'
+        + '<div class="preview__pdf-controls" hidden><button type="button" data-pdf-prev aria-label="Previous PDF page">←</button><span data-pdf-count aria-live="polite"></span><button type="button" data-pdf-next aria-label="Next PDF page">→</button></div>'
+        + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 4h17l9 9v27H11a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM28 4v9h9M15 23h15M12 6l27 36"/></svg><span>PDF unavailable on this computer</span></div>'
+        + '</div>';
+    }
+    if (entry.family === 'slides') {
+      if (entry.mode === 'blob') {
+        return head
+          + '<div class="preview__media-note" role="status"><span>'
+          + 'Slides chosen for this entry will render here once the file is saved to the Media Library.</span></div>';
+      }
+      return head
+        + '<div class="preview__pdf" data-preview-slides="' + escapeHtml(entry.source) + '">'
+        + '<div class="preview__pdf-preparing" role="status">Preparing slides…</div>'
+        + '<div class="preview__pdf-page"><canvas aria-label="PowerPoint slide"></canvas></div>'
+        + '<div class="preview__pdf-controls" hidden><button type="button" data-pdf-prev aria-label="Previous slide">←</button><span data-pdf-count aria-live="polite"></span><button type="button" data-pdf-next aria-label="Next slide">→</button></div>'
+        + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="3"/><path d="M13 15h22M13 33h22M17 25l5-5 4 4 5-5M12 5l27 38"/></svg><span>PowerPoint unavailable on this computer</span></div>'
+        + '</div>';
+    }
+    return '';
+  }
+
+  function previewStatus(form) {
+    return form.querySelector('[data-preview-status]');
+  }
+
+  function showPreviewStatus(form, message) {
+    var status = previewStatus(form);
+    if (!status) return;
+    status.textContent = message || '';
+    status.hidden = !message;
+  }
+
+  async function openFormPreview(form, button) {
+    showPreviewStatus(form, '');
+    var kind = form.dataset.entryForm;
+    if (kind === 'media') {
+      var entry = window.gkpsMediaEntry && window.gkpsMediaEntry.previewEntry
+        ? await window.gkpsMediaEntry.previewEntry(form)
+        : (window.gkpsMediaEntry && window.gkpsMediaEntry.source(form));
+      var markup = mediaPreviewMarkup(form, entry);
+      if (!markup) { showPreviewStatus(form, 'Choose a file to preview.'); return; }
+      window.gkpsPreview.open(markup, button, false);
+      return;
+    }
+    fetch('/editor/entry/preview/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch'},
+      body: JSON.stringify(previewPayload(form))
+    }).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.text();
+    }).then(function (html) {
+      window.gkpsPreview.open(html, button, false);
+    }).catch(function () {
+      showPreviewStatus(form, 'The preview could not be opened. Your entry was not changed.');
+    });
+  }
+
+  function wireEntryPreview(scope) {
+    Array.prototype.forEach.call(scope.querySelectorAll('form[data-entry-form]'), function (form) {
+      var button = form.querySelector('[data-entry-preview]');
+      var save = form.querySelector('.editor__save');
+      if (!button || !save) return;
+      function sync() {
+        button.disabled = save.disabled;
+        if (button.disabled) showPreviewStatus(form, '');
+      }
+      form.addEventListener('input', sync);
+      form.addEventListener('change', sync);
+      sync();
+      button.addEventListener('click', function (event) {
+        if (button.disabled) return;
+        event.preventDefault();
+        openFormPreview(form, button);
+      });
+    });
+  }
+
   function wire(scope, options) {
     wirePickerMenus(scope);
     wireScripture(scope, options);
@@ -1530,6 +1707,7 @@
     wireLegacySave(scope);
     wireScreenMode(scope);
     if (window.gkpsMediaEntry) window.gkpsMediaEntry.wire(scope);
+    wireEntryPreview(scope);
   }
 
   /* editors.js swaps the form back in after a 400; that copy needs wiring too. */
