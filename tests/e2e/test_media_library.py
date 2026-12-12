@@ -57,6 +57,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                                             kind=ServiceEntryKind.TEXT, text='Opening words')
                 ServiceEntry.objects.create(tatib=self.service, order_number=3,
                                             kind=ServiceEntryKind.SECTION_BREAK)
+        if self._testMethodName == 'test_share_online_registers_a_file_the_server_has_never_seen':
+            # Before Playwright starts its loop (ORM calls are sync-only after it):
+            # the whole point is that Django has never seen this fingerprint.
+            self.assertFalse(MediaIdentity.objects.filter(pk='9' * 64).exists())
         if self._testMethodName in ('test_share_online_from_fresh_library_page_sends_csrf_token',):
             self.share_media = MediaIdentity.objects.create(
                 sha256='a' * 64, byte_count=2048, family='pdf', display_filename='notes.pdf')
@@ -512,6 +516,90 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertTrue(captured.get('x-csrftoken'))
         self.assertEqual(alerts, [])
         begin_share.assert_called_once()
+
+    def test_share_online_registers_a_file_the_server_has_never_seen(self):
+        # spec 285: the companion lists the file, Django has no identity for it —
+        # Share sends the file's metadata to begin and no alert is raised.
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        sha = '9' * 64
+        sample = {'sha256': sha, 'name': 'local-only.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-10-17T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1, 'total_size': 2048,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample]}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        alerts = []
+        page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
+        share = page.locator('.media-library__cloud-button[title="Share online"]')
+        expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
+        share_url = self.live_server_url + reverse('web-media-share', args=[sha, 'begin'])
+
+        with patch('multimedia.web.reading.views.media_handoff.begin_share',
+                   return_value=(None, SimpleNamespace(
+                       expires_at=datetime(2026, 10, 25, tzinfo=timezone.utc)))) as begin_share:
+            with page.expect_response(share_url) as response_info:
+                share.click()
+            sent = json.loads(response_info.value.request.post_data or '{}')
+
+        self.assertEqual(response_info.value.status, 200)
+        self.assertEqual(sent, {'sha256': sha, 'size': 2048, 'family': 'pdf', 'name': 'local-only.pdf'})
+        self.assertEqual(alerts, [])
+        begin_share.assert_called_once()
+        # The identity the server loaded/registered for begin-share (DB persistence
+        # itself is the unit case's proof; ORM calls are sync-only inside Playwright).
+        media = begin_share.call_args.args[0]
+        self.assertEqual((media.pk, media.byte_count, media.family, media.display_filename),
+                         (sha, 2048, 'pdf', 'local-only.pdf'))
+
+    def test_share_online_alert_names_the_status_when_the_server_answers_html(self):
+        # spec 285 FR-005: a refusal below the view (here stubbed as Django's HTML
+        # 404 page) alerts the HTTP status, not a JSON parse error.
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        sample = {'sha256': 'a' * 64, 'name': 'notes.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-10-17T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1, 'total_size': 2048,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample]}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.route('**/media-library/cloud/*/begin/', lambda route: route.fulfill(
+            status=404, content_type='text/html',
+            body='<!DOCTYPE html>\n<html lang="en"><body><h1>Not Found</h1></body></html>'))
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        alerts = []
+        page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
+        share = page.locator('.media-library__cloud-button[title="Share online"]')
+        expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
+        share.click()
+        for _ in range(50):
+            if alerts:
+                break
+            page.wait_for_timeout(100)
+        self.assertEqual(alerts, ['Transfer unavailable (HTTP 404)'])
 
     def test_service_media_status_dialog_has_ordered_availability(self):
         page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
