@@ -47,6 +47,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-304](./items/ITEM-304-projector-media-loading.md) | Projector media screens show a loading indicator instead of blank | While a media entry loads or renders on the projector the stage shows a centred ring — the Go To spinner at stage size — instead of blank canvas; it ends on ready, on the missing glyph, and never shows on rests or display-off | feat | P2 | S | feat/280-projector-media-loading | 2026-12-12 |
 
 ## Ready
 
