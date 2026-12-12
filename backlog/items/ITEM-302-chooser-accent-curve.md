@@ -1,6 +1,6 @@
 ---
 id: ITEM-302
-status: backlog
+status: in review
 title: 'The Generate chooser chosen-option accent curves with the row'
 type: fix
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-12
 updated: 2026-12-12
 spec: specs/278-chooser-accent-curve
 branch: feat/278-chooser-accent-curve
-pr: —
+pr: #712
 issue: —
 closed_at: —
 closed_reason: —
