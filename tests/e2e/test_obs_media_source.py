@@ -540,6 +540,12 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         self.assertEqual(self._placeholder(source)['kind'], 'empty')
+        # the placeholder stacks above the held media (hit-testing skips it:
+        # pointer-events none by design, so compare stacking directly)
+        self.assertTrue(source.evaluate(
+            "() => { const pz = Number(getComputedStyle(document.getElementById('mediaPlaceholder')).zIndex);"
+            " const hz = Number(getComputedStyle(document.querySelector('.media-host')).zIndex);"
+            " return pz > hz; }"))
         dock.locator('#prevBtn').click()   # back to the media screen
         self._wait_painted(source, '#mediaStage img')
         source.wait_for_function(

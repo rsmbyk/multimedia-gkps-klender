@@ -18,6 +18,7 @@ html, body.obs-media {
 .media-host {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 .media-el {
@@ -33,6 +34,7 @@ html, body.obs-media {
 .media-placeholder {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
   align-content: center;
