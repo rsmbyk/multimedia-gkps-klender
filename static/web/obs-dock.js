@@ -2522,6 +2522,9 @@
   }
   function maybeReconcile276(m) {
     if (!m || mediaComp276.busy || mediaComp276.files[m.sha]) return;
+    var now = Date.now();
+    if (mediaComp276.lastTry && now - mediaComp276.lastTry < 5000) return;
+    mediaComp276.lastTry = now;
     mediaComp276.busy = true;
     refreshCompanion276().then(function () {
       if (mediaComp276.files[m.sha]) { mediaComp276.busy = false; paintMediaTransport(); return null; }

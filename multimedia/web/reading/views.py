@@ -2118,10 +2118,12 @@ def obs_dock(request):
             service.long_date = search_lib.format_date_long(service.date)
             service.is_today = service.date == today
         groups.append({'key': key, 'label': label, 'services': rows})
-    return render(request, 'reading/obs_dock.html', {
+    response = render(request, 'reading/obs_dock.html', {
         'groups': groups,
         'page_title': 'Dock — Service Entries',
     })
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 def obs_overlay(request):
@@ -2143,7 +2145,9 @@ def obs_media(request):
     only in media scenes, so OBS scene composition decides when the
     congregation sees it; this page never knows which scene it is in.
     """
-    return render(request, 'reading/obs_media.html', {'page_title': 'Media'})
+    response = render(request, 'reading/obs_media.html', {'page_title': 'Media'})
+    response['Cache-Control'] = 'no-store'   # a passive OBS page must never run stale JS
+    return response
 
 
 def obs_blank(request):
