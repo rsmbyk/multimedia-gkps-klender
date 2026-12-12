@@ -200,11 +200,11 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
             .getAnimations().map(animation => animation.finished))""")
         return page
 
-    def link_download_page(self):
+    def link_download_page(self, active=False):
         """The library against a mock companion with stateful link-download endpoints (spec 284)."""
         sample = {'sha256': 'a' * 64, 'name': 'notes.pdf', 'family': 'pdf', 'size': 2048,
                   'uploaded_at': '2026-12-13T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
-        state = {'started': False}
+        state = {'started': False, 'cancelled': False}
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
 
         def companion(route):
@@ -230,17 +230,22 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
             elif url.endswith('/link-downloads'):
                 state['started'] = True
                 payload = {'job_id': 1}
+            elif url.endswith('/transfers/1') and route.request.method == 'DELETE':
+                state['cancelled'] = True
+                payload = {'cancelled': True}
             elif url.endswith('/transfers'):
+                status = 'cancelled' if state['cancelled'] else ('active' if active else 'completed')
                 jobs = [{'id': 1, 'direction': 'download', 'sha256': sample['sha256'],
-                         'name': 'notes.pdf', 'size': 2048, 'bytes_done': 2048,
-                         'status': 'completed', 'automatic': 0,
+                         'name': 'notes.pdf', 'size': 2048,
+                         'bytes_done': 1024 if active or state['cancelled'] else 2048,
+                         'status': status, 'automatic': 0,
                          'started_at': '2026-12-13T12:00:00+00:00',
                          'ended_at': '2026-12-13T12:00:05+00:00', 'error': None,
                          'source_url': 'https://drive.google.com/file/d/AbC-123_x/view',
                          'service': 'Google Drive'}] if state['started'] else []
                 payload = {'transfers': jobs, 'retrying': []}
             elif url.endswith('/files') or url.endswith('/references'):
-                payload = {'files': [sample] if state['started'] else []}
+                payload = {'files': [sample] if state['started'] and not active else []}
             else:
                 payload = {'error': 'Not found'}
             route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
@@ -281,6 +286,20 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.keyboard.press('Escape')
         expect(page.locator('#mediaTransfersDialog')).not_to_be_visible()
         expect(page.locator('#mediaFileList')).to_contain_text('notes.pdf')
+
+    def test_link_download_can_be_stopped_from_the_transfers_dialog(self):
+        page = self.link_download_page(active=True)
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        page.locator('#mediaLinkParse').click()
+        page.locator('#mediaLinkBegin').click()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
+        row = page.locator('#mediaTransfersList .media-transfers__row').first
+        stop = row.locator('.media-transfers__stop')
+        expect(stop).to_be_visible()
+        stop.click()
+        expect(row).to_contain_text('Cancelled')
+        expect(stop).to_be_hidden()
 
     def test_add_from_link_known_oversize_disables_begin_with_the_reason(self):
         page = self.link_download_page()

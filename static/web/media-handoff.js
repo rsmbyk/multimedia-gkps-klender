@@ -123,7 +123,21 @@
         });
         main.append(source);
       }
-      row.append(mark, main); host.append(row);
+      row.append(mark, main);
+      if (t.status === 'active' && !t.automatic) {
+        const stop = document.createElement('button');
+        stop.type = 'button';
+        stop.className = 'media-transfers__stop';
+        stop.textContent = '×';
+        stop.title = t.direction === 'upload' ? 'Stop upload' : 'Stop download';
+        stop.setAttribute('aria-label', stop.title + ' of ' + t.name);
+        stop.addEventListener('click', function () {
+          stop.disabled = true;
+          write('/transfers/' + t.id, 'DELETE').then(poll).catch(function () { stop.disabled = false; });
+        });
+        row.append(stop);
+      }
+      host.append(row);
     };
     /* The rail is a progress popover, not the history: it keeps its active rows and its seen divider and
        draws no age heading (spec 146, FR-014). */

@@ -509,6 +509,19 @@ class LinkJobTests(TestCase):
         self.assertEqual(job_id, existing)
         fetch.assert_not_called()
 
+    def test_link_job_can_be_cancelled_while_running(self):
+        def fake_fetch(url, work_dir, cancel_event=None, **kw):
+            while not cancel_event.wait(0.02):
+                pass
+            raise LinkCancelled()
+
+        with patch('multimedia.local_transfers.fetch_link_file', side_effect=fake_fetch):
+            job_id = self.manager.start_link_download('https://cdn.example.org/slow.mp4')
+            self.assertTrue(self.manager.cancel(job_id))
+            row = self.wait_for_status(job_id)
+        self.assertEqual(row['status'], 'cancelled')
+        self.assertEqual(self.library.list_files(), [])
+
     def test_folder_link_is_refused_before_a_job_starts(self):
         with self.assertRaisesRegex(InvalidLink, 'folder'):
             self.manager.start_link_download('https://drive.google.com/drive/folders/AbC-123_x')
