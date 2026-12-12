@@ -59,12 +59,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-301](./items/ITEM-301-obs-media-source.md) | Show service media in the OBS media scenes | A second, listen-only OBS source in the media scenes follows the dock's last pointed media entry and holds it across songs; dock transport gains page strip, video transport, fit toggle, D-pad pan and a playing-video switch guard | feat | P1 | L | [276](../specs/276-obs-media-source/spec.md) | [#717](https://github.com/rsmbyk/multimedia-gkps-klender/pull/717) | 2026-12-12 |
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-301](./items/ITEM-301-obs-media-source.md) | Show service media in the OBS media scenes | A second, listen-only OBS source in the media scenes follows the dock's last pointed media entry and holds it across songs; dock transport gains page strip, video transport, fit toggle, D-pad pan and a playing-video switch guard | feat | P1 | L | [276](../specs/276-obs-media-source/spec.md) | develop via [#717](https://github.com/rsmbyk/multimedia-gkps-klender/pull/717) | 2026-12-12 |
 | [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | develop via [#715](https://github.com/rsmbyk/multimedia-gkps-klender/pull/715) | 2026-12-12 |
 | [ITEM-302](./items/ITEM-302-chooser-accent-curve.md) | The Generate chooser chosen-option accent curves with the row | The chosen option's 3px accent follows the row's 10px corner like the notification toast, instead of a straight slab clipped by the corner. | fix | P2 | S | [278](../specs/278-chooser-accent-curve/spec.md) | develop via [#712](https://github.com/rsmbyk/multimedia-gkps-klender/pull/712) | 2026-12-12 |
 | [ITEM-301](./items/ITEM-301-reading-keyboard-navigation.md) | Keyboard navigation in the reading surface | One Tab stop per control group, arrows inside it: the rail first, then the modals, the pickers and the lists — the page counted 1037 stops, 873 of them before the stage's first control | feat | P1 | L | [276](../specs/276-reading-keyboard-navigation/spec.md) | develop via [#709](https://github.com/rsmbyk/multimedia-gkps-klender/pull/709) | 2026-12-11 |
