@@ -40,7 +40,14 @@
      out over the stage instead of leaving a blank page. */
   function showPlaceholder(kind, msg) {
     if (!placeholderEl) return;
-    if (kind === 'none') { placeholderEl.classList.remove('is-shown'); phKind = null; return; }
+    if (kind === 'none') {
+      if (phKind === null) return;
+      placeholderEl.classList.remove('is-shown'); phKind = null; return;
+    }
+    /* Already showing this state: the 10 s poll re-asserts it every cycle,
+       and remove+re-add would restart the fade into a visible blink. */
+    if (phKind === kind && placeholderEl.classList.contains('is-shown') &&
+        phMsg.textContent === (msg || '')) return;
     placeholderEl.dataset.kind = kind;
     phIcon.innerHTML = kind === 'error' ? PH_ICONS.error : PH_ICONS.empty;
     phIcon.style.display = kind === 'loading' ? 'none' : '';

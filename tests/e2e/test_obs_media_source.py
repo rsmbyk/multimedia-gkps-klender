@@ -574,6 +574,25 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
         context.close()
 
+    def test_placeholder_does_not_remorph_on_poll_cycles(self):
+        """The 10 s re-read must not restart the placeholder fade: once shown
+        at rest, the class stays put across poll cycles (no blink)."""
+        context, dock, source = self._open_pair()
+        self._project(dock, self.IMAGE)
+        self._wait_painted(source, '#mediaStage img')
+        dock.locator('#nextBtn').click()   # trailing rest: empty placeholder
+        source.wait_for_function(
+            "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
+        source.evaluate(
+            "() => { window.__phFlips = 0;"
+            " const el = document.getElementById('mediaPlaceholder');"
+            " new MutationObserver(() => {"
+            "   if (!el.classList.contains('is-shown')) window.__phFlips++;"
+            " }).observe(el, {attributes: true, attributeFilter: ['class']}); }")
+        source.wait_for_timeout(1600)      # >5 poll cycles at the test interval
+        self.assertEqual(source.evaluate("() => window.__phFlips"), 0)
+        context.close()
+
     def test_loading_placeholder_while_bytes_in_flight_then_paints(self):
         context, dock, source = self._open_pair(hold=(self.pdf_sha,))
         self._project(dock, self.PDF)
