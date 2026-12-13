@@ -1,6 +1,6 @@
 ---
 id: ITEM-307
-status: in-review
+status: done
 title: 'Add a media file to the Media Library from a link'
 type: feat
 priority: P1
@@ -11,9 +11,9 @@ spec: specs/284-media-link-download
 branch: feat/284-media-link-download
 pr: 733
 issue: 729
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-13
+closed_reason: merged into develop (PR #733)
+bump: minor
 release_version:
 ---
 
