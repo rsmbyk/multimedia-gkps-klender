@@ -1909,19 +1909,25 @@ def _tatib_stage(service):
                         'pk': row.pk, 'entry': True, 'txt': row.get_kind_display()})
             continue
         if kind_key == 'note':
-            # Spec 287: the heading is the cue line itself; there is no body
-            # to show on the stage (resolve() is ('', '') for a note).
+            # Specs 287/289: the note reads like an untitled text entry —
+            # body paragraphs, no heading — while resolve() stays ('', '') so
+            # no display surface ever paints its words.
             note_text = (row.text or '').strip()
+            paras, clipped = _clamped_paragraphs(note_text)
             text_count += 1
             items.append({'eos': False, 'anchor': anchor, 'entry': True, 'pk': row.pk,
                           'kind': 'note', 'kind_label': row.get_kind_display(),
-                          'title': note_text, 'option_of': row.parent_id,
-                          'deleted_target': False, 'subtitle': '', 'paras': [],
-                          'clipped': False, 'note': '', 'preview': None,
+                          'title': '', 'option_of': row.parent_id,
+                          'deleted_target': False, 'subtitle': '', 'paras': paras,
+                          'clipped': clipped, 'note': '',
+                          'preview': ({'kind': 'text', 'title': '',
+                                       'paras': _paragraphs(note_text)}
+                                      if clipped else None),
                           'preview_readonly': False, 'after_marker': anchor})
+            label_lines = _label_lines(note_text)[0] or [note_text]
             toc.append({'eos': False, 'anchor': anchor, 'n': text_count,
-                        'label': note_text, 'label_lines': [note_text],
-                        'titled': True, 'pk': row.pk, 'entry': True,
+                        'label': ' '.join(label_lines), 'label_lines': label_lines,
+                        'titled': False, 'pk': row.pk, 'entry': True,
                         'song_label': False, 'song_reference': '', 'song_title': '',
                         'verse_line': '', 'txt': note_text, 'mark': 'note'})
             continue
