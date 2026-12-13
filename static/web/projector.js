@@ -803,6 +803,7 @@
   var cueNext = document.getElementById('cue-next');
   var cueArrow = document.getElementById('cue-arrow');
   var cueNextName = document.getElementById('cue-next-name');
+  var cueCongregation = document.getElementById('cue-congregation');
   var keysButton = document.querySelector('.keys');
   var entryList = document.getElementById('entry-list');
   var entryDismiss = document.getElementById('entry-list-dismiss');
@@ -992,6 +993,7 @@
 
   function renderCue() {
     if (!cue) return;
+    if (cueCongregation) cueCongregation.hidden = true;
     clearRunningCueLabels();
     /* A go to has its own cue even with no service under it, or a service with no
        entries: check the detour before the empty stage can return (spec 227). */
@@ -1053,6 +1055,17 @@
     if (next && next.type === 'text' && next.untitled) makeRunningCueLabel(cueNextName, next.label);
     else cueNextName.textContent = next ? next.label : '';
     cueNext.setAttribute('aria-label', next ? 'Go to next entry: ' + next.label : 'No next entry');
+    /* The mark follows the immediate next screen, not the next entry: a blank
+       rest at the end of this entry is still the next screen and never qualifies. */
+    var nextScreen = screenData[current + 1] || {};
+    var nextEntry = entries[nextScreen.entry_index];
+    var nextHasCongregation = Boolean(nextScreen && !nextScreen.blank
+      && nextEntry && nextEntry.type === 'text'
+      && (nextScreen.lines || []).some(function (line) {
+          return line.voice === 'join' || line.voice === 'assembly';
+      }));
+    if (cueCongregation) cueCongregation.hidden = !nextHasCongregation;
+    if (body) body.classList.toggle('cue-mark', Boolean(cueCongregation && !cueCongregation.hidden));
     fitRunningCueLabels();
     renderEntryList();
   }
@@ -1413,6 +1426,7 @@
   var cueLoading = null;
   function beginGotoLoad(row) {
     gotoBusy = true;
+    body.classList.add('goto-busy');
     findInput.disabled = true;
     if (row && !row.classList.contains('is-loading')) {
       row.classList.add('is-loading');
@@ -1431,6 +1445,7 @@
   }
   function endGotoLoad() {
     gotoBusy = false;
+    body.classList.remove('goto-busy');
     findInput.disabled = false;
     if (findResults && findResults.classList.contains('is-loading')) {
       findResults.classList.remove('is-loading');
@@ -1438,6 +1453,7 @@
       if (spinner) spinner.remove();
     }
     if (cueLoading) { cueLoading.remove(); cueLoading = null; }
+    renderCue();
   }
   /* One guard for every input path: while the Go To is fetching, no key and no click
      reaches the page — the shortcuts, the mouse zones, the cue and the panel itself. */

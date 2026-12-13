@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-12-12
-**slices**: `280-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-13
+**slices**: `288-next-screen-cue`, `280-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -647,3 +647,34 @@ song, passage, break or rest screen, or while the display is off. (spec 280)
 #### Scenario: no load is pending
 - WHEN a text, song, passage, break or rest screen shows, or the display is off
 - THEN no ring is painted anywhere on the stage
+
+### R22 — The screen before a congregational line carries the congregation mark
+
+When the immediate next screen in the projector's screen list is a non-blank text screen
+containing at least one line voiced `join` or `assembly` (spec 059), the projector's
+right-edge shortcuts control SHALL show a speech-bubble mark immediately left of the
+`#keys` keyboard-shortcuts button — the same 34×24 box as that button, kept in bright
+`--on`, non-interactive, outside the corner cue and outside the button, carrying
+`role="img"` and the label `Next screen has a line for the congregation`. The mark SHALL
+follow the immediate next screen even when it starts a new entry, and SHALL be hidden
+with `display: none` when the next screen is blank, is not a text screen, has no
+`join`/`assembly` line, or does not exist. While the mark shows, the corner cue SHALL
+reserve 42px (the mark's box plus its 8px gap) in its right constraint so the next-entry
+button clears the mark; while a Go To fetch is active the mark SHALL yield to the loading
+ring and re-evaluate when the load ends. The projected screen SHALL NOT change. (spec 288)
+
+#### Scenario: the next screen is congregational
+- WHEN the current screen's immediate next screen is a text screen with a `join`/`assembly` line
+- THEN the mark shows immediately left of the keyboard button, bright, 34×24
+
+#### Scenario: the next screen starts a new entry
+- WHEN the next screen is the first screen of a new text entry with a congregational line
+- THEN the mark shows on the current screen
+
+#### Scenario: no congregational next screen
+- WHEN the next screen is blank, a song, passage or media screen, leader-only text, or absent
+- THEN no mark is painted and the cue is unchanged
+
+#### Scenario: a Go To fetch is active
+- WHEN a Go To load is in flight
+- THEN the mark is hidden and the loading ring is the only loading signal; the mark re-evaluates when the load ends

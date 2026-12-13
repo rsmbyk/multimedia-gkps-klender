@@ -471,6 +471,22 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue-translation:active { color: var(--on); }
   .cue-progress { color: var(--on); }
   .cue-progress:not(:empty)::before { content: "·"; margin: 0 .42em 0 .32em; color: var(--whisper); }
+  /* The operator-facing mark for a next screen with a congregational line.
+     Part of the right-edge shortcuts control: same 34x24 box as the
+     keyboard button beside it, 8px to its left, kept in bright --on. */
+  .cue-congregation {
+    position: absolute; right: 74px; bottom: 20px; z-index: 5;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 24px; color: var(--on);
+  }
+  .cue-congregation[hidden] { display: none; }
+  .cue-congregation svg { display: block; width: 34px; height: 24px; }
+  /* FR-006: while the mark is shown, the cue reserves its 34px box + 8px gap so the
+     next-entry button clears the mark at narrow widths (34 + 8 = 42px). */
+  body.projector.cue-mark .cue { right: calc(66px + 10vw + 42px); }
+  /* FR-006: the Go To ring owns the slot while a fetch is active; the mark yields. */
+  body.projector.goto-busy .cue-congregation { display: none; }
+  body.projector.controls-idle .cue-congregation { opacity: 0; visibility: hidden; }
   .cue-next {
     display: inline-flex; align-items: center; gap: .18em; margin-left: .26em;
     cursor: url("./cursor-right.svg") 16 16, e-resize; white-space: nowrap;

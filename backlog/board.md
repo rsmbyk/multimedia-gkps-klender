@@ -54,6 +54,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-311](./items/ITEM-311-next-screen-cue.md) | The projector cue never says the next screen has a line for the congregation | The projector's corner cue carries a people/group mark with an accessible label when the next screen has a line spoken by the congregation (`join`/`assembly`), only on the screen immediately before one that does; the mark follows the next screen even when it starts a new entry, and the projected content is unchanged | feat | P2 | S | [288](../specs/288-next-screen-cue/spec.md) | 2026-12-13 |
 
 
 ## In review
