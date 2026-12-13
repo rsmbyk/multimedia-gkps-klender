@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-12-12
-**slices**: `280-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-13
+**slices**: `287-operator-note-entry`, `280-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -647,3 +647,26 @@ song, passage, break or rest screen, or while the display is off. (spec 280)
 #### Scenario: no load is pending
 - WHEN a text, song, passage, break or rest screen shows, or the display is off
 - THEN no ring is painted anywhere on the stage
+
+### R21 — A note paints blank with its text in the corner cue
+
+A note entry SHALL contribute exactly one blank screen, of entry type `note`, whose label is
+the note's whole text. The stage SHALL paint nothing for it. The corner cue SHALL carry the
+text only through the untitled-text running-label treatment — as the main label while the note
+is live and in the next segment while the previous entry is live — with the fitted still copy,
+hover scroll of the full line, and the still copy alone under reduced motion; the next entry's
+accessible name SHALL name the note, and the service-entries panel SHALL list it by its label.
+(spec 287)
+
+#### Scenario: the note is live
+- WHEN the operator steps onto a note
+- THEN the stage is blank, and the cue's main label is the note's text in the running style
+
+#### Scenario: the note is next
+- WHEN the entry before a note is live
+- THEN the cue's next segment shows the note's text in the running style, lit at the rest
+
+#### Scenario: a long note at the cue
+- WHEN a note's line is longer than the cue
+- THEN the still copy truncates with `…`, hovering scrolls the full line, and under reduced
+  motion the still copy never scrolls

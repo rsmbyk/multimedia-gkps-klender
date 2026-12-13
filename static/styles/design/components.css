@@ -2991,19 +2991,19 @@ kbd {
 }
 .entry__empty-hint { margin: 0; color: var(--head-ink); }
 /* one row of square tiles, the kind named by the glyph and the tooltip: the
-   labels were read once and the row reads as a toolbar from then on. Four tracks
-   since the Break kind retired (spec 131) -- a fifth empty track would leave the
-   four tiles off centre. A narrow reading column takes them 3 + 1 rather than
-   shrinking them. */
+   labels were read once and the row reads as a toolbar from then on. Five tracks
+   since the Note kind joined (spec 287) at the same 52px tile -- the row widens
+   to stay centred (300px = 5 × 52 + 4 × 10), as spec 131's four-track row did.
+   A narrow reading column takes them 3 + 2 rather than shrinking them. */
 .entry__empty-actions {
   /* flex, not grid: a template adds two slot tiles, and the row they fall into has to
-     centre itself under the four kind tiles (238px = 4 × 52 + 3 × 10). */
+     centre itself under the five kind tiles (300px = 5 × 52 + 4 × 10). */
   display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-  width: min(100%, 238px); margin: 20px auto 0;
+  width: min(100%, 300px); margin: 20px auto 0;
 }
-/* a reading column too narrow to give four tiles 44px each (238px of body) takes
-   them three and one at full size rather than shrinking them into dots */
-@container (max-width: 300px) {
+/* a reading column too narrow to give the five tiles their row (300px of body)
+   takes them three and two at full size rather than shrinking them into dots */
+@container (max-width: 323px) {
   .entry__empty-actions { width: min(100%, 176px); }
 }
 .entry__empty-btn {

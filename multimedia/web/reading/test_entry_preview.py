@@ -120,6 +120,19 @@ class EntryPreviewEndpointTests(TestCase):
                                 'title': ''})
         self.assertEqual(response.status_code, 400)
 
+    def test_note_preview_renders_the_cue_line(self):
+        response = self.preview({
+            'kind': 'note', 'entry': '',
+            'text': 'Display KJ 255 after the prayer'})
+        self.assertEqual(response.status_code, 200, response.content)
+        html = response.content.decode()
+        self.assertIn('Display KJ 255 after the prayer', html)
+
+    def test_note_preview_needs_its_text(self):
+        response = self.preview({'kind': 'note', 'entry': '', 'text': '   '})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('A note needs its text.', response.content.decode())
+
     def test_unknown_kind_is_rejected(self):
         response = self.preview({'kind': 'section_break', 'entry': ''})
         self.assertEqual(response.status_code, 400)

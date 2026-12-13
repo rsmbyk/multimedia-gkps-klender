@@ -281,6 +281,9 @@ class PageSearchTests(TestCase):
             chapter=5, verse_start=13, verse_end=13, order_number=4)
         tatib.ServiceEntry.objects.create(
             tatib=cls.svc, kind=tatib.ServiceEntryKind.SECTION_BREAK, order_number=5)
+        cls.note = tatib.ServiceEntry.objects.create(
+            tatib=cls.svc, kind=tatib.ServiceEntryKind.NOTE,
+            text='Tampilkan kidung sesudah doa penutup', order_number=6)
 
     @staticmethod
     def targets(rows, key):
@@ -328,6 +331,15 @@ class PageSearchTests(TestCase):
         self.assertEqual(row['meta'], 'Ibadah Minggu \u00b7 Section 1')
         body_rows = search_page('bangkit berdiri')['tatib']
         self.assertIn(f'e{self.votum.pk}', self.targets(body_rows, 'item_order'))
+
+    def test_note_text_matches(self):
+        # Spec 287: a note's text matches as a text entry's body does.
+        rows = search_page('sesudah')['tatib']
+        row = next(row for row in rows
+                   if row['target']['item_order'] == f'e{self.note.pk}')
+        self.assertEqual(row['title'], 'Ibadah Minggu III · Section 2')
+        self.assertEqual(row['target'], {'tatib_id': self.svc.id,
+                                         'item_order': f'e{self.note.pk}'})
 
     def test_untitled_entry_gets_the_section_fallback(self):
         rows = search_page('dikuduskanlah')['tatib']
