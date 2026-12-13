@@ -49,6 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
+
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
@@ -65,6 +66,8 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-308](./items/ITEM-308-song-verse-reset-and-save-gate.md) | Re-picking the same song resets verses; new song Save stays disabled after verse 1 auto-selects | Choosing the same song again rebuilds the verse grid and ticks only verse 1, dropping the selection; a new song entry also leaves Save disabled after the pick though verse 1 is already ticked | fix | P2 | S | [286](../specs/286-song-verse-picker-reset-and-save-gate/spec.md) | develop via [#732](https://github.com/rsmbyk/multimedia-gkps-klender/pull/732) | 2026-12-13 |
+| [ITEM-307](./items/ITEM-307-share-unregistered-media.md) | Share online fails for local files the server has never registered | Identities exist only after a saved media entry, so companion files that never reached a save 404 as HTML at begin-share and the alert shows a JSON parse error; 6 of 15 files on the reporting machine cannot be shared | fix | P1 | S | [285](../specs/285-share-unregistered-media/spec.md) | develop via [#730](https://github.com/rsmbyk/multimedia-gkps-klender/pull/730) | 2026-12-13 |
 | [ITEM-306](./items/ITEM-306-library-poll-blink.md) | Media Library file list blinks every few seconds | The 2-second companion poll dispatches media:status every cycle and the library rebuilds every row unconditionally — idle polls must not redraw the list | fix | P1 | S | [283](../specs/283-library-poll-blink/spec.md) | develop via [#727](https://github.com/rsmbyk/multimedia-gkps-klender/pull/727) | 2026-12-13 |
 | [ITEM-305](./items/ITEM-305-media-row-hover-preview.md) | Media Library file rows: fix the buttons, reveal on hover, click to preview | The cloud and remove buttons stack inside one grid column because their group has no styles; repair the row, show its buttons only on hover/focus (always on touch), and open the file in the existing Preview dialog on a row click | feat | P1 | S | [282](../specs/282-media-row-hover-preview/spec.md) | develop via [#725](https://github.com/rsmbyk/multimedia-gkps-klender/pull/725) | 2026-12-13 |
 | [ITEM-305](./items/ITEM-305-preview-entry-modal.md) | Preview the current value in a service entry's new/edit modal | Every entry modal (text, passage, song, media; create and edit) gains Preview, which opens the existing preview dialog built from the form's current values, read-only, with the button disabled until the form can be previewed. | feat | P2 | M | [281](../specs/281-entry-modal-preview/spec.md) | develop via [#723](https://github.com/rsmbyk/multimedia-gkps-klender/pull/723) | 2026-12-13 |

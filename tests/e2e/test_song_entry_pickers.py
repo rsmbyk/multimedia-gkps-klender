@@ -35,17 +35,22 @@ class SongEntryPickerE2ETests(StaticLiveServerTestCase):
             songs.Verse.objects.create(song=self.song, number=number, lyric=f'bait {number}')
         self.solo = songs.Song.objects.create(book=self.book, number=90, title='Bait Tunggal')
         songs.Verse.objects.create(song=self.solo, number=1, lyric='satu')
+        self.other = songs.Song.objects.create(book=self.book, number=91, title='Lainnya')
+        for number in range(1, 5):
+            songs.Verse.objects.create(song=self.other, number=number, lyric=f'lagi {number}')
         self.void = songs.Song.objects.create(book=self.book, number=901, title='Kosong')
         for number in range(10, 22):
             songs.Song.objects.create(book=self.book, number=number, title=f'Song {number}')
 
-        # the Edit probe needs one stored song entry to open
-        if self._testMethodName == 'test_edit_does_not_grab_the_song_search':
+        # the Edit probes need one stored song entry to open
+        if self._testMethodName in ('test_edit_does_not_grab_the_song_search',
+                                   'test_edit_repicking_same_song_keeps_the_selection'):
             self.stored_verses = list(
-                self.song.verse_set.order_by('number').values_list('pk', flat=True)[:3])
+                self.song.verse_set.order_by('number').values_list('pk', flat=True)[:5])
             tatib.ServiceEntry.objects.create(
                 tatib=self.service, order_number=1, kind=tatib.ServiceEntryKind.SONG,
-                song=self.song, verses=self.stored_verses)
+                song=self.song,
+                verses=[self.stored_verses[0], self.stored_verses[2], self.stored_verses[4]])
 
         self._playwright = sync_playwright().start()
         try:
@@ -80,6 +85,11 @@ class SongEntryPickerE2ETests(StaticLiveServerTestCase):
         page.wait_for_selector('#entry-song-options [data-song]')
         page.locator('#entry-song-options [data-song]').first.click()
         page.wait_for_function("document.querySelector('#id_song').value !== ''")
+
+    def save_state(self, page):
+        return page.evaluate(
+            "() => { const b = document.querySelector('dialog[open] .editor__save');"
+            " return {disabled: b ? b.disabled : null}; }")
 
     def test_search_is_focused_on_open(self):
         page = self._page()
@@ -167,6 +177,67 @@ class SongEntryPickerE2ETests(StaticLiveServerTestCase):
         expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1')
         self.assertEqual(page.locator('#entry-verses input[type=checkbox]').count(), 12)
 
+    def test_repicking_same_song_keeps_the_selection(self):
+        page = self._page()
+        self._open_song(page)
+        self._pick(page, 'KJ 152')
+        tiles = page.locator('#entry-verses .editor__verse-tile')
+        tiles.nth(1).click()
+        tiles.nth(3).click()
+        expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1–2, 4')
+        # choose the same song again through the picker, by its ID
+        current = page.locator('#id_song').input_value()
+        page.locator('#entry-song-search').fill('KJ 152')
+        page.wait_for_selector('#entry-song-options [data-song]')
+        page.locator(f'#entry-song-options [data-song][data-song="{current}"]').first.click()
+        page.wait_for_timeout(600)
+        checked = page.evaluate(
+            "[...document.querySelectorAll('#entry-verses input[type=checkbox]')]"
+            ".filter(i => i.checked).map(i => Number(i.dataset.number))")
+        self.assertEqual(checked, [1, 2, 4])
+        expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1–2, 4')
+
+    def test_edit_repicking_same_song_keeps_the_selection(self):
+        """An Edit form with saved verses 1, 3, 5 keeps them when the song is
+        chosen again (spec 286 US1 case 2)."""
+        page = self._page()
+        row = page.locator('.tatib__item--entry').first
+        row.hover()
+        row.locator('[data-entry-edit]').click()
+        page.wait_for_selector('dialog[open] #entry-song-search')
+        page.wait_for_timeout(250)
+        current = page.locator('dialog[open] #id_song').input_value()
+        page.locator('dialog[open] #entry-song-search').fill('KJ 152')
+        page.wait_for_selector('dialog[open] #entry-song-options [data-song]')
+        page.locator(
+            f'dialog[open] #entry-song-options [data-song][data-song="{current}"]'
+        ).first.click()
+        page.wait_for_timeout(600)
+        checked = page.evaluate(
+            "[...document.querySelectorAll('dialog[open] #entry-verses input[type=checkbox]')]"
+            ".filter(i => i.checked).map(i => Number(i.dataset.number))")
+        self.assertEqual(checked, [1, 3, 5])
+        expect(page.locator('dialog[open] [data-verses-summary]')).to_have_text('Bait 1, 3, 5')
+        self.assertFalse(page.evaluate(
+            "!!(document.querySelector('dialog[open] .editor__save') || {}).disabled"))
+
+    def test_different_song_starts_at_verse_one(self):
+        """A pick of a different song is a fresh set, not the previous song's ticks."""
+        page = self._page()
+        self._open_song(page)
+        self._pick(page, 'KJ 152')
+        tiles = page.locator('#entry-verses .editor__verse-tile')
+        tiles.nth(1).click()
+        tiles.nth(3).click()
+        expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1–2, 4')
+        self._pick(page, 'Lainnya')
+        page.wait_for_timeout(400)
+        checked = page.evaluate(
+            "[...document.querySelectorAll('#entry-verses input[type=checkbox]')]"
+            ".filter(i => i.checked).map(i => Number(i.dataset.number))")
+        self.assertEqual(checked, [1])
+        expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1')
+
     def test_click_and_drag_preview_commit(self):
         page = self._page()
         self._open_song(page)
@@ -198,8 +269,15 @@ class SongEntryPickerE2ETests(StaticLiveServerTestCase):
         self.assertAlmostEqual(panel.bounding_box()['height'], 0, delta=1)
         expect(page.locator('#entry-verses-label')).to_be_hidden()
         self._pick(page, 'Kosong')
-        self.assertAlmostEqual(panel.bounding_box()['height'], 0, delta=1)
-        expect(page.locator('#entry-verses-label')).to_be_hidden()
+        # spec 235: a verse-less pick keeps the section, label and summary row,
+        # with only the summary visible (spec 210's old whole-section hide is superseded).
+        expect(panel).to_be_visible()
+        expect(page.locator('#entry-verses-label')).to_be_visible()
+        expect(page.locator('[data-verses-summary]')).to_have_text('This song has no verses')
+        expect(page.locator('[data-verse-quick]')).to_be_hidden()
+        expect(page.locator('#entry-verses .editor__verse-tile')).to_have_count(0)
+        self.assertTrue(self.save_state(page)['disabled'],
+                        'a verse-less song cannot save')
         page.locator('#entry-song-search').fill('Bait Tunggal')
         page.locator('#entry-song-options [data-song]').first.click()
         expect(panel).to_be_visible()
@@ -215,6 +293,11 @@ class SongEntryPickerE2ETests(StaticLiveServerTestCase):
         self._open_song(page)
         self._pick(page, 'KJ 152')
         page.locator('[data-verse-clear]').click()
+        # The gate is the point of the other pins; this pin is the server's 400
+        # re-render, so the button is enabled for the attempt and the disabled
+        # state is left to test_song_save_disabled_after_clearing_all_verses.
+        page.evaluate(
+            "() => { const b = document.querySelector('dialog[open] .editor__save'); b.disabled = false; }")
         page.get_by_role('button', name='Save', exact=True).click()
         page.wait_for_selector('dialog[open] .editor__verse-tile')
         page.wait_for_timeout(350)

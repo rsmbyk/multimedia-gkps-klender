@@ -130,7 +130,7 @@
       cloudControl.appendChild(node('small', '', remaining + (remaining === 1 ? ' day' : ' days')));
     } else {
       var share = node('button', 'media-library__cloud-button'); share.type = 'button'; share.innerHTML = window.gkpsMediaHandoff ? window.gkpsMediaHandoff.glyph('cloudUp') : '↑'; share.title = 'Share online'; share.setAttribute('aria-label', 'Share ' + file.name + ' online');
-      share.addEventListener('click', function () { if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.share(file.sha256).then(refresh).catch(function (error) { window.alert(error.message); }); });
+      share.addEventListener('click', function () { if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.share(file.sha256, file).then(refresh).catch(function (error) { window.alert(error.message); }); });
       cloudControl.appendChild(share);
     }
     acts.appendChild(cloudControl);

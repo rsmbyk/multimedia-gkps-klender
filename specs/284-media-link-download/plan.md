@@ -87,7 +87,7 @@ static/web/media-library.js          modal wiring; refresh-on-complete via media
 static/web/media-handoff.js          transfers rows: service, source, sized/unsized progress, error text
 static/styles/design/components.css  modal/source-line styles in the existing token language
 Dockerfile                           ffmpeg apt package; yt-dlp pip install (companion image only)
-docs/spec/media-library.md           R11 folded at Fold; docs/local-media-companion.md gains a section
+docs/spec/media-library.md           R12 folded at Fold; docs/local-media-companion.md gains a section
 tests/e2e/test_media_library.py      link-modal cases against the mock companion
 CHANGELOG.md + VERSION               bump minor applied in the delivery commit (C-SDD-VER)
 ```

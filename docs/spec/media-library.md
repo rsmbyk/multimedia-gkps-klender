@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-13
-**slices**: `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -290,7 +290,40 @@ list exactly once. The poll itself, its cadence and the event's shape SHALL NOT 
   arrives, **Then** the list redraws once with the new row and no idle poll blinks.
   (modified 2026-12-13 by `284-media-link-download`)
 
-### R11 — A file can be added to the library from a link, downloaded in the background by the companion
+
+### R11 — A local file can be shared before any entry registers it
+
+Share online SHALL work for every file in the local library, including a file no saved
+service entry ever referenced: the share-begin request carries the file's metadata
+(SHA-256 from the URL, size, family, plain filename), and when no identity exists the
+server SHALL register it under the same validation as `/editor/media/register/` before
+issuing the upload permission; when one exists, supplied metadata SHALL agree with it or
+the share SHALL be refused HTTP 409 naming the fingerprint conflict, and invalid metadata
+SHALL be refused HTTP 400 creating nothing. A begin request with no metadata SHALL keep
+the previous shape for registered files. Every refusal the share-begin endpoint controls
+SHALL answer JSON `{"error": …}` (400/403/404/405/409, 503 unchanged), never an HTML error
+page, and the browser readers that consume share responses SHALL tolerate a non-JSON
+body by naming its HTTP status — a share failure SHALL NOT surface as a JSON parse error.
+A share row with no expiry SHALL read as not live at begin-share, as it already does for
+availability. Live-share idempotence, completion verification and the seven-day expiry
+SHALL NOT change. (spec 285)
+
+**Scenarios**
+
+- **Given** a companion file with no `MediaIdentity` (never saved into an entry), **When**
+  the operator clicks Share online, **Then** its identity is registered from the file's
+  metadata and the signed upload permission is issued.
+- **Given** a registered file, **When** Share is clicked with or without metadata,
+  **Then** the share behaves as before spec 285.
+- **Given** metadata whose size or family disagrees with the stored identity, **When**
+  Share is clicked, **Then** the refusal is HTTP 409 `Fingerprint metadata conflicts.`
+  and no upload starts.
+- **Given** an unknown SHA-256 with no metadata, **When** begin is called, **Then** the
+  answer is HTTP 404 JSON naming that the file is not registered on the server.
+- **Given** a refusal below the view (an HTML error page), **When** the client reads it,
+  **Then** the alert names the HTTP status, e.g. `Transfer unavailable (HTTP 404)`.
+
+### R12 — A file can be added to the library from a link, downloaded in the background by the companion
 
 The Media Library page SHALL offer an Add from link button in its header actions — disabled
 while the companion is unavailable — opening a modal where the operator pastes a link, asks

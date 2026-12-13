@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-13
-**slices**: `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1015,7 +1015,13 @@ the saved verse IDs on an edit. Its other lines SHALL read `Bait` plus a collaps
 (`Bait 1–2`), whatever the size of the selection, and `No verses: keep at least one` when a song's
 boxes were all cleared. A refusal caused by a verse-less song SHALL name the song —
 `This song has no verses: pick another song.` — while clearing every box of a song with verses SHALL keep
-`Keep at least one verse in the service.` (specs 210 and 235.)
+`Keep at least one verse in the service.` (specs 210 and 235; modified 2026-12-13).
+Re-picking the song already selected in the song picker SHALL keep the ticked verse IDs, dropping any
+ID the returned verse list does not carry; an empty kept set SHALL stay empty rather than falling back
+to verse 1. A pick of a different song, including the first pick of a New entry, SHALL start at verse 1
+only. After any programmatic render of the checklist — a fresh pick, a same-song re-pick or a filtered
+re-pick — the form's required-field gate SHALL re-evaluate, so Save is enabled exactly when at least one
+verse is ticked and the song has verses, and disabled otherwise.
 
 #### Scenario: an empty song names itself
 - WHEN a song with no live verses is picked in Add or Edit
@@ -1054,6 +1060,26 @@ refusal messages and the stale-verse survival rule are unchanged.
 #### Scenario: clearing a song's boxes
 - WHEN every box of a song that has verses is cleared and Save is pressed
 - THEN the error reads `Keep at least one verse in the service.`
+
+#### Scenario: re-picking the same song keeps the ticks
+- WHEN a New song entry has a multi-verse song picked and verses 1, 2 and 4 ticked, and the operator picks that same song again
+- THEN verses 1, 2 and 4 remain ticked and the summary reads `Bait 1–2, 4`
+
+#### Scenario: an Edit entry's saved verses survive a re-pick
+- WHEN an Edit entry stores verses 1, 3 and 5 and the operator picks that same song again
+- THEN 1, 3 and 5 remain ticked and the summary reads `Bait 1, 3, 5`
+
+#### Scenario: a missing kept ID is dropped and an empty kept set stays empty
+- WHEN a same-song re-pick returns a verse list that no longer carries one of the ticked IDs
+- THEN the missing ID is dropped and the remaining ticks stay; if none remain, the section reads `No verses: keep at least one` and Save is disabled. Clearing every verse and re-picking the same song likewise leaves the set empty.
+
+#### Scenario: a different song starts at verse 1
+- WHEN the operator has verses 1, 2 and 4 ticked on one song and picks a different song
+- THEN only verse 1 is ticked and the summary reads `Bait 1`
+
+#### Scenario: Save follows the ticked set after a programmatic render
+- WHEN a New entry receives a song and the picker ticks verse 1
+- THEN Save is enabled without a second action; clearing every verse disables Save and ticking one enables it again
 
 #### Scenario: the verses cannot be loaded
 - WHEN the verses request fails for a picked song

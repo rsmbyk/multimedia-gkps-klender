@@ -622,6 +622,27 @@ def entry_form(request, kind=None, pk=None):
     })
 
 
+def _register_media(payload):
+    """Validate identity metadata and store it (spec 285: one path for register and begin).
+
+    Returns ``(identity, None)`` or ``(None, error response)``."""
+    try:
+        media = tatib_models.MediaIdentity(
+            sha256=payload['sha256'], byte_count=payload['size'],
+            family=payload['family'], display_filename=payload['name'])
+        media.clean_fields()
+        media.clean()
+    except (ValueError, TypeError, KeyError, tatib_models.ValidationError):
+        return None, JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+    existing, created = tatib_models.MediaIdentity.objects.get_or_create(
+        sha256=media.sha256,
+        defaults={'byte_count': media.byte_count, 'family': media.family,
+                  'display_filename': media.display_filename})
+    if not created and (existing.byte_count != media.byte_count or existing.family != media.family):
+        return None, JsonResponse({'error': 'Fingerprint metadata conflicts.'}, status=409)
+    return existing, None
+
+
 def media_register(request):
     """Register verified companion metadata; no file bytes cross this endpoint."""
     if not editors.editors_allowed(request):
@@ -630,20 +651,12 @@ def media_register(request):
         return HttpResponseNotAllowed(['POST'])
     try:
         payload = json.loads(request.body)
-        media = tatib_models.MediaIdentity(
-            sha256=payload['sha256'], byte_count=payload['size'],
-            family=payload['family'], display_filename=payload['name'])
-        media.clean_fields()
-        media.clean()
-    except (ValueError, TypeError, KeyError, tatib_models.ValidationError):
+    except ValueError:
         return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
-    existing, created = tatib_models.MediaIdentity.objects.get_or_create(
-        sha256=media.sha256,
-        defaults={'byte_count': media.byte_count, 'family': media.family,
-                  'display_filename': media.display_filename})
-    if not created and (existing.byte_count != media.byte_count or existing.family != media.family):
-        return JsonResponse({'error': 'Fingerprint metadata conflicts.'}, status=409)
-    return JsonResponse({'sha256': existing.sha256, 'filename': media.display_filename,
+    existing, error = _register_media(payload)
+    if error is not None:
+        return error
+    return JsonResponse({'sha256': existing.sha256, 'filename': existing.display_filename,
                          'family': existing.family, 'size': existing.byte_count})
 
 
@@ -714,27 +727,41 @@ def media_manifest(request):
 
 
 def media_share(request, sha, operation):
+    """Begin a share (spec 285: register from supplied metadata; refusals are JSON)."""
     if request.method != 'POST':
-        return HttpResponseNotAllowed(['POST'])
+        return JsonResponse({'error': 'Method not allowed.'}, status=405)
     if not editors.editors_allowed(request):
-        return HttpResponseForbidden('Editing is restricted.')
-    media = get_object_or_404(tatib_models.MediaIdentity, pk=sha)
+        return JsonResponse({'error': 'Editing is restricted.'}, status=403)
+    if operation != 'begin':
+        return JsonResponse({'error': 'Unknown operation.'}, status=404)
+    media = tatib_models.MediaIdentity.objects.filter(pk=sha).first()
+    if request.content_type == 'application/json' and request.body.strip():
+        try:
+            payload = json.loads(request.body)
+        except ValueError:
+            return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+        if not isinstance(payload, dict):
+            return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+        payload['sha256'] = sha
+        media, error = _register_media(payload)
+        if error is not None:
+            return error
+    elif media is None:
+        return JsonResponse({'error': 'This file is not registered on the server.'}, status=404)
     try:
-        if operation == 'begin':
-            result = media_handoff.begin_share(media)
-            if len(result) == 2:
-                url, share = result
-            else:
-                url, share, token = result
-            if url is None:
-                return JsonResponse({'online': True, 'expires_at': share.expires_at.isoformat()})
-            return JsonResponse({'url': url, 'sha256': sha, 'size': media.byte_count,
-                                 'complete_url': request.build_absolute_uri(reverse(
-                                     'web-media-complete', args=[sha])),
-                                 'completion_token': token})
+        result = media_handoff.begin_share(media)
+        if len(result) == 2:
+            url, share = result
+        else:
+            url, share, token = result
+        if url is None:
+            return JsonResponse({'online': True, 'expires_at': share.expires_at.isoformat()})
+        return JsonResponse({'url': url, 'sha256': sha, 'size': media.byte_count,
+                             'complete_url': request.build_absolute_uri(reverse(
+                                 'web-media-complete', args=[sha])),
+                             'completion_token': token})
     except media_handoff.CloudUnavailable as exc:
         return JsonResponse({'error': str(exc)}, status=503)
-    raise Http404('Unknown operation.')
 
 
 @csrf_exempt

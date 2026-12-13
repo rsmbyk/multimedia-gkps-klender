@@ -79,9 +79,14 @@
     var date = new Date(value);
     return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   }
+  /* As in media-handoff.js (spec 285): a refusal below the view arrives as HTML;
+     name its status instead of surfacing the JSON parser's complaint. */
   async function responseJson(response) {
-    var body = await response.json();
-    if (!response.ok) throw new Error(body.error || 'The local library could not complete the request.');
+    var text = await response.text();
+    var body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (ignored) { body = null; }
+    if (!response.ok) throw new Error((body && body.error) || ('The local library could not complete the request (HTTP ' + response.status + ').'));
+    if (!body) throw new Error('The local library could not complete the request.');
     return body;
   }
   async function status() {
@@ -368,11 +373,12 @@
         method: 'POST', credentials: 'same-origin',
         headers: { 'X-CSRFToken': csrf() }
       });
-      var begin = await beginResponse.json();
-      if (!beginResponse.ok) {
-        var refusal = new Error(begin.error || 'Online sharing is unavailable.');
-        if (beginResponse.status === 503) refusal.unconfigured = true;
-        throw refusal;
+      var begin;
+      try {
+        begin = await responseJson(beginResponse);
+      } catch (problem) {
+        if (beginResponse.status === 503) problem.unconfigured = true;
+        throw problem;
       }
       if (!begin.online) {
         await putOnline(begin.url, item.sourceFile);
