@@ -1,6 +1,6 @@
 ---
 id: ITEM-311
-status: ready
+status: in-review
 title: 'The projector cue never says the next screen has a line for the congregation'
 type: feat
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-13
 updated: 2026-12-13
 spec: specs/288-next-screen-cue
 branch: feat/288-next-screen-cue
-pr:
+pr: 739
 issue: 738
 closed_at:
 closed_reason:
