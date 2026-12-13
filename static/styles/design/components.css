@@ -2560,12 +2560,13 @@ kbd {
 .tatib__item--media { min-height: 80px; padding: 16px 16px 16px 64px; }
 /* A passage or a song carries a 20px kind mark where the media chip sits (spec 144): the
    chip's centre line is 13 + 42/2 = 34px from the row's edge, so a 20px glyph starts at
-   24px, and the title takes the media title's own 64px column. One left rail, four kinds;
+   24px, and the title takes the media title's own 64px column. One left rail across
+   passage, song and note (spec 289);
    the chip is 2.1x the mark's box and accent-tinted, so it still reads as the heavier mark. */
-.tatib__item--scripture, .tatib__item--song { padding-left: 64px; }
+.tatib__item--scripture, .tatib__item--song, .tatib__item--note { padding-left: 64px; }
 @media (max-width: 520px) {
   .tatib__item--media { padding-right: 12px; padding-left: 60px; }
-  .tatib__item--scripture, .tatib__item--song { padding-left: 60px; }
+  .tatib__item--scripture, .tatib__item--song, .tatib__item--note { padding-left: 60px; }
 }
 .entry__kind-icon {
   position: absolute; left: 24px; top: 50%; transform: translateY(-50%);

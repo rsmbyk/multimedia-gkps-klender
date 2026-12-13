@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Note entries no longer collide with their icon.** A note on the reading page now shows its text as body paragraphs like an untitled text entry, with its folded-page icon in the reserved column scripture and song use, instead of the icon painting over the first letters. (spec 289, ITEM-310)
 - **A same-song re-pick keeps its verses, and Save follows the ticked set.** Re-picking the selected
   song now carries the ticked verse IDs (dropping any the returned list lacks; an empty kept set
   stays empty), and every programmatic verse render re-runs the Save gate, so a pick that

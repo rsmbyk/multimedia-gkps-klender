@@ -2813,8 +2813,11 @@ class OperatorNoteEntryTests(TestCase):
         response = self.client.get(reverse('web-tatib-service', args=[self.tatib.pk]))
         items = {item['pk']: item for item in response.context['items'] if item.get('pk')}
         self.assertEqual(items[note.pk]['kind'], 'note')
-        self.assertEqual(items[note.pk]['title'], 'Display next after the prayer')
-        self.assertEqual(items[note.pk]['paras'], [])
+        # Spec 289 supersedes spec 287's heading shape: like an untitled text
+        # entry, the note shows its text as body paragraphs, no heading.
+        self.assertEqual(items[note.pk]['title'], '')
+        self.assertEqual(items[note.pk]['paras'],
+                         [{'mark': '', 'voice': '', 'text': 'Display next after the prayer'}])
         toc = {item['pk']: item for item in response.context['toc_items'] if item.get('pk')}
         self.assertEqual(toc[note.pk]['mark'], 'note')
         self.assertEqual(toc[note.pk]['label'], 'Display next after the prayer')
@@ -2854,6 +2857,28 @@ class OperatorNoteEntryTests(TestCase):
                           tatib.ServiceEntryKind.TEXT])
         self.assertEqual(rows[1].text, 'Display KJ 255 after the prayer')
         self.assertEqual(template.service_entries.count(), 3)
+
+    def test_note_stage_item_carries_the_note_modifier_class(self):
+        # Spec 289: without the modifier the item never gets the 64px column
+        # the absolute kind icon needs, and the icon paints over the heading.
+        self._note(1, text='acara khusus')
+        markup = self.html()
+        self.assertIn('tatib__item--note', markup)
+
+    def test_note_heading_column_rules_exist_in_the_stylesheets(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        components = (root / 'static/styles/design/components.css').read_text()
+        generate = (root / 'static/styles/design/generate.css').read_text()
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 64px; }', components)
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 60px; }', components)
+        self.assertIn('.tatib__item--note', generate)
+        self.assertIn('padding-left: 64px', generate)
 
     def test_an_empty_service_offers_five_tiles(self):
         empty = tatib.TataIbadah.objects.create(name='Ibadah kosong')
