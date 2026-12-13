@@ -287,6 +287,33 @@ class ServiceEntryTests(TestCase):
         self.assertEqual(self.tatib.service_entries.count(), 1)
 
 
+class NoteEntryModelTests(TestCase):
+    """Spec 287: the note kind — operator text only, never resolved to words."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.tatib = tatib.TataIbadah.objects.create(name='Ibadah Catatan')
+
+    def _entry(self, **fields):
+        entry = tatib.ServiceEntry(tatib=self.tatib, order_number=1, **fields)
+        entry.full_clean()
+        return entry
+
+    def test_the_note_kind_takes_the_next_free_value(self):
+        self.assertEqual(int(tatib.ServiceEntryKind.NOTE), 7)
+
+    def test_a_note_entry_needs_its_text(self):
+        with self.assertRaises(ValidationError) as caught:
+            self._entry(kind=tatib.ServiceEntryKind.NOTE, text='   ')
+        self.assertEqual(caught.exception.message_dict['text'],
+                         ['A note entry needs its text.'])
+
+    def test_a_note_entry_resolves_to_nothing(self):
+        entry = self._entry(kind=tatib.ServiceEntryKind.NOTE,
+                            text='Display KJ 255 after the prayer')
+        self.assertEqual(entry.resolve(), ('', ''))
+
+
 class LegacyTatibApiCompatibilityTests(APITestCase):
     @classmethod
     def setUpTestData(cls):

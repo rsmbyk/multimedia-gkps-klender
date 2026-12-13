@@ -33,6 +33,7 @@ still found in the codebase.
 | **Setlist** | Bookmark | An ordered selection of songs (and verse ranges) for a service. | `bookmarks.SongBookmark`, `SongBookmarkItem` |
 | **Service order** | Tata Ibadah, Tatib | The ordered order-of-worship for a service. | `tatib.TataIbadah` |
 | **Service item** | TataIbadahItem | One ordered element of a service order. Types: **Text item**, **Section break** (End of Section / EOS). | `tatib.TataIbadahItem` |
+| **Note entry** | — | A service entry holding one line of operator text (spec 287): a real step that is blank on the projector stage and the overlay, its text shown in the projector corner cue and the dock. | `tatib.ServiceEntry` (kind `NOTE`) |
 
 ## OBS surfaces
 

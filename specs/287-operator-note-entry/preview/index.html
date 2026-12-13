@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator note entry — slice 287 preview</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/components.css">
+<link rel="stylesheet" href="assets/obs-dock.css">
+<link rel="stylesheet" href="assets/obs-overlay.css">
+<link rel="stylesheet" href="assets/projector.css">
+<style>
+  body.projector { height: auto; overflow: visible; }
+  .pv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 32px 4px; font-size: 14px; }
+  .pv-bar button { font: inherit; padding: 6px 12px; border: 1px solid #4a463f; border-radius: 5px; background: #2a2722; color: var(--on); cursor: pointer; }
+  .pv-bar button[aria-pressed="true"] { color: var(--ink); border-color: var(--quiet); }
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; padding: 20px 32px 40px; }
+  .pv-panel { margin: 0; }
+  .pv-panel--wide { grid-column: span 2; }
+  @media (max-width: 900px) { .pv-panel--wide { grid-column: auto; } }
+  .pv-panel figcaption { font-size: 14px; font-weight: 600; color: var(--on); padding-bottom: 8px; }
+  .pv-panel figcaption small { display: block; font-weight: 400; color: var(--quiet); padding-top: 2px; }
+  .pv-box { border: 1px solid var(--divider); border-radius: 10px; background: var(--canvas); padding: 14px 16px; overflow: hidden; }
+  .pv-stagewrap { position: relative; height: 300px; border: 1px solid #3a372f; border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .pv-stagewrap .projector__screen { height: 100%; }
+  .pv-reduced .cue-running__moving { display: none !important; }
+  .pv-checker { height: 190px; border-radius: 10px; border: 1px solid #3a372f; background: repeating-conic-gradient(#26231f 0% 25%, #171410 0% 50%) 0 0 / 28px 28px; }
+  dialog.editor { position: static; margin: 0; width: 100%; box-sizing: border-box; }
+  .entry__acts .entry__ctrl svg { width: 15px; height: 15px; }
+  /* Specimen overrides: the editor's hover-revealed chrome and the projector's
+     fixed stage are pinned open here so every state is visible at rest. */
+  .pv-box .entry__start { height: auto; max-height: none; opacity: 1; visibility: visible; margin: 0 0 14px; overflow: visible; }
+  .pv-box .entry__acts { position: static; opacity: 1; visibility: visible; display: flex; gap: 6px; margin-top: 8px; }
+  .pv-box .tatib__item { margin: 0 0 14px; }
+  .pv-panel figcaption { color: var(--head-ink); }
+  .pv-panel figcaption small { color: var(--quiet); }
+  .pv-stagewrap .projector__screen { position: absolute; inset: 0; }
+  .pv-stagewrap .cue { right: 16px; }
+  .pv-box ol.entrylist { list-style: none; margin: 0; padding: 0; }
+  .pv-box .entry__empty-actions { flex-wrap: nowrap; }
+  body.projector { display: block; }
+  .pv-panel--stage { grid-column: 1 / -1; }
+  .pv-stagewrap { background: #141210; }
+  .pv-box dialog.editor { width: min(100%, 480px) !important; max-width: 100% !important; }
+  .pv-box .entry__start-inner { height: auto !important; max-height: none !important; opacity: 1 !important; visibility: visible !important; transform: none !important; overflow: visible !important; position: static !important; }
+</style>
+</head>
+<body class="projector">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="pv-service-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4"/></symbol>
+  <symbol id="pv-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.6 4.6"/></symbol>
+  <symbol id="pv-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4"/></symbol>
+</svg>
+<div class="pv-bar">
+  <span>Slice 287 specimen — real editor, dock, projector and overlay markup and stylesheets; the note kind, its glyph and the fifth add button/tile are the proposals under review.</span>
+  <button type="button" id="pvTheme" aria-pressed="false">Dark theme (editor/dock)</button>
+  <button type="button" id="pvReduced" aria-pressed="false">Reduced-motion cue</button>
+</div>
+<div class="pv-grid">
+
+  <figure class="pv-panel pv-panel--wide">
+    <figcaption>1 · Editor contents with a note<small>Start add row gains <b>+ Note</b> beside the four kinds (specimen; same row sits between entries). The note stage item carries the proposed note glyph in its heading, its text as the heading, and Edit/Delete acts like other entries.</small></figcaption>
+    <div class="pv-box read__body">
+      <div class="entry__start" role="group" aria-label="Add at the start of this Tata Ibadah"><span class="entry__start-inner">
+        <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Text</span></button>
+        <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Song</span></button>
+        <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Passage</span></button>
+        <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Media</span></button>
+        <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Note</span></button>
+      </span></div>
+      <section class="tatib__item tatib__item--acts tatib__item--song">
+        <h2 class="read__sec"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg><a class="entry__jump" href="#" onclick="return false">KJ 152 — Kidung Syukur</a></h2>
+        <p class="read__sub">Bait 1–3</p>
+        <span class="entry__acts"><button type="button" class="entry__ctrl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-2.2z"/><path d="M11.6 5.4l3 3"/></svg><span class="entry__ctrl-label">Edit</span></button><button type="button" class="entry__ctrl entry__ctrl--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg><span class="entry__ctrl-label">Delete</span></button></span>
+      </section>
+      <section class="tatib__item tatib__item--acts">
+        <h2 class="read__sec"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/></svg><span>Display KJ 255 after the prayer — wait for the amen</span></h2>
+        <span class="entry__acts"><button type="button" class="entry__ctrl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-2.2z"/><path d="M11.6 5.4l3 3"/></svg><span class="entry__ctrl-label">Edit</span></button><button type="button" class="entry__ctrl entry__ctrl--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg><span class="entry__ctrl-label">Delete</span></button></span>
+      </section>
+      <section class="tatib__item tatib__item--acts tatib__item--song">
+        <h2 class="read__sec"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg><a class="entry__jump" href="#" onclick="return false">KJ 255 — Puji Syukur</a></h2>
+        <p class="read__sub">Bait 1, 4–5</p>
+        <span class="entry__acts"><button type="button" class="entry__ctrl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-2.2z"/><path d="M11.6 5.4l3 3"/></svg><span class="entry__ctrl-label">Edit</span></button><button type="button" class="entry__ctrl entry__ctrl--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg><span class="entry__ctrl-label">Delete</span></button></span>
+      </section>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>2 · Empty service tiles<small>Proposal: a fifth 52px tile for the note; the actions row widens from 238px to 300px (5 × 52 + 4 × 10) so the row stays centred.</small></figcaption>
+    <div class="pv-box">
+      <div class="entry__empty">
+        <p class="entry__empty-title">This Tata Ibadah is empty.</p>
+        <p class="entry__empty-hint">Add the first item to start preparing the service.</p>
+        <div class="entry__empty-actions" style="width:min(100%,300px)">
+          <button type="button" class="entry__empty-btn" title="Add Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></svg><span class="sr">Add Text</span></button>
+          <button type="button" class="entry__empty-btn" title="Add Song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg><span class="sr">Add Song</span></button>
+          <button type="button" class="entry__empty-btn" title="Add Passage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/></svg><span class="sr">Add Passage</span></button>
+          <button type="button" class="entry__empty-btn" title="Add Media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M10.4 9.2v5.6l4.6-2.8z"/></svg><span class="sr">Add Media</span></button>
+          <button type="button" class="entry__empty-btn" title="Add Note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/></svg><span class="sr">Add Note</span></button>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>3 · New note form, blank<small>Single text field only. Save and Preview stay disabled until text exists, as on the text form today.</small></figcaption>
+    <div class="pv-box">
+      <dialog open class="editor" aria-labelledby="pvNewNoteTitle">
+        <h2 class="editor__title" id="pvNewNoteTitle">New note</h2>
+        <form class="editor__form" data-entry-form="note" data-entry-mode="new">
+          <div class="editor__field"><label for="pv-note-new">Note</label><input type="text" id="pv-note-new" name="text" autocomplete="off" placeholder="One cue line for the operator"></div>
+          <div class="editor__actions">
+            <button class="editor__preview" type="button" disabled aria-label="Preview the current value"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg><span>Preview</span></button>
+            <button class="editor__save" type="submit" disabled>Save</button>
+            <button class="editor__cancel" type="button">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>4 · Edit note form, filled<small>Same dialog and field with the saved text; typing in panel 3 enables its buttons the same way (try it).</small></figcaption>
+    <div class="pv-box">
+      <dialog open class="editor" aria-labelledby="pvEditNoteTitle">
+        <h2 class="editor__title" id="pvEditNoteTitle">Edit note</h2>
+        <form class="editor__form" data-entry-form="note" data-entry-mode="edit">
+          <div class="editor__field"><label for="pv-note-edit">Note</label><input type="text" id="pv-note-edit" name="text" autocomplete="off" value="Display KJ 255 after the prayer — wait for the amen"></div>
+          <div class="editor__actions">
+            <button class="editor__preview" type="button" aria-label="Preview the current value"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg><span>Preview</span></button>
+            <button class="editor__save" type="submit">Save</button>
+            <button class="editor__cancel" type="button">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>5 · OBS dock runner, note live<small>The note header carries its text and the proposed 16px kind mark; its block lists the one Rest row, live. The Next band names the following song.</small></figcaption>
+    <div class="pv-box">
+      <ol class="entrylist">
+        <li class="entryli">
+          <button type="button" class="entryrow" aria-expanded="false" aria-controls="pv-inner-1">
+            <span class="entryrow__c">1</span>
+            <span class="entryrow__t entryrow__t--song"><span class="entryrow__heading"><span class="entryrow__reference">KJ 152</span> <span class="entryrow__title">Kidung Syukur</span></span><span class="entryrow__verses">Bait 1–3</span></span>
+            <span class="entryicon" data-kind="song" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg></span>
+            <span class="entrychev" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><polyline points="7 4 13 10 7 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </button>
+        </li>
+        <li class="entryli">
+          <button type="button" class="entryrow" aria-current="true" aria-expanded="true" aria-controls="pv-inner-2">
+            <span class="entryrow__c">2</span>
+            <span class="entryrow__t">Display KJ 255 after the prayer — wait for the amen</span>
+            <span class="entryicon" data-kind="note" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/></svg></span>
+            <span class="entrychev" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><polyline points="7 4 13 10 7 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </button>
+          <div class="entryinner is-open" id="pv-inner-2"><div class="entryinner__clip"><div class="entryinner__body">
+            <button type="button" class="screenerow screenerow--rest" aria-current="true">Rest</button>
+          </div></div></div>
+        </li>
+        <li class="entryli">
+          <button type="button" class="entryrow" aria-expanded="false" aria-controls="pv-inner-3">
+            <span class="entryrow__c">3</span>
+            <span class="entryrow__t entryrow__t--song"><span class="entryrow__heading"><span class="entryrow__reference">KJ 255</span> <span class="entryrow__title">Puji Syukur</span></span><span class="entryrow__verses">Bait 1, 4–5</span></span>
+            <span class="entryicon" data-kind="song" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/></svg></span>
+            <span class="entrychev" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><polyline points="7 4 13 10 7 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </button>
+        </li>
+        <li class="nextband-slot"><button type="button" class="nextband"><span class="nextband__cap">Next</span><span class="nextband__label">KJ 255 — Puji Syukur</span></button></li>
+      </ol>
+    </div>
+  </figure>
+
+  <figure class="pv-panel pv-panel--stage" id="pvProjectorLive">
+    <figcaption>6 · Projector: note live<small>Stage empty. The cue's main label is the note in the untitled-text running style — hover it to scroll the full line; reduced-motion toggle keeps the still only.</small></figcaption>
+    <div class="pv-stagewrap">
+      <div class="projector__screen"><div class="projector__screens"><section class="screen is-active" data-screen="1"></section></div></div>
+      <div class="cue" aria-label="Current position and next entry">
+        <button type="button" class="cue-service" aria-label="Service entries"><svg aria-hidden="true"><use href="#pv-service-list"/></svg></button><button type="button" class="cue-find" aria-label="Passage or song search"><svg aria-hidden="true"><use href="#pv-search"/></svg></button><span class="cue-separator" aria-hidden="true">·</span>
+        <span class="cue-prefix"><i class="cue-running"><span class="cue-running__still">Display KJ 255 after the prayer…</span><span class="cue-running__moving">Display KJ 255 after the prayer ends, wait for the amen before pressing anything</span></i></span><span class="cue-baits" hidden></span><span class="cue-progress"></span>
+        <button type="button" class="cue-next" aria-label="Go to next entry: KJ 255 — Puji Syukur"><span class="cue-arrow" aria-hidden="true"><svg><use href="#pv-arrow"/></svg></span><span class="cue-next-name">KJ 255 — Puji Syukur</span></button>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel pv-panel--stage" id="pvProjectorPrev">
+    <figcaption>7 · Projector: previous entry live, note next<small>At the song's rest the cue's next segment turns on and names the note in the same running style — the operator sees the cue coming before stepping.</small></figcaption>
+    <div class="pv-stagewrap">
+      <div class="projector__screen"><div class="projector__screens"><section class="screen is-active" data-screen="1"></section></div></div>
+      <div class="cue" aria-label="Current position and next entry">
+        <button type="button" class="cue-service" aria-label="Service entries"><svg aria-hidden="true"><use href="#pv-service-list"/></svg></button><button type="button" class="cue-find" aria-label="Passage or song search"><svg aria-hidden="true"><use href="#pv-search"/></svg></button><span class="cue-separator" aria-hidden="true">·</span>
+        <span class="cue-prefix"><span>KJ 152 ·</span></span><span class="cue-baits" hidden></span><span class="cue-progress"></span>
+        <button type="button" class="cue-next on" aria-label="Go to next entry: Display KJ 255 after the prayer ends, wait for the amen before pressing anything"><span class="cue-arrow on" aria-hidden="true"><svg><use href="#pv-arrow"/></svg></span><span class="cue-next-name"><i class="cue-running"><span class="cue-running__still">Display KJ 255 after the prayer ends…</span><span class="cue-running__moving">Display KJ 255 after the prayer ends, wait for the amen before pressing anything</span></i></span></button>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>8 · OBS overlay: note live<small>The source stage (checker = the stream picture behind it) paints nothing for the note's step, at any note position.</small></figcaption>
+    <div class="pv-checker"><div class="obs-overlay__stage" aria-live="polite"></div></div>
+  </figure>
+
+</div>
+<script>
+  document.getElementById('pvTheme').addEventListener('click', function (ev) {
+    var on = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = on ? 'dark' : 'light';
+    ev.currentTarget.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('pvReduced').addEventListener('click', function (ev) {
+    var on = ev.currentTarget.getAttribute('aria-pressed') !== 'true';
+    ev.currentTarget.setAttribute('aria-pressed', String(on));
+    ['pvProjectorLive', 'pvProjectorPrev'].forEach(function (id) {
+      document.getElementById(id).classList.toggle('pv-reduced', on);
+    });
+  });
+  document.querySelectorAll('.cue-running').forEach(function (node) {
+    var moving = node.querySelector('.cue-running__moving');
+    var animation = null;
+    node.addEventListener('pointerenter', function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (node.closest('.pv-reduced')) return;
+      node.style.width = node.getBoundingClientRect().width + 'px';
+      node.classList.add('is-running');
+      var distance = Math.max(0, moving.scrollWidth - node.clientWidth);
+      if (!distance) { node.classList.remove('is-running'); node.style.width = ''; return; }
+      animation = moving.animate([
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(0)', offset: .1 },
+        { transform: 'translateX(-' + distance + 'px)', offset: .9 },
+        { transform: 'translateX(-' + distance + 'px)' }
+      ], { duration: Math.max(4000, distance / 45 * 1000), easing: 'linear', iterations: Infinity });
+    });
+    node.addEventListener('pointerleave', function () {
+      if (animation) animation.cancel();
+      animation = null;
+      node.classList.remove('is-running');
+      node.style.width = '';
+    });
+  });
+  var noteInput = document.getElementById('pv-note-new');
+  var noteForm = noteInput.closest('form');
+  noteInput.addEventListener('input', function () {
+    var has = noteInput.value.trim().length > 0;
+    noteForm.querySelector('.editor__save').disabled = !has;
+    noteForm.querySelector('.editor__preview').disabled = !has;
+  });
+</script>
+</body>
+</html>

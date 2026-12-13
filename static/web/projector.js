@@ -1031,7 +1031,7 @@
     }
     cuePrefix.replaceChildren();
     var label = document.createElement(entry.untitled ? 'i' : 'span');
-    if (entry.type === 'text' && entry.untitled) makeRunningCueLabel(label, entry.label);
+    if ((entry.type === 'text' || entry.type === 'note') && entry.untitled) makeRunningCueLabel(label, entry.label);
     else label.textContent = entry.label + (entry.type === 'song' || entry.type === 'passage' ? ' ·' : '');
     if (entry.type === 'passage') appendVerseCounter(label, data.verse, entry.verse_end, false);
     cuePrefix.appendChild(label);
@@ -1050,7 +1050,7 @@
     cueArrow.classList.toggle('on', entry.type === 'break' || (isRest && (entry.type !== 'song' || lastBaitRest)));
     var next = entries[entryIndex() + 1];
     cueNext.hidden = !next;
-    if (next && next.type === 'text' && next.untitled) makeRunningCueLabel(cueNextName, next.label);
+    if (next && (next.type === 'text' || next.type === 'note') && next.untitled) makeRunningCueLabel(cueNextName, next.label);
     else cueNextName.textContent = next ? next.label : '';
     cueNext.setAttribute('aria-label', next ? 'Go to next entry: ' + next.label : 'No next entry');
     fitRunningCueLabels();
