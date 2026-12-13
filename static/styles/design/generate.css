@@ -74,6 +74,8 @@
 .g-fixed { pointer-events: none; }
 .g-fixed > .tatib__item { opacity: .52; }
 .g-fixed .tatib__item { position: relative; margin: 0; padding: 0 0 0 24px; display: block; min-height: 0; }
+/* Spec 289: a fixed note row reserves the stage's 64px kind column too. */
+.g-fixed > .tatib__item--note { padding-left: 64px; }
 .g-fixed .entry__kind-icon { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; }
 .g-fixed .entry__media-icon { left: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 4px; }
 .g-fixed .entry__media-icon svg { width: 11px; height: 11px; }

@@ -42,12 +42,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-
 ## In progress
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+
 
 
 ## Ready
@@ -62,10 +62,14 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
+
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-310](./items/ITEM-310-note-heading-icon-overlap.md) | Note entry heading icon overlaps its text | The note's absolute kind icon paints over its heading's first letters; scripture/song reserve a 64px column, the note item never got the class or padding | fix | P1 | S | [289](../specs/289-note-heading-icon-overlap/spec.md) | develop via [#737](https://github.com/rsmbyk/multimedia-gkps-klender/pull/737) | 2026-12-13 |
+| [ITEM-309](./items/ITEM-309-operator-note-entry.md) | Operator note entry | A service entry holding one line of operator text: a real step in the dock, blank on the projector stage and overlay, text in the projector corner cue like an untitled text entry | feat | P1 | M | [287](../specs/287-operator-note-entry/spec.md) | develop via [#735](https://github.com/rsmbyk/multimedia-gkps-klender/pull/735) | 2026-12-13 |
+| [ITEM-307](./items/ITEM-307-media-link-download.md) | Add a media file to the Media Library from a link | Paste a YouTube, Google Drive, or direct file link on the Media Library page; the companion parses it, downloads in the background under the 200 MB limit (progress in Transfers with its service and source), verifies the real content type, and saves supported files into the library | feat | P1 | L | [284](../specs/284-media-link-download/spec.md) | develop via [#733](https://github.com/rsmbyk/multimedia-gkps-klender/pull/733) | 2026-12-13 |
 | [ITEM-308](./items/ITEM-308-song-verse-reset-and-save-gate.md) | Re-picking the same song resets verses; new song Save stays disabled after verse 1 auto-selects | Choosing the same song again rebuilds the verse grid and ticks only verse 1, dropping the selection; a new song entry also leaves Save disabled after the pick though verse 1 is already ticked | fix | P2 | S | [286](../specs/286-song-verse-picker-reset-and-save-gate/spec.md) | develop via [#732](https://github.com/rsmbyk/multimedia-gkps-klender/pull/732) | 2026-12-13 |
 | [ITEM-307](./items/ITEM-307-share-unregistered-media.md) | Share online fails for local files the server has never registered | Identities exist only after a saved media entry, so companion files that never reached a save 404 as HTML at begin-share and the alert shows a JSON parse error; 6 of 15 files on the reporting machine cannot be shared | fix | P1 | S | [285](../specs/285-share-unregistered-media/spec.md) | develop via [#730](https://github.com/rsmbyk/multimedia-gkps-klender/pull/730) | 2026-12-13 |
 | [ITEM-306](./items/ITEM-306-library-poll-blink.md) | Media Library file list blinks every few seconds | The 2-second companion poll dispatches media:status every cycle and the library rebuilds every row unconditionally — idle polls must not redraw the list | fix | P1 | S | [283](../specs/283-library-poll-blink/spec.md) | develop via [#727](https://github.com/rsmbyk/multimedia-gkps-klender/pull/727) | 2026-12-13 |

@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Operator notes cue the next display.** A service order can now hold a one-line note entry written for the operator: it is a real step in the dock, stays blank on the projector stage and on the stream overlay, and shows its text in the projector's corner cue, so the operator at the projector knows what comes next and when to display it. (spec 287, ITEM-309)
+- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-307)
+
 - **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
 - **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 
 ### Fixed
 
+- **Note entries no longer collide with their icon.** A note on the reading page now shows its text as body paragraphs like an untitled text entry, with its folded-page icon in the reserved column scripture and song use, instead of the icon painting over the first letters. (spec 289, ITEM-310)
 - **A same-song re-pick keeps its verses, and Save follows the ticked set.** Re-picking the selected
   song now carries the ticked verse IDs (dropping any the returned list lacks; an empty kept set
   stays empty), and every programmatic verse render re-runs the Save gate, so a pick that

@@ -939,6 +939,27 @@ dialog[open],
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+.media-link__url-row { display: flex; align-items: flex-end; gap: 8px; margin: 0 0 14px; }
+.media-link__url-row .media-link__field { flex: 1; min-width: 0; margin: 0; }
+.media-link__field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 13px; color: var(--head-ink); }
+.media-link__parse { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; flex: none; }
+.media-link__parse:disabled { opacity: .45; cursor: default; }
+.media-link__input { min-height: 38px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); font: inherit; }
+.media-link__preview { display: grid; grid-template-rows: 0fr; opacity: 0; margin: 0 0 14px; transition: grid-template-rows 220ms cubic-bezier(.2,.8,.2,1), opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.media-link__preview[hidden] { display: none; }
+.media-link__preview.is-shown { grid-template-rows: 1fr; opacity: 1; }
+.media-link__preview-inner { overflow: hidden; min-height: 0; }
+.media-link__preview.is-shown .media-library__status-row { animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(2) { animation-delay: 35ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(3) { animation-delay: 70ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(4) { animation-delay: 105ms; }
+@media (prefers-reduced-motion: reduce) {
+  .media-link__preview { transition: opacity 120ms linear; }
+  .media-link__preview.is-shown .media-library__status-row { animation: none; }
+}
+.media-link__preview .media-library__status-row strong { overflow-wrap: anywhere; }
+.media-library__dialog .media-link__error { color: var(--danger); margin: 0 0 14px; }
+.media-transfers__source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A confirmation is a question, not a sheet: it carries no rule under its title and
    none above its answers. The sheets behind them (settings, editor form, generate,
    preview) keep both. Scoped to the confirmations — the settings dialog shares the
@@ -2539,12 +2560,13 @@ kbd {
 .tatib__item--media { min-height: 80px; padding: 16px 16px 16px 64px; }
 /* A passage or a song carries a 20px kind mark where the media chip sits (spec 144): the
    chip's centre line is 13 + 42/2 = 34px from the row's edge, so a 20px glyph starts at
-   24px, and the title takes the media title's own 64px column. One left rail, four kinds;
+   24px, and the title takes the media title's own 64px column. One left rail across
+   passage, song and note (spec 289);
    the chip is 2.1x the mark's box and accent-tinted, so it still reads as the heavier mark. */
-.tatib__item--scripture, .tatib__item--song { padding-left: 64px; }
+.tatib__item--scripture, .tatib__item--song, .tatib__item--note { padding-left: 64px; }
 @media (max-width: 520px) {
   .tatib__item--media { padding-right: 12px; padding-left: 60px; }
-  .tatib__item--scripture, .tatib__item--song { padding-left: 60px; }
+  .tatib__item--scripture, .tatib__item--song, .tatib__item--note { padding-left: 60px; }
 }
 .entry__kind-icon {
   position: absolute; left: 24px; top: 50%; transform: translateY(-50%);
@@ -2991,19 +3013,19 @@ kbd {
 }
 .entry__empty-hint { margin: 0; color: var(--head-ink); }
 /* one row of square tiles, the kind named by the glyph and the tooltip: the
-   labels were read once and the row reads as a toolbar from then on. Four tracks
-   since the Break kind retired (spec 131) -- a fifth empty track would leave the
-   four tiles off centre. A narrow reading column takes them 3 + 1 rather than
-   shrinking them. */
+   labels were read once and the row reads as a toolbar from then on. Five tracks
+   since the Note kind joined (spec 287) at the same 52px tile -- the row widens
+   to stay centred (300px = 5 × 52 + 4 × 10), as spec 131's four-track row did.
+   A narrow reading column takes them 3 + 2 rather than shrinking them. */
 .entry__empty-actions {
   /* flex, not grid: a template adds two slot tiles, and the row they fall into has to
-     centre itself under the four kind tiles (238px = 4 × 52 + 3 × 10). */
+     centre itself under the five kind tiles (300px = 5 × 52 + 4 × 10). */
   display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-  width: min(100%, 238px); margin: 20px auto 0;
+  width: min(100%, 300px); margin: 20px auto 0;
 }
-/* a reading column too narrow to give four tiles 44px each (238px of body) takes
-   them three and one at full size rather than shrinking them into dots */
-@container (max-width: 300px) {
+/* a reading column too narrow to give the five tiles their row (300px of body)
+   takes them three and two at full size rather than shrinking them into dots */
+@container (max-width: 323px) {
   .entry__empty-actions { width: min(100%, 176px); }
 }
 .entry__empty-btn {
@@ -3757,9 +3779,15 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .media-transfers__dialog[open] { display: flex; flex-direction: column; }
 .media-transfers__row { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--divider); }
 .media-transfers__mark { width: 32px; flex: none; text-align: center; color: var(--focus); font-size: 22px; }
+.media-transfers__stop { flex: none; width: 32px; height: 32px; margin-left: auto; border: 1px solid var(--divider); border-radius: 8px; background: transparent; color: var(--head-ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.media-transfers__stop:not(:disabled):hover { color: var(--danger); border-color: var(--danger); }
+.media-transfers__stop:disabled { opacity: .45; cursor: default; }
 .media-transfers__main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .media-transfers__main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-transfers__main span, .media-transfers__empty { color: var(--head-ink); font-size: 12px; }
+.media-transfers__main span, .media-transfers__main .media-transfers__source-button, .media-transfers__empty { color: var(--head-ink); font-size: 12px; }
+.media-transfers__source-button { display: block; background: none; border: 0; padding: 0; text-align: left; font: inherit; cursor: pointer; }
+.media-transfers__source-button:not(:disabled):hover { color: var(--focus); text-decoration: underline; }
+.media-transfers__source-button:disabled { cursor: default; text-decoration: none; }
 .media-transfers__divider { border: 0; border-top: 2px solid var(--divider); margin: 9px 0; }
 /* One line at the seam (spec 149): the row above the divider drops the border that would stack
    9px under the 2px divider, and the list — not the dialog — absorbs a taller set of rows, so the

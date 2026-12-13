@@ -651,13 +651,14 @@ def _page_tatib_rows(service):
     """The matchable rows in the service's shared order.
 
     Legacy rows and entries interleave by ``order_number`` (legacy first on a tie),
-    exactly as the contents pane orders them. Only legacy text rows and text entries
-    carry a matchable title or body.
+    exactly as the contents pane orders them. Only legacy text rows, text entries
+    and notes (spec 287) carry a matchable title or body.
     """
     legacy, entries = _page_service_public_rows(service)
     rows = [(row.order_number, 0, row.pk, 'legacy', row) for row in legacy]
     rows += [(entry.order_number, 1, entry.pk, 'entry', entry) for entry in entries
-             if entry.kind == tatib_models.ServiceEntryKind.TEXT]
+             if entry.kind in (tatib_models.ServiceEntryKind.TEXT,
+                               tatib_models.ServiceEntryKind.NOTE)]
     return [(kind, row) for _number, _kind, _pk, kind, row in sorted(rows)]
 
 
@@ -667,7 +668,8 @@ def _page_tatib_hits(tokens):
     if not include:
         return []
     text_item = Q(tataibadahitem__item_type=tatib_models.TataIbadahItemType.TEXT)
-    text_entry = Q(service_entries__kind=tatib_models.ServiceEntryKind.TEXT)
+    text_entry = Q(service_entries__kind__in=[
+        tatib_models.ServiceEntryKind.TEXT, tatib_models.ServiceEntryKind.NOTE])
     criteria = Q()
     for token in include:
         for word in token.words:

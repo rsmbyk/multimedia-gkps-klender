@@ -2617,10 +2617,11 @@ class ServiceEntryKindRetirementTests(TestCase):
         for kind in ('song', 'text', 'media'):
             self.assertEqual(markup.count(f'data-entry-open="{kind}"'), 5, kind)
 
-    def test_an_empty_service_offers_four_tiles(self):
+    def test_an_empty_service_offers_five_tiles(self):
+        # Spec 287 supersedes spec 131's count: the note kind joins the four kinds.
         markup = self.html(self.empty)
         self.assertIn('entry__empty-actions', markup)
-        self.assertEqual(markup.count('class="entry__empty-btn"'), 4)
+        self.assertEqual(markup.count('class="entry__empty-btn"'), 5)
         self.assertNotIn('data-entry-open="section_break"', markup)
         self.assertNotIn('Add Break', markup)
 
@@ -2673,6 +2674,217 @@ class ServiceEntryKindRetirementTests(TestCase):
         row = markup.split('data-old-item-pk="')[1].split('</div>')[0]
         self.assertIn('data-old-item-edit', row)
         self.assertIn('data-old-item-delete', row)
+
+
+class OperatorNoteEntryTests(TestCase):
+    """The operator note entry (spec 287): payload shape first (T005)."""
+
+    def setUp(self):
+        self.tatib = tatib.TataIbadah.objects.create(name='Ibadah Minggu V')
+
+    def _note(self, order_number, text='Display next after the prayer'):
+        return tatib.ServiceEntry.objects.create(
+            tatib=self.tatib, order_number=order_number,
+            kind=tatib.ServiceEntryKind.NOTE, text=text)
+
+    def _text(self, order_number, title, text):
+        return tatib.ServiceEntry.objects.create(
+            tatib=self.tatib, order_number=order_number,
+            kind=tatib.ServiceEntryKind.TEXT, title=title, text=text)
+
+    def test_note_payload_is_one_blank_screen_with_the_text_as_label(self):
+        self._text(1, 'Salam', 'Kasih karunia')
+        self._note(2)
+        self._text(3, 'Penutup', 'Amin')
+        data = reading_views._projector_data(self.tatib)
+        screens, entries = data['screens'], data['entries']
+        self.assertEqual([entry['type'] for entry in entries],
+                         ['text', 'note', 'text'])
+        note = entries[1]
+        self.assertEqual(note['label'], 'Display next after the prayer')
+        self.assertTrue(note['untitled'])
+        self.assertEqual(note['title'], 'Display next after the prayer')
+        self.assertEqual(note['content'], 'Display next after the prayer')
+        self.assertEqual(note['start'], note['end'])
+        screen = screens[note['start']]
+        self.assertTrue(screen['blank'])
+        self.assertEqual((screen['header'], screen['lines']), ('', []))
+
+    def test_note_first_and_last_payload(self):
+        first_service = tatib.TataIbadah.objects.create(name='Pertama')
+        tatib.ServiceEntry.objects.create(
+            tatib=first_service, order_number=1, kind=tatib.ServiceEntryKind.NOTE,
+            text='Cue pertama')
+        tatib.ServiceEntry.objects.create(
+            tatib=first_service, order_number=2, kind=tatib.ServiceEntryKind.TEXT,
+            text='Sesudah catatan')
+        data = reading_views._projector_data(first_service)
+        self.assertEqual((data['entries'][0]['start'], data['entries'][0]['end']), (0, 0))
+
+        last_service = tatib.TataIbadah.objects.create(name='Terakhir')
+        tatib.ServiceEntry.objects.create(
+            tatib=last_service, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            text='Sebelum catatan')
+        tatib.ServiceEntry.objects.create(
+            tatib=last_service, order_number=2, kind=tatib.ServiceEntryKind.NOTE,
+            text='Cue terakhir')
+        data = reading_views._projector_data(last_service)
+        note = data['entries'][-1]
+        self.assertEqual(note['end'], len(data['screens']) - 1)
+
+    def test_consecutive_notes_each_contribute_one_blank_screen(self):
+        self._note(1, 'Cue satu')
+        self._note(2, 'Cue dua')
+        data = reading_views._projector_data(self.tatib)
+        self.assertEqual([entry['type'] for entry in data['entries']],
+                         ['note', 'note'])
+        self.assertEqual([screen['blank'] for screen in data['screens']],
+                         [True, True])
+        self.assertEqual([entry['label'] for entry in data['entries']],
+                         ['Cue satu', 'Cue dua'])
+
+
+    # --- editor lifecycle (spec 287, T007) -----------------------------------
+
+    def new_url(self, kind):
+        return reverse('web-entry-new') + f'?kind={kind}&tatib={self.tatib.pk}'
+
+    def save_new_url(self):
+        return reverse('web-entry-save-new') + f'?tatib={self.tatib.pk}'
+
+    def html(self, service=None):
+        return self.client.get(reverse('web-tatib-service',
+                                       args=[(service or self.tatib).pk])).content.decode()
+
+    def test_add_note_between_entries(self):
+        first = self._text(1, 'Salam', 'Kasih karunia')
+        self._text(2, 'Penutup', 'Amin')
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE,
+            'text': '  Display next after the prayer  ',
+            'after': f'e{first.pk}',
+        })
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        entries = list(self.tatib.service_entries.all())
+        self.assertEqual([entry.kind for entry in entries],
+                         [tatib.ServiceEntryKind.TEXT,
+                          tatib.ServiceEntryKind.NOTE,
+                          tatib.ServiceEntryKind.TEXT])
+        self.assertEqual(entries[1].text, 'Display next after the prayer')
+        self.assertEqual([entry.order_number for entry in entries], [1, 2, 3])
+
+    def test_blank_note_text_is_refused_and_writes_nothing(self):
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': '   ',
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'A note entry needs its text.', status_code=400)
+        self.assertFalse(self.tatib.service_entries.exists())
+
+    def test_edit_reorder_and_delete_a_note(self):
+        first = self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2)
+        last = self._text(3, 'Penutup', 'Amin')
+        response = self.client.post(reverse('web-entry-save', args=[note.pk]), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': 'Edited cue',
+        })
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        note.refresh_from_db()
+        self.assertEqual((note.text, note.order_number), ('Edited cue', 2))
+
+        payload = {'tatib': self.tatib.pk,
+                   'entries': [{'entry': entry.pk, 'order_number': number}
+                               for number, entry in enumerate([note, last, first], 1)]}
+        response = self.client.post(reverse('web-entry-reorder'),
+                                    data=json.dumps(payload),
+                                    content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual([entry.pk for entry in self.tatib.service_entries.all()],
+                         [note.pk, last.pk, first.pk])
+
+        response = self.client.post(reverse('web-entry-delete', kwargs={'pk': note.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([entry.order_number
+                          for entry in self.tatib.service_entries.all()], [1, 2])
+
+    def test_note_stage_and_toc_rendering(self):
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2)
+        response = self.client.get(reverse('web-tatib-service', args=[self.tatib.pk]))
+        items = {item['pk']: item for item in response.context['items'] if item.get('pk')}
+        self.assertEqual(items[note.pk]['kind'], 'note')
+        # Spec 289 supersedes spec 287's heading shape: like an untitled text
+        # entry, the note shows its text as body paragraphs, no heading.
+        self.assertEqual(items[note.pk]['title'], '')
+        self.assertEqual(items[note.pk]['paras'],
+                         [{'mark': '', 'voice': '', 'text': 'Display next after the prayer'}])
+        toc = {item['pk']: item for item in response.context['toc_items'] if item.get('pk')}
+        self.assertEqual(toc[note.pk]['mark'], 'note')
+        self.assertEqual(toc[note.pk]['label'], 'Display next after the prayer')
+        markup = response.content.decode()
+        self.assertIn('data-entry-open="note"', markup)
+        self.assertIn('+ Note', markup)
+
+    def test_new_note_form_offers_only_the_text_field(self):
+        response = self.client.get(self.new_url('note'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-entry-form="note"')
+        self.assertContains(response, 'name="text"')
+        self.assertNotContains(response, 'name="title"')
+        self.assertNotContains(response, 'data-create-screen-mode')
+
+    def test_a_template_note_is_carried_into_the_generated_service(self):
+        template = tatib.TataIbadah.objects.create(name='Template catatan')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            title='Salam', text='Kasih karunia')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=2, kind=tatib.ServiceEntryKind.NOTE,
+            text='Display KJ 255 after the prayer')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=3, kind=tatib.ServiceEntryKind.TEXT,
+            title='Penutup', text='Amin')
+        response = self.client.post(
+            reverse('web-tatib-generate', args=[template.pk]),
+            data=json.dumps({'name': 'Ibadah Hasil', 'date': '2026-12-20', 'slots': []}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 201, response.content[:400])
+        service = tatib.TataIbadah.objects.get(pk=response.json()['id'])
+        rows = list(service.service_entries.order_by('order_number'))
+        self.assertEqual([row.kind for row in rows],
+                         [tatib.ServiceEntryKind.TEXT,
+                          tatib.ServiceEntryKind.NOTE,
+                          tatib.ServiceEntryKind.TEXT])
+        self.assertEqual(rows[1].text, 'Display KJ 255 after the prayer')
+        self.assertEqual(template.service_entries.count(), 3)
+
+    def test_note_stage_item_carries_the_note_modifier_class(self):
+        # Spec 289: without the modifier the item never gets the 64px column
+        # the absolute kind icon needs, and the icon paints over the heading.
+        self._note(1, text='acara khusus')
+        markup = self.html()
+        self.assertIn('tatib__item--note', markup)
+
+    def test_note_heading_column_rules_exist_in_the_stylesheets(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        components = (root / 'static/styles/design/components.css').read_text()
+        generate = (root / 'static/styles/design/generate.css').read_text()
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 64px; }', components)
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 60px; }', components)
+        self.assertIn('.tatib__item--note', generate)
+        self.assertIn('padding-left: 64px', generate)
+
+    def test_an_empty_service_offers_five_tiles(self):
+        empty = tatib.TataIbadah.objects.create(name='Ibadah kosong')
+        markup = self.html(empty)
+        self.assertEqual(markup.count('class="entry__empty-btn"'), 5)
+        self.assertIn('title="Add Note"', markup)
 
 
 class ServiceEntryReorderTests(TestCase):

@@ -204,6 +204,130 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
             .getAnimations().map(animation => animation.finished))""")
         return page
 
+    def link_download_page(self, active=False):
+        """The library against a mock companion with stateful link-download endpoints (spec 284)."""
+        sample = {'sha256': 'a' * 64, 'name': 'notes.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-12-13T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+        state = {'started': False, 'cancelled': False}
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1 if state['started'] else 0,
+                           'total_size': 2048 if state['started'] else 0,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/link-downloads/parse'):
+                posted = route.request.post_data_json or {}
+                if 'big' in (posted.get('url') or ''):
+                    payload = {'service': 'Google Drive', 'name': 'big.mp4',
+                               'declared_type': 'video/mp4', 'size': 300_000_000,
+                               'estimated': False, 'fits': False, 'supported': True, 'detail': {}}
+                elif 'webpage' in (posted.get('url') or ''):
+                    payload = {'service': 'Direct link', 'name': 'webpage.html',
+                               'declared_type': 'text/html', 'size': 2048,
+                               'estimated': False, 'fits': True, 'supported': False, 'detail': {}}
+                else:
+                    payload = {'service': 'Google Drive', 'name': 'notes.pdf',
+                               'declared_type': 'application/pdf', 'size': 2048,
+                               'estimated': False, 'fits': True, 'supported': True, 'detail': {}}
+            elif url.endswith('/link-downloads'):
+                state['started'] = True
+                payload = {'job_id': 1}
+            elif url.endswith('/transfers/1') and route.request.method == 'DELETE':
+                state['cancelled'] = True
+                payload = {'cancelled': True}
+            elif url.endswith('/transfers'):
+                status = 'cancelled' if state['cancelled'] else ('active' if active else 'completed')
+                jobs = [{'id': 1, 'direction': 'download', 'sha256': sample['sha256'],
+                         'name': 'notes.pdf', 'size': 2048,
+                         'bytes_done': 1024 if active or state['cancelled'] else 2048,
+                         'status': status, 'automatic': 0,
+                         'started_at': '2026-12-13T12:00:00+00:00',
+                         'ended_at': '2026-12-13T12:00:05+00:00', 'error': None,
+                         'source_url': 'https://drive.google.com/file/d/AbC-123_x/view',
+                         'service': 'Google Drive'}] if state['started'] else []
+                payload = {'transfers': jobs, 'retrying': []}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample] if state['started'] and not active else []}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        return page
+
+    def test_add_from_link_parses_begins_and_lists_the_downloaded_file(self):
+        page = self.link_download_page()
+        expect(page.locator('#mediaLinkButton')).to_be_enabled()
+        page.locator('#mediaLinkButton').click()
+        expect(page.locator('#mediaLinkDialog')).to_be_visible()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        url_box = page.locator('#mediaLinkUrl').bounding_box()
+        parse_box = page.locator('#mediaLinkParse').bounding_box()
+        self.assertLess(abs(url_box['y'] - parse_box['y']), 8, 'Get info is not on the URL row')
+        self.assertGreater(parse_box['x'], url_box['x'])
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        self.assertTrue(page.locator('#mediaLinkPreview').evaluate("el => el.classList.contains('is-shown')"))
+        expect(page.locator('#mediaLinkService')).to_have_text('Google Drive')
+        expect(page.locator('#mediaLinkName')).to_have_text('notes.pdf')
+        expect(page.locator('#mediaLinkSize')).to_have_text('2 KB')
+        expect(page.locator('#mediaLinkBegin')).to_be_enabled()
+        page.locator('#mediaLinkBegin').click()
+        expect(page.locator('#mediaLinkDialog')).not_to_be_visible()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
+        row = page.locator('#mediaTransfersList .media-transfers__row').first
+        expect(row).to_contain_text('Google Drive')
+        expect(row).to_contain_text('drive.google.com/file/d/AbC-123_x/view')
+        expect(row).to_contain_text('Completed')
+        expect(row.locator('.media-transfers__mark svg').first).to_have_attribute('fill', '#34A853')
+        source = row.locator('.media-transfers__source-button')
+        source.click()
+        expect(source).to_contain_text('Copied')
+        expect(source).to_be_disabled()
+        page.keyboard.press('Escape')
+        expect(page.locator('#mediaTransfersDialog')).not_to_be_visible()
+        expect(page.locator('#mediaFileList')).to_contain_text('notes.pdf')
+
+    def test_link_download_can_be_stopped_from_the_transfers_dialog(self):
+        page = self.link_download_page(active=True)
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        page.locator('#mediaLinkParse').click()
+        page.locator('#mediaLinkBegin').click()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
+        row = page.locator('#mediaTransfersList .media-transfers__row').first
+        stop = row.locator('.media-transfers__stop')
+        expect(stop).to_be_visible()
+        stop.click()
+        expect(row).to_contain_text('Cancelled')
+        expect(stop).to_be_hidden()
+
+    def test_add_from_link_known_oversize_disables_begin_with_the_reason(self):
+        page = self.link_download_page()
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/big-file/view')
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        expect(page.locator('#mediaLinkBegin')).to_be_disabled()
+        expect(page.locator('#mediaLinkError')).to_contain_text('200 MB')
+
+    def test_add_from_link_unsupported_declared_type_disables_begin_with_the_reason(self):
+        page = self.link_download_page()
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://example.org/webpage')
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        expect(page.locator('#mediaLinkType')).to_have_text('text/html')
+        expect(page.locator('#mediaLinkBegin')).to_be_disabled()
+        expect(page.locator('#mediaLinkError')).to_contain_text('not supported')
+
+    def test_add_from_link_is_disabled_while_the_companion_is_unavailable(self):
+        page = self.page(reverse('web-media-library'))
+        expect(page.locator('#mediaLinkButton')).to_be_disabled()
+
     def test_disconnected_library_hides_local_inventory_details(self):
         page = self.page(reverse('web-media-library'))
         page.locator('#mediaStatusButton').click()

@@ -180,7 +180,8 @@
     song:    '<path d="M9 17.4V5.6l10.2-2v11.6"/>' +
              '<circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/>',
     media:   '<rect x="3" y="4.5" width="18" height="15" rx="2.4"/><path d="M10 9v6l5-3z"/>',
-    text:    '<path d="M3 4.5h14M3 8h14M3 11.5h9"/>'
+    text:    '<path d="M3 4.5h14M3 8h14M3 11.5h9"/>',
+    note:    '<path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/>'
   };
 
   function entryKindIcon(entry) {

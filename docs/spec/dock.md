@@ -1,8 +1,8 @@
 # dock
 
 **capability**: `dock`
-**last folded**: 2026-12-11
-**slices**: `275-dock-item-click-keeps-hidden`, `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
+**last folded**: 2026-12-13
+**slices**: `287-operator-note-entry`, `275-dock-item-click-keeps-hidden`, `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
 
 The OBS dock — the operator's surface for running a Tata Ibadah from inside OBS. Its earlier
 behaviour (spec 119's runner and picker, spec 132's buckets, spec 164's fluid width) is recorded in
@@ -635,3 +635,25 @@ reported freeze came from the projector's empty stage, not from either surface.
 - WHEN the live entry's content changes or the entry disappears
 - THEN the dock starts that entry at its first screen or falls back to the previous projectable
   entry, exactly as the projector does
+
+### R22 — A note is a real step in the runner
+
+A note entry SHALL be a step in the runner like every other entry: its header carries the
+16px folded-page kind mark beside its chevron and shows the note's full text, wrapping at its
+box; its block lists its one Rest row. Stepping onto it makes it the live entry — marked,
+centred while following — and the sticky Next band names it before the step and the following
+entry after it. Its header remains a disclosure control that projects nothing; its Rest row
+remains the only projection path from its block, keeping the eye's flag on an item click.
+(spec 287)
+
+#### Scenario: stepping onto a note
+- WHEN the operator advances from the previous entry's last screen
+- THEN the note becomes the live entry, its Rest row is the live row, and following centres it
+
+#### Scenario: the note is named before the step
+- WHEN the entry before a note is live
+- THEN the Next band shows the note's text on one truncated line
+
+#### Scenario: the header is not a projection
+- WHEN a non-live note's header is clicked
+- THEN only its block toggles, and the display state does not change

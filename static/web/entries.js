@@ -1468,9 +1468,10 @@
   /* ---------- the text form's Save guard ------------------------------------ */
 
   function wireTextSave(scope) {
-    var forms = scope.querySelectorAll('[data-entry-form="text"]');
+    /* Spec 287: a note's single-line text field takes the same save gate. */
+    var forms = scope.querySelectorAll('[data-entry-form="text"], [data-entry-form="note"]');
     Array.prototype.forEach.call(forms, function (form) {
-      var area = form.querySelector('textarea[name=text]');
+      var area = form.querySelector('textarea[name=text], input[name=text]');
       var save = form.querySelector('.editor__save');
       if (!area || !save) return;
       function sync() { save.disabled = area.value.trim() === ''; }
@@ -1584,6 +1585,10 @@
         verses: [].map.call(form.querySelectorAll('[name="verses"]:checked'), function (input) {
           return input.value;
         })};
+    }
+    if (kind === 'note') {
+      return {kind: 'note', entry: form.dataset.entryId || '',
+        text: previewField(form, 'text')};
     }
     return null;
   }

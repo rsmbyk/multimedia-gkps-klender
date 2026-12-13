@@ -1741,6 +1741,13 @@ def entry_preview(request):
         preview = _entry_preview(_modal_entry(kind, payload), 'song')
         return render(request, 'reading/_entry_preview_fragment.html',
                       {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'note':
+        text = (payload.get('text') or '').strip()
+        if not text:
+            return _preview_error('A note needs its text.')
+        preview = {'kind': 'note', 'reference': text, 'paras': []}
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
     return _preview_error('Unknown kind.')
 
 
@@ -1900,6 +1907,29 @@ def _tatib_stage(service):
                         'label': row.get_kind_display(),
                         'label_lines': [row.get_kind_display()], 'titled': False,
                         'pk': row.pk, 'entry': True, 'txt': row.get_kind_display()})
+            continue
+        if kind_key == 'note':
+            # Specs 287/289: the note reads like an untitled text entry —
+            # body paragraphs, no heading — while resolve() stays ('', '') so
+            # no display surface ever paints its words.
+            note_text = (row.text or '').strip()
+            paras, clipped = _clamped_paragraphs(note_text)
+            text_count += 1
+            items.append({'eos': False, 'anchor': anchor, 'entry': True, 'pk': row.pk,
+                          'kind': 'note', 'kind_label': row.get_kind_display(),
+                          'title': '', 'option_of': row.parent_id,
+                          'deleted_target': False, 'subtitle': '', 'paras': paras,
+                          'clipped': clipped, 'note': '',
+                          'preview': ({'kind': 'text', 'title': '',
+                                       'paras': _paragraphs(note_text)}
+                                      if clipped else None),
+                          'preview_readonly': False, 'after_marker': anchor})
+            label_lines = _label_lines(note_text)[0] or [note_text]
+            toc.append({'eos': False, 'anchor': anchor, 'n': text_count,
+                        'label': ' '.join(label_lines), 'label_lines': label_lines,
+                        'titled': False, 'pk': row.pk, 'entry': True,
+                        'song_label': False, 'song_reference': '', 'song_title': '',
+                        'verse_line': '', 'txt': note_text, 'mark': 'note'})
             continue
         deleted_target = row.target_deleted
         # A passage or a song shows its reference here, not its text: the words belong on the display.
@@ -2116,6 +2146,11 @@ def _projector_data(service):
         elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
             group = [_blank_screen()]
             entry_type, label, untitled = 'break', row.title or '', False
+        elif row.kind == tatib_models.ServiceEntryKind.NOTE:
+            # Spec 287: one blank step; the text travels only as the entry
+            # label, for the projector cue and the dock — never the stage.
+            group = [_blank_screen()]
+            entry_type, label, untitled = 'note', (row.text or '').strip(), True
         elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
             # The family decides the screen's one payload key; the rest is the built-in
             # blank every other entry kind ends on (spec 058), so a picture, a recording,
@@ -2187,6 +2222,8 @@ def _projector_data(service):
             title, content = row.title or '', row.text or ''
         elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
             title, content = row.title or '', ''
+        elif row.kind == tatib_models.ServiceEntryKind.NOTE:
+            title = content = (row.text or '').strip()
         elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
             title, content = row.title or '', str(row.media_id or '')
         elif row.kind == tatib_models.ServiceEntryKind.SCRIPTURE:

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note heading icon overlap — slice 289 preview</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/components.css">
+<link rel="stylesheet" href="assets/generate.css">
+<style>
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
+  .pv-bar { padding: 20px 32px 4px; font-size: 14px; max-width: 900px; }
+  .pv-grid { display: grid; gap: 24px; padding: 20px 32px 40px; max-width: 980px; }
+  .pv-panel { margin: 0; }
+  .pv-panel figcaption { font-size: 14px; font-weight: 600; color: var(--head-ink); padding-bottom: 8px; }
+  .pv-panel figcaption small { display: block; font-weight: 400; color: var(--quiet); padding-top: 2px; }
+  .pv-box { border: 1px solid var(--divider); border-radius: 10px; background: var(--canvas); padding: 16px 20px; }
+  .pv-box .entry__acts { position: static; opacity: 1; visibility: visible; display: flex; gap: 6px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="pv-bar">Slice 289 specimen — real reading-stage and Generate markup and stylesheets, with the candidate note-column rules appended in <code>assets/components.css</code> and <code>assets/generate.css</code>. Before: the note icon painted over the heading's first letters (owner screenshot, ITEM-310).</div>
+<div class="pv-grid">
+
+  <figure class="pv-panel">
+    <figcaption>1 · Reading stage: note after the fix<small>Like an untitled text entry the note shows body text with no heading, still carrying its icon; the item carries <code>tatib__item--note</code> for the 64px left column (60px at ≤520px) scripture and song reserve for the absolute 20px icon at left 24px. Scripture control below unchanged.</small></figcaption>
+    <div class="pv-box read__body">
+      <section class="tatib__item tatib__item--acts tatib__item--note">
+        <span class="entry__kind-icon" aria-hidden="true" data-kind-icon="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/></svg></span>
+        <p class="tatib__tx">acara khusus</p>
+        <span class="entry__acts"><button type="button" class="entry__ctrl"><span class="entry__ctrl-label">Edit</span></button><button type="button" class="entry__ctrl entry__ctrl--danger"><span class="entry__ctrl-label">Delete</span></button></span>
+      </section>
+      <section class="tatib__item tatib__item--acts tatib__item--scripture">
+        <h2 class="read__sec"><span class="entry__kind-icon" aria-hidden="true" data-kind-icon="scripture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/></svg></span><span>Matius 5:13</span></h2>
+        <p class="tatib__tx">Kamu adalah garam dunia.</p>
+      </section>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>2 · Generate dialog fixed row: note after the fix<small>Same folded-page icon, same 64px column over the fixed row's 24px base padding. Scripture/song fixed rows are not changed by this slice.</small></figcaption>
+    <div class="pv-box">
+      <div class="g-row g-fixed">
+        <section class="tatib__item tatib__item--note">
+          <span class="entry__kind-icon" aria-hidden="true" data-kind-icon="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/></svg></span>
+          <p class="tatib__tx">acara khusus</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

@@ -30,6 +30,7 @@
     connected = !!status;
     refusal = (connected ? '' : (reason || ''));
     $('mediaSettingsButton').disabled = !connected;
+    $('mediaLinkButton').disabled = !connected;
     $('mediaStatusDot').classList.toggle('is-connected', connected);
     $('mediaStatusPopup').classList.toggle('is-unavailable', !connected);
     $('mediaConnection').dataset.state = connected ? 'connected' : 'unavailable';
@@ -264,6 +265,98 @@
     event.preventDefault(); var value = this.querySelector('input[name="retention"]:checked').value;
     write('/settings', 'POST', { retention: value }).then(function (result) { retention = result.retention; closeDialog($('mediaSettingsDialog')); return refresh(); }).catch(function (error) { window.alert(error.message); });
   });
+  /* Add from link (spec 284): parse first so the operator sees what will arrive, then begin.
+     The download itself belongs to the companion and outlives this dialog; Transfers shows it. */
+  var linkParsed = null;
+  function linkError(message) {
+    var el = $('mediaLinkError');
+    el.hidden = !message;
+    el.textContent = message || '';
+  }
+  function hideLinkPreview(instant) {
+    var preview = $('mediaLinkPreview');
+    preview.classList.remove('is-shown');
+    clearTimeout(preview._hideTimer);
+    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { preview.hidden = true; return; }
+    preview._hideTimer = setTimeout(function () {
+      if (!preview.classList.contains('is-shown')) preview.hidden = true;
+    }, 230);
+  }
+  function resetLinkPreview(instant) {
+    linkParsed = null;
+    hideLinkPreview(instant);
+    $('mediaLinkBegin').disabled = true;
+    linkError('');
+  }
+  $('mediaLinkButton').addEventListener('click', function () {
+    openDialog($('mediaLinkDialog'));
+    setTimeout(function () { $('mediaLinkUrl').focus(); }, 0);
+  });
+  $('mediaLinkUrl').addEventListener('input', function () {
+    resetLinkPreview();
+    $('mediaLinkParse').disabled = !this.value.trim();
+  });
+  async function parseLink() {
+    var url = $('mediaLinkUrl').value.trim();
+    if (!url) return;
+    var parseButton = $('mediaLinkParse');
+    parseButton.disabled = true;
+    parseButton.textContent = 'Getting info…';
+    linkError('');
+    try {
+      var parsed = await write('/link-downloads/parse', 'POST', { url: url });
+      linkParsed = parsed;
+      $('mediaLinkService').textContent = parsed.service;
+      $('mediaLinkName').textContent = parsed.name;
+      var isYoutube = parsed.service === 'YouTube';
+      $('mediaLinkTypeLabel').textContent = isYoutube ? 'Chosen format' : 'Declared type';
+      $('mediaLinkType').textContent = parsed.declared_type || 'Unknown';
+      $('mediaLinkSizeLabel').textContent = parsed.estimated ? 'Estimated size' : 'Declared size';
+      $('mediaLinkSize').textContent = parsed.size === null || parsed.size === undefined
+        ? 'Unknown' : (parsed.estimated ? '≈ ' : '') + fmtSize(parsed.size);
+      var preview = $('mediaLinkPreview');
+      clearTimeout(preview._hideTimer);
+      preview.hidden = false;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { preview.classList.add('is-shown'); }); });
+      var unsupported = parsed.supported === false;
+      $('mediaLinkBegin').disabled = !parsed.fits || unsupported;
+      var problems = [];
+      if (!parsed.fits) problems.push('This file is larger than the 200 MB library limit.');
+      if (unsupported) problems.push('This file type (' + (parsed.declared_type || 'unknown') + ') is not supported — images, audio, video, PDF, and PPT/PPTX only.');
+      if (problems.length) linkError(problems.join(' '));
+    } catch (error) {
+      resetLinkPreview();
+      linkError(error.message);
+    } finally {
+      parseButton.textContent = 'Get info';
+      parseButton.disabled = !$('mediaLinkUrl').value.trim();
+    }
+  }
+  $('mediaLinkParse').addEventListener('click', parseLink);
+  $('mediaLinkForm').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!linkParsed || !linkParsed.fits || linkParsed.supported === false) {
+      if (!linkParsed) parseLink();
+      return;
+    }
+    var beginButton = $('mediaLinkBegin');
+    beginButton.disabled = true;
+    beginButton.textContent = 'Starting…';
+    try {
+      await write('/link-downloads', 'POST', { url: $('mediaLinkUrl').value.trim() });
+      $('mediaLinkUrl').value = '';
+      $('mediaLinkParse').disabled = true;
+      resetLinkPreview(true);
+      closeDialog($('mediaLinkDialog'));
+      refresh();
+      if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.open('library');
+    } catch (error) {
+      linkError(error.message);
+    } finally {
+      beginButton.textContent = 'Begin download';
+      beginButton.disabled = !(linkParsed && linkParsed.fits && linkParsed.supported !== false);
+    }
+  });
   $('mediaConfirmRemove').addEventListener('click', function () { if (!pendingRemove) return; var file = pendingRemove; refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) { closeDialog($('mediaRemoveDialog')); return; } return write('/files/' + file.sha256, 'DELETE').then(function () { pendingRemove = null; closeDialog($('mediaRemoveDialog')); return refresh(); }); }).catch(function (error) { window.alert(error.message); }); });
   page.querySelectorAll('[data-media-type]').forEach(function (button) { button.addEventListener('click', function () { var type = button.dataset.mediaType; if (types.has(type)) types.delete(type); else types.add(type); button.setAttribute('aria-pressed', String(types.has(type))); render(); }); });
   $('mediaUnusedFilter').addEventListener('click', function () { unusedOnly = !unusedOnly; this.setAttribute('aria-pressed', String(unusedOnly)); render(); });
@@ -309,9 +402,11 @@
        redraw only on a real change, or every idle poll rebuilds (and blinks) the whole
        list and takes hover/focus with it (spec 283). */
     var nextCloud = event.detail.online || {}, nextJobs = event.detail.transfers || [];
+    var nextFiles = event.detail.files || files;
     if (JSON.stringify(nextCloud) === JSON.stringify(cloud)
-        && JSON.stringify(nextJobs) === JSON.stringify(jobs)) return;
-    cloud = nextCloud; jobs = nextJobs;
+        && JSON.stringify(nextJobs) === JSON.stringify(jobs)
+        && JSON.stringify(nextFiles) === JSON.stringify(files)) return;
+    cloud = nextCloud; jobs = nextJobs; files = nextFiles;
     if (connected) render();
   });
   }

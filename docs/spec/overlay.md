@@ -1,8 +1,8 @@
 # overlay
 
 **capability**: `overlay`
-**last folded**: 2026-12-12
-**slices**: `276-obs-media-source`, `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
+**last folded**: 2026-12-13
+**slices**: `287-operator-note-entry`, `276-obs-media-source`, `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
 
 The OBS browser source: what the stream shows the congregation while a service runs. It is a listen-only page — the
 dock drives it and the projector shows the room the same screens — so everything here is what the page *paints* from a
@@ -262,3 +262,17 @@ dock navigation that would move the live entry SHALL prompt first; confirming pa
 #### Scenario: bytes not on this computer
 - WHEN the held entry's file is neither local nor downloadable
 - THEN the source paints the error placeholder while the dock fetches silently in the background
+
+### R10 — A note paints nothing
+
+A screen belonging to a note entry SHALL paint nothing on the overlay, at any position in the
+service: the stage stays empty for the note's step, and the screens before and after it paint
+exactly as they do for every other kind. (spec 287)
+
+#### Scenario: the note is live
+- WHEN the display state names a note's screen
+- THEN the overlay stage is empty
+
+#### Scenario: the following entry paints again
+- WHEN the operator steps from a note to the next entry
+- THEN that entry paints on the overlay as it always does
