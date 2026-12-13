@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-307)
+
 - **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
 - **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 

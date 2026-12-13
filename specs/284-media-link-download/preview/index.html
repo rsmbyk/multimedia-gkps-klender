@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add from link — live preview (spec 284)</title>
+<style>
+  /* Preview only: tokens and dialog geometry copied from the Media Library page's own
+     stylesheet (.media-library__dialog { width:min(490px,calc(100vw - 32px)); padding:22px;
+     border-radius:14px }); fetch results are simulated by the state buttons — the
+     implemented page parses and downloads through the companion. */
+  :root { --canvas:#14130F; --ink:#F5F3EE; --head-ink:#9C9A91; --divider:#3A362F; --focus:#7C9CF0; --active-bg:#7C9CF0; --active-ink:#0D1838; --danger:#FF9E9A; --rail-bg:#232019; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px; background:var(--canvas); color:var(--ink); font:400 14px/1.5 ui-sans-serif,system-ui,sans-serif; }
+  dialog { width:min(490px,calc(100vw - 32px)); max-height:min(86vh,46rem); padding:22px; border:0; border-radius:14px; background:#1B1912; color:var(--ink); box-shadow:0 0 0 1px var(--divider),0 20px 52px -22px rgba(0,0,0,.7); }
+  dialog::backdrop { background:rgba(10,9,6,.66); }
+  h2 { margin:0 0 14px; font-size:18px; }
+  p { color:var(--head-ink); margin:0 0 14px; line-height:1.45; }
+  label.field { display:grid; gap:6px; margin:0 0 14px; font-size:13px; color:var(--head-ink); }
+  input[type=url] { min-height:38px; width:100%; padding:0 11px; border-radius:9px; border:1px solid var(--divider); background:transparent; color:var(--ink); font:inherit; }
+  input:focus-visible, button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  .row { display:flex; justify-content:space-between; gap:15px; padding:10px 0; border-bottom:1px solid var(--divider); font-size:13px; }
+  .row span { color:var(--head-ink); } .row strong { font-weight:600; text-align:right; overflow-wrap:anywhere; }
+  .err { color:var(--danger); }
+  .actions { display:flex; justify-content:flex-end; gap:8px; }
+  button { font:inherit; min-height:38px; padding:0 16px; border-radius:9px; border:1px solid var(--divider); background:transparent; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--active-bg); border-color:var(--active-bg); color:var(--active-ink); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .switcher { display:flex; gap:8px; flex-wrap:wrap; margin:0 auto 18px; max-width:490px; }
+  .switcher button[aria-pressed=true] { background:var(--active-bg); color:var(--active-ink); }
+</style>
+</head>
+<body>
+<div class="switcher" role="group" aria-label="Preview states">
+  <button type="button" data-state="empty" aria-pressed="true">Empty</button>
+  <button type="button" data-state="drive" aria-pressed="false">Drive parsed</button>
+  <button type="button" data-state="youtube" aria-pressed="false">YouTube parsed</button>
+  <button type="button" data-state="toobig" aria-pressed="false">Over 200 MB</button>
+  <button type="button" data-state="error" aria-pressed="false">Refused link</button>
+</div>
+
+<dialog id="previewDialog" open aria-labelledby="t">
+  <h2 id="t">Add from link</h2>
+  <p>Paste a YouTube, Google Drive, or direct file link. The file downloads to this computer&rsquo;s Media Library in the background &mdash; follow it in Transfers.</p>
+  <form id="f">
+    <label class="field"><span>File link</span><input type="url" id="url" placeholder="https://&hellip;"></label>
+    <div id="preview" hidden>
+      <div class="row"><span>Service</span><strong id="p-service"></strong></div>
+      <div class="row"><span>File</span><strong id="p-name"></strong></div>
+      <div class="row"><span id="p-type-label">Declared type</span><strong id="p-type"></strong></div>
+      <div class="row"><span id="p-size-label">Declared size</span><strong id="p-size"></strong></div>
+    </div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="parseBtn" disabled>Get info</button>
+      <button type="button" data-media-close>Cancel</button>
+      <button type="submit" class="primary" id="beginBtn" disabled>Begin download</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  var states = {
+    empty: { url:'', preview:false, begin:false, err:'' },
+    drive: { url:'https://drive.google.com/file/d/1AbC/view?usp=sharing', preview:true, begin:true, err:'',
+      service:'Google Drive', name:'Pujian Penyembahan.mp4', type:'video/mp4', typelabel:'Declared type', size:'48.2 MB', sizelabel:'Declared size' },
+    youtube: { url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ', preview:true, begin:true, err:'',
+      service:'YouTube', name:'Satu-Satunya Live — Connect Worship.mp4', type:'1080p · mp4 (video + audio)', typelabel:'Chosen format', size:'≈ 93 MB', sizelabel:'Estimated size' },
+    toobig: { url:'https://drive.google.com/file/d/1XyZ/view', preview:true, begin:false, err:'This file is 312 MB — larger than the 200 MB library limit.',
+      service:'Google Drive', name:'Konser Natal 2026.mp4', type:'video/mp4', typelabel:'Declared type', size:'312 MB', sizelabel:'Declared size' },
+    error: { url:'http://192.168.1.10/file.mp4', preview:false, begin:false, err:'Only public HTTPS links can be downloaded.' }
+  };
+  function show(name) {
+    var s = states[name];
+    document.querySelectorAll('.switcher button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.state === name)); });
+    document.getElementById('url').value = s.url;
+    document.getElementById('parseBtn').disabled = !s.url;
+    document.getElementById('preview').hidden = !s.preview;
+    if (s.preview) {
+      document.getElementById('p-service').textContent = s.service;
+      document.getElementById('p-name').textContent = s.name;
+      document.getElementById('p-type').textContent = s.type;
+      document.getElementById('p-type-label').textContent = s.typelabel;
+      document.getElementById('p-size').textContent = s.size;
+      document.getElementById('p-size-label').textContent = s.sizelabel;
+    }
+    var err = document.getElementById('err');
+    err.hidden = !s.err; err.textContent = s.err;
+    document.getElementById('beginBtn').disabled = !s.begin;
+  }
+  document.querySelectorAll('.switcher button').forEach(function(b){ b.addEventListener('click', function(){ show(b.dataset.state); }); });
+  document.getElementById('f').addEventListener('submit', function(e){ e.preventDefault(); });
+  show('empty');
+</script>
+</body>
+</html>
