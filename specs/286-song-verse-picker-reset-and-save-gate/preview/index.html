@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song entry · verse states after a re-pick</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<link rel="stylesheet" href="preview.css">
+</head>
+<body class="pv-body">
+<header class="pv-bar">
+  <div class="pv-bar__title">
+    <strong>Song entry · verse states</strong>
+    <span>same-song re-pick keeps the ticks · different song starts at verse 1 · Save follows the ticked set</span>
+  </div>
+  <nav class="pv-tabs" aria-label="Verse state">
+    <button type="button" data-state="fresh" aria-selected="true">Fresh pick</button>
+    <button type="button" data-state="keep" aria-selected="false">Re-pick same song</button>
+    <button type="button" data-state="edit" aria-selected="false">Edit 1, 3, 5</button>
+    <button type="button" data-state="different" aria-selected="false">Different song</button>
+    <button type="button" data-state="empty" aria-selected="false">Cleared all</button>
+    <button type="button" data-state="noverses" aria-selected="false">No verses</button>
+    <button type="button" data-state="nosong" aria-selected="false">No song</button>
+  </nav>
+  <div class="pv-bar__tools">
+    <button type="button" id="pvTheme">Light</button>
+  </div>
+</header>
+
+<main class="pv-main">
+  <section class="pv-note" aria-live="polite">
+    <h1 id="pvTitle">Fresh pick</h1>
+    <p id="pvText">A different song (or the first pick) ticks verse 1 only. Save is enabled because one verse is ticked.</p>
+    <p class="pv-keys">Click a state chip, or use <kbd>1</kbd>–<kbd>7</kbd>. The tiles and the summary are the project's real markup and CSS; this page simulates the picker's response, while the live fetch/keep path is pinned by the E2E tests.</p>
+  </section>
+
+  <div class="pv-workbench">
+    <div class="pv-stage">
+      <dialog class="editor pv-dialog" id="editorModal" open aria-labelledby="editorTitle">
+        <div class="editor__content">
+          <div class="editor__body" data-kind="song">
+            <h2 class="editor__title" id="editorTitle">Add song</h2>
+            <form class="editor__form" data-entry-form="song" id="pvForm">
+              <div class="editor__field">
+                <label for="id_song">Song</label>
+                <input type="hidden" name="song" id="id_song" value="152">
+                <input type="text" id="entry-song-search" value="KJ 152 — Kasih setia Tuhan" readonly tabindex="-1">
+              </div>
+              <div class="editor__field" id="pvVersesField">
+                <label id="entry-verses-label" for="entry-verses">Verses</label>
+                <div class="editor__verse-panel" data-verse-panel data-entry-picker="verses" data-settled="true">
+                  <div class="editor__verse-panel-inner">
+                    <p class="editor__verse-summary" data-verses-summary>Bait 1</p>
+                    <div class="editor__verse-quick">
+                      <span class="editor__verse-hint">Click to tick · hold and drag across tiles to extend</span>
+                      <span class="editor__verse-actions">
+                        <button type="button" data-verse-all>All</button>
+                        <button type="button" data-verse-clear>Clear</button>
+                      </span>
+                    </div>
+                    <div class="editor__verses" id="entry-verses" data-verses data-verse-tiles></div>
+                    <p class="editor__verse-readout sr" data-verse-readout aria-live="polite"></p>
+                  </div>
+                </div>
+                <p class="editor__error" role="alert" hidden>Keep at least one verse in the service.</p>
+              </div>
+              <div class="editor__actions">
+                <button class="editor__save" type="submit" id="pvSave">Save</button>
+                <button class="editor__cancel" type="button">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </dialog>
+    </div>
+
+    <aside class="pv-side">
+      <h2>State</h2>
+      <div class="pv-states" role="group" aria-label="Verse state">
+        <button type="button" data-state="fresh">Fresh</button>
+        <button type="button" data-state="keep">Keep 1, 2, 4</button>
+        <button type="button" data-state="edit">Edit 1, 3, 5</button>
+        <button type="button" data-state="different">Different → 1</button>
+        <button type="button" data-state="empty">Clear all</button>
+        <button type="button" data-state="noverses">No verses</button>
+        <button type="button" data-state="nosong">No song</button>
+      </div>
+      <h2>Readout</h2>
+      <p class="pv-readout" id="pvReadout" role="status"></p>
+      <p class="pv-height" id="pvHeight"></p>
+      <div class="pv-submitted">
+        <span>Form values (<code>name="verses"</code>)</span>
+        <output id="pvValues"></output>
+      </div>
+      <h2>What this page does not show</h2>
+      <ul class="pv-rules">
+        <li>The verse fetch and the same-song keep/filter logic live in <code>static/web/entries.js</code>; the live path is pinned by the E2E tests, not simulated here.</li>
+        <li>The song picker's search/menu and the verse-less summary are spec 210/235 surfaces, unchanged here.</li>
+        <li>No backend, template or CSS change is involved; this page only presents the resulting states.</li>
+      </ul>
+    </aside>
+  </div>
+</main>
+<script src="preview.js"></script>
+</body>
+</html>

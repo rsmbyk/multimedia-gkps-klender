@@ -13,7 +13,30 @@
     localCheck: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3m-3.2-10 2.2 2.2 4.2-4.2"/>',
     localMissing: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3M9.5 9.5l5 5m0-5-5 5"/>'
   };
-  const glyph = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+  /* Brand marks for link services (Simple Icons paths, CC0), filled in brand colour
+     instead of the shared stroke style the direction arrows use. */
+  const brandGlyphs = {
+    youtube: { color: '#FF0000', d: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z' },
+    drive: { color: '#34A853', d: 'M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z' }
+  };
+  const glyph = name => brandGlyphs[name]
+    ? '<svg viewBox="0 0 24 24" fill="' + brandGlyphs[name].color + '" aria-hidden="true"><path d="' + brandGlyphs[name].d + '"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+  async function copyLinkText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (error) {
+      try {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        return ok;
+      } catch (ignored) { return false; }
+    }
+  }
   let token = '', connected = false, transfers = [], retrying = [], files = [], online = {}, session = null, source = 'library', lastCloudAt = 0;
   const $ = id => document.getElementById(id);
   /* A refusal from below the view (CSRF, a proxy, a 500) arrives as HTML; naming the
@@ -78,11 +101,51 @@
         const divider = document.createElement('hr'); divider.className = 'media-transfers__divider'; host.append(divider); separated = true;
       }
       const row = document.createElement('div'); row.className = 'media-transfers__row';
-      const mark = document.createElement('span'); mark.className = 'media-transfers__mark'; mark.innerHTML = glyph(t.direction);
+      row.title = t.error || '';
+      const mark = document.createElement('span'); mark.className = 'media-transfers__mark';
+      mark.innerHTML = glyph(t.service === 'YouTube' ? 'youtube' : t.service === 'Google Drive' ? 'drive' : t.direction);
       const main = document.createElement('div'); main.className = 'media-transfers__main';
       const name = document.createElement('strong'); name.textContent = t.name; main.append(name);
-      const state = document.createElement('span'); state.textContent = t.status === 'active' ? Math.min(100, Math.round(100 * t.bytes_done / Math.max(1, t.size))) + '%' : t.status === 'completed' ? 'Completed' : t.status === 'cancelled' ? 'Cancelled' : 'Failed'; main.append(state);
-      row.append(mark, main); host.append(row);
+      const state = document.createElement('span');
+      state.textContent = t.status === 'active'
+        ? (t.size > 0 ? Math.min(100, Math.round(100 * t.bytes_done / t.size)) + '%' : (window.gkpsFormatSize ? window.gkpsFormatSize(t.bytes_done || 0) : (t.bytes_done || 0) + ' B'))
+        : t.status === 'completed' ? 'Completed' : t.status === 'cancelled' ? 'Cancelled' : (t.error ? 'Failed — ' + t.error : 'Failed');
+      main.append(state);
+      if (t.source_url) {
+        const source = document.createElement('button');
+        source.type = 'button';
+        source.className = 'media-transfers__source media-transfers__source-button';
+        const labelText = (t.service ? t.service + ' · ' : '') + t.source_url;
+        source.textContent = labelText;
+        source.title = t.source_url;
+        source.setAttribute('aria-label', 'Copy link: ' + t.source_url);
+        source.addEventListener('click', async function () {
+          const ok = await copyLinkText(t.source_url);
+          source.disabled = true;
+          source.textContent = ok ? 'Copied to clipboard' : 'Copy failed — the link is in the tooltip';
+          clearTimeout(source._copyTimer);
+          source._copyTimer = setTimeout(function () {
+            source.textContent = labelText;
+            source.disabled = false;
+          }, 1600);
+        });
+        main.append(source);
+      }
+      row.append(mark, main);
+      if (t.status === 'active' && !t.automatic) {
+        const stop = document.createElement('button');
+        stop.type = 'button';
+        stop.className = 'media-transfers__stop';
+        stop.textContent = '×';
+        stop.title = t.direction === 'upload' ? 'Stop upload' : 'Stop download';
+        stop.setAttribute('aria-label', stop.title + ' of ' + t.name);
+        stop.addEventListener('click', function () {
+          stop.disabled = true;
+          write('/transfers/' + t.id, 'DELETE').then(poll).catch(function () { stop.disabled = false; });
+        });
+        row.append(stop);
+      }
+      host.append(row);
     };
     /* The rail is a progress popover, not the history: it keeps its active rows and its seen divider and
        draws no age heading (spec 146, FR-014). */

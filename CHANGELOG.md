@@ -9,11 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-307)
+
 - **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
 - **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 
 ### Fixed
 
+- **A same-song re-pick keeps its verses, and Save follows the ticked set.** Re-picking the selected
+  song now carries the ticked verse IDs (dropping any the returned list lacks; an empty kept set
+  stays empty), and every programmatic verse render re-runs the Save gate, so a pick that
+  auto-ticks verse 1 enables Save and a cleared checklist disables it. (spec 286, ITEM-308)
 - **Media Library list no longer blinks on idle polls.** The companion's 2-second status poll no longer rebuilds the file list when nothing changed, so the rows stop repainting twice a second and hover and keyboard focus survive the poll. (spec 283, ITEM-306)
 - **Share online works for every local file.** A Media Library file the server has never registered — one no saved entry referenced — now registers at share time and uploads instead of failing with a JSON parse error, and every share refusal is answered in plain words. (spec 285, ITEM-307)
 

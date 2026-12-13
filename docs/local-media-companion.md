@@ -101,6 +101,44 @@ error instead of saving an entry whose bytes exist nowhere. The Media
 Library tab still requires the companion — picking an existing local file is
 impossible while it is unreachable; upload instead.
 
+## Adding files from a link
+
+The Media Library page's Add from link button (beside Transfers) downloads a file straight
+into this computer's library, so nobody has to fetch it elsewhere first and then upload it.
+Paste a YouTube, Google Drive, or direct HTTPS file link and choose Get info: the companion
+parses the link and the modal previews what it found — for Drive and direct links the
+declared filename, type, and size; for YouTube the title and the format it will download
+(the best quality estimating at most 200 MB). Begin download hands the work to the companion
+and closes the modal; follow the job in Transfers, where link downloads show their service
+(Google Drive, YouTube, Direct link), the source link, and progress. Closing the modal — or
+the page — does not stop the download; a companion restart marks it failed, and starting it
+again from the link retries from zero.
+
+The same rules as an upload then decide: the download aborts as failed the moment it passes
+200 MB, and the finished bytes must pass the companion's content-signature check before
+anything is saved — a Drive virus-scan or sign-in page, for instance, is refused as an
+unsupported type, not filed as a video. A file that passes lands in the library like any
+upload (identical bytes already present are reused) and can be attached to service entries
+from then on. Declared or estimated sizes in the preview are advisory only; the streamed
+byte count and the signatures are binding.
+
+Limits of the first version: Google Drive folder links are refused (copy a link to the file
+itself); Drive files must be shared "anyone with the link" — private shares cannot be
+fetched without credentials, which the companion deliberately does not handle. Native
+Google Slides, Docs, and Sheets files work from their normal Copy link too: the companion
+downloads Google's export of the file (Slides as PPTX, Docs and Sheets as PDF) instead of
+the editor page the link opens in a browser. WhatsApp
+files still arrive by saving them to the computer and uploading, as there is no per-file
+link to paste. Fetching is HTTPS-only and refuses private or loopback destinations, so a
+pasted link cannot make the companion probe the local network.
+
+YouTube support rides on yt-dlp (and ffmpeg, to merge separated streams) inside the
+companion image. YouTube changes its player often, and a future extraction failure usually
+just means yt-dlp is stale: rebuild the stack (`docker compose up -d --build media`) to pick
+up the current release. A video no format of which fits in 200 MB, or one that is private,
+age-restricted, or member-only, is refused by name while parsing or downloading, with
+nothing saved.
+
 ## PowerPoint conversion and fonts
 
 A PowerPoint file is converted to a PDF by the companion's own LibreOffice when

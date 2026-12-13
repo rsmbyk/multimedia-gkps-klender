@@ -11,6 +11,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpq5 \
+        ffmpeg \
         libreoffice-impress \
         fonts-liberation \
         fonts-liberation-sans-narrow \
@@ -28,6 +29,11 @@ RUN fc-cache -f
 COPY requirements.txt requirements-dev.txt ./
 
 RUN pip install --no-cache-dir -r requirements-dev.txt
+
+# Link downloads (spec 284): yt-dlp extracts YouTube metadata/streams and ffmpeg merges
+# separated streams. Companion-image only (never in Dockerfile.cloudrun); YouTube changes
+# its player often, so rebuilding this image is also how yt-dlp gets updated.
+RUN pip install --no-cache-dir yt-dlp
 
 COPY . .
 

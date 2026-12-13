@@ -939,6 +939,27 @@ dialog[open],
 .media-library__dialog-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; }
 .media-library__dialog-actions button:last-child { background: var(--active-bg); border-color: var(--active-bg); color: var(--active-ink); }
 .media-library__dialog-actions #mediaConfirmRemove { background: var(--danger); border-color: var(--danger); color: #fff; }
+.media-link__url-row { display: flex; align-items: flex-end; gap: 8px; margin: 0 0 14px; }
+.media-link__url-row .media-link__field { flex: 1; min-width: 0; margin: 0; }
+.media-link__field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 13px; color: var(--head-ink); }
+.media-link__parse { min-height: 38px; padding: 0 16px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; flex: none; }
+.media-link__parse:disabled { opacity: .45; cursor: default; }
+.media-link__input { min-height: 38px; padding: 0 11px; border: 1px solid var(--divider); border-radius: 9px; background: transparent; color: var(--ink); font: inherit; }
+.media-link__preview { display: grid; grid-template-rows: 0fr; opacity: 0; margin: 0 0 14px; transition: grid-template-rows 220ms cubic-bezier(.2,.8,.2,1), opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.media-link__preview[hidden] { display: none; }
+.media-link__preview.is-shown { grid-template-rows: 1fr; opacity: 1; }
+.media-link__preview-inner { overflow: hidden; min-height: 0; }
+.media-link__preview.is-shown .media-library__status-row { animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(2) { animation-delay: 35ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(3) { animation-delay: 70ms; }
+.media-link__preview.is-shown .media-library__status-row:nth-child(4) { animation-delay: 105ms; }
+@media (prefers-reduced-motion: reduce) {
+  .media-link__preview { transition: opacity 120ms linear; }
+  .media-link__preview.is-shown .media-library__status-row { animation: none; }
+}
+.media-link__preview .media-library__status-row strong { overflow-wrap: anywhere; }
+.media-library__dialog .media-link__error { color: var(--danger); margin: 0 0 14px; }
+.media-transfers__source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A confirmation is a question, not a sheet: it carries no rule under its title and
    none above its answers. The sheets behind them (settings, editor form, generate,
    preview) keep both. Scoped to the confirmations — the settings dialog shares the
@@ -3757,9 +3778,15 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
 .media-transfers__dialog[open] { display: flex; flex-direction: column; }
 .media-transfers__row { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--divider); }
 .media-transfers__mark { width: 32px; flex: none; text-align: center; color: var(--focus); font-size: 22px; }
+.media-transfers__stop { flex: none; width: 32px; height: 32px; margin-left: auto; border: 1px solid var(--divider); border-radius: 8px; background: transparent; color: var(--head-ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.media-transfers__stop:not(:disabled):hover { color: var(--danger); border-color: var(--danger); }
+.media-transfers__stop:disabled { opacity: .45; cursor: default; }
 .media-transfers__main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .media-transfers__main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-transfers__main span, .media-transfers__empty { color: var(--head-ink); font-size: 12px; }
+.media-transfers__main span, .media-transfers__main .media-transfers__source-button, .media-transfers__empty { color: var(--head-ink); font-size: 12px; }
+.media-transfers__source-button { display: block; background: none; border: 0; padding: 0; text-align: left; font: inherit; cursor: pointer; }
+.media-transfers__source-button:not(:disabled):hover { color: var(--focus); text-decoration: underline; }
+.media-transfers__source-button:disabled { cursor: default; text-decoration: none; }
 .media-transfers__divider { border: 0; border-top: 2px solid var(--divider); margin: 9px 0; }
 /* One line at the seam (spec 149): the row above the divider drops the border that would stack
    9px under the 2px divider, and the list — not the dialog — absorbs a taller set of rows, so the
