@@ -1,6 +1,6 @@
 ---
 id: ITEM-310
-status: in-review
+status: done
 title: 'Note entry heading icon overlaps its text on the reading page'
 type: fix
 priority: P1
@@ -11,8 +11,8 @@ spec: specs/289-note-heading-icon-overlap
 branch: fix/289-note-heading-icon-overlap
 pr: 737
 issue: 736
-closed_at:
-closed_reason:
+closed_at: 2026-12-13
+closed_reason: merged into develop via #737
 bump: patch
 release_version:
 ---
