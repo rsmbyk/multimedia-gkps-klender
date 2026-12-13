@@ -14,7 +14,7 @@ template note carries into the generated service; the projector stage does not
 paint it like a text entry — the corner cue carries it like an untitled text
 entry; the congregation glimpsing the cue is acceptable provided operators
 write carefully; hover-scroll is enough for a long note.
-**Demand**: `ITEM-308` (new card, Speccing at the owner's proceed)
+**Demand**: `ITEM-309` (new card, Speccing at the owner's proceed)
 **Capability**: new in `reading`, `dock`, `projector` and `overlay` (numbers
 allocated at Fold)
 **Preview**: static preview at `specs/287-operator-note-entry/preview/index.html`
@@ -207,7 +207,7 @@ from its specimens and the components they reuse:
   operator careful wording is a team agreement, not a UI control. No warning
   copy is added in this slice unless Clarify asks for it.
 - `bump` is declared at Plan and shown at gate 2, not fixed here.
-- The card is new (`ITEM-308`), in Speccing at the owner's proceed; the owner
+- The card is new (`ITEM-309`), in Speccing at the owner's proceed; the owner
   promotes it to `Ready` after gate 1.
 
 ## Clarifications

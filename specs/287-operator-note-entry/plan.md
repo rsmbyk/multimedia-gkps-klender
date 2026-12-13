@@ -135,7 +135,7 @@ multimedia/web/reading/test_entry_preview.py        # note preview cases
 tests/e2e/test_operator_note.py                     # three-surface acceptance
 docs/GLOSSARY.md                                    # Note entry term (Fold-era polish task)
 docs/spec/reading.md, dock.md, projector.md, overlay.md  # capabilities folded at Fold
-backlog/board.md, backlog/items/ITEM-308-*          # card moves with the slice
+backlog/board.md, backlog/items/ITEM-309-*          # card moves with the slice
 VERSION, CHANGELOG.md                               # minor bump + line at delivery (pre-merge)
 ```
 

@@ -1,5 +1,5 @@
 ---
-id: ITEM-308
+id: ITEM-309
 status: in-progress
 title: 'Operator note entry: a service entry that only cues the operator'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-308: Operator note entry: a service entry that only cues the operator
+# ITEM-309: Operator note entry: a service entry that only cues the operator
 
 ## Summary
 
