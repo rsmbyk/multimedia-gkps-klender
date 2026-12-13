@@ -1,6 +1,6 @@
 ---
 id: ITEM-309
-status: in-progress
+status: in-review
 title: 'Operator note entry: a service entry that only cues the operator'
 type: feat
 priority: P1
@@ -9,8 +9,8 @@ created: 2026-12-13
 updated: 2026-12-13
 spec: specs/287-operator-note-entry
 branch: feat/287-operator-note-entry
-pr:
-issue:
+pr: 735
+issue: 734
 closed_at:
 closed_reason:
 bump: minor
