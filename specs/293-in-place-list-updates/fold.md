@@ -1,4 +1,4 @@
-# Fold: In-place list updates after add/edit/delete (spec 290)
+# Fold: In-place list updates after add/edit/delete (spec 293)
 
 **Date**: 2026-12-14 · **Converged**: pass 1 (`converge.md`), one accepted gap (A1).
 
@@ -10,7 +10,7 @@
 | `media-library` | modified R10 (refresh reconciles by `data-sha`) | R1–R12 (12 requirements) | R1–R12 (12 requirements) |
 
 Headers: `last folded` moves to 2026-12-14 in both files and each `slices`
-list prepends `290-in-place-list-updates`. No requirement removed or
+list prepends `293-in-place-list-updates`. No requirement removed or
 renamed. Verification methods never enter the capability files
 (C-SDD-TDD: Fold ignores method).
 

@@ -1,4 +1,4 @@
-# Quickstart — spec 290
+# Quickstart — spec 293
 
 Links: `contracts/README.md` (`none`), `data-model.md` (`none`).
 

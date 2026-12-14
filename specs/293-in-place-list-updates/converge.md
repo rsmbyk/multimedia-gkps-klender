@@ -1,6 +1,6 @@
-# Convergence: In-place list updates after add/edit/delete (spec 290)
+# Convergence: In-place list updates after add/edit/delete (spec 293)
 
-**Spec**: `specs/290-in-place-list-updates/spec.md`
+**Spec**: `specs/293-in-place-list-updates/spec.md`
 **Passes**: 1 of 3
 
 ## Pass 1 — 2026-12-14

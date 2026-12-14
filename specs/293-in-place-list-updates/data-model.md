@@ -1,4 +1,4 @@
-# Data model — spec 290
+# Data model — spec 293
 
 `none` — no model, field, endpoint or persistence change. The slice is
 client-side presentation only:

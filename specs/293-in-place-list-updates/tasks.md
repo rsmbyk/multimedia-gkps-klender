@@ -1,7 +1,7 @@
 # Tasks: In-place list updates after add/edit/delete
 
-**Spec**: `specs/290-in-place-list-updates/spec.md`
-**Plan**: `specs/290-in-place-list-updates/plan.md`
+**Spec**: `specs/293-in-place-list-updates/spec.md`
+**Plan**: `specs/293-in-place-list-updates/plan.md`
 **Verification split**: 11 test · 1 inspection · 0 manual
 
 Run order is sequential in one thread ([P] = order-independent, not
@@ -10,7 +10,7 @@ implementation task that greens them.
 
 ## Phase 1 — Setup
 
-- [x] T001 Move `ITEM-312` to In progress: `backlog/items/ITEM-312-in-place-list-updates.md` (`status: in-progress`) and its row in `backlog/board.md`
+- [x] T001 Move `ITEM-313` to In progress: `backlog/items/ITEM-313-in-place-list-updates.md` (`status: in-progress`) and its row in `backlog/board.md`
 
 ## Phase 2 — Foundational
 

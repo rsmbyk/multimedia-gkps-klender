@@ -1,4 +1,4 @@
-# Contracts — spec 290
+# Contracts — spec 293
 
 `none` — the slice adds no external HTTP API, message channel, event or
 persistence interface. It reuses the existing same-origin page fetch and

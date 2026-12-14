@@ -1,12 +1,12 @@
 # Implementation Plan: In-place list updates after add/edit/delete
 
-**Spec**: `specs/290-in-place-list-updates/spec.md`
-**Branch**: `feat/290-in-place-list-updates`
+**Spec**: `specs/293-in-place-list-updates/spec.md`
+**Branch**: `feat/293-in-place-list-updates`
 **Bump**: `patch` — a behaviour fix on existing surfaces (no new surface, no
 contract change); `VERSION` is `1.45.2` at Plan, unchanged in this slice's
 commit and applied with the changelog line in the pre-merge delivery commit
 (C-SDD-VER). Precedent: spec 283 (library blink) declared `patch` likewise.
-**Preview**: `specs/290-in-place-list-updates/preview/index.html` (static
+**Preview**: `specs/293-in-place-list-updates/preview/index.html` (static
 preview, gate 1 accepted 2026-12-14)
 
 ## Technical Context
@@ -76,7 +76,7 @@ which is a spec change through the gate, not a silent violation.
 ### Documentation
 
 ```
-specs/290-in-place-list-updates/
+specs/293-in-place-list-updates/
   spec.md  plan.md  research.md  data-model.md  quickstart.md  tasks.md
   contracts/  checklists/  preview/  analysis.md  converge.md  fold.md
 ```
@@ -91,7 +91,7 @@ static/web/editors.js        applyDelete exit-then-remove; on-stage delete
 static/web/media-library.js  render() reconciles by data-sha
 static/styles/design/components.css  .row-exit + reduced-motion suppression
 tests/e2e/test_inplace_updates.py    new acceptance module
-backlog/items/ITEM-312-in-place-list-updates.md  (Ready → In progress → Done)
+backlog/items/ITEM-313-in-place-list-updates.md  (Ready → In progress → Done)
 docs/spec/reading.md          Fold: R61 modified, new R85
 docs/spec/media-library.md    Fold: R10 modified
 CHANGELOG.md                  Fold: one Unreleased line (delivery commit)

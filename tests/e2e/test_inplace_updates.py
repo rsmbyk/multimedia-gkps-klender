@@ -1,4 +1,4 @@
-"""End-to-end tests for spec 290: list add/edit/delete updates in place.
+"""End-to-end tests for spec 293: list add/edit/delete updates in place.
 
 Same runner and skip behaviour as the other reading suites. The placeholder
 assertions sample every animation frame between the save click and the settled

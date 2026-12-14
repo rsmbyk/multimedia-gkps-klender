@@ -1,7 +1,7 @@
 # Feature Specification: In-place list updates after add/edit/delete
 
-**Slice**: `specs/290-in-place-list-updates`
-**Branch**: `feat/290-in-place-list-updates`
+**Slice**: `specs/293-in-place-list-updates`
+**Branch**: `feat/293-in-place-list-updates`
 **Created**: 2026-12-14
 **Status**: Draft
 **Input**: "when you add/edit/delete something on a list, for example songs, entries, library files, can you make it so that it does not refresh the whole list (and even showing the placeholder again) and instead just do in-place changes animation?"

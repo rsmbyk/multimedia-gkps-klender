@@ -1,5 +1,5 @@
 ---
-id: ITEM-312
+id: ITEM-313
 status: in-progress
 title: 'List add/edit/delete updates the row in place instead of refreshing the whole list'
 type: feat
@@ -7,8 +7,8 @@ priority: P1
 effort: M
 created: 2026-12-14
 updated: 2026-12-14
-spec: specs/290-in-place-list-updates
-branch: feat/290-in-place-list-updates
+spec: specs/293-in-place-list-updates
+branch: feat/293-in-place-list-updates
 pr:
 issue:
 closed_at:
@@ -17,7 +17,7 @@ bump:
 release_version:
 ---
 
-# ITEM-312: List add/edit/delete updates the row in place instead of refreshing the whole list
+# ITEM-313: List add/edit/delete updates the row in place instead of refreshing the whole list
 
 ## Summary
 
@@ -64,6 +64,6 @@ same-page save.
 
 ## Links
 
-- Spec: [290](../specs/290-in-place-list-updates/spec.md)
+- Spec: [293](../specs/293-in-place-list-updates/spec.md)
 - Related items: ITEM-273 (external sidebar sync), ITEM-306 (library poll blink)
 - Related specs: 243 (pending state, R61), 245 (R62), 258 (R73), 283 (R10 media library)

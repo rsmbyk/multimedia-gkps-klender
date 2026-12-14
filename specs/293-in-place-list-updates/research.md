@@ -1,4 +1,4 @@
-# Research — spec 290: in-place list updates
+# Research — spec 293: in-place list updates
 
 ## D1 — Quiet same-page refresh (no pending state)
 

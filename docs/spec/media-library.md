@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-14
-**slices**: `290-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -282,7 +282,7 @@ SHALL be rebuilt in its place, a new row SHALL enter at its sorted or grouped po
 over 150ms with its controls dead before its node goes. Neighbours of an entered or leaving file
 SHALL slide with a 200ms transform-only FLIP rather than jump, and under
 `prefers-reduced-motion: reduce` a removal applies instantly with no fade or slide.
-(spec 283; modified 2026-12-14 by `290-in-place-list-updates`)
+(spec 283; modified 2026-12-14 by `293-in-place-list-updates`)
 
 **Scenarios**
 

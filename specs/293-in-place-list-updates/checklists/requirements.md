@@ -1,6 +1,6 @@
 # Reading Checklist: in-place list updates
 
-**Spec**: `specs/290-in-place-list-updates/spec.md` · **Created**: 2026-12-14 · **Depth**: Lite
+**Spec**: `specs/293-in-place-list-updates/spec.md` · **Created**: 2026-12-14 · **Depth**: Lite
 
 - [ ] CHK001 Is the current whole-region refresh traced to its mechanism — `editor:saved` → `navigate(kind:'refresh')` writing the stage (R61), entries' `viewUpdate` wait, and the library's `replaceChildren()` render — before any fix? [Completeness, Spec §US1–US3]
 - [ ] CHK002 Is "no placeholder" measurable as zero sampled `.pv-placeholder` frames between save and settle, not as a visual adjective? [Clarity, Spec §SC-001]

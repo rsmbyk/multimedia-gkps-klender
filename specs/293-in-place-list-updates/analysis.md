@@ -1,4 +1,4 @@
-# Analysis: in-place list updates (spec 290)
+# Analysis: in-place list updates (spec 293)
 
 **Date**: 2026-12-14 · **Run**: 1
 **Artifacts read** (SHA-1 of working-tree files at analysis time):

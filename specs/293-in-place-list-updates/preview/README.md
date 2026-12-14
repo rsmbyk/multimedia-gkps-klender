@@ -1,6 +1,6 @@
-# Preview — spec 290
+# Preview — spec 293
 
-**Tier**: static preview at `specs/290-in-place-list-updates/preview/index.html`
+**Tier**: static preview at `specs/293-in-place-list-updates/preview/index.html`
 (open the file directly; it links the product's real
 `static/styles/design/tokens.css` and `components.css` by relative path).
 
