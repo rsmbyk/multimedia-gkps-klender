@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slice 290 — Escape closes the focused sidebar (specimen)</title>
+<style>
+  :root {
+    --canvas: #f6f5f2;
+    --card: #ffffff;
+    --ink: #1b1b19;
+    --muted: #5f5d57;
+    --quiet: #8a877e;
+    --divider: #ddd9d0;
+    --focus: #1c5c3c;
+    --accent: #1c5c3c;
+    --accent-soft: #e6ede8;
+    --sans: "CMG Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #14161a;
+      --card: #1b1e23;
+      --ink: #e9e7e1;
+      --muted: #b3b0a8;
+      --quiet: #8d8b84;
+      --divider: #30343b;
+      --accent: #8fd0a8;
+      --accent-soft: #1e2a22;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .pv-head, .pv-toolbar, .pv-readout, .pv-log {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 14px 24px 0;
+  }
+  .pv-head h1 { font-size: 18px; margin: 0 0 4px; }
+  .pv-head p { margin: 0; color: var(--muted); max-width: 1000px; }
+  .pv-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 14px 24px;
+  }
+  .pv-toolbar button, .pv-toolbar label {
+    font: inherit;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .pv-toolbar button:hover, .pv-toolbar label:hover { border-color: var(--accent); }
+  .pv-toolbar label { display: inline-flex; gap: 6px; align-items: center; }
+  .pv-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    background: var(--accent-soft);
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 0 24px 12px;
+  }
+  .pv-shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 24px 32px;
+    display: grid;
+    grid-template-columns: 56px 300px 320px 1fr;
+    align-items: start;
+    gap: 0;
+    height: 560px;
+  }
+  .rail, .panel, .chapters, .stage {
+    background: var(--card);
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .rail {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+  }
+  .rail__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .rail__btn[aria-current="page"], .rail__btn.is-active { color: var(--accent); background: var(--accent-soft); }
+  .rail__btn:focus-visible, .book:focus-visible, .songrow:focus-visible,
+  .ch__collapse:focus-visible, .panel__collapse:focus-visible, .stage button:focus-visible, #read:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .panel, .chapters {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .panel { grid-column: 2; grid-row: 1; }
+  .chapters { grid-column: 3; grid-row: 1; }
+  .panel__filter, .ch__top { display: flex; gap: 6px; align-items: center; }
+  .filter-box, .ch__search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 5px 8px;
+    background: var(--canvas);
+  }
+  .filter-box input, .ch__search input {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    width: 100%;
+    outline: none;
+  }
+  .ch__collapse, .panel__collapse, .ch__sort {
+    border: 1px solid var(--divider);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+  }
+  .panel__body, .ch__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .book, .songrow {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    margin: 0 0 2px;
+  }
+  .book:hover, .songrow:hover { background: var(--accent-soft); }
+  .book[aria-current="true"], .songrow[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .stage {
+    grid-column: 4;
+    grid-row: 1;
+    padding: 18px 22px;
+    overflow: auto;
+  }
+  .read__eyebrow { color: var(--muted); font-size: 12px; margin: 0 0 2px; }
+  .read__title { font-size: 22px; margin: 0 0 10px; }
+  .read__body p { margin: 0 0 10px; }
+  .stage button {
+    font: inherit;
+    padding: 6px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  [data-nav="closed"] .panel { display: none; }
+  [data-ch="closed"] .chapters { display: none; }
+  [data-nav="closed"] .chapters { grid-column: 2; }
+  [data-nav="closed"] .stage { grid-column: 3; }
+  [data-ch="closed"]:not([data-nav="closed"]) .stage { grid-column: 3; }
+  [data-nav="closed"][data-ch="closed"] .stage { grid-column: 2; }
+  .pv-log {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+  }
+  .pv-log h2 { font-size: 14px; margin: 0 0 8px; }
+  .pv-log ul { margin: 0; padding-left: 20px; color: var(--muted); }
+  .pv-log li { margin: 2px 0; }
+  .pv-log .today { color: var(--ink); }
+  .pv-note { max-width: 1440px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); max-width: 1000px; }
+  table { border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid var(--divider); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header class="pv-head">
+  <h1>Slice 290 — Escape closes the sidebar that has keyboard focus</h1>
+  <p>
+    Specimen of the reading shell's two columns and the proposed Escape rule. The left column is the
+    list of services; the right column is that service's contents. Both can be open. Put the ring on
+    one column, press Escape, and read what closes. The checkbox simulates today's behaviour
+    (one Escape closes both).
+  </p>
+</header>
+
+<div class="pv-toolbar">
+  <button id="openBoth" type="button">Open both</button>
+  <button id="focusLeft" type="button">Ring on a left-list row</button>
+  <button id="focusRight" type="button">Ring on a right-list row</button>
+  <button id="focusStage" type="button">Ring on the stage</button>
+  <button id="focusBody" type="button">Ring on the body</button>
+  <button id="reset" type="button">Reset</button>
+  <label><input type="checkbox" id="today"> Simulate today (Escape closes both)</label>
+</div>
+
+<div class="pv-readout" id="readout" aria-live="polite"></div>
+
+<main class="pv-shell" id="shell" data-nav="open" data-ch="open">
+  <aside class="rail" aria-label="Sections">
+    <button class="rail__btn" type="button">Alkitab</button>
+    <button class="rail__btn" type="button">Kidung</button>
+    <button class="rail__btn is-active" type="button" aria-current="page">Tata Ibadah</button>
+    <button class="rail__btn" type="button">◐</button>
+  </aside>
+
+  <aside class="panel" id="panel" aria-label="Tata Ibadah">
+    <div class="panel__filter">
+      <div class="filter-box">
+        <input id="bookFilter" type="search" placeholder="Filter services..." aria-label="Filter services">
+      </div>
+      <button class="panel__collapse" type="button" aria-label="Close Tata Ibadah panel">‹</button>
+    </div>
+    <ul class="panel__body">
+      <li><button class="book" type="button" aria-current="true">Ibadah Malam</button></li>
+      <li><button class="book" type="button">Malang Tahun Baru</button></li>
+      <li><button class="book" type="button">Peringatan Matriks</button></li>
+    </ul>
+  </aside>
+
+  <aside class="chapters" id="chapters" aria-label="Contents">
+    <div class="ch__top">
+      <div class="ch__search filter-box">
+        <input id="songFilter" type="search" placeholder="Filter contents..." aria-label="Filter contents">
+      </div>
+      <button class="ch__collapse" type="button" aria-label="Close contents">‹</button>
+      <button class="ch__sort" type="button" aria-label="Sort">⇅</button>
+    </div>
+    <ul class="ch__list">
+      <li><button class="songrow" type="button" aria-current="true">Pembukaan</button></li>
+      <li><button class="songrow" type="button">Pembacaan 16 Maret</button></li>
+      <li><button class="songrow" type="button">Doa</button></li>
+    </ul>
+  </aside>
+
+  <section class="stage">
+    <article class="read" id="read" tabindex="-1">
+      <p class="read__eyebrow">Tata Ibadah</p>
+      <h1 class="read__title">Ibadah Malam</h1>
+      <div class="read__body">
+        <p>Kamis, 16 Maret 2025 · 19.30</p>
+        <p>Pembukaan: salam dan pengantar.</p>
+        <p>Pembacaan: Mazmur 23.</p>
+        <p>Doa dan penutup.</p>
+      </div>
+      <button type="button">Project</button>
+    </article>
+  </section>
+</main>
+
+<div class="pv-log">
+  <h2>What Escape did</h2>
+  <ul id="log"><li>No Escape yet.</li></ul>
+</div>
+
+<div class="pv-note">
+  <h2>Expected outcomes</h2>
+  <table>
+    <thead><tr><th>Ring on</th><th>Escape closes</th><th>Left column</th><th>Right column</th><th>Focus after</th></tr></thead>
+    <tbody>
+      <tr><td>a left-list row, its filter or its chevron</td><td>the left column only</td><td>closed</td><td>open</td><td>the Tata Ibadah rail tile</td></tr>
+      <tr><td>a right-list row or its chevron</td><td>the right column only</td><td>open</td><td>closed</td><td>the Tata Ibadah rail tile</td></tr>
+      <tr><td>the stage, the body, or a rail tile</td><td>nothing</td><td>unchanged</td><td>unchanged</td><td>unchanged</td></tr>
+      <tr><td>a filter holding text</td><td>nothing — the filter clears</td><td>unchanged</td><td>unchanged</td><td>the filter</td></tr>
+    </tbody>
+  </table>
+  <p>Below 1272px the rule is not this one: the drawer stack is one layer, and Escape closes all of it
+  (spec 138 / reading R14). This specimen is desktop-sized.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var panel = document.getElementById('panel');
+  var chapters = document.getElementById('chapters');
+  var railTatib = document.querySelector('.rail [aria-current="page"]');
+  var readout = document.getElementById('readout');
+  var log = document.getElementById('log');
+  var today = document.getElementById('today');
+
+  function where(ae) {
+    if (!ae || ae === document.body) return 'body';
+    return ae.id || ae.className || ae.tagName;
+  }
+
+  function updateReadout() {
+    var ae = document.activeElement;
+    readout.textContent =
+      'focus: ' + where(ae) +
+      ' · left (data-nav): ' + root.dataset.nav +
+      ' · right (data-ch): ' + root.dataset.ch +
+      ' · simulate today: ' + (today.checked ? 'yes' : 'no');
+  }
+
+  function logEntry(text) {
+    var li = document.createElement('li');
+    if (today.checked) li.className = 'today';
+    li.textContent = text;
+    log.insertBefore(li, log.firstChild);
+    while (log.children.length > 6) log.removeChild(log.lastChild);
+  }
+
+  function openBoth() {
+    root.dataset.nav = 'open';
+    root.dataset.ch = 'open';
+  }
+
+  function focusRail() {
+    if (railTatib) railTatib.focus();
+  }
+
+  function focusLeft() {
+    openBoth();
+    var row = panel.querySelector('.book');
+    if (row) row.focus();
+    updateReadout();
+  }
+
+  function focusRight() {
+    openBoth();
+    var row = chapters.querySelector('.songrow');
+    if (row) row.focus();
+    updateReadout();
+  }
+
+  function focusStage() {
+    openBoth();
+    var read = document.getElementById('read');
+    if (read) read.focus();
+    updateReadout();
+  }
+
+  function focusBody() {
+    openBoth();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    updateReadout();
+  }
+
+  document.getElementById('openBoth').addEventListener('click', function () {
+    openBoth();
+    updateReadout();
+  });
+  document.getElementById('focusLeft').addEventListener('click', focusLeft);
+  document.getElementById('focusRight').addEventListener('click', focusRight);
+  document.getElementById('focusStage').addEventListener('click', focusStage);
+  document.getElementById('focusBody').addEventListener('click', focusBody);
+  document.getElementById('reset').addEventListener('click', function () {
+    openBoth();
+    updateReadout();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var ae = document.activeElement;
+    var inPanel = !!(ae && ae.closest && ae.closest('#panel'));
+    var inChapters = !!(ae && ae.closest && ae.closest('#chapters'));
+
+    if (ae && (ae.id === 'bookFilter' || ae.id === 'songFilter')) {
+      if (ae.value) {
+        ae.value = '';
+        logEntry('filter cleared, no column closed');
+      } else if (ae.id === 'bookFilter') {
+        root.dataset.nav = 'closed';
+        focusRail();
+        logEntry('left filter empty: left column closed, right column stayed open, focus moved to the rail tile');
+      } else {
+        root.dataset.ch = 'closed';
+        focusRail();
+        logEntry('right filter empty: right column closed, left column stayed open, focus moved to the rail tile');
+      }
+      updateReadout();
+      return;
+    }
+
+    if (today.checked) {
+      root.dataset.nav = 'closed';
+      root.dataset.ch = 'closed';
+      focusRail();
+      logEntry('today: one Escape closed both columns and moved focus to the rail tile');
+      updateReadout();
+      return;
+    }
+    if (inChapters && root.dataset.ch === 'open') {
+      root.dataset.ch = 'closed';
+      focusRail();
+      logEntry('right column: contents closed, left column stayed open, focus moved to the rail tile');
+    } else if (inPanel && root.dataset.nav === 'open') {
+      root.dataset.nav = 'closed';
+      focusRail();
+      logEntry('left column: first list closed, right column stayed open, focus moved to the rail tile');
+    } else {
+      logEntry('outside both lists: nothing closed');
+    }
+    updateReadout();
+  });
+
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('.book, .songrow')) event.preventDefault();
+  });
+
+  openBoth();
+  updateReadout();
+})();
+</script>
+</body>
+</html>

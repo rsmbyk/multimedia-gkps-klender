@@ -545,6 +545,35 @@ beside the always-visible control. Every icon in the toolbar SHALL be drawn at o
 - WHEN the window is 1440px wide
 - THEN the columns push the stage exactly as they did before this requirement
 
+### R20 — Above 1272px Escape closes the sidebar that holds keyboard focus
+
+Above 1272px the two sidebars are two levels, and Escape closes only the one that holds keyboard
+focus: the contents list when focus is inside it, the first list when focus is inside it, and
+neither when focus is on the stage, the body or the rail. The other sidebar stays open, and focus
+moves to the section's rail tile. A filter with text clears and closes nothing; an empty filter
+closes the list that holds it and leaves the other open. An open `<dialog>` owns Escape. Below
+1272px R14's whole-stack rule is unchanged.
+
+#### Scenario: the focused sidebar closes
+- WHEN focus is in the contents list and Escape is pressed above 1272px
+- THEN the contents list closes, the first list stays open, and focus moves to the section rail tile
+
+#### Scenario: the other sidebar stays open
+- WHEN focus is in the first list and Escape is pressed above 1272px
+- THEN the first list closes, the contents list stays open, and focus moves to the rail tile
+
+#### Scenario: no sidebar has focus
+- WHEN focus is on the stage, the body or a rail tile and Escape is pressed above 1272px
+- THEN no sidebar closes
+
+#### Scenario: a filter
+- WHEN a filter holds text and Escape is pressed
+- THEN the filter clears and no sidebar closes; when it is empty, the list that holds it closes and the other stays open
+
+#### Scenario: the drawer stack
+- WHEN the window is 1024px with a two-level stack open and Escape is pressed
+- THEN the whole stack closes, as R14 says
+
 ### R15 — The landing page's search field sits on the window's middle
 
 On the landing page the search field SHALL be vertically centred on the window's middle, within 1px,
