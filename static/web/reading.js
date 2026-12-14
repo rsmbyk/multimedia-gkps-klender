@@ -312,6 +312,85 @@
     }
   }
 
+  /* ---------- spec 290: in-place change cues for a quiet refresh ---------- */
+  function quietRecords(roots) {
+    var records = [];
+    roots.forEach(function (spec) {
+      if (!spec.root) return;
+      Array.prototype.forEach.call(spec.root.querySelectorAll(spec.selector), function (el) {
+        var key = nodeIdentity(el);
+        if (!key) return;
+        var rowEl = el.closest('li') || el;
+        var rect = rowEl.getBoundingClientRect();
+        records.push({
+          key: key, el: el, rowEl: rowEl, html: rowEl.outerHTML,
+          top: rect.height
+            ? rect.top + (spec.scroller ? spec.scroller.scrollTop : window.scrollY)
+            : null
+        });
+      });
+    });
+    return records;
+  }
+  function snapshotQuietRows() {
+    return {
+      sidebar: quietRecords([
+        {root: panelBody, selector: '.book, .songrow', scroller: panelBody},
+        {root: chList, selector: '.book, .songrow', scroller: chBody}
+      ]),
+      entries: quietRecords([
+        {root: document.getElementById('readBody') || readBody,
+         selector: '[data-entry-pk], [data-old-item-pk]', scroller: null}
+      ])
+    };
+  }
+  function flipQuietRow(el, delta) {
+    var prevTransition = el.style.getPropertyValue('transition');
+    var prevTransitionPriority = el.style.getPropertyPriority('transition');
+    var prevTransform = el.style.getPropertyValue('transform');
+    el.style.setProperty('transition', 'none', 'important');
+    el.style.setProperty('transform', 'translateY(' + delta + 'px)');
+    void el.offsetHeight;
+    window.requestAnimationFrame(function () {
+      if (!document.contains(el)) return;
+      el.style.setProperty('transition', 'transform 200ms var(--ease-timing)', 'important');
+      el.style.setProperty('transform', 'none');
+      window.setTimeout(function () {
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transition');
+        if (prevTransition) {
+          el.style.setProperty('transition', prevTransition, prevTransitionPriority);
+        }
+        if (prevTransform) el.style.setProperty('transform', prevTransform);
+      }, 230);
+    });
+  }
+  function diffQuietGroup(before, now, flashClass, reduce) {
+    var byKey = {};
+    before.forEach(function (record) {
+      (byKey[record.key] = byKey[record.key] || []).push(record);
+    });
+    now.forEach(function (record) {
+      var queue = byKey[record.key];
+      var old = queue && queue.length ? queue.shift() : null;
+      if (!old) {
+        if (!reduce) record.rowEl.classList.add('freshness-row-enter');
+        return;
+      }
+      if (old.html !== record.html) record.el.classList.add(flashClass);
+      if (!reduce && old.top !== null && record.top !== null) {
+        var delta = old.top - record.top;
+        if (Math.abs(delta) > 1) flipQuietRow(record.rowEl, delta);
+      }
+    });
+  }
+  function applyQuietChanges(snap) {
+    var reduce = prefersReduce();
+    var current = snapshotQuietRows();
+    diffQuietGroup(snap.sidebar, current.sidebar, 'row-flash', reduce);
+    diffQuietGroup(snap.entries, current.entries, 'tatib__flash', reduce);
+  }
+
   function setTextIfChanged(element, value) {
     value = value || '';
     if (element && element.textContent !== value) element.textContent = value;
@@ -1783,7 +1862,10 @@
 
     var resolveCompletion;
     var completion = new Promise(function (resolve) { resolveCompletion = resolve; });
-    var sections = sectionsFor(kind);
+    /* Spec 290: a quiet navigation is a same-page save refresh -- it fetches
+       and reconciles exactly like any other, but shows no pending state. */
+    var quiet = !!opts.quiet;
+    var sections = quiet ? [] : sectionsFor(kind);
     var record = {
       source: opts.source, kind: kind, writes: writes, bars: sections,
       controller: typeof AbortController === 'function' ? new AbortController() : null,
@@ -1792,14 +1874,14 @@
     };
     var seed = seedFrom(opts.source, kind);
     sections.forEach(function (section) { barFor(section); });
-    if (writes) {
+    if (writes && !quiet) {
       stage.setAttribute('aria-busy', 'true');
       stage.appendChild(placeholderFor(kind, seed));
       stage.classList.add('stage--destination-placeholder');
     }
-    lockItem(opts.source);
+    if (!quiet) lockItem(opts.source);
     activeFetches.push(record);
-    announce('Opening ' + (seed.name || 'page'));
+    if (!quiet) announce('Opening ' + (seed.name || 'page'));
     navigationGeneration++;
     var generation = navigationGeneration;
 
@@ -1810,7 +1892,7 @@
       clearBars(record.bars);
       clearStageFor(record);
       activeFetches = activeFetches.filter(function (f) { return f !== record; });
-      if (success) announce((seed.name || 'Page') + ' opened');
+      if (success && !quiet) announce((seed.name || 'Page') + ' opened');
       resolveCompletion(!!success);
     }
     record.finish = finish;
@@ -1896,6 +1978,8 @@
        sections before focusLandingSearch() runs, so the incoming field can take
        focus instead of being hidden by the pending-state rule. */
     stage.classList.remove('stage--destination-placeholder');
+    /* Spec 290: a quiet refresh cues what changed once the reconcile settles. */
+    var quietSnap = opts.quiet ? snapshotQuietRows() : null;
     var fresh = doc.documentElement.dataset;
     /* spec 220: the state being left. The landing taking focus, and handing it back
        when results open, are both transitions rather than destinations. */
@@ -2149,6 +2233,7 @@
     }
     panelBody.scrollTop = currentPanelScroll;
     chBody.scrollTop = currentChScroll;
+    if (quietSnap) applyQuietChanges(quietSnap);
 
     pageState = readPageState();
     if (swapsStage) {
@@ -2448,6 +2533,8 @@
       entryKeyboardFocus: !!(event.detail && event.detail.entryKeyboardFocus),
       deferFocus: !!(event.detail && event.detail.deferFocus),
       backgroundRefresh: true,
+      /* Spec 290: the save refreshed in place -- no destination pending state. */
+      quiet: true,
       skipHistory: true
     };
     /* Show the just-saved server state immediately: waiting for a second read here

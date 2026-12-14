@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-13
-**slices**: `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-14
+**slices**: `290-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -274,7 +274,15 @@ online, a file arriving in the inventory, transfer progress advancing or finishi
 redraw as before. Refresh
 actions (initial load, Share, Remove, Save setting) are unaffected and still draw the
 list exactly once. The poll itself, its cadence and the event's shape SHALL NOT change.
-(spec 283)
+
+A refresh SHALL reconcile rows by `data-sha` instead of rebuilding the list: a row whose drawn
+content is unchanged SHALL keep its DOM node (focus, hover and tab stops survive), a changed row
+SHALL be rebuilt in its place, a new row SHALL enter at its sorted or grouped position with the
+180ms enter motion (none on the first paint into an empty list), and a removed row SHALL fade out
+over 150ms with its controls dead before its node goes. Neighbours of an entered or leaving file
+SHALL slide with a 200ms transform-only FLIP rather than jump, and under
+`prefers-reduced-motion: reduce` a removal applies instantly with no fade or slide.
+(spec 283; modified 2026-12-14 by `290-in-place-list-updates`)
 
 **Scenarios**
 
@@ -285,10 +293,14 @@ list exactly once. The poll itself, its cadence and the event's shape SHALL NOT 
 - **Given** an active upload, **When** a poll's transfer bytes advance, **Then** the list
   redraws and the cancel ring's progress moves.
 - **Given** Share, Remove or Save setting, **When** the refresh completes, **Then** the
-  list is drawn exactly once and no row moves.
+  list is drawn exactly once; only the affected row changes, and untouched rows keep their
+  nodes (a removed row's neighbours slide, per the paragraph above).
 - **Given** a file imported on this computer while the page is open, **When** its inventory
   arrives, **Then** the list redraws once with the new row and no idle poll blinks.
   (modified 2026-12-13 by `284-media-link-download`)
+- **Given** the connected list, **When** a file is removed and the refresh completes,
+  **Then** only that row exits and leaves, the result count drops by one, and the rows it
+  displaced keep their DOM nodes and slide up into its place.
 
 
 ### R11 — A local file can be shared before any entry registers it

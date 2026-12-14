@@ -47,6 +47,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-312](./items/ITEM-312-in-place-list-updates.md) | List add/edit/delete updates the row in place | A same-page save re-fetches the whole region and brings the stage placeholder back; the affected row should update, enter, flash or leave in place with no placeholder, bar or full repaint | feat | P1 | M | [290](../specs/290-in-place-list-updates/spec.md) | 2026-12-14 |
 
 
 
