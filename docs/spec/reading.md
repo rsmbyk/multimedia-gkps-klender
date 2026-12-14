@@ -2866,15 +2866,20 @@ its header by spec 085; added 2026-12-13 by `281-entry-modal-preview` (ITEM-305)
 
 The editor SHALL offer a note entry beside text, passage, song and media in every add surface —
 the start bar, the between-entry rows and the empty-service tiles (five 52px tiles in one
-300px row). Its form SHALL carry only a single-line text field — no title, no screen mode —
-and blank text SHALL be refused in the form and by the server. On the stage the note renders
-like an untitled text entry — its text as body paragraphs with no heading — still carrying
+300px row). Its form SHALL carry only a single-line text field capped at 64 characters — the
+widget's `maxlength` mirrors the server's `max_length=64`, which accepts 64 and refuses 65
+with the field's "at most 64 characters" validation message — and blank text SHALL be refused
+in the form and by the server. A note's new/edit modal SHALL NOT carry the Preview control;
+its action row carries Save and Cancel only, with Save disabled while the text is empty. On
+the stage the note renders like an untitled text entry — its text as body paragraphs with no
+heading and no three-paragraph clamp or trailing `…` — still carrying
 the folded-page kind mark in the 64px column scripture/song reserve (60px at narrow widths),
 so the icon never overlaps the text; in the contents its row is labelled by the text
-with the same mark. It edits, reorders and deletes like other entries, a template's note is
+with the same mark. A note stored longer than 64 (before this change, or outside the form)
+still renders whole on the stage; the 64 cap applies to new and edited entries. It edits, reorders and deletes like other entries, a template's note is
 carried into a generated service at its relative position, template slots never resolve to a
 note, and reading-page search matches the note's text as it matches a text entry's body.
-(spec 287)
+(spec 287; 64 cap, no note-modal Preview and no note-stage clamp from spec 292)
 
 #### Scenario: a note is added between entries
 - WHEN the operator adds a note after an entry and saves one line of text
@@ -2884,6 +2889,20 @@ note, and reading-page search matches the note's text as it matches a text entry
 #### Scenario: blank text is refused
 - WHEN a note is saved with empty or whitespace-only text
 - THEN no entry is created or changed, and the form names the refusal
+
+#### Scenario: a note is capped at 64 characters
+- WHEN a note is entered with 64 characters and saved
+- THEN it is saved with exactly those 64 characters
+- WHEN a note is entered with 65 characters and saved
+- THEN the save is refused with the field's "at most 64 characters" validation message and no entry is created
+- WHEN the operator types beyond 64 in the new-note input
+- THEN the input holds at most 64 characters
+
+#### Scenario: the note modal has no Preview and the stage never clamps a note
+- WHEN a new or existing note's edit modal renders
+- THEN it has no Preview control and its action row carries Save and Cancel only
+- WHEN a note of any stored length renders on the reading stage
+- THEN its body is the full text with no trailing `…` and no Preview, and its actions are Edit and Delete
 
 #### Scenario: a template note is carried into generation
 - WHEN a dated service is generated from a template holding a note
