@@ -40,6 +40,9 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
             bible.Verse.objects.create(
                 book_translation=self.translation, chapter=3, verse=n,
                 text='Ayat %d dari pasal tiga.' % n)
+        bible.Verse.objects.create(
+            book_translation=self.translation, chapter=1, verse=1,
+            text='Ayat pembuka pasal satu.')
         self.book = book
 
         hymn_book = songs.Book.objects.create(
@@ -98,6 +101,20 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         self.assertTrue(info['langInBar'])
         expect(self.page.locator('.topbar__logo')).to_be_hidden()
         expect(self.page.locator('.read__title')).to_be_hidden()
+
+    def test_toggle_does_not_accumulate_across_swaps(self):
+        self.open('web-bible-chapter', self.book.id, 3)
+        count = lambda: self.page.locator('#topbarLang .read__lang').count()
+        self.assertEqual(count(), 1)
+        for chapter in (1, 3):
+            self.page.locator('#drawerControl').tap()
+            self.page.locator('[data-panel="alkitab"]').tap()
+            self.page.locator('#panelBody .book').first.tap()
+            self.page.wait_for_selector('#chList .ch-num')
+            self.page.locator(f'#chList .ch-num[data-n="{chapter}"]').tap()
+            self.page.wait_for_function(
+                f"() => document.getElementById('topbarName')?.textContent === 'Yohanes {chapter}'")
+            self.assertEqual(count(), 1)
 
     def test_stage_is_the_scroller_below_the_toolbar(self):
         self.open('web-bible-chapter', self.book.id, 3)

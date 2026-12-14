@@ -2869,21 +2869,39 @@
       topbarIdEl.hidden = true;
       delete root.dataset.topbar;
     }
-    var lang = readEl.querySelector('.read__lang');
+    /* Each swap brings a fresh toggle with its fragment; the previous page's
+       relocated toggle must leave the slot first, or one accrues per passage. */
+    var lang = readEl.querySelector('.read__lang')
+      || (topbarLangEl && topbarLangEl.querySelector('.read__lang'));
+    if (topbarLangEl) {
+      [].slice.call(topbarLangEl.querySelectorAll('.read__lang')).forEach(function (node) {
+        if (node !== lang) node.remove();
+      });
+    }
     if (lang) {
       if (narrow && isIdentity && topbarLangEl) {
-        if (!langOrigin || !langOrigin.parent.isConnected) langOrigin = rememberOrigin(lang);
-        if (lang.parentNode !== topbarLangEl) topbarLangEl.appendChild(lang);
+        if (lang.parentNode !== topbarLangEl) {
+          if (!langOrigin || !langOrigin.parent.isConnected) langOrigin = rememberOrigin(lang);
+          topbarLangEl.appendChild(lang);
+        }
       } else if (lang.parentNode === topbarLangEl) {
         restoreNode(lang, langOrigin, readEl.querySelector('.read__row'));
         langOrigin = rememberOrigin(lang);
       }
     }
-    var genBtn = readEl.querySelector('[data-generate-open]');
+    var genBtn = readEl.querySelector('[data-generate-open]')
+      || (topbarActionsEl && topbarActionsEl.querySelector('[data-generate-open]'));
+    if (topbarActionsEl) {
+      [].slice.call(topbarActionsEl.querySelectorAll('[data-generate-open]')).forEach(function (node) {
+        if (node !== genBtn) node.remove();
+      });
+    }
     if (genBtn) {
       if (narrow && kind === 'tatib' && topbarActionsEl) {
-        if (!genOrigin || !genOrigin.parent.isConnected) genOrigin = rememberOrigin(genBtn);
-        if (genBtn.parentNode !== topbarActionsEl) topbarActionsEl.appendChild(genBtn);
+        if (genBtn.parentNode !== topbarActionsEl) {
+          if (!genOrigin || !genOrigin.parent.isConnected) genOrigin = rememberOrigin(genBtn);
+          topbarActionsEl.appendChild(genBtn);
+        }
       } else if (genBtn.parentNode === topbarActionsEl) {
         restoreNode(genBtn, genOrigin, readEl.querySelector('.read__project') || readEl);
         genOrigin = rememberOrigin(genBtn);
