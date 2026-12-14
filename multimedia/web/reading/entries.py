@@ -226,11 +226,16 @@ class MediaEntryForm(ServiceEntryForm):
 
 
 class NoteEntryForm(ServiceEntryForm):
-    """Spec 287: one line of operator text — no title, no screen mode."""
+    """Spec 287: one line of operator text — no title, no screen mode.
+
+    The text is the whole cue label, so the editor caps it at 64 characters;
+    the server field carries the same cap so a posted value is refused too.
+    """
+
+    text = forms.CharField(max_length=64, widget=forms.TextInput)
 
     class Meta(ServiceEntryForm.Meta):
         fields = ['kind', 'text']
-        widgets = {'text': forms.TextInput}
 
     def clean_text(self):
         text = (self.cleaned_data.get('text') or '').strip()

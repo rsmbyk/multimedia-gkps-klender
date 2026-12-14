@@ -232,6 +232,7 @@
   <div class="editor__field{% if form.text.errors %} is-invalid{% endif %}">
     <label for="id_text">Note</label>
     <input type="text" name="text" id="id_text" autocomplete="off"
+           maxlength="{{ form.text.field.max_length }}"
            placeholder="One cue line for the operator"
            value="{{ form.text.value|default:'' }}"
            {% if form.text.errors %}aria-invalid="true"{% endif %}>
@@ -258,11 +259,13 @@
   {% for error in form.non_field_errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
 
   <div class="editor__actions">
+    {% if kind != 'note' %}
     <p class="editor__preview-status" data-preview-status hidden role="status"></p>
     <button class="editor__preview" type="button" data-entry-preview disabled aria-label="Preview the current value">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg>
       <span>Preview</span>
     </button>
+    {% endif %}
     <button class="editor__save" type="submit"{% if kind == 'text' or kind == 'note' %}{% if not form.text.value %} disabled{% endif %}{% endif %}{% if kind == 'media' and not entry %} disabled{% endif %}>Save</button>
     <button class="editor__cancel" type="button" data-editor-close>Cancel</button>
   </div>

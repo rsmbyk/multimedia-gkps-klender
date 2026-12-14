@@ -27,8 +27,15 @@ try:
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
 
-NOTE_TEXT = ('Display KJ 255 after the prayer ends, '
-             'wait for the amen before pressing anything')
+NOTE_TEXT = ('Display KJ 255 after the prayer ends, wait for the amen before '
+             'pressing anything, then check the screen and return to the '
+             'operator cue; this line exists to make the note clearly longer '
+             'than the reading stage clamp and to carry a unique tail')
+
+LONG_NOTE_TEXT = ('Paragraph one for the operator.\n\n'
+                  'Paragraph two explains the transition.\n\n'
+                  'Paragraph three names the next screen.\n\n'
+                  'Paragraph four is the unique tail that the clamp must show.')
 
 
 @tag('e2e')
@@ -78,6 +85,18 @@ class OperatorNoteEntryE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.consecutive, order_number=3, kind=tatib.ServiceEntryKind.TEXT,
             title='Salam', text='Kasih karunia')
+
+        self.note = tatib.ServiceEntry.objects.get(
+            tatib=self.service, kind=tatib.ServiceEntryKind.NOTE)
+
+        self.long_service = tatib.TataIbadah.objects.create(
+            name='Panjang Catatan', date=date(2027, 2, 1), is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.long_service, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            title='Salam', text='Kasih karunia')
+        self.long_note = tatib.ServiceEntry.objects.create(
+            tatib=self.long_service, order_number=2, kind=tatib.ServiceEntryKind.NOTE,
+            text=LONG_NOTE_TEXT)
 
         self._playwright = sync_playwright().start()
         try:
@@ -242,6 +261,64 @@ class OperatorNoteEntryE2ETests(StaticLiveServerTestCase):
         context.close()
 
     # ---------- US3 + hidden words ---------------------------------------------
+
+    def _reading_page(self, context, service):
+        page = context.new_page()
+        page.goto(self.live_server_url + f'/tatib/{service.pk}/',
+                  wait_until='networkidle')
+        page.wait_for_selector('[data-entry-pk]')
+        return page
+
+    def _note(self, service):
+        return tatib.ServiceEntry.objects.get(
+            tatib=service, kind=tatib.ServiceEntryKind.NOTE)
+
+    def _close_modal(self, page):
+        page.locator('#editorModal button[data-editor-close]').click()
+        page.wait_for_selector('#editorLeaveDialog[open]')
+        page.locator('#editorLeaveDialog button[data-leave-accept]').click()
+        page.wait_for_function(
+            "() => { const m = document.querySelector('#editorModal');"
+            " return m && !m.open; }")
+
+    def test_note_stage_shows_full_text_and_offers_no_preview(self):
+        context = self._context()
+        page = self._reading_page(context, self.long_service)
+        row = page.locator(f'[data-entry-pk="{self.long_note.pk}"]')
+        row.wait_for()
+        self.assertIn('Paragraph four is the unique tail', row.inner_text())
+        self.assertEqual(row.locator('[data-preview-open]').count(), 0)
+        self.assertEqual(row.locator('[data-entry-edit]').count(), 1)
+        self.assertEqual(row.locator('[data-entry-delete]').count(), 1)
+        context.close()
+
+    def test_note_modal_has_no_preview_and_caps_input_at_64(self):
+        context = self._context()
+        page = self._reading_page(context, self.service)
+        page.locator('.entry__add-btn[data-entry-open="note"]').last.evaluate(
+            "el => el.click()")
+        page.wait_for_selector('#editorContent form[data-entry-form="note"]')
+        form = page.locator('#editorContent form[data-entry-form="note"]')
+        self.assertEqual(form.locator('[data-entry-preview]').count(), 0)
+        self.assertEqual(form.locator('input[name="text"]').get_attribute('maxlength'),
+                         '64')
+        self.assertTrue(form.locator('.editor__save').is_disabled())
+        text = form.locator('input[name="text"]')
+        text.focus()
+        page.keyboard.type('x' * 65)
+        self.assertEqual(len(text.input_value()), 64)
+        self._close_modal(page)
+
+        # The existing note's edit modal: same shape, full value loaded.
+        page.locator(f'[data-entry-pk="{self.note.pk}"]').hover()
+        page.locator(f'[data-entry-pk="{self.note.pk}"] [data-entry-edit]').click()
+        page.wait_for_selector('#editorContent form[data-entry-form="note"]')
+        edit = page.locator('#editorContent form[data-entry-form="note"]')
+        self.assertEqual(edit.locator('[data-entry-preview]').count(), 0)
+        self.assertEqual(edit.locator('input[name="text"]').get_attribute('maxlength'),
+                         '64')
+        self.assertEqual(edit.locator('input[name="text"]').input_value(), NOTE_TEXT)
+        context.close()
 
     def test_next_band_names_the_note_and_the_header_only_toggles(self):
         context = self._context()

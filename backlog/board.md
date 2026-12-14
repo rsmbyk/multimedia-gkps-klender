@@ -60,12 +60,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-313](./items/ITEM-313-note-entry-limit-preview.md) | Note entry text limit, note modal preview removal, untruncated reading stage | The note form caps at 64 characters with client and server caps; the note's new/edit modal loses Preview (Save/Cancel only); the reading stage never clamps or previews a note, including old longer notes. | fix | P2 | S | [292](../specs/292-note-entry-limit-preview/spec.md) | develop via [#742](https://github.com/rsmbyk/multimedia-gkps-klender/pull/742) | 2026-12-14 |
+| [ITEM-312](./items/ITEM-312-escape-closes-focused-sidebar.md) | Escape closes only the sidebar that has keyboard focus | Escape closes every open sidebar level on a reading page; it should close only the sidebar that holds keyboard focus. | fix | P2 | S | [290](../specs/290-escape-closes-focused-sidebar/spec.md) | develop via [#740](https://github.com/rsmbyk/multimedia-gkps-klender/pull/740) | 2026-12-14 |
 | [ITEM-311](./items/ITEM-311-next-screen-cue.md) | The projector cue never says the next screen has a line for the congregation | The projector's corner cue carries a people/group mark with an accessible label when the next screen has a line spoken by the congregation (`join`/`assembly`), only on the screen immediately before one that does; the mark follows the next screen even when it starts a new entry, and the projected content is unchanged | feat | P2 | S | [288](../specs/288-next-screen-cue/spec.md) | develop via [#739](https://github.com/rsmbyk/multimedia-gkps-klender/pull/739) | 2026-12-13 |
 | [ITEM-310](./items/ITEM-310-note-heading-icon-overlap.md) | Note entry heading icon overlaps its text | The note's absolute kind icon paints over its heading's first letters; scripture/song reserve a 64px column, the note item never got the class or padding | fix | P1 | S | [289](../specs/289-note-heading-icon-overlap/spec.md) | develop via [#737](https://github.com/rsmbyk/multimedia-gkps-klender/pull/737) | 2026-12-13 |
 | [ITEM-309](./items/ITEM-309-operator-note-entry.md) | Operator note entry | A service entry holding one line of operator text: a real step in the dock, blank on the projector stage and overlay, text in the projector corner cue like an untitled text entry | feat | P1 | M | [287](../specs/287-operator-note-entry/spec.md) | develop via [#735](https://github.com/rsmbyk/multimedia-gkps-klender/pull/735) | 2026-12-13 |
