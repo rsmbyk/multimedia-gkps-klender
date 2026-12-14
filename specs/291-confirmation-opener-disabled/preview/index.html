@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmation opener disabled — slice 291 preview</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/components.css">
+<link rel="stylesheet" href="assets/generate.css">
+<style>
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
+  .pv-bar { padding: 20px 32px 4px; font-size: 14px; max-width: 900px; }
+  .pv-grid { display: grid; gap: 24px; padding: 20px 32px 40px; max-width: 980px; }
+  .pv-panel { margin: 0; }
+  .pv-panel figcaption { font-size: 14px; font-weight: 600; color: var(--head-ink); padding-bottom: 8px; }
+  .pv-panel figcaption small { display: block; font-weight: 400; color: var(--quiet); padding-top: 2px; }
+  .pv-box { border: 1px solid var(--divider); border-radius: 10px; background: var(--canvas); padding: 16px 20px; display: grid; gap: 16px; }
+  .pv-state { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .pv-state > span { font-size: 12.5px; color: var(--quiet); min-width: 190px; }
+  .pv-box .editor__head { margin: 0; }
+  .pv-confirm { max-width: 448px; }
+  .pv-row { position: relative; border: 1px solid var(--divider); border-radius: 8px; padding: 12px 96px 12px 14px; background: var(--rail-bg); }
+  .pv-row .row-edit, .pv-row .row-delete { opacity: 1; pointer-events: auto; }
+  .pv-mini { max-width: 360px; }
+</style>
+</head>
+<body>
+<div class="pv-bar">Slice 291 specimen — real Edit-header and Generate-footer markup with the product stylesheets copied to <code>assets/</code>. Each opener is shown in the two states this slice pairs with its confirmation: enabled while the dialog is closed, disabled while it is open. No CSS changes — both disabled paints already exist (spec 266).</div>
+<div class="pv-grid">
+
+  <figure class="pv-panel">
+    <figcaption>1 · Copy as template: the header opener<small>34px tall, 0 13px padding, 8px radius, 560 13px. Disabled: opacity .45, <code>cursor: not-allowed</code> (spec 266 family rule in <code>generate.css</code>). The lock lasts while the confirmation — or its dirty-name Leave guard — is up, and lifts when the confirmation itself closes.</small></figcaption>
+    <div class="pv-box">
+      <div class="pv-state">
+        <span>Dialog closed — enabled</span>
+        <div class="editor__head">
+          <h2 class="editor__title" id="editorTitle">Edit template</h2>
+          <button class="editor__copy-btn" type="button" data-copy-open>Copy as template</button>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>Confirmation open — disabled</span>
+        <div class="editor__head">
+          <h2 class="editor__title">Edit template</h2>
+          <button class="editor__copy-btn" type="button" data-copy-open disabled>Copy as template</button>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>The confirmation it locks under</span>
+        <div class="editor__confirm pv-confirm">
+          <h3>Copy as template?</h3>
+          <p class="confirm__lead">A new template from this Tata Ibadah — same entries, in the same order.</p>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel">Cancel</button>
+            <button type="button" class="editor__save">Copy as template</button>
+          </div>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>After a failed accept — accept disabled</span>
+        <div class="editor__confirm pv-confirm">
+          <h3>Copy as template?</h3>
+          <p class="confirm__lead">A new template from this Tata Ibadah — same entries, in the same order.</p>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel">Cancel</button>
+            <button type="button" class="editor__save" disabled>Copy as template</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>2 · Generate: the footer Create opener<small>38px tall, 0 18px padding, 9px radius, 600 13.5px (<code>editor__save</code>). Disabled: <code>var(--divider)</code> fill, <code>var(--head-ink)</code> text, <code>cursor: not-allowed</code> (<code>components.css</code>). The lock lasts while the "Create this Tata Ibadah?" layer is up and lifts on every route that puts it away; a press refused for a missing name or date never locks it.</small></figcaption>
+    <div class="pv-box">
+      <div class="pv-state">
+        <span>Confirmation closed — enabled</span>
+        <div class="generate__actions">
+          <button class="editor__cancel" type="button">Cancel</button>
+          <button class="editor__save" type="button" data-generate-create>Create</button>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>Confirmation open — disabled</span>
+        <div class="generate__actions">
+          <button class="editor__cancel" type="button">Cancel</button>
+          <button class="editor__save" type="button" data-generate-create disabled>Create</button>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>The confirmation it locks under</span>
+        <div class="editor__confirm pv-confirm" role="alertdialog" aria-labelledby="generateConfirmTitle">
+          <h3 id="generateConfirmTitle">Create this Tata Ibadah?</h3>
+          <p>Skeleton · Sunday, 14 December 2026</p>
+          <p>The template stays as it is.</p>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel">Cancel</button>
+            <button type="button" class="editor__save">Create</button>
+          </div>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>After a failed accept — accept disabled</span>
+        <div class="editor__confirm pv-confirm" role="alertdialog">
+          <h3>Create this Tata Ibadah?</h3>
+          <p>Skeleton · Sunday, 14 December 2026</p>
+          <p>The template stays as it is.</p>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel">Cancel</button>
+            <button type="button" class="editor__save" disabled>Create</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>3 · Sidebar row delete: the opener behind the confirmation<small>The 26px <code>.row-edit</code> and its delete sibling keep their geometry; disabled they drop to opacity .45 with <code>not-allowed</code> (<code>components.css</code>). The same lock applies while the fetched delete confirmation is open.</small></figcaption>
+    <div class="pv-box">
+      <div class="pv-state">
+        <span>Confirmation closed — enabled</span>
+        <div class="pv-row">Ibadah Minggu<button type="button" class="row-edit">Edit</button><button type="button" class="row-delete">Delete</button></div>
+      </div>
+      <div class="pv-state">
+        <span>Confirmation open — disabled</span>
+        <div class="pv-row">Ibadah Minggu<button type="button" class="row-edit" disabled>Edit</button><button type="button" class="row-delete" disabled>Delete</button></div>
+      </div>
+      <div class="pv-state">
+        <span>After a failed delete — accept disabled</span>
+        <div class="editor__confirm pv-confirm" role="alertdialog">
+          <h3>Delete Tata Ibadah?</h3>
+          <p class="confirm__lead">This record will be removed.</p>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel">Cancel</button>
+            <button type="button" class="editor__danger editor__danger--confirm" disabled>Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>4 · Preview mode switch and Media Library Remove<small>Mode buttons and the 36px Remove control keep their geometry; their disabled paints are the family rules in <code>components.css</code> / <code>generate.css</code>. Each accept stays disabled after a failed request until its dialog is reopened.</small></figcaption>
+    <div class="pv-box">
+      <div class="pv-state">
+        <span>Preview mode button — disabled while confirmation is open</span>
+        <div class="screen-mode" role="group" aria-label="Screen mode">
+          <button type="button" data-preview-mode="multi_line" aria-pressed="true">Multi-line</button>
+          <button type="button" data-preview-mode="single_screen" aria-pressed="false" disabled>Single-screen</button>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>Preview confirmation accept — disabled after a failed save</span>
+        <div class="editor__confirm pv-confirm" role="alertdialog">
+          <h3>Switch to Single-screen?</h3>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel" data-confirm-cancel>Cancel</button>
+            <button type="button" class="editor__save" data-confirm-accept disabled>Switch and remove breaks</button>
+          </div>
+        </div>
+      </div>
+      <div class="pv-state">
+        <span>Media Library Remove — enabled / disabled</span>
+        <button type="button" class="media-library__remove" aria-label="Remove file">Remove</button>
+        <button type="button" class="media-library__remove" aria-label="Remove file" disabled>Remove</button>
+        <div class="editor__confirm pv-confirm" role="alertdialog">
+          <h3>Remove file?</h3>
+          <div class="editor__confirm-actions">
+            <button type="button" class="editor__cancel" data-media-close>Cancel</button>
+            <button type="button" class="editor__danger editor__danger--confirm" id="mediaConfirmRemove" disabled>Remove</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

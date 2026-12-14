@@ -492,6 +492,7 @@
       if (action) action.success();
       document.dispatchEvent(new CustomEvent('editor:saved', {detail: {kind: 'entry'}}));
     }).catch(function (failure) {
+      modal.dataset.modeFailed = '1';
       if (action) action.failure(failure.userMessage
         || (failure.message === 'unexpected'
           ? 'The server returned an unexpected response.'
@@ -499,6 +500,7 @@
     }).finally(function () {
       saving = false;
       if (release) release();
+      if (modal.dataset.modeFailed === '1' && confirmAccept) confirmAccept.disabled = true;
     });
   }
 
@@ -609,6 +611,9 @@
     }
     pendingMode = targetMode;
     pendingButton = button;
+    button.disabled = true;
+    delete modal.dataset.modeFailed;
+    if (confirmAccept) confirmAccept.disabled = false;
     confirmTitle.textContent = 'Switch to '
       + (targetMode === 'single_screen' ? 'Single-screen' : 'Multi-line') + '?';
     if (typeof confirmLayer.showPopover === 'function') {
@@ -626,7 +631,10 @@
       confirmLayer.hidden = true;
     }
     pendingMode = null;
-    if (pendingButton) pendingButton.focus();
+    if (pendingButton) {
+      pendingButton.disabled = false;
+      pendingButton.focus();
+    }
     pendingButton = null;
   }
 
@@ -742,6 +750,7 @@
       confirmLayer.hidden = true;
     }
     pendingMode = null;
+    if (pendingButton) pendingButton.disabled = false;
     pendingButton = null;
     if (origin) origin.classList.remove('is-modal-origin');
     origin = null;

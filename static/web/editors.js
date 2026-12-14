@@ -259,7 +259,13 @@
     open: loadEditorForm
   };
   modal.addEventListener('cancel', invalidateFormLoad);
-  modal.addEventListener('close', invalidateFormLoad);
+  modal.addEventListener('close', function () {
+    invalidateFormLoad();
+    /* A sidebar row's delete opener stays disabled while its confirmation is
+       up; the dialog's close is the one signal every dismissal shares. */
+    if (trigger && trigger.isConnected) trigger.disabled = false;
+    trigger = null;
+  });
   /* A 400 re-renders the form; re-apply the sidebar required-field gate to the fresh one. */
   document.addEventListener('editor:rendered', function () { wireSidebarRequired(content); });
   /* Escape is handled on the keydown, not on the dialog's `cancel` event: a
@@ -557,12 +563,17 @@
       }
     }).catch(function (error) {
       announce('');
+      form.dataset.deleteFailed = '1';
       if (action) action.failure(error.userMessage
         || (error.message === 'unexpected'
           ? 'The server returned an unexpected response.'
           : 'It was not deleted. Try again.'));
     }).finally(function () {
       if (release) release();
+      if (form.dataset.deleteFailed === '1') {
+        var accept = form.querySelector('[data-enter-delete]');
+        if (accept) accept.disabled = true;
+      }
     });
   }
 
@@ -574,6 +585,7 @@
     if (deleteOpener && !deleteOpener.disabled && window.gkpsEditorLoadForm.canOpen()) {
       event.preventDefault();
       trigger = deleteOpener;
+      deleteOpener.disabled = true;
       openDeleteConfirm(deleteOpener.dataset.editorDelete, deleteOpener.dataset.editorId);
       return;
     }
@@ -745,16 +757,20 @@
   modal.addEventListener('focusout', function (event) {
     if (copyField(event.target)) copySelectOnFocus = false;
   });
-  /* A blank name cannot be accepted (FR-006); the endpoint refuses it too. */
+  /* A blank name cannot be accepted (FR-006); the endpoint refuses it too.
+     Once an accept has failed, the name gate does not unlock it for that
+     opening -- the dialog closes first (FR-003). */
   modal.addEventListener('input', function (event) {
     if (!copyField(event.target)) return;
+    var layer = copyLayer();
+    if (layer && layer.dataset.acceptLocked === '1') return;
     var accept = modal.querySelector('[data-copy-accept]');
     if (accept) accept.disabled = event.target.value.trim() === '';
   });
 
   /* The copy dialog is fetched with the editor form, after this script has run, so its
      listeners are attached when it appears (and by an observer for later loads). */
-  function attachCopyDialogCancel() {
+  function attachCopyDialog() {
     var layer = copyLayer();
     if (!layer || layer.getAttribute('data-copy-guard') === '1') return;
     layer.setAttribute('data-copy-guard', '1');
@@ -762,11 +778,19 @@
       event.preventDefault();
       closeCopyOrGuard();
     });
+    /* The header button stays disabled while the confirmation is up -- under its
+       Leave guard too -- and the dialog's own close is the one signal that every
+       dismissal (Cancel, Escape, scrim, Leave) finishes. */
+    layer.addEventListener('close', function () {
+      delete layer.dataset.acceptLocked;
+      var opener = modal.querySelector('[data-copy-open]');
+      if (opener) opener.disabled = false;
+    });
   }
-  attachCopyDialogCancel();
+  attachCopyDialog();
   var editorContent = document.getElementById('editorContent');
   if (editorContent && window.MutationObserver) {
-    new MutationObserver(attachCopyDialogCancel).observe(editorContent, { childList: true, subtree: true });
+    new MutationObserver(attachCopyDialog).observe(editorContent, { childList: true, subtree: true });
   }
 
   /* The app intercepts Escape at the keydown like the leave guards do: the dialog's
@@ -817,6 +841,8 @@
     if (openCopy) {
       var layer = copyLayer();
       if (!layer) return;
+      delete layer.dataset.acceptLocked;
+      openCopy.disabled = true;
       if (!layer.open) layer.showModal();
       copySelectOnFocus = true;
       var field = layer.querySelector('[data-copy-name]');
@@ -851,11 +877,14 @@
     }).then(function (response) {
       return response.json().then(function (data) { return { ok: response.ok, data: data }; });
     }).then(function (result) {
-      acceptCopy.disabled = false;
-      if (!result.ok) { announce((result.data && result.data.error) || 'The copy failed.'); return; }
+      if (!result.ok) {
+        if (current) current.dataset.acceptLocked = '1';
+        announce((result.data && result.data.error) || 'The copy failed.');
+        return;
+      }
       window.location.href = result.data.url;
     }).catch(function () {
-      acceptCopy.disabled = false;
+      if (current) current.dataset.acceptLocked = '1';
       announce('The copy failed.');
     });
   });

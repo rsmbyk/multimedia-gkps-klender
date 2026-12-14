@@ -8,7 +8,17 @@
   var endpoint = 'http://127.0.0.1:63174/v1';
   var familyNames = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
   var files = [], uses = null, protectedFiles = new Set(), cloud = {}, jobs = [], token = '', retention = '30', connected = false, refusal = '';
-  var types = new Set(), unusedOnly = false, sort = 'date-desc', pendingRemove = null;
+  var types = new Set(), unusedOnly = false, sort = 'date-desc', pendingRemove = null,
+      pendingRemoveButton = null;
+  function lockRemoveButton(file) {
+    pendingRemoveButton = Array.prototype.find.call(
+      document.querySelectorAll('.media-library__file .media-library__remove'),
+      function (button) {
+        var row = button.closest('.media-library__file');
+        return row && row.dataset.sha === file.sha256;
+      }) || null;
+    if (pendingRemoveButton) pendingRemoveButton.disabled = true;
+  }
   var $ = function (id) { return document.getElementById(id); };
   var fmtSize = function (bytes) { return window.gkpsFormatSize(bytes); };
   var date = function (value) { return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value)); };
@@ -140,7 +150,16 @@
     remove.setAttribute('aria-label', 'Remove ' + file.name); remove.title = 'Remove file';
     remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>';
     if (protectedFiles.has(file.sha256)) { remove.style.visibility = 'hidden'; remove.disabled = true; }
-    remove.addEventListener('click', function () { refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) return; pendingRemove = file; $('mediaRemoveCopy').textContent = 'Remove “' + file.name + '” from this computer? Tata Ibadah entries that use it will remain.'; openDialog($('mediaRemoveDialog')); }); });
+    remove.addEventListener('click', function () { refresh().then(function (ready) {
+      if (!ready || protectedFiles.has(file.sha256)) return;
+      pendingRemove = file;
+      /* refresh() replaces the clicked button; lock the fresh one that is
+         visible behind the dialog, not the detached node. */
+      lockRemoveButton(file);
+      $('mediaRemoveCopy').textContent = 'Remove “' + file.name + '” from this computer? Tata Ibadah entries that use it will remain.';
+      $('mediaConfirmRemove').disabled = false;
+      openDialog($('mediaRemoveDialog'));
+    }); });
     acts.appendChild(remove);
     /* Clicking the row itself — never its buttons or service-use links — opens the file's
        preview through the entry Preview dialog's own opener (spec 282). */
@@ -237,6 +256,10 @@
   function openDialog(dialog) { dialog.showModal(); }
   function closeDialog(dialog) {
     if (!dialog.open) return;
+    if (dialog.id === 'mediaRemoveDialog' && pendingRemoveButton) {
+      pendingRemoveButton.disabled = false;
+      pendingRemoveButton = null;
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { dialog.close(); return; }
     dialog.classList.add('closing'); setTimeout(function () { dialog.close(); dialog.classList.remove('closing'); }, 150);
   }
@@ -357,7 +380,23 @@
       beginButton.disabled = !(linkParsed && linkParsed.fits && linkParsed.supported !== false);
     }
   });
-  $('mediaConfirmRemove').addEventListener('click', function () { if (!pendingRemove) return; var file = pendingRemove; refresh().then(function (ready) { if (!ready || protectedFiles.has(file.sha256)) { closeDialog($('mediaRemoveDialog')); return; } return write('/files/' + file.sha256, 'DELETE').then(function () { pendingRemove = null; closeDialog($('mediaRemoveDialog')); return refresh(); }); }).catch(function (error) { window.alert(error.message); }); });
+  $('mediaConfirmRemove').addEventListener('click', function () {
+    if (!pendingRemove) return;
+    $('mediaConfirmRemove').disabled = true;
+    var file = pendingRemove;
+    refresh().then(function (ready) {
+      if (!ready || protectedFiles.has(file.sha256)) { closeDialog($('mediaRemoveDialog')); return; }
+      lockRemoveButton(file);
+      return write('/files/' + file.sha256, 'DELETE').then(function () {
+        pendingRemove = null;
+        closeDialog($('mediaRemoveDialog'));
+        return refresh();
+      });
+    }).catch(function (error) {
+      /* The accept stays disabled until this dialog is opened again. */
+      window.alert(error.message);
+    });
+  });
   page.querySelectorAll('[data-media-type]').forEach(function (button) { button.addEventListener('click', function () { var type = button.dataset.mediaType; if (types.has(type)) types.delete(type); else types.add(type); button.setAttribute('aria-pressed', String(types.has(type))); render(); }); });
   $('mediaUnusedFilter').addEventListener('click', function () { unusedOnly = !unusedOnly; this.setAttribute('aria-pressed', String(unusedOnly)); render(); });
   $('mediaSortButton').addEventListener('click', function () { $('mediaSortMenu').hidden = !$('mediaSortMenu').hidden; this.setAttribute('aria-expanded', String(!$('mediaSortMenu').hidden)); });
