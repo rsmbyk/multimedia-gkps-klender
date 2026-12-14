@@ -1,8 +1,8 @@
 # routing
 
 **capability**: `routing`
-**last folded**: 2026-11-14
-**slices**: `194-legacy-route-retirement`
+**last folded**: 2026-12-14
+**slices**: `294-custom-error-pages`, `194-legacy-route-retirement`
 
 Which addresses the site answers and where an address that no longer exists sends the request. The
 capability was created by spec 194, the release that retired the old OBS docks and sources and the
@@ -70,3 +70,30 @@ surface and outlives the retirement it was written for. (spec 194)
   **Then** it turns legible and names `/obs/source/overlay`.
 - **Given** a browser source that cannot reach the project's stylesheets, **When** the page loads,
   **Then** the note is still painted, because its style travels in the document.
+
+### R4 — An error no view answers meets the custom error page
+
+With DEBUG off, the five statuses Django's handler surface routes — 400, 403, 404, 410, 500, the
+403 including a CSRF refusal — SHALL answer the site's own error card (the maintenance card at the
+status's own copy, status code shown, a link back to `/`, `noindex`) when the request asked for HTML
+(`Accept` includes `text/html`), and SHALL answer a JSON `{"detail": …}` at the same status when it
+did not: an unmatched `/api/…` address and the shell's fetch endpoints keep machine-readable errors,
+never HTML. With DEBUG on, Django's technical pages SHALL answer exactly as before. The card SHALL
+depend only on static assets — no shell, session or query — so the 500 answer renders when the site
+itself failed, and SHALL leak no traceback, exception text or settings. There is no generic 4xx/5xx
+catch-all: view-constructed error responses (the fetch endpoints' JSON 400/403/404/405/409, plain-405
+method guards, DRF's answers, the maintenance 503) are returned exactly as before, and no matched
+route's status changes. (spec 294)
+
+**Scenarios**
+
+- **Given** DEBUG is off, **When** a browser opens an address that does not exist, **Then** the
+  answer is 404 carrying the error card — heading, lead and a way home — and no Django technical text.
+- **Given** DEBUG is off, **When** a view raises an unhandled exception, **Then** the answer is 500
+  carrying the card at its own copy, with no traceback or settings in the body.
+- **Given** DEBUG is off, **When** a write arrives without a valid CSRF token, **Then** the answer
+  is the card at 403 with the access-denied copy.
+- **Given** DEBUG is off, **When** an unmatched `/api/…` address is requested as JSON, **Then** the
+  answer is 404 with a JSON `detail`, never HTML.
+- **Given** DEBUG is on, **When** an unknown address is opened, **Then** Django's technical 404
+  answers, exactly as before this requirement.

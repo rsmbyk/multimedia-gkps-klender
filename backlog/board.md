@@ -47,6 +47,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-316](./items/ITEM-316-custom-error-pages.md) | Site-wide custom error pages | Unknown addresses and server failures answer Django's bare pages today; a design-language error page (with JSON kept for machine requests) replaces them | feat | P1 | S | [294](../specs/294-custom-error-pages/spec.md) | 2026-12-14 |
 
 
 
