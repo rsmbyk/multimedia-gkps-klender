@@ -1,6 +1,6 @@
 ---
 id: ITEM-314
-status: in-progress
+status: in-review
 title: 'List add/edit/delete updates the row in place instead of refreshing the whole list'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-14
 updated: 2026-12-14
 spec: specs/293-in-place-list-updates
 branch: feat/293-in-place-list-updates
-pr:
+pr: 744
 issue: 743
 closed_at:
 closed_reason:
