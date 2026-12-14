@@ -1,6 +1,6 @@
 ---
 id: ITEM-313
-status: backlog
+status: in-review
 title: 'Note entry text limit, note modal preview removal, untruncated reading stage'
 type: fix
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-14
 updated: 2026-12-14
 spec: specs/292-note-entry-limit-preview
 branch: feat/292-note-entry-limit-preview
-pr:
+pr: 742
 issue:
 closed_at:
 closed_reason:
