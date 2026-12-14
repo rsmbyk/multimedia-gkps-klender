@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 294 — custom error pages (static preview)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Preview chrome only. The cards below use the product's real maintenance
+     markup and classes (spec 003) straight from components.css; the two
+     proposed additions (.error__code, .error__home) are shown inline here
+     until Plan lands them beside the maintenance rules. */
+  body { margin: 0; padding: 24px; }
+  .demo { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 16px; margin: 0 auto 18px; max-width: 720px; }
+  .demo h2 { font-size: 15px; margin: 0 0 4px; }
+  .demo p.demo__note { font-size: 13px; margin: 0 0 10px; color: var(--head-ink); }
+  .demo .maintenance { min-height: 0; padding: 32px 16px; border-radius: 8px; }
+
+  .error__code {
+    margin: 16px 0 0;
+    font-size: 0.9375rem;
+    letter-spacing: 0.08em;
+    color: var(--head-ink);
+  }
+  .error__title { margin-top: 8px; }
+  .error__home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 24px;
+    padding: 0 20px;
+    border-radius: var(--r-btn);
+    background: var(--active-bg);
+    color: var(--active-ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 200ms var(--ease-timing);
+  }
+  .error__home:hover { background: var(--p-hover); }
+  .error__home:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .error__home:active { background: var(--p-press); }
+  @media (prefers-reduced-motion: reduce) {
+    .error__home { transition: none; }
+  }
+</style>
+</head>
+<body>
+<h1 style="max-width:720px;margin:0 auto 8px;">Spec 294 — custom error pages</h1>
+<p style="max-width:720px;margin:0 auto 18px;">Static preview at <code>specs/294-custom-error-pages/preview/index.html</code>.
+Each card is the maintenance notice's real markup (<code>.maintenance*</code> from
+<code>components.css</code>) with the slice's two proposed additions — the status-code
+line and the home link — shown inline. Tab to the link for its focus state, hover
+and press it for the rest. The 403/400/410 cards are the same card at their own copy;
+their words are tabled in the spec's UI/UX section. Copy is English only (owner
+choice at the first Gate 1 presentation, 2026-12-14).</p>
+
+<section class="demo">
+  <h2>1 · 404 — Page not found</h2>
+  <p class="demo__note">A browser navigation to an address that does not exist (DEBUG off).
+  Shown: code line, heading + lead, home link.</p>
+  <main class="maintenance">
+    <div class="maintenance__card">
+      <img class="maintenance__logo" src="../../../static/assets/gkps.png" alt="" width="72" height="72">
+      <p class="error__code">404</p>
+      <h1 class="maintenance__title error__title">Page not found</h1>
+      <p class="maintenance__lead">The address you opened does not exist on this site.</p>
+      <a class="error__home" href="#">Back to home</a>
+    </div>
+  </main>
+</section>
+
+<section class="demo">
+  <h2>2 · 500 — Something went wrong</h2>
+  <p class="demo__note">An unhandled exception (DEBUG off). Same card, its own copy; nothing
+  about the failure itself appears on the page.</p>
+  <main class="maintenance">
+    <div class="maintenance__card">
+      <img class="maintenance__logo" src="../../../static/assets/gkps.png" alt="" width="72" height="72">
+      <p class="error__code">500</p>
+      <h1 class="maintenance__title error__title">Something went wrong</h1>
+      <p class="maintenance__lead">We ran into a problem processing your request. Please try again.</p>
+      <a class="error__home" href="#">Back to home</a>
+    </div>
+  </main>
+</section>
+
+<section class="demo">
+  <h2>3 · 403 / 400 / 410 — same card, own copy</h2>
+  <p class="demo__note">403 CSRF/permission: “Access denied” — “You do not have permission to
+  view this page.” 400 bad request: “Bad request” — “The request sent could not be
+  understood.” 410 gone: “Gone” — “This page is no longer available on this site.”</p>
+</section>
+</body>
+</html>

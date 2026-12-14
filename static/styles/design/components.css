@@ -2390,6 +2390,45 @@ kbd {
     color: var(--head-ink);
 }
 
+/* Custom error pages (spec 294): the maintenance card at each status's own
+   copy. The code line sits where the title's top margin was; the title
+   drops to 8px below it. The way home is a filled token button. */
+.error__code {
+    margin: 16px 0 0;
+    font-size: 0.9375rem;
+    letter-spacing: 0.08em;
+    color: var(--head-ink);
+}
+
+.error__title { margin-top: 8px; }
+
+.error__home {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--btn);
+    margin-top: 24px;
+    padding: 0 20px;
+    border-radius: var(--r-btn);
+    background: var(--active-bg);
+    color: var(--active-ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--ease);
+}
+
+.error__home:hover { background: var(--p-hover); }
+
+.error__home:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.error__home:active { background: var(--p-press); }
+
+@media (prefers-reduced-motion: reduce) {
+    .error__home { transition: none; }
+}
+
 /* ---------- service entries (spec 006, amended by spec 055) ----------------- */
 
 /* The add controls belong to their item: hidden until that item is hovered or

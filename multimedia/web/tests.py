@@ -6,7 +6,8 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
-from django.test import Client, TestCase, override_settings
+from django.http import Http404
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from multimedia import retirement
@@ -611,6 +612,107 @@ class MaintenanceModeTests(TestCase):
         for url in ('/songs/', '/tatib/'):
             with self.subTest(url=url):
                 self.assertNotEqual(self.client.get(url).status_code, 503)
+
+
+@override_settings(DEBUG=False, STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class ErrorPageTests(TestCase):
+    """Site-wide custom error pages (spec 294): honest statuses in the design
+    language for browser navigations, JSON detail for machine requests."""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_unknown_address_answers_custom_404_to_a_browser_navigation(self):
+        response = self.client.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found', content)
+        self.assertIn('The address you opened does not exist on this site.', content)
+        self.assertIn('Back to home', content)
+        self.assertIn('href="/"', content)
+        self.assertNotIn('Django tried these URL patterns', content)
+
+    def test_page_not_found_handler_answers_custom_404_for_a_view_raised_404(self):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.page_not_found(request, exception=Http404())
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found', content)
+        self.assertIn('>404<', content)
+
+    def test_server_error_handler_answers_custom_500_without_leaking(self):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.server_error(request)
+        self.assertEqual(response.status_code, 500)
+        content = response.content.decode()
+        self.assertIn('Something went wrong', content)
+        self.assertIn('>500<', content)
+        for leaked in ('Traceback', 'RuntimeError', 'SECRET_KEY', 'DJANGO_SETTINGS_MODULE'):
+            self.assertNotIn(leaked, content)
+
+    def _handler_response(self, handler, **kwargs):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        return handler(request, **kwargs)
+
+    def test_permission_denied_handler_answers_custom_403(self):
+        from django.core.exceptions import PermissionDenied
+        from multimedia.web import errors
+        response = self._handler_response(errors.permission_denied, exception=PermissionDenied())
+        self.assertEqual(response.status_code, 403)
+        content = response.content.decode()
+        self.assertIn('Access denied', content)
+        self.assertIn('You do not have permission to view this page.', content)
+        self.assertIn('>403<', content)
+
+    def test_bad_request_handler_answers_custom_400(self):
+        from multimedia.web import errors
+        response = self._handler_response(errors.bad_request)
+        self.assertEqual(response.status_code, 400)
+        content = response.content.decode()
+        self.assertIn('Bad request', content)
+        self.assertIn('The request sent could not be understood.', content)
+        self.assertIn('>400<', content)
+
+    def test_gone_handler_answers_custom_410(self):
+        from multimedia.web import errors
+        response = self._handler_response(errors.gone)
+        self.assertEqual(response.status_code, 410)
+        content = response.content.decode()
+        self.assertIn('Gone', content)
+        self.assertIn('This page is no longer available on this site.', content)
+        self.assertIn('>410<', content)
+
+    def test_csrf_refusal_answers_custom_403(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post('/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 403)
+        content = response.content.decode()
+        self.assertIn('Access denied', content)
+        self.assertIn('You do not have permission to view this page.', content)
+
+    def test_unmatched_api_address_answers_json_detail_not_html(self):
+        response = self.client.get('/api/no-such-thing/', HTTP_ACCEPT='application/json')
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {'detail': 'Not found.'})
+        self.assertIn('application/json', response['Content-Type'])
+
+    @override_settings(DEBUG=True)
+    def test_debug_on_still_answers_djangos_technical_404(self):
+        response = self.client.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found at /no-such-page/', content)
+        self.assertNotIn('Back to home', content)
+
+    def test_non_browser_request_answers_json_detail(self):
+        for accept in ('application/json', '*/*'):
+            with self.subTest(accept=accept):
+                response = self.client.get('/no-such-page/', HTTP_ACCEPT=accept)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json(), {'detail': 'Not found.'})
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')

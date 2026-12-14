@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ error_status|default:404 }} — {{ error_title|default:"Page not found" }} — Multimedia GKPS Klender</title>
+    <meta name="robots" content="noindex">
+    <link rel="shortcut icon" type="image/png" href="{% static 'assets/gkps.png' %}">
+    <link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'styles/design/components.css' %}">
+</head>
+<body>
+    <main id="main" class="maintenance">
+        <div class="maintenance__card">
+            <img class="maintenance__logo" src="{% static 'assets/gkps.png' %}" alt="" width="72" height="72">
+            <p class="error__code">{{ error_status|default:404 }}</p>
+            <h1 class="maintenance__title error__title">{{ error_title|default:"Page not found" }}</h1>
+            <p class="maintenance__lead">{{ error_lead|default:"The address you opened does not exist on this site." }}</p>
+            <a class="error__home" href="/">Back to home</a>
+        </div>
+    </main>
+</body>
+</html>

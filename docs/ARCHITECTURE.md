@@ -47,7 +47,11 @@ The addresses the last release retired — `/home/`, every `/manage/…` path, t
 sources — answer one 302 to their live successor, and `/songs/books*` keep their 301 to the reading
 pages (spec 193). The old version stays reachable for one release at `/archive/…`, which answers the
 same successor in one hop, and `/obs/blank` is the transparent watermark page an old OBS source lands
-on.
+on. With DEBUG off, an error no view answers — an unknown address (404), a refusal (400/403/410, CSRF
+included), or a crash (500) — answers the custom error page (`multimedia/web/errors.py`, registered as
+Django's `handler400/403/404/410/500` in `multimedia/urls.py`; spec 294, routing R4): the maintenance
+card at its own copy for browser navigations, a JSON `detail` for machine requests. DEBUG on keeps
+Django's technical pages.
 
 Public reading pages use the project's own design language (`static/styles/design/tokens.css`,
 `components.css`); Fomantic UI remains in use by the editor and OBS surfaces until they migrate.

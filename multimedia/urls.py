@@ -17,6 +17,7 @@ from django.contrib import admin
 from django.urls import path, re_path, include
 
 from multimedia import retirement
+from multimedia.web import errors
 from multimedia.web.reading import views as reading_views
 from multimedia.web.reading import goto as goto_views
 
@@ -56,3 +57,11 @@ urlpatterns = [
     path('obs/', include('multimedia.obs.urls')),
     path('', include('multimedia.web.urls')),
 ]
+
+# Site-wide custom error pages (spec 294). Django reads these off the root
+# URLconf; with DEBUG on its technical pages answer instead.
+handler400 = errors.bad_request
+handler403 = errors.permission_denied
+handler404 = errors.page_not_found
+handler410 = errors.gone
+handler500 = errors.server_error

@@ -65,5 +65,6 @@ still found in the codebase.
 | **Editor** | Web admin UI, `web` | The content-management surface at `/editor/…`. |
 | **Design language** | Design system | This project's own tokens and components, drifting off Semantic/Fomantic UI; palette drawn from the GKPS logo. |
 | **Maintenance page** | — | The notice served at `/` while maintenance mode is on. | `reading/maintenance.html` |
+| **Error page** | — | The design-language card answering 400/403/404/410/500 to browser navigations (a JSON `detail` to machine requests) while DEBUG is off; Django's technical pages answer while it is on (spec 294). | `multimedia/web/errors.py` |
 | **Retired address** | Legacy route | An address a release stops serving, answering one 302 to its live successor for one release; the next release decides between a 301 and reuse. | `multimedia/retirement.py` |
 | **Archive namespace** | — | `/archive/<old path>`: the temporary namespace that answers a retired address's successor in one hop, removed the release after it was added. | `multimedia/retirement.py` |
