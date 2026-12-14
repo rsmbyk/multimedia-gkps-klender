@@ -60,13 +60,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-312](./items/ITEM-312-escape-closes-focused-sidebar.md) | Escape closes only the sidebar that has keyboard focus | Escape closes every open sidebar level on a reading page; it should close only the sidebar that holds keyboard focus. | fix | P2 | S | [290](../specs/290-escape-closes-focused-sidebar/spec.md) | [#740](https://github.com/rsmbyk/multimedia-gkps-klender/pull/740) | 2026-12-14 |
-
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-312](./items/ITEM-312-escape-closes-focused-sidebar.md) | Escape closes only the sidebar that has keyboard focus | Escape closes every open sidebar level on a reading page; it should close only the sidebar that holds keyboard focus. | fix | P2 | S | [290](../specs/290-escape-closes-focused-sidebar/spec.md) | develop via [#740](https://github.com/rsmbyk/multimedia-gkps-klender/pull/740) | 2026-12-14 |
 | [ITEM-310](./items/ITEM-310-note-heading-icon-overlap.md) | Note entry heading icon overlaps its text | The note's absolute kind icon paints over its heading's first letters; scripture/song reserve a 64px column, the note item never got the class or padding | fix | P1 | S | [289](../specs/289-note-heading-icon-overlap/spec.md) | develop via [#737](https://github.com/rsmbyk/multimedia-gkps-klender/pull/737) | 2026-12-13 |
 | [ITEM-309](./items/ITEM-309-operator-note-entry.md) | Operator note entry | A service entry holding one line of operator text: a real step in the dock, blank on the projector stage and overlay, text in the projector corner cue like an untitled text entry | feat | P1 | M | [287](../specs/287-operator-note-entry/spec.md) | develop via [#735](https://github.com/rsmbyk/multimedia-gkps-klender/pull/735) | 2026-12-13 |
 | [ITEM-307](./items/ITEM-307-media-link-download.md) | Add a media file to the Media Library from a link | Paste a YouTube, Google Drive, or direct file link on the Media Library page; the companion parses it, downloads in the background under the 200 MB limit (progress in Transfers with its service and source), verifies the real content type, and saves supported files into the library | feat | P1 | L | [284](../specs/284-media-link-download/spec.md) | develop via [#733](https://github.com/rsmbyk/multimedia-gkps-klender/pull/733) | 2026-12-13 |
