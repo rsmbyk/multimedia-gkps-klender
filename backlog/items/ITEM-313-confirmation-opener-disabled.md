@@ -1,6 +1,6 @@
 ---
 id: ITEM-313
-status: in-progress
+status: in-review
 title: 'Confirmation buttons stay enabled while their dialog is open'
 type: fix
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-14
 updated: 2026-12-14
 spec: specs/291-confirmation-opener-disabled
 branch: fix/291-confirmation-opener-disabled
-pr:
+pr: 745
 issue: 741
 closed_at:
 closed_reason:

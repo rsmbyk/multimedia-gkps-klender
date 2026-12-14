@@ -47,7 +47,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-313](./items/ITEM-313-confirmation-opener-disabled.md) | Confirmation buttons stay enabled while their dialog is open | Copy/Generate openers plus sidebar delete, preview mode switch and Media Library Remove lock while their confirmations are up; failed accepts stay disabled until close/reopen. Verse delete, OBS prompt and legacy Fomantic modals are out of scope | fix | P2 | M | [291](../specs/291-confirmation-opener-disabled/spec.md) | 2026-12-14 |
+
 
 
 
@@ -62,6 +62,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-313](./items/ITEM-313-confirmation-opener-disabled.md) | Confirmation buttons stay enabled while their dialog is open | Copy/Generate openers plus sidebar delete, preview mode switch and Media Library Remove lock while their confirmations are up; failed accepts stay disabled until close/reopen. Verse delete, OBS prompt and legacy Fomantic modals are out of scope | fix | P2 | M | [291](../specs/291-confirmation-opener-disabled/spec.md) | [#745](https://github.com/rsmbyk/multimedia-gkps-klender/pull/745) | 2026-12-14 |
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
