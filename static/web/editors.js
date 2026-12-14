@@ -462,13 +462,13 @@
   }
   /* The row lives in the song list (songs) or the section panel (everything
      else). It leaves the list, and its neighbour quietly takes the focus. */
-  function applyDelete(kind, id) {
+  function applyDelete(kind, id, settled) {
     var scope = document.getElementById(kind === 'song' ? 'chList' : 'panelBody');
-    if (!scope) return null;
+    if (!scope) { if (settled) settled(null); return; }
     var link = scope.querySelector(kind === 'song'
       ? '.songrow[data-i="' + id + '"]' : '.book[data-name="' + id + '"]');
     var row = link && link.closest('li');
-    if (!row || !row.parentNode) return null;
+    if (!row || !row.parentNode) { if (settled) settled(null); return; }
     var neighbourLink = null;
     var candidate = row.previousElementSibling;
     while (candidate && !neighbourLink) {
@@ -481,22 +481,44 @@
       candidate = neighbourLink ? null : candidate.nextElementSibling;
     }
     var section = row.closest('section.group');
-    row.parentNode.removeChild(row);
-    /* A bucket is a section, not just a heading. Retire it when its last row
-       goes; under a filter, hide it while every surviving row is filtered out
-       so clearing the filter can bring the group back (spec 252). */
-    if (section) {
-      var remaining = section.querySelectorAll('.book');
-      if (!remaining.length) {
-        section.parentNode.removeChild(section);
-      } else {
-        var visible = Array.prototype.some.call(remaining, function (link) {
-          return !link.closest('.is-hidden');
-        });
-        section.classList.toggle('is-hidden', !visible);
+    var finish = function () {
+      if (row.parentNode) row.parentNode.removeChild(row);
+      /* A bucket is a section, not just a heading. Retire it when its last row
+         goes; under a filter, hide it while every surviving row is filtered out
+         so clearing the filter can bring the group back (spec 252). */
+      if (section && section.parentNode) {
+        var remaining = section.querySelectorAll('.book');
+        if (!remaining.length) {
+          section.parentNode.removeChild(section);
+        } else {
+          var visible = Array.prototype.some.call(remaining, function (remainingLink) {
+            return !remainingLink.closest('.is-hidden');
+          });
+          section.classList.toggle('is-hidden', !visible);
+        }
       }
-    }
-    return neighbourLink;
+      if (settled) settled(neighbourLink);
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+    /* Spec 290: the row exits before it is removed. The confirmation dialog is
+       still closing over the list, so let its own leave run first -- otherwise
+       the row's exit would play out entirely behind the backdrop. */
+    window.setTimeout(function () {
+      if (!document.contains(row)) { finish(); return; }
+      row.classList.add('row-exit');
+      var done = false;
+      var finalise = function () {
+        if (done) return;
+        done = true;
+        row.removeEventListener('animationend', onEnd);
+        finish();
+      };
+      var onEnd = function (event) {
+        if (event.animationName === 'modal-out') finalise();
+      };
+      row.addEventListener('animationend', onEnd);
+      window.setTimeout(finalise, 220);
+    }, modal && modal.open ? 160 : 0);
   }
   /* Reading what you are deleting? The stage's section, tile and song say so. */
   function wasOnStage(kind, id) {
@@ -546,12 +568,18 @@
       if (release) { release(); release = null; }
       trigger = null;
       var onStage = wasOnStage(kind, id);
-      var neighbourLink = onStage ? null : applyDelete(kind, id);
-      close();
-      if (neighbourLink && !neighbourLink.closest('.is-hidden')) {
-        focusTools.restoreQuietly(neighbourLink);
+      /* Off stage, the leaving row exits first (spec 290); focus and the empty
+         paint settle only once the row is actually gone. */
+      if (!onStage) {
+        applyDelete(kind, id, function (neighbourLink) {
+          if (neighbourLink && document.contains(neighbourLink)
+              && !neighbourLink.closest('.is-hidden')) {
+            focusTools.restoreQuietly(neighbourLink);
+          }
+          document.dispatchEvent(new CustomEvent('shell:sidebar-delete'));
+        });
       }
-      if (!onStage) document.dispatchEvent(new CustomEvent('shell:sidebar-delete'));
+      close();
       if (action) action.success();
       if (onStage && window.gkpsNavigate) {
         /* The stage was showing what was just deleted: swap to the parent list
@@ -559,7 +587,7 @@
            never revisits the removal (spec 221). */
         var listUrl = parentListUrl(kind);
         listUrl += (listUrl.indexOf('?') === -1 ? '?' : '&') + 'stage=empty';
-        window.gkpsNavigate(listUrl, { kind: 'refresh', replaceUrl: true });
+        window.gkpsNavigate(listUrl, { kind: 'refresh', replaceUrl: true, quiet: true });
       }
     }).catch(function (error) {
       announce('');

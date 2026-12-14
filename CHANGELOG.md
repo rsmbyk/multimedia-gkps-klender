@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Held confirmation buttons stay disabled until their dialogs close.** The Copy as template header button, the Generate footer Create, a sidebar record's delete button, a preview mode button and a Media Library file's Remove now read disabled while their confirmation is open and hand back on every dismissal; a failed accept keeps its button disabled until the dialog is reopened, instead of re-enabling at once. (spec 291, ITEM-313)
+- **Lists update in place after add/edit/delete.** Editing, adding or deleting a song, songbook, service entry or Media Library file now changes only that row — flashing, entering or leaving where it stands with its neighbours sliding — instead of refreshing the whole list and bringing the stage placeholder back. (spec 293, ITEM-314)
 - **Note entries no longer collide with their icon.** A note on the reading page now shows its text as body paragraphs like an untitled text entry, with its folded-page icon in the reserved column scripture and song use, instead of the icon painting over the first letters. (spec 289, ITEM-310)
 - **Escape closes only the sidebar that holds keyboard focus.** Above 1272px Escape closes the sidebar that has focus and leaves the other open; a filter with text clears and closes nothing, and an empty filter closes the list that holds it; below 1272px the drawer stack still closes as a whole. (spec 290, ITEM-312)
 - **A same-song re-pick keeps its verses, and Save follows the ticked set.** Re-picking the selected
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   auto-ticks verse 1 enables Save and a cleared checklist disables it. (spec 286, ITEM-308)
 - **Media Library list no longer blinks on idle polls.** The companion's 2-second status poll no longer rebuilds the file list when nothing changed, so the rows stop repainting twice a second and hover and keyboard focus survive the poll. (spec 283, ITEM-306)
 - **Share online works for every local file.** A Media Library file the server has never registered — one no saved entry referenced — now registers at share time and uploads instead of failing with a JSON parse error, and every share refusal is answered in plain words. (spec 285, ITEM-307)
+- **Note entries are capped at 64 and never previewed on the stage.** A note's form caps at 64 characters (client and server), its new/edit modal has no Preview (Save/Cancel only), and the reading stage never clamps or previews a note, including notes stored longer than 64; other entry kinds keep their clamp/Preview. (spec 292, ITEM-313)
 
 ### Changed
 

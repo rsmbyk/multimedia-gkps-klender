@@ -697,6 +697,13 @@ body:has(#editorModal[open]) #generateModal {
 [data-page-stale="true"] #read button { opacity: .45; cursor: not-allowed; pointer-events: none; }
 @keyframes freshness-row-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .freshness-row-enter { animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+/* Spec 290: a row leaving a list in place fades with the shipped modal-out
+   recipe (150ms, opacity + scale .97) before its node is removed; the lockout
+   keeps its controls dead during the exit. */
+.row-exit { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .row-exit, .freshness-row-enter { animation: none; }
+}
 /* Spec 254: the delete confirmation carries a one-line reference note beside its
    two actions; 560px is the measured minimum for both song and songbook wording. */
 .editor:has([data-editor-delete-form]) { width: min(560px, calc(100vw - 32px)); }

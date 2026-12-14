@@ -68,11 +68,11 @@ See `research.md` (D001–D008). **Unknowns remaining: 0.**
 | Edge: invalid Generate create | `generate.js` | `test` → `GenerateConfirmationLockTests::test_invalid_create_never_locks` | same as US2/AC4 |
 | Edge: fragment re-render | `editors.js` fresh opener | `test` → `CopyConfirmationLockTests::test_a_re_rendered_fragment_starts_unlocked` | no module-level lock |
 | Edge: exclusions unchanged | verse delete, OBS prompt, Fomantic modals | `inspection` — changed-file list excludes `songs_verse.js` and `obs-dock.js`; targeted neighbours green | FR-005 |
-| FR-001 | all five opener invariants | `test` → the five opener tests above | capability `reading/R85` |
-| FR-002 | blocked openings | `test` → invalid Generate test + inspection of protected-file/`canOpen()` paths | capability `reading/R85` |
-| FR-003 | all six accept invariants | `test` → the six failed-accept tests above | capability `reading/R85` |
-| FR-004 | no endpoint/template/CSS change; focus unchanged | `inspection` — `git diff --name-only`; focus assertions after Cancel in the new E2E | capability `reading/R85` |
-| FR-005 | exclusions named and unchanged | `inspection` — Edge row above | capability `reading/R85` |
+| FR-001 | all five opener invariants | `test` → the five opener tests above | capability `reading/R86` |
+| FR-002 | blocked openings | `test` → invalid Generate test + inspection of protected-file/`canOpen()` paths | capability `reading/R86` |
+| FR-003 | all six accept invariants | `test` → the six failed-accept tests above | capability `reading/R86` |
+| FR-004 | no endpoint/template/CSS change; focus unchanged | `inspection` — `git diff --name-only`; focus assertions after Cancel in the new E2E | capability `reading/R86` |
+| FR-005 | exclusions named and unchanged | `inspection` — Edge row above | capability `reading/R86` |
 | SC-001 | copy + generate tracking | `test` → US1/AC2–AC3, US2/AC2 | browser `.disabled` assertions |
 | SC-002 | invalid create never locks | `test` → US2/AC4 | — |
 | SC-003 | neighbours green | `test` → the six neighbour tests in `quickstart.md` | regression run |

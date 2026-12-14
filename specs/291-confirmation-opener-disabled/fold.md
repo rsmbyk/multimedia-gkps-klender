@@ -6,7 +6,7 @@
 
 | Capability | Operation | Before | After |
 | --- | --- | --- | --- |
-| `reading` | added `R85` (full block with four scenarios) | no confirmation-button lock requirement | `R85` states the opener and accept invariants, the five applicable surfaces, the reopen gate, and the three exclusions |
+| `reading` | added `R86` (full block with four scenarios) | no confirmation-button lock requirement | `R86` states the opener and accept invariants, the five applicable surfaces, the reopen gate, and the three exclusions |
 
 Header: `last folded` moves from 2026-12-13 to 2026-12-14; the `slices` list
 prepends `291-confirmation-opener-disabled`. No existing requirement was

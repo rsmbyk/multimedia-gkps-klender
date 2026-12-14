@@ -11,7 +11,7 @@ properly" and the Gate 2 note "can you also look for buttons with similar
 behavior and apply it to them?" (scope: design-system confirmations only).
 **Demand**: `ITEM-313` (Ready from Gate 1; returns to Specify on the Gate 2
 scope change, SDD-25)
-**Capability**: `new: reading/R85` — confirmation buttons hold their disabled
+**Capability**: `new: reading/R86` — confirmation buttons hold their disabled
 state until the dialog closes. Contexts already specified (otherwise
 unchanged): `reading/R36`, `reading/R41`, `reading/R47`, `media-library/R9`.
 **Preview**: static preview at
@@ -212,11 +212,11 @@ failed delete, and inspect the accept button before and after reopening.
 
 | ID | Requirement | Capability |
 | --- | --- | --- |
-| FR-001 | Each applicable opener SHALL be disabled from the press that opens its confirmation until that confirmation closes: the copy header, the Generate footer Create, a sidebar record's delete button, a preview mode button, and a Media Library file's Remove. Reopening after any dismissal route SHALL present an enabled opener. | `new: reading/R85` |
-| FR-002 | A press that does not open a confirmation SHALL NOT disable its opener (Generate Create with no name or date; a protected Media Library file; a sidebar delete blocked by `canOpen()`). | `new: reading/R85` |
-| FR-003 | Each applicable accept button SHALL stay disabled after its request fails until its confirmation closes or is reopened: copy, Generate, sidebar delete, preview screen-mode switch, Media Library remove, and entry delete. Reopening restores today's gating (copy: enabled unless Name blank; others: enabled, except a referenced record that is already forced disabled). In-flight disabling and successful paths are unchanged, and editing the copy Name after failure SHALL NOT unlock its accept for that opening. | `new: reading/R85` |
-| FR-004 | No endpoint, payload or template changes. No other dialog's button (the chooser, leave guards, verse delete, OBS media prompt, Fomantic modals) changes. Focus behaviour on close is today's in every dialog. | `new: reading/R85` |
-| FR-005 | The survey's excluded controls SHALL remain unchanged and are named above with their reasons; no fix SHALL silently rewrite the verse-delete reload path or the OBS prompt's keyboard ownership. | `new: reading/R85` |
+| FR-001 | Each applicable opener SHALL be disabled from the press that opens its confirmation until that confirmation closes: the copy header, the Generate footer Create, a sidebar record's delete button, a preview mode button, and a Media Library file's Remove. Reopening after any dismissal route SHALL present an enabled opener. | `new: reading/R86` |
+| FR-002 | A press that does not open a confirmation SHALL NOT disable its opener (Generate Create with no name or date; a protected Media Library file; a sidebar delete blocked by `canOpen()`). | `new: reading/R86` |
+| FR-003 | Each applicable accept button SHALL stay disabled after its request fails until its confirmation closes or is reopened: copy, Generate, sidebar delete, preview screen-mode switch, Media Library remove, and entry delete. Reopening restores today's gating (copy: enabled unless Name blank; others: enabled, except a referenced record that is already forced disabled). In-flight disabling and successful paths are unchanged, and editing the copy Name after failure SHALL NOT unlock its accept for that opening. | `new: reading/R86` |
+| FR-004 | No endpoint, payload or template changes. No other dialog's button (the chooser, leave guards, verse delete, OBS media prompt, Fomantic modals) changes. Focus behaviour on close is today's in every dialog. | `new: reading/R86` |
+| FR-005 | The survey's excluded controls SHALL remain unchanged and are named above with their reasons; no fix SHALL silently rewrite the verse-delete reload path or the OBS prompt's keyboard ownership. | `new: reading/R86` |
 
 ### Key Entities
 

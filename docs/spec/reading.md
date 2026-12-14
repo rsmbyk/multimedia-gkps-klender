@@ -2,7 +2,8 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-14
-**slices**: `291-confirmation-opener-disabled`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2132,11 +2133,17 @@ stage exactly as displayed — no `aria-busy`, bar or placeholder. A fetch that 
 number, songbook name or service name already known from the sidebar. The placeholder SHALL start at
 the same offsets as the real reading page.
 
+A same-page save refresh — the fetch after a sidebar record or service entry already on the page
+is created, edited or deleted — SHALL NOT lock the item, run a bar, set `aria-busy`, show a
+placeholder or announce an opening; the fresh page SHALL reconcile in place instead (R85). A
+create that opens a destination on the stage keeps the pending state above.
+
 Another activation SHALL cancel the in-flight fetch and fetch the new item, except that a fetch
 writing to the reading page SHALL continue when the new activation is list-only. A cancelled item
 SHALL unlock at once, and a cancelled stage write SHALL release the stage only if no other stage
 write is pending. A polite, pre-rendered status region SHALL announce opening and settlement once
-each; focus SHALL not be moved by the announcement. (spec 243)
+each; focus SHALL not be moved by the announcement. (spec 243; modified 2026-12-14 by
+`293-in-place-list-updates`)
 
 #### Scenario: a rail click with both lists open
 - WHEN a rail section is fetched slowly while both sidebars are open
@@ -2159,6 +2166,11 @@ each; focus SHALL not be moved by the announcement. (spec 243)
 - WHEN another item is clicked while a fetch is pending
 - THEN the first is cancelled and unlocked unless it writes to the reading page and the new click does
   not, in which case both proceed with their own bars
+
+#### Scenario: a same-page save
+- WHEN a song, songbook, service or entry already on the page is created, edited or deleted and saved
+- THEN the stage shows no placeholder, bar or `aria-busy` at any point, the item is not locked, and
+  the fresh page reconciles in place
 
 ### R62 — Search and Media Library rail tiles fetch in place with visible pending state
 
@@ -2866,15 +2878,20 @@ its header by spec 085; added 2026-12-13 by `281-entry-modal-preview` (ITEM-305)
 
 The editor SHALL offer a note entry beside text, passage, song and media in every add surface —
 the start bar, the between-entry rows and the empty-service tiles (five 52px tiles in one
-300px row). Its form SHALL carry only a single-line text field — no title, no screen mode —
-and blank text SHALL be refused in the form and by the server. On the stage the note renders
-like an untitled text entry — its text as body paragraphs with no heading — still carrying
+300px row). Its form SHALL carry only a single-line text field capped at 64 characters — the
+widget's `maxlength` mirrors the server's `max_length=64`, which accepts 64 and refuses 65
+with the field's "at most 64 characters" validation message — and blank text SHALL be refused
+in the form and by the server. A note's new/edit modal SHALL NOT carry the Preview control;
+its action row carries Save and Cancel only, with Save disabled while the text is empty. On
+the stage the note renders like an untitled text entry — its text as body paragraphs with no
+heading and no three-paragraph clamp or trailing `…` — still carrying
 the folded-page kind mark in the 64px column scripture/song reserve (60px at narrow widths),
 so the icon never overlaps the text; in the contents its row is labelled by the text
-with the same mark. It edits, reorders and deletes like other entries, a template's note is
+with the same mark. A note stored longer than 64 (before this change, or outside the form)
+still renders whole on the stage; the 64 cap applies to new and edited entries. It edits, reorders and deletes like other entries, a template's note is
 carried into a generated service at its relative position, template slots never resolve to a
 note, and reading-page search matches the note's text as it matches a text entry's body.
-(spec 287)
+(spec 287; 64 cap, no note-modal Preview and no note-stage clamp from spec 292)
 
 #### Scenario: a note is added between entries
 - WHEN the operator adds a note after an entry and saves one line of text
@@ -2885,6 +2902,20 @@ note, and reading-page search matches the note's text as it matches a text entry
 - WHEN a note is saved with empty or whitespace-only text
 - THEN no entry is created or changed, and the form names the refusal
 
+#### Scenario: a note is capped at 64 characters
+- WHEN a note is entered with 64 characters and saved
+- THEN it is saved with exactly those 64 characters
+- WHEN a note is entered with 65 characters and saved
+- THEN the save is refused with the field's "at most 64 characters" validation message and no entry is created
+- WHEN the operator types beyond 64 in the new-note input
+- THEN the input holds at most 64 characters
+
+#### Scenario: the note modal has no Preview and the stage never clamps a note
+- WHEN a new or existing note's edit modal renders
+- THEN it has no Preview control and its action row carries Save and Cancel only
+- WHEN a note of any stored length renders on the reading stage
+- THEN its body is the full text with no trailing `…` and no Preview, and its actions are Edit and Delete
+
 #### Scenario: a template note is carried into generation
 - WHEN a dated service is generated from a template holding a note
 - THEN the generated service carries the note at the same relative position among settled entries
@@ -2893,7 +2924,7 @@ note, and reading-page search matches the note's text as it matches a text entry
 - WHEN the reading search matches a word in a note's text
 - THEN the service and the note entry are listed, as for a text entry's body
 
-### R85 — Confirmation buttons hold their disabled state until the dialog closes
+### R86 — Confirmation buttons hold their disabled state until the dialog closes
 
 An opener button that raises a confirmation SHALL be disabled for exactly as long as that
 confirmation is open, and enabled again on every route that puts it away. This applies to the
@@ -2929,3 +2960,39 @@ prompt (no button opener and no request), and the legacy Fomantic delete modals 
 #### Scenario: a refused opening locks nothing
 - WHEN Generate **Create** is pressed with no name or no date
 - THEN no confirmation opens and **Create** stays enabled
+### R85 — A list change lands in place with motion
+
+When a save adds, edits or deletes a row on the reading shell — a sidebar song, songbook or
+service row, or a service entry on the stage and in the contents list — the change SHALL land in
+place under the same-page save refresh of R61. Rows and entries unchanged by the save SHALL keep
+their live DOM nodes; a changed row SHALL reconcile in place wherever the reconciler's identity
+key (`data-i`, `data-name`, `data-entry-pk`) matches. A row or entry that appears SHALL enter at
+its correct sorted or grouped position with the 180ms enter motion. An edited row SHALL carry the
+`row-flash` cue (2.6s) in a sidebar and an edited stage entry the `tatib__flash` cue (1.3s). A
+sidebar row that leaves SHALL fade out over 150ms with its controls dead, then be removed, its
+group retiring as R64 requires and focus settling on a neighbour as before that rule; a deleted
+stage entry leaves at the reconcile and its following entries renumber in place. Neighbours that
+move because a row entered, left or reordered SHALL slide with a 200ms transform-only FLIP rather
+than jump, and filter, sort choice, scroll offset and panel state SHALL survive as R57 and R73
+require. Under `prefers-reduced-motion: reduce` no row SHALL travel or fade out over time —
+changes apply instantly, and only the flash colour may remain. Navigation to a genuinely new
+destination keeps R61/R62 pending state. (spec 293)
+
+#### Scenario: a song is edited
+- WHEN a song is edited and saved
+- THEN its row shows the saved values in place with the flash cue, no placeholder, bar or
+  `aria-busy` appears, and a neighbouring row is the same DOM node as before
+
+#### Scenario: an entry is added
+- WHEN an entry is added to an open Tata Ibadah and saved
+- THEN the new entry enters on the stage and in the contents list at its server position, and
+  unchanged entries keep their DOM nodes and scroll
+
+#### Scenario: a sidebar row is deleted
+- WHEN a songbook or service row is deleted off-stage and the delete confirms
+- THEN only that row fades and leaves, its neighbours keep their nodes and slide into its place,
+  and focus lands on a neighbour
+
+#### Scenario: reduced motion
+- WHEN a row is added, edited or deleted under `prefers-reduced-motion: reduce`
+- THEN the change applies instantly with no enter, exit or slide travel

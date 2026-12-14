@@ -2833,6 +2833,56 @@ class OperatorNoteEntryTests(TestCase):
         self.assertNotContains(response, 'name="title"')
         self.assertNotContains(response, 'data-create-screen-mode')
 
+    def test_new_note_form_caps_the_text_at_64_characters(self):
+        response = self.client.get(self.new_url('note'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'maxlength="64"')
+
+    def test_note_text_of_64_characters_is_accepted(self):
+        text = 'x' * 64
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': text})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual(self.tatib.service_entries.get().text, text)
+
+    def test_note_text_over_64_characters_is_refused(self):
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': 'x' * 65})
+        self.assertEqual(response.status_code, 400, response.content[:400])
+        self.assertContains(response, 'at most 64 characters', status_code=400)
+        self.assertFalse(self.tatib.service_entries.exists())
+
+    def test_note_modal_has_no_preview_control(self):
+        urls = [self.new_url('note'),
+                reverse('web-entry-edit', args=[self._note(1).pk])]
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertNotContains(response, 'data-entry-preview', msg_prefix=url)
+
+    def test_note_stage_shows_full_text_and_offers_no_preview(self):
+        long = ('Paragraph one.\n\nParagraph two.\n\nParagraph three.\n\n'
+                'Paragraph four is the unique tail.')
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2, long)
+        markup = self.html()
+        start = markup.index(f'data-entry-pk="{note.pk}"')
+        end = markup.index('</section>', start)
+        item = markup[start:end]
+        self.assertIn('Paragraph four is the unique tail', item)
+        self.assertNotIn('data-preview-open', item)
+
+    def test_note_stage_64_characters_is_whole_and_has_no_preview(self):
+        text = 'x' * 64
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2, text)
+        markup = self.html()
+        start = markup.index(f'data-entry-pk="{note.pk}"')
+        end = markup.index('</section>', start)
+        item = markup[start:end]
+        self.assertIn(text, item)
+        self.assertNotIn('data-preview-open', item)
+
     def test_a_template_note_is_carried_into_the_generated_service(self):
         template = tatib.TataIbadah.objects.create(name='Template catatan')
         tatib.ServiceEntry.objects.create(

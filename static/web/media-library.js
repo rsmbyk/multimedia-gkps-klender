@@ -19,6 +19,9 @@
       }) || null;
     if (pendingRemoveButton) pendingRemoveButton.disabled = true;
   }
+  /* Spec 293: layout tops (by sha) taken before a render reconciles, so rows
+     that move -- neighbours of an entered or leaving file -- can FLIP. */
+  var beforeTops = {};
   var $ = function (id) { return document.getElementById(id); };
   var fmtSize = function (bytes) { return window.gkpsFormatSize(bytes); };
   var date = function (value) { return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value)); };
@@ -173,15 +176,96 @@
       if (event.target.closest('a, button')) return;
       opener.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
     });
+    /* The render reconciler (spec 290) keeps this node only while everything
+       row() drew from is unchanged; the signature is the proof, stored on the
+       element itself so no second map can drift from the DOM. */
+    el._gkpsSignature = JSON.stringify([
+      file.name, file.family, file.size, file.uploaded_at, file.delete_at,
+      uses && uses[file.sha256] || [], protectedFiles.has(file.sha256),
+      cloud[file.sha256] || null,
+      upload ? [upload.id, upload.bytes_done, upload.size, upload.status] : null
+    ]);
     return el;
   }
+  function reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  /* Layout position inside the list, immune to transforms and scrolling --
+     the FLIP measure (spec 290). */
+  function layoutTop(el, list) {
+    var top = 0, current = el;
+    while (current && current !== list) { top += current.offsetTop || 0; current = current.offsetParent; }
+    return top;
+  }
+  function flipLibraryRow(el, delta) {
+    var prevTransition = el.style.getPropertyValue('transition');
+    var prevTransitionPriority = el.style.getPropertyPriority('transition');
+    el.style.setProperty('transition', 'none', 'important');
+    el.style.setProperty('transform', 'translateY(' + delta + 'px)');
+    void el.offsetHeight;
+    window.requestAnimationFrame(function () {
+      if (!document.contains(el)) return;
+      el.style.setProperty('transition', 'transform 200ms var(--ease-timing)', 'important');
+      el.style.setProperty('transform', 'none');
+      window.setTimeout(function () {
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transition');
+        if (prevTransition) el.style.setProperty('transition', prevTransition, prevTransitionPriority);
+      }, 230);
+    });
+  }
+  function flipMovedSurvivors() {
+    if (reducedMotion()) { beforeTops = {}; return; }
+    var list = $('mediaFileList');
+    fileRows().forEach(function (rowEl) {
+      var sha = rowEl.dataset.sha;
+      if (!(sha in beforeTops)) return;
+      var delta = beforeTops[sha] - layoutTop(rowEl, list);
+      if (Math.abs(delta) > 1) {
+        delete beforeTops[sha];
+        flipLibraryRow(rowEl, delta);
+      }
+    });
+  }
+  /* A leaving row fades (150ms) before its node goes; neighbours FLIP when
+     the space actually frees, not before. A row that comes back inside the
+     exit cancels it (see render). */
+  function scheduleRowExit(el) {
+    if (reducedMotion()) { el.remove(); flipMovedSurvivors(); return; }
+    if (el.classList.contains('row-exit')) return;
+    el.classList.add('row-exit');
+    var done = false;
+    var finalise = function () {
+      if (done) return;
+      done = true;
+      window.clearTimeout(el._gkpsExitTimer);
+      el.removeEventListener('animationend', onEnd);
+      el._gkpsExitCancel = null;
+      el.remove();
+      flipMovedSurvivors();
+    };
+    var onEnd = function (event) { if (event.animationName === 'modal-out') finalise(); };
+    el._gkpsExitCancel = function () {
+      done = true;
+      window.clearTimeout(el._gkpsExitTimer);
+      el.removeEventListener('animationend', onEnd);
+      el.classList.remove('row-exit');
+      el._gkpsExitCancel = null;
+    };
+    el.addEventListener('animationend', onEnd);
+    el._gkpsExitTimer = window.setTimeout(finalise, 220);
+  }
   function render() {
-    var list = $('mediaFileList'); list.replaceChildren();
+    var list = $('mediaFileList');
     var shown = files.filter(function (file) { return (!types.size || types.has(file.family)) && (!unusedOnly || uses && !(uses[file.sha256] || []).length); });
     shown.sort(function (a, b) { return sort.startsWith('size') ? (sort.endsWith('desc') ? b.size - a.size : a.size - b.size) : (sort.endsWith('desc') ? b.uploaded_at.localeCompare(a.uploaded_at) : a.uploaded_at.localeCompare(b.uploaded_at)); });
     $('mediaResultCount').textContent = shown.length + ' of ' + files.length + ' files shown';
     $('mediaEmpty').hidden = !!shown.length;
     $('mediaEmpty').textContent = !connected ? 'Local library unavailable on this computer.' : unusedOnly && !uses ? 'Service uses unavailable.' : files.length ? 'No files match these filters.' : 'No files on this computer yet.';
+    /* The desired heading/row sequence, built fresh exactly as the old
+       replaceChildren render built it; reconciliation decides which fresh
+       nodes are thrown away in favour of the live ones (spec 290). */
+    var desired = [];
     if (sort.startsWith('date')) {
       /* Age, not the calendar day: the same buckets the Tata Ibadah list draws, in the direction the sort
          runs, so an ascending list still reads oldest first (spec 146, FR-005). */
@@ -190,20 +274,80 @@
       buckets.group(shown, function (file) { return buckets.fileKey(file); }, ladder).forEach(function (bucket) {
         var head = node('h2', 'media-library__group', bucket.label);
         head.dataset.bucket = bucket.key;
-        list.appendChild(head);
-        bucket.rows.forEach(function (file) { list.appendChild(row(file)); });
+        desired.push({node: head, bucket: bucket.key});
+        bucket.rows.forEach(function (file) { desired.push({node: row(file), sha: file.sha256}); });
       });
     } else {
-      shown.forEach(function (file) { list.appendChild(row(file)); });
+      shown.forEach(function (file) { desired.push({node: row(file), sha: file.sha256}); });
     }
+    /* Live rows by sha, with their pre-render layout tops for the FLIP. */
+    var firstPaint = !list.querySelector('.media-library__file');
+    var liveBySha = {}, liveHeadsByBucket = {};
+    beforeTops = {};
+    Array.prototype.forEach.call(list.querySelectorAll('.media-library__file'), function (el) {
+      liveBySha[el.dataset.sha] = el;
+      beforeTops[el.dataset.sha] = layoutTop(el, list);
+    });
+    Array.prototype.forEach.call(list.querySelectorAll('.media-library__group'), function (el) {
+      liveHeadsByBucket[el.dataset.bucket] = el;
+    });
+    var desiredShas = {}, desiredBuckets = {}, focusRestores = [];
+    var active = document.activeElement;
+    var cursor = list.firstChild;
+    desired.forEach(function (item) {
+      var placed = item.node;
+      if (item.sha) {
+        desiredShas[item.sha] = true;
+        var live = liveBySha[item.sha];
+        if (live && live._gkpsExitCancel) live._gkpsExitCancel();
+        if (live && live._gkpsSignature === item.node._gkpsSignature) {
+          placed = live;
+        } else if (live) {
+          /* Changed row: rebuilt in place; focus it held is handed to the
+             same stop on the replacement once placed. */
+          if (active && live.contains(active)) {
+            var buttons = actButtons(live), at = buttons.indexOf(active);
+            focusRestores.push({sha: item.sha, button: at, isRow: active === live});
+          }
+          live.remove();
+        } else if (!firstPaint && !reducedMotion()) {
+          item.node.classList.add('freshness-row-enter');
+        }
+      } else {
+        desiredBuckets[item.bucket] = true;
+        if (liveHeadsByBucket[item.bucket]) placed = liveHeadsByBucket[item.bucket];
+      }
+      if (placed !== cursor) list.insertBefore(placed, cursor);
+      cursor = placed.nextSibling;
+    });
+    /* Rows and headings the desired sequence no longer has: rows exit first,
+       headings go at once (a heading has no motion of its own). */
+    Object.keys(liveBySha).forEach(function (sha) {
+      if (!desiredShas[sha]) scheduleRowExit(liveBySha[sha]);
+    });
+    Object.keys(liveHeadsByBucket).forEach(function (bucket) {
+      if (!desiredBuckets[bucket]) liveHeadsByBucket[bucket].remove();
+    });
+    focusRestores.forEach(function (restore) {
+      var replacement = list.querySelector('.media-library__file[data-sha="' + restore.sha + '"]');
+      if (!replacement) return;
+      if (restore.isRow) replacement.focus();
+      else {
+        var target = actButtons(replacement)[restore.button];
+        if (target) target.focus();
+      }
+    });
     if (connected) setStatus({ write_token: token, retention: retention });
     syncRowStops();
+    flipMovedSurvivors();
   }
   /* One keyboard stop for the whole file list (spec 282): the focused row carries
      tabindex 0 and its actions' first button carries the stop Tab reaches next; every
      other row and button sits at -1 until the arrows bring it the ring. */
   var focusedSha = null;
-  function fileRows() { return Array.prototype.slice.call($('mediaFileList').querySelectorAll('.media-library__file')); }
+  /* Rows on their way out (spec 290) are already gone as far as keyboard
+     navigation and the one-stop model are concerned. */
+  function fileRows() { return Array.prototype.slice.call($('mediaFileList').querySelectorAll('.media-library__file:not(.row-exit)')); }
   function actButtons(rowEl) {
     return Array.prototype.slice.call(rowEl.querySelectorAll('.media-library__acts button:not([disabled])'))
       .filter(function (b) { return b.offsetWidth || b.getClientRects().length; });
