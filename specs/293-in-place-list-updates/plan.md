@@ -91,7 +91,7 @@ static/web/editors.js        applyDelete exit-then-remove; on-stage delete
 static/web/media-library.js  render() reconciles by data-sha
 static/styles/design/components.css  .row-exit + reduced-motion suppression
 tests/e2e/test_inplace_updates.py    new acceptance module
-backlog/items/ITEM-313-in-place-list-updates.md  (Ready → In progress → Done)
+backlog/items/ITEM-314-in-place-list-updates.md  (Ready → In progress → Done)
 docs/spec/reading.md          Fold: R61 modified, new R85
 docs/spec/media-library.md    Fold: R10 modified
 CHANGELOG.md                  Fold: one Unreleased line (delivery commit)

@@ -1,5 +1,5 @@
 ---
-id: ITEM-313
+id: ITEM-314
 status: in-progress
 title: 'List add/edit/delete updates the row in place instead of refreshing the whole list'
 type: feat
@@ -10,14 +10,14 @@ updated: 2026-12-14
 spec: specs/293-in-place-list-updates
 branch: feat/293-in-place-list-updates
 pr:
-issue:
+issue: 743
 closed_at:
 closed_reason:
 bump:
 release_version:
 ---
 
-# ITEM-313: List add/edit/delete updates the row in place instead of refreshing the whole list
+# ITEM-314: List add/edit/delete updates the row in place instead of refreshing the whole list
 
 ## Summary
 

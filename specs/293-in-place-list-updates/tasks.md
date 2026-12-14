@@ -10,7 +10,7 @@ implementation task that greens them.
 
 ## Phase 1 — Setup
 
-- [x] T001 Move `ITEM-313` to In progress: `backlog/items/ITEM-313-in-place-list-updates.md` (`status: in-progress`) and its row in `backlog/board.md`
+- [x] T001 Move `ITEM-314` to In progress: `backlog/items/ITEM-314-in-place-list-updates.md` (`status: in-progress`) and its row in `backlog/board.md`
 
 ## Phase 2 — Foundational
 
