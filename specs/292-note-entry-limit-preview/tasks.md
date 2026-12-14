@@ -60,11 +60,11 @@
 
 ## Phase 6 — Fold
 
-- [ ] T008 Fold prep (executed at Fold, not before): `docs/spec/reading.md` R84
-      update, `backlog/items/ITEM-313-...` status `Done` with the PR number and
-      `closed_reason`, `backlog/board.md` row to Done, `VERSION` `1.45.4` +
-      `CHANGELOG.md` line, one delivery commit (spec pack + code + tests + board +
-      VERSION/changelog), PR draft ready when the card's `In review` move is on
-      it. No branch deletion, no worktree removal, no prune; no push until the
-      owner's word. Paths: `docs/spec/reading.md`, `backlog/`, `VERSION`,
-      `CHANGELOG.md`
+- [x] T008 Fold prep (executed at Fold): `docs/spec/reading.md` R84
+      update, `backlog/items/ITEM-313-...` status `Done` with `pr: 742`,
+      `closed_at`/`closed_reason: merged into develop via #742`, board Done row,
+      `VERSION` `1.45.4` + `CHANGELOG.md` line; commits 33ed535c (code/spec/docs),
+      0086078d (In review), d8820bc9 (Done/VERSION/changelog) and the T008 record
+      here; PR #742 draft, awaiting the second push word. No branch deletion, no
+      worktree removal, no prune. Paths: `docs/spec/reading.md`, `backlog/`,
+      `VERSION`, `CHANGELOG.md`
