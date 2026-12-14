@@ -3,7 +3,13 @@
     <rect x="2" y="5" width="20" height="14" rx="2"/>
     <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 12h.01M12 12h.01M16 12h.01M7 15h10" stroke-width="2.4"/>
   </symbol>
-  <symbol id="service-list-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+  <symbol id="congregation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5h16a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4H4a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"/>
+    <path d="M7 10h10M7 13h7"/>
+  </symbol>
+  <symbol id="service-list-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round">
     <path d="M9 6h11M9 12h11M9 18h11"/>
     <path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4"/>
   </symbol>
@@ -40,6 +46,10 @@
       <span class="cue-arrow" id="cue-arrow" aria-hidden="true"><svg><use href="#arrow-right"/></svg></span><span id="cue-next-name"></span>
     </button>
   </div>
+  <span class="cue-congregation" id="cue-congregation" role="img"
+        aria-label="Next screen has a line for the congregation" hidden>
+    <svg aria-hidden="true"><use href="#congregation-icon"/></svg>
+  </span>
   <button type="button" class="entry-list-dismiss" id="entry-list-dismiss" aria-label="Close service entries" hidden></button>
   <div class="entry-list" id="entry-list" aria-label="Service entries" hidden>
     <div class="entry-list__header">
