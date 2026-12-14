@@ -1,15 +1,15 @@
 ---
 id: ITEM-312
-status: backlog
+status: in review
 title: 'Escape closes only the sidebar that has keyboard focus'
 type: fix
 priority: P2
 effort: S
 created: 2026-12-14
 updated: 2026-12-14
-spec:
-branch:
-pr:
+spec: specs/290-escape-closes-focused-sidebar
+branch: feat/290-escape-closes-focused-sidebar
+pr: 740
 issue:
 closed_at:
 closed_reason:
