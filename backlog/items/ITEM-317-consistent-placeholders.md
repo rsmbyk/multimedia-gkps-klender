@@ -1,6 +1,6 @@
 ---
 id: ITEM-317
-status: in-progress
+status: in-review
 title: 'Consistent placeholders across load methods'
 type: fix
 priority: P1
@@ -9,11 +9,11 @@ created: 2026-12-14
 updated: 2026-12-14
 spec: 295-consistent-placeholders
 branch: feat/295-consistent-placeholders
-pr:
-issue:
+pr: #749
+issue: #748
 closed_at:
 closed_reason:
-bump:
+bump: patch
 release_version:
 ---
 

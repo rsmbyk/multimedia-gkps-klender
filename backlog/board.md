@@ -29,7 +29,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | The migrate step ran a job pinned to an old image tag, so it no-opped and the deploy served columns that did not exist; the repaired triggers live only in GCP | fix | P1 | M | — | 2026-11-29 |
 | [ITEM-294](./items/ITEM-294-use-template-escape-leave-confirm.md) | Use template leave confirmation does not appear on Escape | The Escape route of the leave-confirm E2E fails on unmodified develop (layer stays hidden) while Cancel and backdrop pass; spec 274's Converge gap G1 | fix | P1 | S | — | 2026-12-11 |
 | [ITEM-302](./items/ITEM-302-obs-media-source-site-spike.md) | Verify the OBS media source scene-entry restart on the projector computer | Spec 276 FR-008's scene-entry restart is built and browser-covered; its OBS event/autoplay/loopback legs can only be verified on the streaming computer (pre-decided fallback if any leg fails) | chore | P1 | S | — | 2026-12-12 |
-| [ITEM-317](./items/ITEM-317-consistent-placeholders.md) | Consistent placeholders across load methods | A view, page or list should show the same placeholder for a destination however it was requested — an in-page refresh, rail/sidebar click, search-result click or list reload; save-triggered updates stay placeholder-free; the same page currently shows different skeletons | fix | P1 | M | [295](../specs/295-consistent-placeholders/spec.md) | 2026-12-14 |
+
 | [ITEM-175](./items/ITEM-175-section-break-divider-box.md) | The section-break divider measures 8px where its test expects 0px | `test_the_divider_takes_the_same_box_as_the_entries` reads `['8px', '8px']` against `['0px', '0px']`; identical on `3e005688^` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-185](./items/ITEM-185-preview-viewport-e2e.md) | Three preview E2E tests cannot hover their entry after the viewport shrinks to 900×380 | At 900×380 the chapter drawer covers the pane, so `item.hover()` retries 62 times and times out; identical on unmodified develop at `24a6d6d2` | fix | P2 | S | — | 2026-10-29 |
 | [ITEM-220](./items/ITEM-220-chevron-e2e-pointer-race.md) | The chevron-eligibility E2E races the pointer on this machine | After the moving screen-row click the pointer can land on the live header, whose live-hover tone never equals the pure selected token the wait demands; base fails 4/5 alone, CI green through 206 | fix | P2 | S | — | 2026-11-20 |
@@ -63,6 +63,8 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-317](./items/ITEM-317-consistent-placeholders.md) | Consistent placeholders across load methods | A view, page or list should show the same placeholder for a destination however it was requested — an in-page refresh, rail/sidebar click, search-result click or list reload; save-triggered updates stay placeholder-free; the same page currently shows different skeletons | fix | P1 | M | [295](../specs/295-consistent-placeholders/spec.md) | [#749](https://github.com/rsmbyk/multimedia-gkps-klender/pull/749) | 2026-12-14 |
+
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
