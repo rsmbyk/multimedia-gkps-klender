@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spec 293 — in-place list updates (static preview)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Preview chrome only. The rows below use the product's real classes and the
+     real components.css; the one proposed addition is .row-exit (150ms
+     opacity/scale — the shipped modal-out recipe), shown inline here until
+     Plan lands it in components.css. */
+  body { margin: 0; padding: 24px; max-width: 720px; }
+  .demo { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 16px; margin: 0 0 18px; }
+  .demo h2 { font-size: 15px; margin: 0 0 4px; }
+  .demo p { font-size: 13px; margin: 0 0 10px; color: var(--head-ink); }
+  .demo button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--divider); background: var(--active-bg); color: var(--active-ink); cursor: pointer; }
+  @keyframes row-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+  .row-exit { animation: row-out 150ms cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .row-exit, .freshness-row-enter { animation: none; }
+  }
+</style>
+</head>
+<body>
+<h1>Spec 293 — in-place list updates</h1>
+<p>Static preview at <code>specs/293-in-place-list-updates/preview/index.html</code>.
+Every row uses the product's real classes from <code>components.css</code>; buttons
+run the exact motion the slice proposes. Reduced-motion visitors get instant
+changes (flash colour only).</p>
+
+<section class="demo">
+  <h2>1 · Edited song row — flash in place, no placeholder</h2>
+  <p>The row keeps its node and position; <code>row-flash</code> runs the shipped
+  <code>tatibRowFlash</code> 2.6s background cue. The stage is never rebuilt.</p>
+  <button type="button" id="editBtn">Edit “Di Waktu Pagi” (save)</button>
+  <ul id="chList">
+    <li><a class="songrow" data-i="11" href="#" onclick="return false"><span class="songrow__c">11</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Di Waktu Pagi</span></span></a></li>
+    <li><a class="songrow" data-i="12" href="#" onclick="return false"><span class="songrow__c">12</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Betapa Besar Kasih-Nya</span></span></a></li>
+    <li><a class="songrow" data-i="13" href="#" onclick="return false"><span class="songrow__c">13</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Ya Yesus, Kubersyukur</span></span></a></li>
+  </ul>
+</section>
+
+<section class="demo">
+  <h2>2 · New row — enters at its place</h2>
+  <p><code>freshness-row-enter</code> (180ms, opacity + 6px rise — shipped in spec 258)
+  at the sorted position; neighbours below slide into place.</p>
+  <button type="button" id="addBtn">Add a song (save)</button>
+  <ul id="addList">
+    <li><a class="songrow" data-i="21" href="#" onclick="return false"><span class="songrow__c">21</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Ajarilah Kami</span></span></a></li>
+    <li><a class="songrow" data-i="23" href="#" onclick="return false"><span class="songrow__c">23</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Kuasa-Mu Nyata</span></span></a></li>
+  </ul>
+</section>
+
+<section class="demo">
+  <h2>3 · Deleted row — exits, neighbours take its place</h2>
+  <p>150ms fade/scale out (the shipped <code>modal-out</code> recipe), then removal;
+  the rows below FLIP-slide up instead of jumping.</p>
+  <button type="button" id="delBtn">Delete “Datanglah, Ya Roh”</button>
+  <ul id="delList">
+    <li><a class="songrow" data-i="31" href="#" onclick="return false"><span class="songrow__c">31</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Datanglah, Ya Roh</span></span></a></li>
+    <li><a class="songrow" data-i="32" href="#" onclick="return false"><span class="songrow__c">32</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Engkau Gembala Kami</span></span></a></li>
+    <li><a class="songrow" data-i="33" href="#" onclick="return false"><span class="songrow__c">33</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Firman-Mu Pelita</span></span></a></li>
+  </ul>
+</section>
+
+<section class="demo">
+  <h2>4 · Media Library file — only its row changes, neighbours slide</h2>
+  <p>Removing a file exits just that row (150ms), then the files below slide up
+  into its place (200ms FLIP) — the same motion as the song rows above. The
+  surviving file keeps its node, focus and hover. Sharing would update only the
+  row's action area the same way.</p>
+  <button type="button" id="mediaDelBtn">Remove “choir-rehearsal.mp3”</button>
+  <div id="mediaFileList">
+    <div class="media-library__file" data-sha="aaa"><div class="media-library__file-icon"></div><div class="media-library__file-main"><div class="media-library__filename">choir-rehearsal.mp3</div><div class="media-library__meta">Audio · 12 January 2026 · 4.2 MB</div></div></div>
+    <div class="media-library__file" data-sha="bbb"><div class="media-library__file-icon"></div><div class="media-library__file-main"><div class="media-library__filename">liturgy-scan.pdf</div><div class="media-library__meta">PDF · 5 January 2026 · 1.1 MB</div></div></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function flip(list, mutate) {
+    var before = new Map();
+    list.querySelectorAll(':scope > li').forEach(function (li) { before.set(li, li.getBoundingClientRect().top); });
+    mutate();
+    if (reduced) return;
+    list.querySelectorAll(':scope > li').forEach(function (li) {
+      if (!before.has(li)) return;
+      var dy = before.get(li) - li.getBoundingClientRect().top;
+      if (!dy) return;
+      li.style.transform = 'translateY(' + dy + 'px)';
+      li.style.transition = 'none';
+      requestAnimationFrame(function () {
+        li.style.transition = 'transform 200ms cubic-bezier(.32,.72,.28,1)';
+        li.style.transform = '';
+      });
+    });
+  }
+  document.getElementById('editBtn').addEventListener('click', function () {
+    var link = document.querySelector('#chList .songrow[data-i="11"]');
+    link.classList.remove('row-flash');
+    void link.offsetWidth;
+    link.classList.add('row-flash');
+    link.querySelector('.songrow__heading').textContent = 'Di Waktu Pagi (edited)';
+  });
+  var added = false;
+  document.getElementById('addBtn').addEventListener('click', function () {
+    if (added) return; added = true;
+    var list = document.getElementById('addList');
+    flip(list, function () {
+      var li = document.createElement('li');
+      li.innerHTML = '<a class="songrow" data-i="22" href="#" onclick="return false"><span class="songrow__c">22</span><span class="songrow__t songrow__t--song"><span class="songrow__heading">Bina Hidup Baru</span></span></a>';
+      if (!reduced) li.firstChild.classList.add('freshness-row-enter');
+      list.insertBefore(li, list.children[1]);
+    });
+  });
+  document.getElementById('delBtn').addEventListener('click', function () {
+    var list = document.getElementById('delList');
+    var row = list.querySelector('li');
+    if (!row) return;
+    flip(list, function () { row.remove(); });
+    // The real exit runs before removal; the preview removes at once so the FLIP is visible.
+  });
+  document.getElementById('mediaDelBtn').addEventListener('click', function () {
+    var list = document.getElementById('mediaFileList');
+    var row = list.querySelector('.media-library__file[data-sha="aaa"]');
+    if (!row) return;
+    function removeAndSlide() {
+      var before = new Map();
+      list.querySelectorAll(':scope > *').forEach(function (el) { before.set(el, el.getBoundingClientRect().top); });
+      row.remove();
+      if (reduced) return;
+      list.querySelectorAll(':scope > *').forEach(function (el) {
+        if (!before.has(el) || el === row) return;
+        var dy = before.get(el) - el.getBoundingClientRect().top;
+        if (!dy) return;
+        el.style.transform = 'translateY(' + dy + 'px)';
+        el.style.transition = 'none';
+        requestAnimationFrame(function () {
+          el.style.transition = 'transform 200ms cubic-bezier(.32,.72,.28,1)';
+          el.style.transform = '';
+        });
+      });
+    }
+    if (reduced) { removeAndSlide(); return; }
+    row.classList.add('row-exit');
+    setTimeout(removeAndSlide, 150);
+  });
+})();
+</script>
+</body>
+</html>
