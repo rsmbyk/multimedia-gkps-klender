@@ -131,7 +131,26 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(260)
 
     def close_stack(self):
-        """Put the shell back to the page: the server boots the desktop's open panel."""
+        """Put the shell back to the page: the server boots the desktop's open panel.
+
+        Above 1272px Escape only closes the sidebar that holds keyboard focus
+        (spec 290), so the whole stack is closed the way the shell closes it:
+        the contents with Escape while it holds focus, then the active section's
+        rail tile, which closes every open panel. Below 1272px Escape from the
+        body takes the whole drawer stack (R14), so it stays the simple loop.
+        """
+        if self.page.evaluate("() => window.innerWidth") > 1272:
+            state = self.state()
+            if state['ch'] == 'open':
+                self.page.evaluate(
+                    "() => { const r = document.querySelector("
+                    "'#chList .songrow, #chList .ch-num'); if (r) r.focus(); }")
+                self.page.keyboard.press('Escape')
+                self.page.wait_for_timeout(400)
+            if self.state()['nav'] == 'open':
+                section = self.page.evaluate("() => document.documentElement.dataset.section")
+                self.page.click(f'.rail [data-panel="{section}"]')
+                self.page.wait_for_timeout(500)
         state = self.state()
         for _ in range(4):
             state = self.state()
@@ -272,6 +291,82 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(700)      # the wipe runs: 200ms + its timer
         state = self.state()
         self.assertEqual((state['rail'], state['nav'], state['ch']), ('closed', 'closed', 'closed'))
+
+    # -- US2: above 1272px, Escape closes only the focused sidebar ------
+
+    def open_desktop_section(self):
+        """Open the section's first list and its contents on the desktop columns."""
+        self.close_stack()
+        self.page.click('.rail [data-panel="tatib"]')
+        self.page.wait_for_timeout(700)
+
+    def focus_first(self, selector):
+        self.page.evaluate("(sel) => document.querySelector(sel).focus()", selector)
+        self.page.wait_for_timeout(150)
+
+    def focus_is_rail_tile(self):
+        return self.page.evaluate(
+            "() => document.activeElement === "
+            "document.querySelector('.rail [data-panel=\"tatib\"]')")
+
+    def test_escape_closes_only_the_focused_sidebar(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.assertEqual((self.state()['nav'], self.state()['ch']), ('open', 'open'))
+        self.focus_first('#chList .songrow, #chList .ch-num')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'closed'),
+                         'Escape in the contents list must leave the first list open')
+        self.assertTrue(self.focus_is_rail_tile(),
+                        'focus must move to the section rail tile')
+
+    def test_escape_closes_the_first_list_and_leaves_contents_open(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('closed', 'open'),
+                         'Escape in the first list must close it and leave the contents open')
+        self.assertTrue(self.focus_is_rail_tile())
+
+    def test_escape_does_nothing_when_focus_is_in_the_stage(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#read')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'open'),
+                         'Escape with the stage focused must close nothing')
+        self.assertEqual(self.page.evaluate("() => document.activeElement.id"), 'read')
+
+    def test_escape_with_a_filter_clears_it_first(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#bookFilter')
+        self.page.keyboard.type('abc')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.page.evaluate("() => document.getElementById('bookFilter').value"), '')
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'open'),
+                         'a filter with text must close nothing')
+        # empty filter: closes the first list, leaves the contents open
+        self.page.fill('#bookFilter', '')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('closed', 'open'),
+                         'an empty filter must close the list that holds it')
+        self.assertTrue(self.focus_is_rail_tile())
 
     # -- US4: the phone --------------------------------------------------
 

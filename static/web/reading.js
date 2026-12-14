@@ -949,12 +949,15 @@
   }
   filter.addEventListener('input', function () { applyFilter(filter.value); });
   filter.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    if (event.key !== 'Escape') return;
+    if (filter.value) {
+      /* with something to clear, Escape clears the filter and closes nothing */
       event.stopPropagation();
-      if (filter.value) { filter.value = ''; applyFilter(''); }
-      /* an empty filter has nothing to clear: Escape takes the whole stack */
-      else { closeAllPanels(); panelOwner().focus(); }
+      filter.value = '';
+      applyFilter('');
     }
+    /* an empty filter has nothing to clear: the document handler closes the
+       sidebar that holds this field (spec 290) */
   });
 
   /* ---------- song / section list filter ---------- */
@@ -998,17 +1001,15 @@
   });
   songFilterEl.addEventListener('input', function () { applySongFilter(songFilterEl.value); });
   songFilterEl.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    if (event.key !== 'Escape') return;
+    if (songFilterEl.value) {
+      /* with something to clear, Escape clears the filter and closes nothing */
       event.stopPropagation();
-      if (songFilterEl.value) { songFilterEl.value = ''; applySongFilter(''); }
-      else {
-        /* an empty filter has nothing to clear: Escape takes the whole stack */
-        closeAllPanels();
-        var row = panelBody.querySelector('.book[aria-current="true"]');
-        if (root.dataset.nav !== 'closed' && row) row.focus({ preventScroll: true });
-        else panelOwner().focus();
-      }
+      songFilterEl.value = '';
+      applySongFilter('');
     }
+    /* an empty filter has nothing to clear: the document handler closes the
+       sidebar that holds this field (spec 290) */
   });
 
   /* ---------- song-list order: recently updated <-> alphabetical ---------- */
@@ -2299,18 +2300,38 @@
     syncState();
   }
 
-  /* ---------- Escape takes the whole stack ---------- */
+  /* ---------- Escape closes the sidebar that holds keyboard focus ---------- */
+  function focusedSidebar() {
+    var active = document.activeElement;
+    if (!active || !active.closest) return null;
+    if (active.closest('#chapters')) return 'chapters';
+    if (active.closest('#panel')) return 'panel';
+    return null;
+  }
+
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
     /* an open modal (the editors' <dialog>) is the innermost layer: the browser
        closes it and the keypress must stop there, or Esc also closes the sidebar
        behind it (review report) */
     if (document.querySelector('dialog[open]')) return;
-    /* Escape takes the whole stack, not one level (spec 138): a drawer over a
-       page is one layer to the operator, however many steps deep it is. */
-    if (root.dataset.rail === 'open' || root.dataset.ch === 'open' || root.dataset.nav !== 'closed') {
+    if (mqOverlay.matches) {
+      /* below 1272px the drawer stack is one layer: Escape takes all of it
+         (spec 138 / R14), however many levels it is. */
       closeAllPanels();
       closeRail();
+      panelOwner().focus();
+      return;
+    }
+    /* above 1272px the two sidebars are two levels and only the focused one
+       closes (spec 290); the page keeps its other sidebar. A rail tile, the
+       stage or the body are navigation, not a sidebar. */
+    var sidebar = focusedSidebar();
+    if (sidebar === 'chapters') {
+      closeChapters(false);
+      panelOwner().focus();
+    } else if (sidebar === 'panel') {
+      closePanel();
       panelOwner().focus();
     }
   });
