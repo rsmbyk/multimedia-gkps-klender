@@ -1,5 +1,5 @@
 ---
-id: ITEM-312
+id: ITEM-313
 status: in-progress
 title: 'Confirmation buttons stay enabled while their dialog is open'
 type: fix
@@ -17,7 +17,7 @@ bump:
 release_version:
 ---
 
-# ITEM-312: Confirmation buttons stay enabled while their dialog is open
+# ITEM-313: Confirmation buttons stay enabled while their dialog is open
 
 ## Summary
 

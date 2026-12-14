@@ -130,7 +130,7 @@ tests/e2e/test_sidebar_delete_confirm_lock.py
 tests/e2e/test_preview_mode_confirm_lock.py
 tests/e2e/test_media_remove_confirm_lock.py
 tests/e2e/test_entry_delete_accept_lock.py
-backlog/board.md, backlog/items/ITEM-312-*   # card moves with the slice
+backlog/board.md, backlog/items/ITEM-313-*   # card moves with the slice
 docs/spec/reading.md                         # R85 added at Fold
 VERSION, CHANGELOG.md                        # patch bump + line at delivery
 ```
