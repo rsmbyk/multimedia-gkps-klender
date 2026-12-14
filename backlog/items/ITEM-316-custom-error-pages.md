@@ -1,6 +1,6 @@
 ---
 id: ITEM-316
-status: in-progress
+status: in-review
 title: 'Site-wide custom error pages'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-14
 updated: 2026-12-14
 spec: specs/294-custom-error-pages
 branch: feat/294-custom-error-pages
-pr:
+pr: 747
 issue:
 closed_at:
 closed_reason:
