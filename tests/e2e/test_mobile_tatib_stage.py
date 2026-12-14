@@ -1,0 +1,115 @@
+"""Tata Ibadah stage on phone: tap-to-sheet entries, plus rows (spec 296, US5)."""
+import unittest
+from datetime import date
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings, tag
+from django.urls import reverse
+
+from multimedia.songs import models as songs
+from multimedia.tatib import models as tatib
+from multimedia.tatib.models import TataIbadahKind
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+    HAS_PLAYWRIGHT = True
+except ImportError:  # pragma: no cover - depends on environment
+    HAS_PLAYWRIGHT = False
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class MobileTatibStageE2ETests(StaticLiveServerTestCase):
+    def setUp(self):
+        book = songs.Book.objects.create(name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
+        self.song = songs.Song.objects.create(book=book, number=4, title='Bapa Engkau Sungguh Baik')
+        verse = songs.Verse.objects.create(song=self.song, number=1, lyric='Bait pertama')
+        self.service = tatib.TataIbadah.objects.create(
+            name='Ibadah Minggu Paskah', date=date(2026, 12, 20),
+            kind=TataIbadahKind.SERVICE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
+            title='Votum dan Salam', text='Pertolongan kita adalah dalam nama Tuhan.')
+        tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.SONG, order_number=2,
+            title='Lagu Pembuka', song=self.song, verses=[verse.id])
+        self.template = tatib.TataIbadah.objects.create(
+            name='Minggu Biasa', kind=TataIbadahKind.TEMPLATE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
+            title='Pembuka', text='Isi pembuka template.')
+
+        self._playwright = sync_playwright().start()
+        try:
+            self.browser = self._playwright.chromium.launch()
+        except Exception as error:  # pragma: no cover - depends on environment
+            self._playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+        self.context = self.browser.new_context(
+            viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+
+    def tearDown(self):
+        self.browser.close()
+        self._playwright.stop()
+        super().tearDown()
+
+    def open_service(self, service):
+        self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[service.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.wait_for_selector('.tatib__item')
+
+    def test_entry_cluster_not_drawn_and_no_controls_column(self):
+        self.open_service(self.service)
+        expect(self.page.locator('.entry__acts').first).to_be_hidden()
+        pad = self.page.evaluate("""() => {
+          const el = document.querySelector('.tatib__item--acts');
+          return parseFloat(getComputedStyle(el).paddingRight);
+        }""")
+        self.assertLessEqual(pad, 16)
+
+    def test_tap_on_entry_opens_its_sheet(self):
+        self.open_service(self.service)
+        self.page.locator('.tatib__item[data-entry-pk]').first.locator('.tatib__tx').tap()
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text('Preview')
+        expect(sheet).to_contain_text('Edit')
+        expect(sheet).to_contain_text('Delete')
+
+    def test_title_link_still_jumps(self):
+        self.open_service(self.service)
+        self.page.locator('.entry__jump').first.tap()
+        self.page.wait_for_function(
+            "() => location.pathname === '/songs/%d/'" % self.song.id)
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+
+    def test_plus_rows_are_full_width_and_bar_buttons_hidden(self):
+        self.open_service(self.service)
+        plus = self.page.locator('[data-entry-plus]').first
+        expect(plus).to_be_visible()
+        box = plus.bounding_box()
+        self.assertGreaterEqual(box['width'], 340)
+        self.assertGreaterEqual(box['height'], 44)
+        expect(self.page.locator('.entry__add-inner').first).to_be_hidden()
+
+    def test_plus_opens_add_sheet_and_text_opens_editor(self):
+        self.open_service(self.service)
+        self.page.locator('[data-entry-plus]').first.tap()
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        for kind in ('Text', 'Song', 'Passage', 'Media', 'Note'):
+            expect(sheet).to_contain_text(kind)
+        sheet.locator('[data-sheet-action]', has_text='Text').tap()
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+        expect(self.page.locator('#editorModal')).to_contain_text('Text')
+
+    def test_template_plus_sheet_includes_slots(self):
+        self.open_service(self.template)
+        self.page.locator('[data-entry-plus]').first.tap()
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text('Fill-in')
+        expect(sheet).to_contain_text('Choice')

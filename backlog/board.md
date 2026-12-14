@@ -48,6 +48,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-318](./items/ITEM-318-mobile-reading-layout.md) | Mobile reading layout revamp | Phone-width rework walked screen by screen: toolbar carries reading identity, chapter grid, hold/tap backdrop sheets for row actions, tap-to-edit verses, explicit + add rows, two-tap screen-break gaps, modal-fit repairs, and sheet/grid/modal pickers | feat | P1 | L | [296](../specs/296-mobile-reading-layout/spec.md) | 2026-12-15 |
 
 
 

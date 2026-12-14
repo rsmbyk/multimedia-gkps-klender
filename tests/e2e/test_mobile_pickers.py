@@ -1,0 +1,188 @@
+"""Entry-form pickers on phone: sheets, grids, modal date (spec 296, US9)."""
+import unittest
+from datetime import date
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings, tag
+from django.urls import reverse
+
+from multimedia.bible import models as bible
+from multimedia.songs import models as songs
+from multimedia.tatib import models as tatib
+from multimedia.tatib.models import TataIbadahKind
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+    HAS_PLAYWRIGHT = True
+except ImportError:  # pragma: no cover - depends on environment
+    HAS_PLAYWRIGHT = False
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class MobilePickersE2ETests(StaticLiveServerTestCase):
+    def setUp(self):
+        indonesian = bible.Language.objects.create(name='Indonesia')
+        version = bible.Version.objects.create(
+            lang=indonesian, name='Terjemahan Baru', abbreviation='TB')
+        self.book = bible.Book.objects.create(
+            name='Yoh', testament='new', number_of_chapters=21)
+        self.translation = bible.BookTranslation.objects.create(
+            version=version, book=self.book, translation='Yohanes')
+        for n in range(1, 11):
+            bible.Verse.objects.create(
+                book_translation=self.translation, chapter=3, verse=n,
+                text='Ayat %d pasal tiga.' % n)
+        ordinary = songs.Book.objects.create(name='Buku Ende', short_name='BE')
+        self.song = songs.Song.objects.create(book=ordinary, title='Sihol Pujionku')
+        songs.Verse.objects.create(song=self.song, number=1, lyric='Bait satu')
+        self.service = tatib.TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 12, 20), is_active=True)
+        self.template = tatib.TataIbadah.objects.create(
+            name='Minggu Biasa', kind=TataIbadahKind.TEMPLATE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
+            title='Pembuka', text='Isi pembuka.')
+
+        self._playwright = sync_playwright().start()
+        try:
+            self.browser = self._playwright.chromium.launch()
+        except Exception as error:  # pragma: no cover - depends on environment
+            self._playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+        self.context = self.browser.new_context(
+            viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(8000)
+
+    def tearDown(self):
+        self.browser.close()
+        self._playwright.stop()
+        super().tearDown()
+
+    def open_editor(self, kind):
+        self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.evaluate(
+            "(kind) => document.querySelector(`[data-entry-open=\"${kind}\"]`).click()", kind)
+        self.page.wait_for_selector('#editorModal[open]')
+        self.page.wait_for_timeout(400)
+
+    def menu_box(self, sel):
+        return self.page.evaluate("""(sel) => {
+          const el = document.querySelector(sel);
+          const r = el.getBoundingClientRect();
+          return {top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+                  vh: window.innerHeight, vw: window.innerWidth};
+        }""", sel)
+
+    # -- Book / Song sheets ---------------------------------------------------
+
+    def test_book_picker_is_a_bottom_sheet_with_pinned_search(self):
+        self.open_editor('scripture')
+        # new passage opens the book menu by itself (spec 272)
+        menu = self.page.locator('#entry-book-menu')
+        expect(menu).to_be_visible()
+        box = self.menu_box('#entry-book-menu')
+        self.assertGreaterEqual(box['bottom'], box['vh'] - 4)
+        self.assertLessEqual(box['left'], 4)
+        # the search field travels into the sheet on phone
+        expect(self.page.locator('#entry-book-menu #entry-book-search')).to_be_visible()
+        first = self.page.locator('#entry-book-menu .editor__songoption').first
+        self.assertGreaterEqual(first.bounding_box()['height'], 44)
+        # pick Yohanes: sheet closes and the chapter cascade arms
+        self.page.locator('#entry-book-menu .editor__songoption', has_text='Yohanes').tap()
+        self.page.wait_for_timeout(400)
+        expect(menu).to_be_hidden()
+        self.page.locator('#entry-chapter-trigger').tap()
+        self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
+
+    def test_song_picker_is_a_sheet_and_commits(self):
+        self.open_editor('song')
+        search = self.page.locator('#entry-song-search')
+        search.tap()
+        self.page.wait_for_selector('#entry-song-menu:not([hidden])')
+        expect(self.page.locator('#entry-song-menu #entry-song-search')).to_be_visible()
+        search.fill('sihol')
+        option = self.page.locator('#entry-song-menu .editor__songoption', has_text='Sihol')
+        expect(option).to_be_visible()
+        option.tap()
+        self.page.wait_for_function(
+            "() => document.getElementById('id_song').value === '%d'" % self.song.id)
+
+    # -- Chapter / verse grids --------------------------------------------------
+
+    def test_chapter_picker_is_a_number_grid_without_filter(self):
+        self.open_editor('scripture')
+        self.page.locator('#entry-book-menu .editor__songoption', has_text='Yohanes').tap()
+        self.page.locator('#entry-chapter-trigger').tap()
+        self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
+        expect(self.page.locator('#entry-chapter-menu input[type="search"]')).to_be_hidden()
+        geo = self.page.evaluate("""() => {
+          const tiles = [...document.querySelectorAll('#entry-chapter-options .editor__picker-option')];
+          const rs = tiles.slice(0, 4).map((el) => { const r = el.getBoundingClientRect();
+            return {x: Math.round(r.x), y: Math.round(r.y), h: Math.round(r.height)}; });
+          return {count: tiles.length, rs};
+        }""")
+        self.assertEqual(geo['count'], 21)
+        self.assertEqual(geo['rs'][0]['y'], geo['rs'][1]['y'])
+        self.assertGreaterEqual(geo['rs'][0]['h'], 44)
+        self.page.locator('#entry-chapter-options .editor__picker-option[data-value="3"]').tap()
+        expect(self.page.locator('#entry-chapter-trigger')).to_contain_text('3')
+
+    def test_verse_range_paints_between_from_and_to(self):
+        self.open_editor('scripture')
+        self.page.locator('#entry-book-menu .editor__songoption', has_text='Yohanes').tap()
+        self.page.locator('#entry-chapter-trigger').tap()
+        self.page.locator('#entry-chapter-options .editor__picker-option[data-value="3"]').tap()
+        self.page.locator('#entry-verse_start-trigger').tap()
+        self.page.locator('#entry-verse_start-options .editor__picker-option[data-value="2"]').tap()
+        self.page.locator('#entry-verse_end-trigger').tap()
+        self.page.locator('#entry-verse_end-options .editor__picker-option[data-value="5"]').tap()
+        # reopen To: 3 and 4 are painted as the range between 2 and 5
+        self.page.locator('#entry-verse_end-trigger').tap()
+        ranged = self.page.evaluate("""() => [...document.querySelectorAll(
+          '#entry-verse_end-options .editor__picker-option.is-range')].map((el) => el.dataset.value)""")
+        self.assertEqual(ranged, ['3', '4'])
+
+    # -- Date modal -------------------------------------------------------------
+
+    def test_date_picker_is_a_modal_with_ok_cancel_on_phone(self):
+        self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.template.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.locator('[data-generate-open]').tap()
+        self.page.wait_for_selector('#generateModal[open]')
+        self.page.locator('[data-generate-next]').tap()
+        self.page.locator('[data-date-picker-trigger]').tap()
+        cal = self.page.locator('.editor__date-calendar')
+        expect(cal).to_have_class('editor__date-calendar is-modal')
+        ok = cal.locator('[data-date-modal-ok]')
+        cancel = cal.locator('[data-date-modal-cancel]')
+        expect(ok).to_be_visible()
+        expect(cancel).to_be_visible()
+        before = self.page.locator('[data-date-picker-value]').input_value()
+        cal.locator('[data-date$="-25"]').tap(force=True)
+        self.page.wait_for_timeout(300)
+        self.assertEqual(
+            cal.locator('[data-date$="-25"]').get_attribute('aria-selected'), 'true')
+        # pending only: committed value unchanged until OK
+        self.assertEqual(self.page.locator('[data-date-picker-value]').input_value(), before)
+        ok.evaluate('el => el.click()')
+        self.page.wait_for_timeout(300)
+        self.assertTrue(self.page.locator('[data-date-picker-value]').input_value().endswith('-25'))
+        # reopening and cancelling discards the pending day
+        self.page.locator('[data-date-picker-trigger]').tap()
+        cal.locator('[data-date$="-26"]').tap(force=True)
+        cancel.evaluate('el => el.click()')
+        self.assertTrue(self.page.locator('[data-date-picker-value]').input_value().endswith('-25'))
+
+    # -- Desktop guardrail -------------------------------------------------------
+
+    def test_desktop_book_menu_stays_anchored_with_field_in_form(self):
+        self.page.set_viewport_size({'width': 1440, 'height': 900})
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.assertEqual(self.page.locator('#entry-book-menu #entry-book-search').count(), 0)
+        box = self.menu_box('#entry-book-menu')
+        self.assertLess(box['bottom'], box['vh'] - 100)

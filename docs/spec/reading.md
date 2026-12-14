@@ -1,9 +1,9 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-14
-**slices**: `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
-**slices**: `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-15
+**slices**: `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -350,6 +350,8 @@ re-render that follows a rejected save.
 - WHEN New text, Edit text or New media is opened after the head-based title change
 - THEN the title text still starts 26px/21px from the dialog with one 1px divider under a 72.5px band, while a verse editor's head keeps its single rule
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the large frame's content scrolls internally when the viewport is short instead of clipping (the frame height rule above is unchanged at desktop heights), and editor text renders at 16px so phone keyboards do not zoom the form (R94).
+
 ### R11 — A sidebar edit keeps every visible reading view current
 
 After a successful edit of a Tata Ibadah, songbook or song from a reading-shell sidebar editor, every
@@ -546,6 +548,8 @@ beside the always-visible control. Every icon in the toolbar SHALL be drawn at o
 - WHEN the window is 1440px wide
 - THEN the columns push the stage exactly as they did before this requirement
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the books drawer's collapse control is not drawn (mini is a desktop state; the drawer closes via toolbar/backdrop/Escape); the chapter back control is a labelled full-width bar with a chapter number grid and no scroll chevrons (R89); a phone row's edit/delete controls are not drawn — holding the row opens the backdrop sheet (R87 supersedes the "edit control is visible without hover" clause above); and the toolbar carries the reading identity on Bible/Song/Tata Ibadah pages (R88), with the stage scrolling below it. The Tata Ibadah contents drawer remains unoffered at this width.
+
 ### R20 — Above 1272px Escape closes the sidebar that holds keyboard focus
 
 Above 1272px the two sidebars are two levels, and Escape closes only the one that holds keyboard
@@ -661,6 +665,8 @@ label SHALL remain available to assistive technology.
 - WHEN the reading pane is narrower than 700px, as on a phone or a 1440px window with both sidebars open
 - THEN the controls show as three icons and each still carries its name for assistive technology
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px window width the floating controls are not drawn at all — tapping the entry opens the backdrop sheet (R91); the icon-collapse rule above still governs panes narrower than 700px at wider windows.
+
 ### R18 — A service entry draws no box until it is pointed at
 
 A Tata Ibadah stage's entries SHALL draw no surface at rest, in both themes: no fill and no outline
@@ -708,6 +714,8 @@ Every row SHALL remain reachable by pointer, by a hover band of its own, and by 
 #### Scenario: keyboard
 - WHEN a row's first button takes focus by Tab
 - THEN the row opens and its buttons are reachable
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px each seam instead draws an explicit in-flow full-width ＋ row (the add buttons' dashed style) that opens the add-options sheet for that seam (R91); above 720px this requirement's seam-bar behaviour is unchanged, including the start bar.
 
 ### R20 — A transfer row keeps its icon column, and a long name ellipsizes
 
@@ -1476,6 +1484,8 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 - WHEN the page is a hymn song's or editing is restricted
 - THEN no verse control is drawn and every endpoint refuses the write
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the grip and edit controls are not drawn — tapping the verse opens its editor and holding it runs the same reorder gesture (R90); the hover/focus painting and keyboard grip behaviour above still govern wider windows.
+
 ### R41 — Sidebar records are deleted through a confirmed, guarded action
 
 Where editing is allowed, a non-hymn songbook row, a song of a non-hymn songbook, and every Tata Ibadah
@@ -1531,6 +1541,8 @@ that was not on stage SHALL leave the stage and its URL untouched (spec 221).
 #### Scenario: refused and restricted records
 - WHEN the row is a hymn songbook or a hymn song, the songbook is already deleted, editing is restricted, or the kind does not match the record
 - THEN no control is drawn where the row can be identified, and the endpoints answer 404 or 403
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px the edit/delete controls are not drawn on sidebar rows — holding an actionable row opens the backdrop sheet (R87) with the same Edit flow and this requirement's confirmation; the locked-row hiding above is unchanged.
 
 ### R42 — A reading page's Project control puts its song or chapter on air
 
@@ -3058,3 +3070,107 @@ state. No endpoint, schema, permission, navigation-destination or save/update be
 - THEN the pending state retargets or clears on settlement, a failed fetch falls back to a full page
   load with the pending state until unload, and the bar does not sweep while the lock, `aria-busy`,
   skeleton and seed text remain
+
+### R87 — Phone row actions live in one shared backdrop sheet
+
+At ≤720px, holding a sidebar row that carries edit/delete controls (a non-hymn songbook, its songs, a Tata Ibadah service or template) SHALL open the shared backdrop sheet naming that record, with labelled Edit and Delete actions running the existing editor and confirmation flows; tapping the row SHALL navigate exactly as today. The sheet SHALL be one bottom-anchored native dialog in the app's tokens (canvas fill, `--backdrop` scrim, dialog shadow), open one at a time, dismiss by scrim tap, Escape, or choosing an action, and return focus to the row on close. A hold SHALL arm at 500ms on coarse pointers, cancel into scroll on meaningful movement, suppress the row's tap on release, and do nothing on hymn, disabled, or pending-locked rows. (spec 296)
+
+#### Scenario: hold a songbook row
+- WHEN a non-hymn songbook row is held at 390px
+- THEN the sheet opens naming it, with Edit songbook and Delete songbook; choosing one runs today's flow and the sheet closes first
+
+#### Scenario: tap still navigates
+- WHEN the same row is tapped
+- THEN the songbook opens and no sheet was opened
+
+#### Scenario: movement cancels
+- WHEN a held pointer moves beyond the hold's tolerance
+- THEN no sheet opens and the list scrolls
+
+### R88 — The phone toolbar carries the reading identity; the stage scrolls below it
+
+At ≤720px a Bible chapter page's toolbar SHALL show `<book> <chapter>` and the TB/SIM toggle; a song page's SHALL show the song title with its songbook citation as sub-header; a Tata Ibadah page's SHALL show the service name with its long date (or `Tata Ibadah` for a template) as sub-header, and a template's Use template button SHALL sit in the toolbar while a dated service's Media files button SHALL NOT be drawn. Pages showing an identity SHALL NOT draw the toolbar logo; other phone pages keep it. The two-line identities SHALL use a 66px toolbar height (58px single-line), tokenised so drawer and stage offsets follow. At ≤720px the stage SHALL be its own scroller below the toolbar — its scrollbar track starts at the toolbar's bottom edge — with scroll position and the search landing's centre (R15) preserved. Above 720px stage headers, toggles, and document scrolling are unchanged. (spec 296)
+
+#### Scenario: a chapter page
+- WHEN a chapter opens at 390px
+- THEN the toolbar header reads the book and chapter, TB/SIM sits at its right end, and the stage head does not repeat them
+
+#### Scenario: the scroller
+- WHEN the stage is scrolled at 390px
+- THEN the scrollbar thumb travels only within the stage's box below the toolbar, and the document does not scroll
+
+#### Scenario: the landing after the toolbar change
+- WHEN the search landing renders at 320–720px
+- THEN its field's centre stays within 1px of the window's middle (R15)
+
+### R89 — Alkitab's phone books and chapters
+
+At ≤720px the books drawer SHALL draw no collapse/mini control; the chapter drawer's back control SHALL span the drawer's width with the visible label "Back to books" returning to the books list; chapter numbers SHALL lay out in a grid across the drawer (tiles at least 44px, current selected, no-data dimmed/inert); and the chapter scroll chevrons SHALL NOT be drawn. Tapping a chapter, the desktop chapter rail, and mini above 720px are unchanged. (spec 296)
+
+#### Scenario: a 50-chapter book
+- WHEN its drawer opens at 390px
+- THEN numbers form rows across the width, the back bar reads "Back to books" full-width, and no chevron bars appear
+
+### R90 — Song verses on phone: tap edits, hold reorders
+
+At ≤720px a verse row on an editable ordinary song SHALL draw no grip/edit gutter buttons and keep its number painted; tapping the verse SHALL open its edit modal; holding it SHALL run the existing reorder gesture (compact collapse, ghost, single write on drop, renumbering) from the row itself. A hymn or read-only song's verses SHALL stay inert, a single verse SHALL NOT reorder, and a hold released without movement SHALL open nothing. Above 720px the grip, pencil, and keyboard reorder are unchanged. (spec 296)
+
+#### Scenario: reorder by hold
+- WHEN a verse is held and dragged above another at 390px
+- THEN the order writes once on release and the verses renumber, as a grip drag does today
+
+### R91 — The Tata Ibadah stage on phone: tap-to-sheet entries, explicit add rows
+
+At ≤720px a service entry SHALL draw no floating Preview/Edit/Delete cluster and reserve no controls column; tapping the entry outside its title link SHALL open the backdrop sheet (R87) with that entry's own actions — Preview where previewable, Edit, Delete in danger styling, choice options as their own rows, a section break Delete-only — each running today's flow, while the title link still jumps. Each seam that has an add bar (start seam included) SHALL instead draw an explicit in-flow full-width ＋-only row in the add buttons' dashed style; pressing it SHALL open the sheet listing that seam's kinds (Text, Song, Passage, Media, Note; plus Fill-in and Choice on a template), and choosing one SHALL open its existing editor at that insertion point. The empty-service invitation is unchanged, as is everything above 720px. (spec 296)
+
+#### Scenario: add at a seam
+- WHEN a ＋ row between entries is pressed at 390px and Song is chosen
+- THEN the song editor opens for that seam, and saving lands the entry there
+
+#### Scenario: a template's kinds
+- WHEN a ＋ row is pressed on a template page
+- THEN the sheet also offers Fill-in and Choice
+
+### R92 — Media Library rows on phone open the sheet on tap
+
+At ≤720px a Media Library file row SHALL draw no remove button; its cloud control SHALL stay on the row in today's three states (Share online, available-with-days-remaining, cancel-upload with progress). Tapping the row outside its service-use links and cloud control SHALL open the backdrop sheet (R87) naming the file, offering Preview (today's dialog) and Remove (today's confirmation, absent/disabled exactly where the row's button is today); the row SHALL NOT open Preview directly. Above 720px row-click preview and button reveals are unchanged. (spec 296)
+
+#### Scenario: tap a file row
+- WHEN a file row is tapped at 390px
+- THEN the sheet offers Preview file and Remove from this computer, and no preview is open yet
+
+### R93 — Preview screen-break gaps take two taps on coarse pointers
+
+Where the primary pointer is coarse, tapping an editable Preview gap SHALL first reveal only — the dotted accent line with "Add break" on an unset gap, the danger line with "Remove break" on a set gap, exactly today's hover paint — saving nothing; tapping the same gap again SHALL confirm through today's save flow. Tapping elsewhere, tapping a different gap, or scrolling with touch/wheel intent SHALL dismiss the reveal unsaved. Pointer-fine behaviour (hover/focus reveal, one-click save) and read-only previews are unchanged. (spec 296)
+
+#### Scenario: add a break by two taps
+- WHEN an unset gap is tapped twice at phone width
+- THEN the first tap paints the reveal with no request made, and the second saves the break
+
+#### Scenario: dismiss by tapping away
+- WHEN a revealed gap's line is tapped instead
+- THEN the reveal clears and nothing is saved
+
+### R94 — Phone pickers: sheets, number grids, and a modal date dialog
+
+At ≤720px the Book and Song pickers SHALL present as bottom sheets (R87's surface family): the search field pinned at the sheet's top at 16px text, grouped options of at least 44px scrolling beneath, the current selection checked, and today's commit and cascade outcomes on pick. The Chapter and From/To verse pickers SHALL present as number grids in the sheet (tiles at least 44px; the in-menu filter is not drawn), with the chosen From–To span painted between its ends when the To picker reopens. The date field SHALL present a modal date dialog: the selected date as headline, month paging, day taps setting a pending selection only, and explicit Cancel/OK where OK commits and Cancel/Escape discards. Above 720px every picker keeps today's anchored menu, filters, and commit-on-tap date calendar. (spec 296)
+
+#### Scenario: pick a book
+- WHEN the book menu opens at 390px and a book is tapped
+- THEN the sheet closes, the chapter picker arms, and the hidden value is the book's
+
+#### Scenario: cancel a date
+- WHEN a pending day is chosen and Cancel tapped
+- THEN the field keeps its previous date
+
+### R95 — Every dialog fits the phone viewport; nested stacks keep their contracts
+
+At phone sizes (320×568 and 390×844, portrait) every dialog — large editor frame, compact editors, Preview, chooser, confirmations, transfers, service-media, media dialogs, date calendar — SHALL sit inside the visual viewport with margin, its header and actions reachable, and content scrolling inside the dialog where it exceeds the height; dialog height caps SHALL use `dvh` and the viewport meta SHALL allow the layout viewport to resize with the software keyboard. In a nested stack the child SHALL be fully usable at phone width, the parent's form state and scroll SHALL be untouched underneath, Escape/backdrop SHALL dismiss only the innermost layer, and closing the child SHALL return focus to its opener. The entry modal's Preview button SHALL be icon-only at ≤720px (accessible name unchanged). Desktop geometry of every dialog is unchanged. (spec 296)
+
+#### Scenario: the large frame, short viewport
+- WHEN New text opens at 320×568
+- THEN the whole form including Save/Cancel is inside the viewport and the text field scrolls internally if needed
+
+#### Scenario: preview over the editor
+- WHEN Preview opens from a dirty entry editor at 390px and is dismissed
+- THEN the editor is still open with its text intact and focus back in the form

@@ -583,15 +583,15 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
           const row = document.querySelector('#panelBody .book');
           const name = row.querySelector('.book__n').getBoundingClientRect();
           const date = row.querySelector('.book__s').getBoundingClientRect();
-          const edit = row.parentElement.querySelector('.row-edit').getBoundingClientRect();
+          const edit = row.parentElement.querySelector('.row-edit');
           return {nameBottom: Math.round(name.bottom), dateTop: Math.round(date.top),
-                  nameRight: Math.round(name.right), editLeft: Math.round(edit.left),
-                  editOpacity: getComputedStyle(row.parentElement.querySelector('.row-edit')).opacity};
+                  editDisplay: getComputedStyle(edit).display};
         }""")
         self.assertGreaterEqual(metrics['dateTop'], metrics['nameBottom'] - 1,
                                 'the date is not under the name')
-        self.assertLess(metrics['nameRight'], metrics['editLeft'], 'the name runs under the pencil')
-        self.assertEqual(metrics['editOpacity'], '1')
+        # spec 296 US3: on phone the pencil left the row for the hold sheet,
+        # so there is no trailing control for the name to run under.
+        self.assertEqual(metrics['editDisplay'], 'none')
 
     def test_the_toolbar_icons_share_one_size(self):
         self.open('web-tatib-service', self.service.pk)

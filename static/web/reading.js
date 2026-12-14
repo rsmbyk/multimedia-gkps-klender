@@ -1188,6 +1188,7 @@
     hideTileTip();
     updateInds();
     syncSearchBtn();
+    syncTopbarIdentity();
   }
 
   function updateInds() {
@@ -2664,6 +2665,216 @@
     }
   }
   retireOfflineLibrary();
+
+  /* ---------- the backdrop sheet + hold (spec 296) ------------------------
+     One bottom sheet for phone row actions. A hold (500 ms, coarse pointers
+     only) arms it; meaningful movement cancels into scroll, and the release
+     after a fired hold never also triggers the row's tap. Actions run the
+     row's own existing buttons, so editor/delete/preview flows are reused. */
+  var sheetEl = document.getElementById('actionSheet');
+  var sheetTitleEl = document.getElementById('sheetTitle');
+  var sheetSubEl = document.getElementById('sheetSub');
+  var sheetActionsEl = document.getElementById('sheetActions');
+  var mqCoarse = window.matchMedia('(pointer: coarse)');
+  var sheetOpener = null;
+  var suppressNextClick = false;
+
+  function closeSheet() {
+    if (sheetEl && sheetEl.open) sheetEl.close();
+  }
+  function openSheet(spec) {
+    if (!sheetEl || !spec) return;
+    sheetTitleEl.textContent = spec.title || '';
+    if (spec.sub) { sheetSubEl.textContent = spec.sub; sheetSubEl.hidden = false; }
+    else sheetSubEl.hidden = true;
+    sheetActionsEl.textContent = '';
+    (spec.actions || []).forEach(function (action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sheet__action' + (action.danger ? ' sheet__action--danger' : '');
+      btn.setAttribute('data-sheet-action', action.kind || '');
+      if (action.disabled) btn.disabled = true;
+      if (action.iconSvg) btn.innerHTML = action.iconSvg;
+      var label = document.createElement('span');
+      label.textContent = action.label;
+      btn.appendChild(label);
+      btn.addEventListener('click', function () {
+        var run = action.run;
+        closeSheet();
+        if (run) run();
+      });
+      sheetActionsEl.appendChild(btn);
+    });
+    sheetOpener = spec.opener || null;
+    if (!sheetEl.open) sheetEl.showModal();
+    var first = sheetActionsEl.querySelector('.sheet__action:not(:disabled)');
+    if (first) first.focus();
+  }
+  if (sheetEl) {
+    sheetEl.addEventListener('click', function (event) {
+      if (event.target === sheetEl) closeSheet();
+    });
+    sheetEl.addEventListener('close', function () {
+      var opener = sheetOpener;
+      sheetOpener = null;
+      if (!opener || !opener.isConnected || !opener.focus) return;
+      /* The browser restores pre-dialog focus around the close event; deferring
+         one frame makes the return to the row the last focus move. */
+      window.requestAnimationFrame(function () {
+        try { opener.focus({preventScroll: true}); } catch (err) { opener.focus(); }
+      });
+    });
+  }
+  document.addEventListener('click', function (event) {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  /* resolver(eventTarget) -> sheet spec or null. */
+  function bindHold(container, resolver) {
+    if (!container) return;
+    var timer = null, startX = 0, startY = 0, pendingSpec = null, fired = false;
+    function clear() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      pendingSpec = null;
+      fired = false;
+    }
+    container.addEventListener('pointerdown', function (event) {
+      if (!mqCoarse.matches || event.pointerType === 'mouse') return;
+      var spec = resolver(event.target);
+      if (!spec) return;
+      pendingSpec = spec;
+      fired = false;
+      startX = event.clientX; startY = event.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        fired = true;
+        openSheet(pendingSpec);
+        pendingSpec = null;
+      }, 500);
+    });
+    container.addEventListener('pointermove', function (event) {
+      if (!timer) return;
+      if (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10) clear();
+    });
+    container.addEventListener('pointerup', function () {
+      /* The release click that follows a fired hold is the one to swallow. */
+      if (fired) suppressNextClick = true;
+      clear();
+    });
+    container.addEventListener('pointercancel', clear);
+    container.addEventListener('contextmenu', function (event) {
+      if (mqCoarse.matches) event.preventDefault();
+    });
+  }
+
+  var SHEET_NOUNS = {songbook: 'songbook', song: 'song', tatib: 'Tata Ibadah', template: 'template'};
+  function sheetFromRowButtons(target) {
+    var li = target.closest ? target.closest('li') : null;
+    if (!li || li.classList.contains('gkps-pending-row')) return null;
+    var editBtn = li.querySelector(':scope > .row-edit');
+    var deleteBtn = li.querySelector(':scope > .row-delete');
+    if (!editBtn && !deleteBtn) return null;
+    var link = li.querySelector('a.book, a.songrow');
+    var nameEl = li.querySelector('.book__n, .songrow__t');
+    var title = nameEl ? nameEl.textContent.trim() : (link ? link.textContent.trim() : '');
+    var subEl = li.querySelector('.book__s');
+    var actions = [];
+    if (editBtn) {
+      var kind = editBtn.getAttribute('data-editor-open') || '';
+      actions.push({
+        kind: 'edit', label: 'Edit ' + (SHEET_NOUNS[kind] || 'item'),
+        run: function () { editBtn.click(); }
+      });
+    }
+    if (deleteBtn) {
+      var dkind = deleteBtn.getAttribute('data-editor-delete') || '';
+      actions.push({
+        kind: 'delete', danger: true, label: 'Delete ' + (SHEET_NOUNS[dkind] || 'item'),
+        run: function () { deleteBtn.click(); }
+      });
+    }
+    return {title: title, sub: subEl ? subEl.textContent.trim() : '', actions: actions,
+            opener: link || li};
+  }
+  bindHold(panelBody, sheetFromRowButtons);
+  bindHold(chList, sheetFromRowButtons);
+  window.gkpsSheet = {open: openSheet, close: closeSheet, bindHold: bindHold,
+                      suppressClick: function () { suppressNextClick = true; }};
+
+  /* ---------- toolbar identity (spec 296, US1) ----------------------------
+     At phone width the reading identity lives in the top toolbar: text is
+     copied, the edition toggle and Use template button nodes are relocated
+     for as long as the narrow layout holds (origins remembered so widening
+     restores them; fresh fragments after a swap are found where they land). */
+  var topbarIdEl = document.getElementById('topbarId');
+  var topbarNameEl = document.getElementById('topbarName');
+  var topbarSubEl = document.getElementById('topbarSub');
+  var topbarLangEl = document.getElementById('topbarLang');
+  var topbarActionsEl = document.getElementById('topbarActions');
+  var langOrigin = null, genOrigin = null;
+
+  function rememberOrigin(el) {
+    return el && el.parentNode ? {parent: el.parentNode, next: el.nextSibling} : null;
+  }
+  function restoreNode(el, origin, fallbackParent) {
+    if (!el) return;
+    if (origin && origin.parent && origin.parent.isConnected) {
+      origin.parent.insertBefore(el, origin.next);
+    } else if (fallbackParent && fallbackParent.isConnected) {
+      fallbackParent.appendChild(el);
+    }
+  }
+  function syncTopbarIdentity() {
+    if (!topbarNameEl || !readEl) return;
+    var narrow = mqNarrow.matches;
+    var kind = readEl.getAttribute('data-page-kind') || '';
+    var nameElPage = document.getElementById('readName');
+    var noEl = document.getElementById('readNo');
+    var eyebrowEl = document.getElementById('readEyebrow');
+    var pageName = nameElPage ? nameElPage.textContent.trim() : '';
+    var pageNo = noEl ? noEl.textContent.trim() : '';
+    var eyebrow = eyebrowEl ? eyebrowEl.textContent.trim() : '';
+    var isIdentity = narrow && root.dataset.read === 'on'
+      && (kind === 'bible' || kind === 'song' || kind === 'tatib') && pageName;
+    if (isIdentity) {
+      var header = kind === 'bible' ? (pageName + (pageNo ? ' ' + pageNo : '')) : pageName;
+      var sub = kind === 'bible' ? '' : eyebrow;
+      topbarNameEl.textContent = header;
+      topbarSubEl.textContent = sub;
+      topbarIdEl.hidden = false;
+      root.dataset.topbar = sub ? 'stacked' : 'single';
+    } else {
+      topbarIdEl.hidden = true;
+      delete root.dataset.topbar;
+    }
+    var lang = readEl.querySelector('.read__lang');
+    if (lang) {
+      if (narrow && isIdentity && topbarLangEl) {
+        if (!langOrigin || !langOrigin.parent.isConnected) langOrigin = rememberOrigin(lang);
+        if (lang.parentNode !== topbarLangEl) topbarLangEl.appendChild(lang);
+      } else if (lang.parentNode === topbarLangEl) {
+        restoreNode(lang, langOrigin, readEl.querySelector('.read__row'));
+        langOrigin = rememberOrigin(lang);
+      }
+    }
+    var genBtn = readEl.querySelector('[data-generate-open]');
+    if (genBtn) {
+      if (narrow && kind === 'tatib' && topbarActionsEl) {
+        if (!genOrigin || !genOrigin.parent.isConnected) genOrigin = rememberOrigin(genBtn);
+        if (genBtn.parentNode !== topbarActionsEl) topbarActionsEl.appendChild(genBtn);
+      } else if (genBtn.parentNode === topbarActionsEl) {
+        restoreNode(genBtn, genOrigin, readEl.querySelector('.read__project') || readEl);
+        genOrigin = rememberOrigin(genBtn);
+      }
+    }
+  }
+  if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncTopbarIdentity);
+  else if (mqNarrow.addListener) mqNarrow.addListener(syncTopbarIdentity);
 
   /* ---------- init ---------- */
   syncState();

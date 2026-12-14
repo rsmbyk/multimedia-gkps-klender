@@ -174,6 +174,22 @@
     el.appendChild(opener);
     el.addEventListener('click', function (event) {
       if (event.target.closest('a, button')) return;
+      /* Phone rows open the shared sheet instead of previewing directly
+         (spec 296, US6); the cloud control stays on the row either way. */
+      if (window.matchMedia('(max-width: 720px)').matches && window.gkpsSheet) {
+        var sheetActions = [{
+          kind: 'preview', label: 'Preview file',
+          run: function () { opener.click(); }
+        }];
+        if (!protectedFiles.has(file.sha256)) {
+          sheetActions.push({
+            kind: 'remove', danger: true, label: 'Remove from this computer',
+            run: function () { remove.click(); }
+          });
+        }
+        window.gkpsSheet.open({title: file.name, actions: sheetActions, opener: el});
+        return;
+      }
       opener.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
     });
     /* The render reconciler (spec 290) keeps this node only while everything

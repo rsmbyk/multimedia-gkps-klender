@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>296 · mobile reading layout — preview</title>
+<style>
+/* Tokens copied from static/styles/design/tokens.css (light mode) so the preview
+   paints with the app's own palette. Proposal-only rules are marked PREVIEW. */
+:root{
+  --canvas:#F7F5F1; --rail-bg:#EDEAE3; --ink:#1F1F1D; --icon:#222220;
+  --icon-hover-bg:rgba(31,31,29,.08); --active-bg:#1C5C3C; --active-ink:#fff;
+  --sidebar-selected-bg:#B9D7C9; --divider:#D9D6CD; --head-ink:#646357;
+  --danger:#B3261E; --focus:#1C5C3C; --backdrop:rgba(20,20,18,.52);
+  --shadow-dialog:0 18px 48px -20px rgba(20,20,18,.55),0 2px 8px -4px rgba(20,20,18,.3);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-serif:ui-serif,Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box} body{margin:0;font-family:var(--font-sans);background:var(--canvas);color:var(--ink)}
+main{max-width:480px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:19px;margin:0 0 6px} .lede{font-size:13.5px;line-height:1.55;color:var(--head-ink);margin:0 0 8px}
+.note{font-size:12.5px;line-height:1.5;border:1px solid var(--divider);border-radius:10px;padding:10px 12px;background:#fff;margin:14px 0 26px}
+section{margin:34px 0} h2{font-size:15px;margin:0 0 3px} .cap{font-size:12.5px;color:var(--head-ink);line-height:1.5;margin:0 0 12px}
+/* phone frame: 390 logical px, viewport height cropped to 620 for the page */
+.phone{width:min(390px,100%);height:620px;margin:0 auto;border:9px solid #24231F;border-radius:36px;overflow:hidden;position:relative;background:var(--canvas);box-shadow:var(--shadow-dialog)}
+.topbar{height:58px;background:var(--rail-bg);border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:4px;padding:0 8px;position:relative;z-index:6}
+.topbar.two-line{height:66px} /* PREVIEW proposal: name+date stack */
+.tb-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:10px;color:var(--icon)}
+.tb-logo{width:30px;height:30px;flex:none;border-radius:50%;background:var(--active-bg);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700}
+.tb-id{flex:1;min-width:0;text-align:center}
+.tb-name{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-sub{font-size:11px;color:var(--head-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang{display:inline-flex;flex:none;padding:3px;background:#fff;border:1px solid var(--divider);border-radius:9px;font-size:11.5px;font-weight:600}
+.lang span{padding:5px 9px;border-radius:6px;color:var(--head-ink)} .lang .on{background:var(--active-bg);color:var(--active-ink)}
+.stage{padding:16px 18px;position:relative}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--head-ink)}
+.verse{display:grid;grid-template-columns:1.7rem minmax(0,1fr);column-gap:.4rem;font-family:var(--font-serif);font-size:16.5px;line-height:1.65;padding:3px 0}
+.verse .n{font-family:var(--font-sans);font-size:10.5px;font-weight:600;color:var(--head-ink);text-align:right;padding-top:5px}
+.scroll-lane{position:absolute;top:66px;right:0;bottom:0;width:5px} /* PREVIEW: track starts below toolbar */
+.scroll-thumb{position:absolute;top:90px;right:1px;width:3px;height:120px;border-radius:2px;background:#918B82}
+.scrim{position:absolute;inset:0;background:var(--backdrop);z-index:3}
+.drawer{position:absolute;left:0;right:0;bottom:0;top:58px;background:var(--canvas);z-index:4;display:flex;flex-direction:column}
+.backbar{flex:none;margin:12px 12px 4px;height:48px;border:1px solid var(--divider);border-radius:10px;background:var(--rail-bg);display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:600;font-size:14px}
+.num-grid{flex:1;overflow-y:auto;padding:14px 18px 22px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-content:start}
+.num{aspect-ratio:1;border-radius:12px;border:1px solid var(--divider);background:var(--rail-bg);display:grid;place-items:center;font-size:15px;font-weight:550}
+.num.sel{background:var(--active-bg);border-color:var(--active-bg);color:#fff;font-weight:700}
+.num.nodata{opacity:.35}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--canvas);border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(20,20,18,.35);z-index:5;display:flex;flex-direction:column;max-height:82%}
+.handle{flex:none;min-height:28px;display:grid;place-items:center;padding-top:8px}
+.handle i{display:block;width:36px;height:4px;border-radius:2px;background:#C9C5B8}
+.sheet-title{font-size:15px;font-weight:650;margin:0;padding:2px 20px 2px}
+.sheet-sub{font-size:12px;color:var(--head-ink);margin:2px 20px 10px}
+.act-row{min-height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:14.5px;font-weight:550;border-top:1px solid var(--divider)}
+.act-row:first-of-type{border-top:0} .act-row.danger{color:var(--danger)}
+.list-row{min-height:52px;display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--divider);font-size:14.5px}
+.list-row .short{margin-left:auto;font-size:12px;color:var(--head-ink)}
+.list-row.current{background:var(--sidebar-selected-bg)}
+.chip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--divider);background:#fff;border-radius:999px;padding:3px 8px;color:var(--head-ink)}
+.verse-row{position:relative;padding:10px 12px;border-radius:12px;margin:0 -6px 6px}
+.verse-row .vt{font-family:var(--font-serif);font-size:16.5px;line-height:1.55}
+.verse-row .tag{position:absolute;right:10px;top:10px}
+.entry{border:1px solid transparent;border-radius:12px;padding:10px 12px;margin:0 -6px 4px}
+.entry h3{font-size:16px;margin:0 0 3px;font-family:var(--font-serif);font-weight:620}
+.entry p{margin:0;font-size:13.5px;line-height:1.55;color:#3d3c35}
+.plus-row{height:48px;border:1.5px dashed var(--divider);border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;color:var(--head-ink);margin:6px 0}
+.dialog{position:absolute;left:16px;right:16px;top:70px;background:var(--canvas);border-radius:14px;box-shadow:0 0 0 1px var(--divider),var(--shadow-dialog);z-index:5;padding:18px}
+.dialog h3{margin:0 0 12px;font-size:16px}
+.field{margin-bottom:12px} .field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.field .box{height:40px;border:1px solid var(--divider);border-radius:9px;background:var(--rail-bg);display:flex;align-items:center;padding:0 12px;font-size:14px}
+.actions{display:flex;gap:8px;align-items:center;margin-top:16px}
+.btn{height:38px;padding:0 16px;border-radius:9px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.btn-save{background:var(--active-bg);color:#fff;border:1px solid var(--active-bg)}
+.btn-cancel{background:none;border:1px solid var(--divider);color:var(--ink)}
+.btn-preview{background:none;border:1px solid var(--divider);color:var(--ink)}
+.btn.danger-o{background:var(--danger-wash,rgba(179,38,30,.1));border:1px solid var(--danger);color:var(--danger)}
+.gap{position:relative;height:22px;display:flex;align-items:center;justify-content:center}
+.gap .lab{position:relative;background:var(--canvas);padding:0 8px;font-size:11px;font-weight:600}
+.gap.reveal-add::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:radial-gradient(circle,var(--active-bg) 1px,transparent 1.2px) left center/6px 2px repeat-x}
+.gap.reveal-add .lab{color:var(--active-bg)}
+.gap.set-line::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid var(--head-ink)}
+.gap.reveal-remove::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid var(--danger)}
+.gap.reveal-remove .lab{color:var(--danger)}
+.searchbar{flex:none;margin:2px 18px 10px;height:44px;border:1px solid var(--divider);border-radius:10px;background:var(--rail-bg);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:16px}
+.opt{min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 12px;margin:0 8px;border-radius:10px;font-size:15px}
+.opt.sel{background:var(--sidebar-selected-bg);font-weight:600}
+.opt .other{margin-left:auto;font-size:12px;color:var(--head-ink)}
+.opt .chk{margin-left:auto;color:var(--active-bg)}
+.group{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--head-ink);padding:12px 20px 2px}
+.scrollbox{overflow-y:auto;flex:1;padding-bottom:16px}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(#E3E0D8,#D8D4C9);border-top:1px solid var(--divider);z-index:4;padding:12px;text-align:center;color:var(--head-ink);font-size:12px}
+.date-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 48px);background:var(--canvas);border-radius:18px;box-shadow:0 0 0 1px var(--divider),var(--shadow-dialog);z-index:5;padding:20px}
+.date-big{font-size:20px;font-weight:650;margin:3px 0}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.day{aspect-ratio:1;display:grid;place-items:center;font-size:13px;border-radius:50%}
+.day.sun{color:var(--danger);font-weight:700}.day.today{box-shadow:inset 0 0 0 1.5px var(--active-bg);font-weight:700}.day.sel{background:var(--active-bg);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>296 · mobile reading layout — preview</h1>
+<p class="lede">Static preview at phone width, assembled from the reading shell's markup and classes with the app's tokens. Frames show the <em>proposed</em> phone states from the spec; desktop appearance is unchanged. Proposal-only CSS is marked in comments in the stylesheet. Open this file directly; no server needed.</p>
+<div class="note"><strong>How to read it:</strong> each frame is a 390px-wide phone surface. Tap/hold gestures are annotated on the frame they belong to. Numbers cited in the spec's UI/UX section are measured from these frames, then re-measured in the app at Plan.</div>
+
+<section>
+<h2>1 · Bible stage — identity in the toolbar</h2>
+<p class="cap">Book + chapter and the TB/SIM toggle live in the 58px toolbar; the stage scrollbar lane starts below it (right edge). Verse text itself is untouched.</p>
+<div class="phone">
+  <div class="topbar">
+    <div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+    <div class="tb-id"><div class="tb-name">Yohanes 3</div></div>
+    <div class="lang"><span class="on">TB</span><span>SIM</span></div>
+    <div class="tb-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="10.8" r="3.6"/><path d="M12 4.2v1.6M3 17.5h18"/></svg></div>
+  </div>
+  <div class="scroll-lane"><div class="scroll-thumb"></div></div>
+  <div class="stage">
+    <div class="verse"><span class="n">16</span><span>Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal.</span></div>
+    <div class="verse"><span class="n">17</span><span>Sebab Allah mengutus Anak-Nya ke dalam dunia bukan untuk menghakimi dunia.</span></div>
+    <div class="verse"><span class="n">18</span><span>Barangsiapa percaya kepada-Nya, ia tidak akan dihukum.</span></div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>2 · Chapter picker — labelled back bar + number grid</h2>
+<p class="cap">Full-width “Back to books” bar replaces the icon-only collapse button; numbers in a 5-column grid; no scroll chevrons.</p>
+<div class="phone">
+  <div class="topbar"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-logo">GK</div><div class="tb-id"><div class="tb-name">Alkitab</div></div></div>
+  <div class="drawer">
+    <div class="backbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11.5 5.5-6.5 6.5 6.5 6.5M18.5 5.5 12 12l6.5 6.5"/></svg>Back to books</div>
+    <div class="num-grid" id="ch-grid"></div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>3 · Kidung songbooks — hold opens the sheet</h2>
+<p class="cap">Rows carry no pencil/trash on phone. Holding a non-hymn row opens the shared backdrop sheet (shown); tap still opens the songbook.</p>
+<div class="phone">
+  <div class="topbar"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-logo">GK</div><div class="tb-id"><div class="tb-name">Kidung</div></div></div>
+  <div class="stage" style="padding:0">
+    <div class="list-row current"><span>Kidung Jemaat</span><span class="short">KJ</span></div>
+    <div class="list-row"><span>Nyanyikanlah Kidung Baru</span><span class="short">NKB</span></div>
+    <div class="list-row"><span>Buku Ende</span></div>
+    <div class="list-row"><span>Songbook GKPS</span></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="handle"><i></i></div>
+    <p class="sheet-title">Buku Ende</p><p class="sheet-sub">Ordinary songbook</p>
+    <div class="act-row"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5l3 3-8 8H4.5v-3z"/></svg>Edit songbook</div>
+    <div class="act-row danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>Delete songbook</div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>4 · Song verses — tap edits, hold reorders</h2>
+<p class="cap">No grip/pencil in the gutter; the verse number stays painted. Tap a verse → its edit modal. Hold + drag → today's reorder gesture.</p>
+<div class="phone">
+  <div class="topbar two-line"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-id"><div class="tb-name">Bapa Engkau Sungguh Baik</div><div class="tb-sub">KJ 4 · Kidung Jemaat</div></div><div class="tb-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="10.8" r="3.6"/><path d="M12 4.2v1.6M3 17.5h18"/></svg></div></div>
+  <div class="stage">
+    <div class="verse-row"><span class="chip tag">TAP → EDIT</span><div class="verse" style="padding:0"><span class="n">1</span><span class="vt">Bapa, Engkau sungguh baik, kasih-Mu tiada batas.</span></div></div>
+    <div class="verse-row"><span class="chip tag">HOLD → REORDER</span><div class="verse" style="padding:0"><span class="n">2</span><span class="vt">Kau dengar seruan hati, Kau jawab dengan kasih.</span></div></div>
+    <div class="verse-row"><div class="verse" style="padding:0"><span class="n">3</span><span class="vt">Sepanjang hidupku, kupegang janji-Mu.</span></div></div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>5 · Tata Ibadah stage — two-line toolbar, ＋ seam rows</h2>
+<p class="cap">Service name is the toolbar header, its long date the sub-header. On templates the Use template button sits in the toolbar instead; Media files is hidden on phone. Between entries: a full-width dashed ＋ row (add-options sheet on press). Entry action clusters are gone; tapping an entry opens its sheet (next frame).</p>
+<div class="phone">
+  <div class="topbar two-line">
+    <div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+    <div class="tb-id"><div class="tb-name">Ibadah Minggu Paskah</div><div class="tb-sub">Minggu, 20 April 2026</div></div>
+    <div class="tb-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="10.8" r="3.6"/><path d="M12 4.2v1.6M3 17.5h18"/></svg></div>
+  </div>
+  <div class="stage">
+    <div class="entry"><h3>Votum dan Salam</h3><p>Pertolongan kita adalah dalam nama Tuhan.</p></div>
+    <div class="plus-row" aria-label="Add entry here">+</div>
+    <div class="entry"><h3>KJ 4 — Bapa Engkau Sungguh Baik</h3><p>Bait 1–3</p></div>
+    <div class="plus-row" aria-label="Add entry here">+</div>
+    <div class="entry"><h3>Yohanes 3:16</h3><p>Karena begitu besar kasih Allah…</p></div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>6 · Tata Ibadah entry — tap opens its sheet</h2>
+<p class="cap">Tap anywhere on the entry except its title link. The sheet carries that entry's Preview / Edit / Delete.</p>
+<div class="phone">
+  <div class="topbar two-line"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-id"><div class="tb-name">Ibadah Minggu Paskah</div><div class="tb-sub">Minggu, 20 April 2026</div></div></div>
+  <div class="stage"><div class="entry"><h3>KJ 4 — Bapa Engkau Sungguh Baik</h3><p>Bait 1–3 · lagu pembuka</p></div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="handle"><i></i></div>
+    <p class="sheet-title">KJ 4 — Bapa Engkau Sungguh Baik</p><p class="sheet-sub">Song entry · Bait 1–3</p>
+    <div class="act-row"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg>Preview entry</div>
+    <div class="act-row"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5l3 3-8 8H4.5v-3z"/></svg>Edit entry</div>
+    <div class="act-row danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>Delete entry</div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>7 · Media Library — tap opens the sheet</h2>
+<p class="cap">Remove button off the row; the cloud control stays on the row in all three states. Row tap no longer previews directly — it opens the sheet: Preview, Remove.</p>
+<div class="phone">
+  <div class="topbar"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-id"><div class="tb-name">Media Library</div></div></div>
+  <div class="stage" style="padding:16px 0 0">
+    <div class="list-row"><span>🎵</span><span>paskah-choir.mp3<span style="display:block;font-size:12px;color:var(--head-ink)">Audio · 12 Oktober 2026 · 7 KB</span></span><span class="chip" style="margin-left:auto">↑ Share</span></div>
+    <div class="list-row"><span>🖼️</span><span>logo-gkps.png<span style="display:block;font-size:12px;color:var(--head-ink)">Image · 3 Oktober 2026 · 212 KB</span></span><span class="chip" style="margin-left:auto">☁ 41 days</span></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="handle"><i></i></div>
+    <p class="sheet-title">paskah-choir.mp3</p><p class="sheet-sub">Audio · 12 Oktober 2026 · 7 KB</p>
+    <div class="act-row">Preview file</div>
+    <div class="act-row danger">Remove from this computer</div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>8 · Preview dialog — two-tap screen-break gaps</h2>
+<p class="cap">First tap reveals only: dotted “Add break” where a break can go, danger “Remove break” where one sits. Second tap on the same gap confirms and saves (today's flow). Shown mid-reveal on both kinds.</p>
+<div class="phone">
+  <div class="dialog" style="top:54px">
+    <h3>Doa Pembuka</h3>
+    <p style="font-family:var(--font-serif);font-size:16px;line-height:1.6;margin:0">Ya Allah, kami datang ke hadirat-Mu pada pagi ini dengan hati yang penuh syukur atas kasih dan penyertaan-Mu.</p>
+    <div class="gap reveal-add"><span class="lab">Add break</span></div>
+    <p style="font-family:var(--font-serif);font-size:16px;line-height:1.6;margin:0">Dengarkanlah doa kami, ya Tuhan, dan berkati ibadah kami dari awal sampai akhir.</p>
+    <div class="gap set-line"></div>
+    <p style="font-family:var(--font-serif);font-size:16px;line-height:1.6;margin:0">Hanya kepada-Mu kami berserah dan menaruh pengharapan.</p>
+    <div class="gap reveal-remove"><span class="lab">Remove break</span></div>
+    <p style="font-family:var(--font-serif);font-size:16px;line-height:1.6;margin:0">Di dalam nama Yesus Kristus, Tuhan kami. Amin.</p>
+    <div class="actions" style="justify-content:center;border-top:1px solid var(--divider);padding-top:12px">
+      <span class="chip">Multi-line</span><span class="chip" style="background:var(--active-bg);color:#fff;border-color:var(--active-bg)">Single-screen</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>9 · Large modal on phone — fit + icon-only Preview</h2>
+<p class="cap">The repair target: dialog inside the visual viewport with the keyboard open, actions reachable, content scrolling internally. The modal's Preview button is icon-only at this width.</p>
+<div class="phone">
+  <div class="dialog" style="top:26px">
+    <h3>New text entry</h3>
+    <div class="field"><label>Title</label><div class="box">Doa Pembuka</div></div>
+    <div class="field"><label>Text</label><div class="box" style="height:96px;align-items:flex-start;padding-top:10px;color:var(--head-ink)">Ya Allah, kami datang…</div></div>
+    <div class="actions">
+      <button class="btn btn-preview" aria-label="Preview the current value"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg></button>
+      <span style="flex:1"></span>
+      <button class="btn btn-cancel">Cancel</button><button class="btn btn-save">Save</button>
+    </div>
+  </div>
+  <div class="kbd">software keyboard — actions must stay above this line</div>
+</div>
+</section>
+
+<section>
+<h2>10 · Pickers — Book sheet and modal date</h2>
+<p class="cap">Book/Song: bottom sheet, search pinned at 16px text, grouped ≥48px rows, selection checked. Date: modal dialog with explicit Cancel/OK (desktop keeps the docked calendar).</p>
+<div class="phone">
+  <div class="topbar"><div class="tb-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div><div class="tb-id"><div class="tb-name">New passage entry</div></div></div>
+  <div class="scrim"></div>
+  <div class="sheet" style="height:72%">
+    <div class="handle"><i></i></div>
+    <p class="sheet-title">Book</p><p class="sheet-sub">66 books · TB / SIM</p>
+    <div class="searchbar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646357" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>yo</span><span style="width:2px;height:20px;background:var(--active-bg)"></span></div>
+    <div class="scrollbox">
+      <div class="group">Perjanjian Baru</div>
+      <div class="opt">Matius<span class="other">Mateus</span></div>
+      <div class="opt">Markus<span class="other">Markus</span></div>
+      <div class="opt sel">Yohanes<span class="other">Johannes</span><span class="chk">✓</span></div>
+      <div class="group">Perjanjian Lama</div>
+      <div class="opt">Yosua<span class="other">Josua</span></div>
+      <div class="opt">Yob<span class="other">Ayub</span></div>
+    </div>
+  </div>
+</div>
+<p class="cap" style="margin-top:18px">Date variant:</p>
+<div class="phone" style="height:520px">
+  <div class="scrim"></div>
+  <div class="date-card">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--head-ink)">SELECT DATE</div>
+    <div class="date-big">20 December 2026</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-weight:600;margin:10px 0 4px"><span>‹</span><span>December 2026</span><span>›</span></div>
+    <div class="days" id="date-days" style="text-align:center"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn btn-cancel">Cancel</button><button class="btn btn-save">OK</button></div>
+  </div>
+</div>
+</section>
+
+</main>
+<script>
+(function(){
+  var g=document.getElementById('ch-grid');
+  for(var i=1;i<=21;i++){var d=document.createElement('div');d.className='num'+(i===3?' sel':'');d.textContent=i;g.appendChild(d);}
+  var dd=document.getElementById('date-days');
+  ['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(function(w){var s=document.createElement('div');s.style.cssText='font-size:11px;color:#646357;font-weight:600;padding:4px 0';if(w==='Su')s.style.color='#B3261E';s.textContent=w;dd.appendChild(s);});
+  for(var k=0;k<1;k++){var o=document.createElement('div');o.className='day';o.style.opacity=.3;o.textContent=30;dd.appendChild(o);}
+  for(var n=1;n<=31;n++){var day=document.createElement('div');day.className='day'+(((n+1)%7===0)?' sun':'')+(n===14?' today':'')+(n===20?' sel':'');day.textContent=n;dd.appendChild(day);}
+})();
+</script>
+</body>
+</html>

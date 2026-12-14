@@ -11,6 +11,14 @@
 
   var drag = null;
   var pointerY = 0;
+  /* Phone verses (spec 296, US4): tap the row to edit, hold to reorder. */
+  var mqCoarse = window.matchMedia('(pointer: coarse)');
+  var holdTimer = null, holdRow = null, holdFired = false, holdX = 0, holdY = 0;
+  function clearHold() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    holdRow = null;
+    holdFired = false;
+  }
 
   function csrf() {
     var match = document.cookie.match(/(^|;\s*)csrftoken=([^;]+)/);
@@ -199,6 +207,9 @@
   }
 
   document.addEventListener('pointermove', function (event) {
+    if (holdTimer && (Math.abs(event.clientX - holdX) > 10 || Math.abs(event.clientY - holdY) > 10)) {
+      clearHold();  /* moved: this is a scroll, not a hold */
+    }
     if (!drag) return;
     pointerY = event.clientY;
     drag.pointerX = event.clientX;
@@ -214,17 +225,37 @@
     queueOnce();
   }, true);
 
-  document.addEventListener('pointerup', endDrag, true);
-  document.addEventListener('pointercancel', function () { if (drag) { endDrag(null); } }, true);
+  document.addEventListener('pointerup', function (event) {
+    if (holdFired && window.gkpsSheet) window.gkpsSheet.suppressClick();
+    clearHold();
+    endDrag(event);
+  }, true);
+  document.addEventListener('pointercancel', function () { clearHold(); if (drag) { endDrag(null); } }, true);
 
   document.addEventListener('pointerdown', function (event) {
     if (event.button !== 0) return;
     var grip = event.target.closest && event.target.closest('.v__grip');
-    if (!grip) return;
-    var row = grip.closest('.v');
-    if (!row) return;
-    /* Grip is hittable at rest (FR-006f) even though painted on hover. */
-    startDrag(event, row);
+    if (grip) {
+      var gripRow = grip.closest('.v');
+      if (!gripRow) return;
+      /* Grip is hittable at rest (FR-006f) even though painted on hover. */
+      startDrag(event, gripRow);
+      return;
+    }
+    /* Phone row hold: arm reorder from the verse itself (spec 296 US4). */
+    if (!mqCoarse.matches) return;
+    var row = event.target.closest && event.target.closest('.v');
+    if (!row || !row.querySelector('.v__acts') || verses().length < 2) return;
+    holdRow = row;
+    holdX = event.clientX; holdY = event.clientY;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      holdFired = true;
+      startDrag({button: 0, clientX: holdX, clientY: holdY,
+                 pointerId: event.pointerId, preventDefault: function () {}},
+                row);
+    }, 500);
   }, true);
 
   /* The same grip, from the keyboard (spec 273, US4): Arrow Up/Down moves the
@@ -259,6 +290,17 @@
       var dialog = document.getElementById('editorModal');
       openEditor(dialog, '/editor/verse/new/?song=' + encodeURIComponent(add.dataset.song), 'New verse');
       return;
+    }
+    /* Phone tap on the verse itself opens the same editor (spec 296 US4). */
+    if (mqCoarse.matches) {
+      var tapRow = event.target.closest && event.target.closest('.v');
+      if (tapRow && tapRow.querySelector('.v__acts')
+          && !event.target.closest('.v__grip, .v__edit')) {
+        openEditor(document.getElementById('editorModal'),
+                   '/editor/verse/' + tapRow.dataset.verse + '/',
+                   'Edit verse ' + (tapRow.dataset.verseNumber || ''));
+        return;
+      }
     }
     var edit = event.target.closest && event.target.closest('[data-verse-edit]');
     if (edit) {

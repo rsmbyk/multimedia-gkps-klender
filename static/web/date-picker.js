@@ -15,6 +15,7 @@
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   });
   var activePicker = null;
+  var mqNarrowDate = window.matchMedia('(max-width: 720px)');
   /* One date, one wording: the dialogs that are not the picker print the same label. */
   window.gkpsDateLabel = function (date) {
     return date instanceof Date ? LABEL.format(date) : '';
@@ -79,10 +80,39 @@
       var view = selected || today;
       var focusDate = selected || today;
       var calendarOpen = false;
+      /* Modal mode on phone (spec 296, US9): day taps set a pending date;
+         only OK commits it, Cancel/Escape/outside discard it. */
+      var pendingDate = null;
+      var modalFoot = null;
+      function modalMode() { return mqNarrowDate.matches; }
+      function ensureModalFoot() {
+        if (modalFoot) return;
+        modalFoot = document.createElement('div');
+        modalFoot.className = 'editor__date-modal-foot';
+        var cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'editor__cancel';
+        cancel.setAttribute('data-date-modal-cancel', '');
+        cancel.textContent = 'Cancel';
+        var ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'editor__save';
+        ok.setAttribute('data-date-modal-ok', '');
+        ok.textContent = 'OK';
+        cancel.addEventListener('click', function () { setOpen(false, true); });
+        ok.addEventListener('click', function () {
+          if (pendingDate) { selected = pendingDate; syncValue(); }
+          setOpen(false, true);
+        });
+        modalFoot.appendChild(cancel);
+        modalFoot.appendChild(ok);
+        calendar.appendChild(modalFoot);
+      }
 
       function positionCalendar() {
         if (!calendarOpen) return;
-        calendar.style.maxHeight = 'calc(100vh - 16px)';
+        if (calendar.classList.contains('is-modal')) return; /* CSS centres it */
+        calendar.style.maxHeight = 'calc(100dvh - 16px)';
         var triggerBounds = trigger.getBoundingClientRect();
         var viewportWidth = document.documentElement.clientWidth;
         var viewportHeight = document.documentElement.clientHeight;
@@ -123,6 +153,13 @@
       function setOpen(open, restoreFocus) {
         if (open) {
           if (activePicker && activePicker.root !== picker) activePicker.close(false);
+          pendingDate = selected;
+          if (modalMode()) {
+            ensureModalFoot();
+            calendar.classList.add('is-modal');
+          } else {
+            calendar.classList.remove('is-modal');
+          }
           calendar.removeAttribute('hidden');
           if (typeof calendar.showPopover === 'function') calendar.showPopover();
           calendarOpen = true;
@@ -136,6 +173,8 @@
           positionCalendar();
         } else {
           calendarOpen = false;
+          pendingDate = null;
+          calendar.classList.remove('is-modal');
           if (typeof calendar.hidePopover === 'function' && calendar.matches(':popover-open')) {
             calendar.hidePopover();
           }
@@ -168,7 +207,8 @@
           button.className = 'editor__date-day';
           button.setAttribute('role', 'gridcell');
           button.setAttribute('aria-label', FULL_DATE.format(date));
-          button.setAttribute('aria-selected', String(sameDay(selected, date)));
+          button.setAttribute('aria-selected', String(
+            sameDay((modalMode() && pendingDate) || selected, date)));
           button.setAttribute('data-date', iso(date));
           if (date.getDay() === 0) button.setAttribute('data-date-sunday', '');
           button.tabIndex = sameDay(focusDate, date) ? 0 : -1;
@@ -179,6 +219,13 @@
           button.textContent = String(day);
           button.addEventListener('click', function (event) {
             var chosen = fromIso(event.currentTarget.dataset.date);
+            if (modalMode()) {
+              pendingDate = chosen;
+              focusDate = chosen;
+              view = chosen;
+              render(true);
+              return;
+            }
             selected = chosen;
             focusDate = chosen;
             view = chosen;
@@ -272,6 +319,9 @@
   document.addEventListener('scroll', repositionActivePicker, true);
   window.addEventListener('resize', repositionActivePicker);
   document.addEventListener('click', function (event) {
+    /* A day tap re-renders the grid, detaching the clicked button before its
+       click finishes bubbling; a detached target is not an outside click. */
+    if (!event.target.isConnected) return;
     if (activePicker && !activePicker.root.contains(event.target)) activePicker.close(false);
   });
   document.addEventListener('keydown', function (event) {

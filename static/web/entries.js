@@ -410,8 +410,32 @@
      fixed menu from the dialog's origin, so it lands offset from its trigger and
      behind the dialog and reads as "the dropdown never opened". The popover also
      sidesteps the dialog's clipping without abandoning the viewport placement. */
+  /* Phone picker sheets (spec 296, US9): the search field travels into the
+     sheet while it is open, so the pinned search is the one input. */
+  var mqNarrowPicker = window.matchMedia('(max-width: 720px)');
+  function liftSearchIntoMenu(menu) {
+    if (!mqNarrowPicker.matches) return;
+    var picker = menu.closest('.editor__picker');
+    var input = picker && picker.querySelector('[data-menu-anchor]');
+    if (!input || menu.contains(input)) return;
+    var hadFocus = document.activeElement === input;
+    input._sheetOrigin = {parent: input.parentNode, next: input.nextSibling};
+    menu.insertBefore(input, menu.firstChild);
+    if (hadFocus) input.focus({preventScroll: true});
+  }
+  function restoreSearchFromMenu(menu) {
+    var input = menu.querySelector('[data-menu-anchor]');
+    if (!input || !input._sheetOrigin) return;
+    var origin = input._sheetOrigin;
+    input._sheetOrigin = null;
+    if (origin.parent && origin.parent.isConnected) {
+      origin.parent.insertBefore(input, origin.next);
+    }
+  }
+
   function openMenu(menu) {
     if (!menu) return;
+    liftSearchIntoMenu(menu);
     menu.setAttribute('popover', 'manual');
     menu.hidden = false;
     if (menu.showPopover && !menu.matches(':popover-open')) {
@@ -429,6 +453,7 @@
       if (menu.hidePopover && menu.matches(':popover-open')) {
         try { menu.hidePopover(); } catch (err) { /* ignore */ }
       }
+      restoreSearchFromMenu(menu);
       menu.hidden = true;
       return;
     }
@@ -440,6 +465,7 @@
       if (menu.hidePopover && menu.matches(':popover-open')) {
         try { menu.hidePopover(); } catch (err) { /* ignore */ }
       }
+      restoreSearchFromMenu(menu);
       menu.hidden = true;
     }, 190);
   }
@@ -794,6 +820,16 @@
           ? 'No ending verse' : option.textContent.trim();
         list.appendChild(item);
       });
+      /* Range paint (spec 296, US9): between From and a chosen To. */
+      if (control.name === 'verse_end') {
+        var rangeStart = Number(from.value), rangeEnd = Number(control.value);
+        if (rangeStart && rangeEnd && rangeEnd > rangeStart) {
+          [].slice.call(list.querySelectorAll('[data-picker-option]')).forEach(function (item) {
+            var v = Number(item.dataset.value);
+            if (v > rangeStart && v < rangeEnd) item.classList.add('is-range');
+          });
+        }
+      }
       var selected = control.options[control.selectedIndex];
       var placeholder = trigger.dataset.placeholder || 'Choose an option';
       var text = selected
@@ -1899,6 +1935,55 @@
                    fill_in: 'Add fill-in', choice: 'Add choice' };
     load(newUrl(opener.dataset.entryOpen, opener.dataset.entryTatib, after),
       titles[opener.dataset.entryOpen] || 'Add entry');
+  });
+
+  /* ---------- phone stage: tap-to-sheet + plus seams (spec 296, US5) ------
+     At ≤720px the floating entry cluster and seam bars are not drawn; tapping
+     an entry body opens the shared sheet with that entry's own actions (the
+     title link keeps its jump), and each seam's ＋ row opens the add sheet
+     listing that seam's kinds. Actions click the existing buttons, so every
+     flow (editor, preview, delete, insertion) is today's. */
+  var mqNarrowStage = window.matchMedia('(max-width: 720px)');
+  document.addEventListener('click', function (event) {
+    if (!mqNarrowStage.matches || !window.gkpsSheet) return;
+    var plus = event.target.closest && event.target.closest('[data-entry-plus]');
+    if (plus) {
+      var seam = plus.closest('.entry__add, .entry__start');
+      var kindBtns = seam ? seam.querySelectorAll(
+        '.entry__add-inner .entry__add-btn, .entry__start-inner .entry__add-btn') : [];
+      if (!kindBtns.length) return;
+      var addActions = [].slice.call(kindBtns).map(function (btn) {
+        return {
+          kind: 'add',
+          label: btn.textContent.trim().replace(/^\+/, '').trim(),
+          run: function () { btn.click(); }
+        };
+      });
+      window.gkpsSheet.open({title: 'Add an entry', actions: addActions, opener: plus});
+      return;
+    }
+    if (event.target.closest && event.target.closest(
+        'a, button, input, select, textarea, [contenteditable="true"]')) return;
+    var item = event.target.closest && event.target.closest('.tatib__item, .tatib__eos');
+    if (!item) return;
+    var acts = item.querySelector(':scope > .entry__acts');
+    if (!acts) return;
+    var ctrlBtns = acts.querySelectorAll('button');
+    if (!ctrlBtns.length) return;
+    var head = item.querySelector('.read__sec, .slot__kind');
+    var entryActions = [].slice.call(ctrlBtns).map(function (btn) {
+      var labEl = btn.querySelector('.entry__ctrl-label');
+      return {
+        kind: 'entry',
+        danger: btn.classList.contains('entry__ctrl--danger'),
+        label: labEl ? labEl.textContent.trim() : (btn.getAttribute('aria-label') || 'Action'),
+        run: function () { btn.click(); }
+      };
+    });
+    window.gkpsSheet.open({
+      title: head ? head.textContent.trim() : 'Entry',
+      actions: entryActions, opener: item
+    });
   });
 
   /* ---------- a hovered item reveals its neighbouring add rows (spec 037) ----

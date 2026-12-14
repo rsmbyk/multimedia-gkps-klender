@@ -11,7 +11,7 @@
       {% if ip_position %}data-ip-lat="{{ ip_position.lat }}" data-ip-lon="{{ ip_position.lon }}"{% endif %}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{% block title %}{{ page_title|default:'Multimedia GKPS Klender' }}{% endblock %}</title>
 
 <!-- Resolve the saved mode before first paint (spec 267). -->
@@ -48,6 +48,14 @@
   <a class="topbar__logo" href="{% url 'web-index' %}" aria-label="GKPS Klender — home">
     <img src="{% static 'assets/gkps.png' %}" alt="" width="30" height="30">
   </a>
+  {% comment %}Reading identity lives here at phone width (spec 296): reading.js
+  fills the name/sub and relocates the edition toggle / Use template button.{% endcomment %}
+  <div class="topbar__id" id="topbarId" hidden>
+    <span class="topbar__name" id="topbarName"></span>
+    <span class="topbar__sub" id="topbarSub"></span>
+  </div>
+  <div class="topbar__lang" id="topbarLang"></div>
+  <div class="topbar__actions" id="topbarActions"></div>
 </header>
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
@@ -321,6 +329,9 @@
         <path d="m11.5 5.5-6.5 6.5 6.5 6.5"/>
         <path d="m18 5.5-6.5 6.5 6.5 6.5"/>
       </svg>
+      {% comment %}Visible only at phone width in chapter mode (spec 296 US2);
+      the button's aria-label remains the accessible name in every mode.{% endcomment %}
+      <span class="ch__collapse-label" aria-hidden="true">Back to books</span>
     </button>
   </div>
 
@@ -470,6 +481,14 @@
 <dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" class="editor__save" id="mediaErrorClose">OK</button></dialog>
 <dialog class="media-library__dialog" id="mediaCancelUploadDialog" aria-labelledby="mediaCancelUploadTitle"><h2 id="mediaCancelUploadTitle">Cancel this upload?</h2><p id="mediaCancelUploadCopy">The file is still being uploaded. Closing now will stop the transfer, and the entry will not be saved.</p><div class="media-library__dialog-actions"><button type="button" id="mediaCancelUploadKeep">Keep uploading</button><button type="button" class="editor__save" id="mediaCancelUploadYes">Cancel upload</button></div></dialog>
 {% include 'reading/_preview_modal.html' %}
+{% comment %}The shared phone backdrop sheet (spec 296): one bottom-anchored dialog
+for row actions and add options; reading.js fills it per subject.{% endcomment %}
+<dialog class="sheet" id="actionSheet" aria-labelledby="sheetTitle">
+  <div class="sheet__handle" aria-hidden="true"><span></span></div>
+  <h2 class="sheet__title" id="sheetTitle"></h2>
+  <p class="sheet__sub" id="sheetSub" hidden></p>
+  <div class="sheet__actions" id="sheetActions"></div>
+</dialog>
 <dialog class="media-library__dialog media-transfers__dialog" id="mediaTransfersDialog" aria-label="Transfers"><h2>Transfers</h2><div id="mediaTransfersList" class="media-transfers__list"></div></dialog>
 <div class="edit-toasts" id="editToastHost" popover="manual"
      aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>

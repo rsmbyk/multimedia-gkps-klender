@@ -1,0 +1,188 @@
+"""Modal fit audit on phone viewports (spec 296, US7; research D5).
+
+Every dialog in the fit matrix is measured at 390x844 and 320x568: the box
+must sit inside the visual viewport with margin, its actions reachable, and
+nested children must leave the parent's state untouched. Failing boxes here
+are the audit evidence that selects each repair mechanism.
+"""
+import unittest
+from datetime import date
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings, tag
+from django.urls import reverse
+
+from multimedia.tatib import models as tatib
+from multimedia.tatib.models import TataIbadahKind
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+    HAS_PLAYWRIGHT = True
+except ImportError:  # pragma: no cover - depends on environment
+    HAS_PLAYWRIGHT = False
+
+MEASURE = """(sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  const inner = (s) => { const n = el.querySelector(s); if (!n) return null;
+    const b = n.getBoundingClientRect();
+    return {top: b.top, bottom: b.bottom, left: b.left, right: b.right, w: b.width, h: b.height}; };
+  return {x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height,
+          vw: window.innerWidth, vh: window.innerHeight,
+          save: inner('.editor__save'), actions: inner('.editor__actions'),
+          previewBtn: inner('[data-entry-preview]')};
+}"""
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class MobileDialogFitE2ETests(StaticLiveServerTestCase):
+    def setUp(self):
+        self.empty = tatib.TataIbadah.objects.create(
+            name='Ibadah Kosong', date=date(2026, 12, 20), is_active=True)
+        self.template = tatib.TataIbadah.objects.create(
+            name='Minggu Biasa', kind=TataIbadahKind.TEMPLATE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
+            title='Pembuka', text='Isi pembuka template.')
+        self._playwright = sync_playwright().start()
+        try:
+            self.browser = self._playwright.chromium.launch()
+        except Exception as error:  # pragma: no cover - depends on environment
+            self._playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+        self.context = self.browser.new_context(
+            viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(8000)
+
+    def tearDown(self):
+        self.browser.close()
+        self._playwright.stop()
+        super().tearDown()
+
+    def open_service(self, service):
+        self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[service.id]))
+        self.page.wait_for_load_state('networkidle')
+
+    def click_opener(self, kind):
+        self.page.evaluate(
+            "(kind) => document.querySelector(`[data-entry-open=\"${kind}\"]`).click()", kind)
+        self.page.wait_for_selector('#editorModal[open]')
+        self.page.wait_for_timeout(300)
+
+    def assert_fits(self, sel, label):
+        m = self.page.evaluate(MEASURE, sel)
+        self.assertIsNotNone(m, label)
+        self.assertGreaterEqual(m['x'], 8, (label, m))
+        self.assertGreaterEqual(m['y'], 8, (label, m))
+        self.assertLessEqual(m['right'], m['vw'] - 8, (label, m))
+        self.assertLessEqual(m['bottom'], m['vh'] - 8, (label, m))
+        if m['save']:
+            self.assertLessEqual(m['save']['bottom'], m['vh'] - 4, (label, 'save clipped', m))
+        return m
+
+    def assert_fields_inside(self, label):
+        clipped = self.page.evaluate("""() => {
+          const dlg = document.querySelector('#editorModal');
+          const db = dlg.getBoundingClientRect();
+          const els = [...dlg.querySelectorAll(
+            '.editor__field, .media-entry__tabs, .media-entry__drop, .editor__title')];
+          return els.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.height > 0 && (r.bottom > db.bottom + 1 || r.top < db.top - 1);
+          }).map((el) => el.className);
+        }""")
+        self.assertEqual(clipped, [], (label, 'fields clipped by dialog box', clipped))
+
+    def close_editor(self):
+        # Escape may first close an open picker menu, or raise the leave
+        # confirmation on a dirty form — walk through both to a closed editor.
+        for _ in range(4):
+            if not self.page.evaluate(
+                    "() => document.querySelector('#editorModal')?.open"):
+                return
+            self.page.keyboard.press('Escape')
+            self.page.wait_for_timeout(250)
+            leave = self.page.locator('#editorLeaveDialog[open] [data-leave-accept]')
+            if leave.count():
+                leave.click()
+                self.page.wait_for_timeout(300)
+        self.page.wait_for_function(
+            "() => !document.querySelector('#editorModal')?.open")
+
+    def test_large_text_dialog_fits_at_phone_sizes(self):
+        self.open_service(self.empty)
+        for width, height in ((390, 844), (320, 568)):
+            self.page.set_viewport_size({'width': width, 'height': height})
+            self.click_opener('text')
+            self.assert_fits('#editorModal', f'text {width}x{height}')
+            self.assert_fields_inside(f'text {width}x{height}')
+            self.close_editor()
+
+    def test_large_media_dialog_fits_at_phone_sizes(self):
+        self.open_service(self.empty)
+        for width, height in ((390, 844), (320, 568)):
+            self.page.set_viewport_size({'width': width, 'height': height})
+            self.click_opener('media')
+            self.assert_fits('#editorModal', f'media {width}x{height}')
+            self.assert_fields_inside(f'media {width}x{height}')
+            self.close_editor()
+
+    def test_compact_passage_dialog_fits_at_phone_sizes(self):
+        self.open_service(self.empty)
+        for width, height in ((390, 844), (320, 568)):
+            self.page.set_viewport_size({'width': width, 'height': height})
+            self.click_opener('scripture')
+            self.assert_fits('#editorModal', f'passage {width}x{height}')
+            self.close_editor()
+
+    def test_editor_preview_button_is_icon_only_on_phone(self):
+        self.open_service(self.empty)
+        self.click_opener('text')
+        btn = self.page.locator('[data-entry-preview]')
+        expect(btn).to_be_visible()
+        label_box = btn.locator('span').bounding_box()
+        # the word is visually hidden: clipped to a stub, name kept for AT
+        self.assertIsNotNone(label_box)
+        self.assertLessEqual(label_box['width'], 2)
+        self.assertEqual(btn.get_attribute('aria-label'), 'Preview the current value')
+        self.close_editor()
+
+    def test_preview_over_editor_fits_and_preserves_editor(self):
+        self.open_service(self.empty)
+        self.click_opener('text')
+        self.page.locator('#editorModal textarea').fill('Satu baris doa pembuka.')
+        self.page.locator('[data-entry-preview]').click()
+        self.page.wait_for_selector('#previewModal[open]')
+        self.page.wait_for_timeout(300)
+        self.assert_fits('#previewModal', 'preview')
+        self.assert_fits('#editorModal', 'editor under preview')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_selector('#previewModal[open]', state='detached')
+        # parent untouched: still open, text preserved
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+        value = self.page.locator('#editorModal textarea').input_value()
+        self.assertIn('Satu baris doa', value)
+        self.close_editor()
+
+    def test_date_calendar_fits_phone_viewport(self):
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.open_service(self.template)
+        self.page.locator('[data-generate-open]').tap()
+        self.page.wait_for_selector('#generateModal[open]')
+        self.page.locator('[data-generate-next]').tap()
+        self.page.locator('[data-date-picker-trigger]').tap()
+        self.page.wait_for_selector('.editor__date-calendar:not([hidden])')
+        self.page.wait_for_timeout(300)
+        m = self.page.evaluate("""() => {
+          const el = document.querySelector('.editor__date-calendar');
+          const r = el.getBoundingClientRect();
+          return {x: r.x, y: r.y, right: r.right, bottom: r.bottom,
+                  vw: window.innerWidth, vh: window.innerHeight};
+        }""")
+        self.assertGreaterEqual(m['x'], 4, m)
+        self.assertLessEqual(m['right'], m['vw'] - 4, m)
+        self.assertLessEqual(m['bottom'], m['vh'] - 4, m)

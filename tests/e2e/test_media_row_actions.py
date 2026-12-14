@@ -149,7 +149,11 @@ class MediaRowActionsE2ETests(StaticLiveServerTestCase):
                                                      'url': '/editor/tatib/1/'}]},
                                    viewport={'width': 390, 'height': 844})
         got = self.boxes(page, 'hymn.mp3')
-        self.assertAlmostEqual(got['cloud']['y'], got['remove']['y'], delta=1, msg=got)
+        # spec 296 US6 supersedes the narrow-width half of this test: at phone
+        # width the remove button leaves the row for the sheet; the cloud
+        # control stays. Desktop assertions above are unchanged.
+        self.assertEqual(got['remove']['width'], 0, got)
+        self.assertGreater(got['cloud']['width'], 0, got)
         self.assertLessEqual(got['row']['height'], 125, got)
         page.context.close()
 

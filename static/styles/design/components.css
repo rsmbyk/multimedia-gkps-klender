@@ -654,7 +654,7 @@ li:hover > .row-delete,
      off the dialog's own width and shift every measurement inside it */
   box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
   display: flex; flex-direction: column;
-  max-height: min(86vh, 46rem);
+  max-height: min(86dvh, 46rem);
   /* the UA's auto overflow makes the DIALOG a second scrollport: a collapsed verse
      panel leaves a few clipped pixels past the box and paints a scrollbar on its
      rounded edge. .editor__content owns scrolling; clip here only hides overflow. */
@@ -1143,7 +1143,7 @@ dialog[open],
 }
 .editor__date-calendar {
   position: fixed; inset: auto; top: 0; left: 0; z-index: 20; margin: 0;
-  width: min(320px, calc(100vw - 64px)); max-height: calc(100vh - 16px);
+  width: min(320px, calc(100vw - 64px)); max-height: calc(100dvh - 16px);
   overflow-y: auto; box-sizing: border-box;
   padding: 12px; padding-right: 14px; scrollbar-gutter: stable; border: 1px solid var(--divider); border-radius: 11px;
   background: var(--canvas); color: var(--ink); box-shadow: var(--shadow);
@@ -2660,7 +2660,7 @@ kbd {
 }
 
 .preview {
-  width: min(44rem, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  width: min(44rem, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
   padding: 0; border: 0; border-radius: 14px;
   background: var(--canvas); color: var(--ink);
   /* see .editor: the hairline edge rides in the shadow so no layout moves */
@@ -2705,7 +2705,7 @@ kbd {
 .preview__body.is-shortcut:focus-visible { outline: none; }
 .preview.is-image-preview { max-width: calc(100vw - 32px); }
 .preview__image { display: flex; align-items: center; justify-content: center; min-height: 280px; }
-.preview__image img { display: block; max-width: 100%; max-height: calc(100vh - 145px); object-fit: contain; }
+.preview__image img { display: block; max-width: 100%; max-height: calc(100dvh - 145px); object-fit: contain; }
 .preview__image img[hidden], .preview__image-unavailable[hidden] { display: none; }
 .preview__image-unavailable { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; min-height: 280px; color: var(--head-ink); font-size: 13px; }
 .preview__image-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -2747,12 +2747,12 @@ kbd {
 .preview__audio-unavailable { width: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: var(--head-ink); font-size: 13px; }
 .preview__audio-unavailable svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 560px) { .preview.is-audio-preview .preview__body { padding: 24px 20px; padding-right: 22px; } }
-.preview.is-video-preview { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.preview.is-video-preview { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); }
 .preview.is-video-preview .preview__body { padding: 22px; padding-right: 24px; }
 .preview__video { width: 100%; }
 .preview__video-frame {
   position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9;
-  max-height: calc(100vh - 210px); overflow: hidden; background: #171613;
+  max-height: calc(100dvh - 210px); overflow: hidden; background: #171613;
 }
 .preview__video-element { display: block; width: 100%; height: 100%; object-fit: contain; background: #171613; }
 .preview__video-element[hidden], .preview__video-unavailable[hidden] { display: none; }
@@ -2940,16 +2940,20 @@ kbd {
 .preview__gap.is-set::before { border-color: var(--divider); }
 .preview__split.is-custom .preview__gap.is-set::before { border-color: var(--head-ink); }
 .preview__gap:not(.is-set):hover::before,
-.preview__gap:not(.is-set):focus-visible::before {
+.preview__gap:not(.is-set):focus-visible::before,
+.preview__gap:not(.is-set).is-armed::before {
   border-top: 0; height: 2px;
   background: radial-gradient(circle, var(--active-bg) 1px, transparent 1.2px) left center / 6px 2px repeat-x;
 }
 .preview__split .preview__gap.is-set:hover::before,
-.preview__split .preview__gap.is-set:focus-visible::before {
+.preview__split .preview__gap.is-set:focus-visible::before,
+.preview__split .preview__gap.is-set.is-armed::before {
   border-color: var(--danger); border-style: solid;
 }
-.preview__gap.is-set:hover, .preview__gap.is-set:focus-visible { color: var(--danger); }
-.preview__gap:hover span, .preview__gap:focus-visible span {
+.preview__gap.is-set:hover, .preview__gap.is-set:focus-visible,
+.preview__gap.is-set.is-armed { color: var(--danger); }
+.preview__gap:hover span, .preview__gap:focus-visible span,
+.preview__gap.is-armed span {
   opacity: 1; background: var(--canvas);
 }
 .preview__gap:disabled { cursor: default; }
@@ -3506,7 +3510,7 @@ kbd {
   box-sizing: border-box;
   width: min(360px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -4300,3 +4304,205 @@ li.gkps-pending-row [data-editor-delete] {
 .entry__jump:active {
   box-shadow: inset 0 0 0 999px var(--row-press-wash);
 }
+
+/* ---------- the backdrop sheet (spec 296) ----------------------------------
+   One bottom-anchored native dialog for phone row actions and add options.
+   Tokens only: canvas fill, the modal scrim, dialog shadow; top corners
+   rounder than a centred dialog so it reads as a sheet rising from the edge. */
+.sheet {
+  position: fixed; inset: auto 0 0 0;
+  width: min(100%, 42rem); max-height: calc(100dvh - 24px);
+  margin: 0 auto; padding: 0 0 calc(10px + env(safe-area-inset-bottom, 0px));
+  border: 0; border-radius: 20px 20px 0 0;
+  background: var(--canvas); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+  overflow: hidden;
+}
+.sheet:not([open]) { display: none; }
+.sheet::backdrop { background: var(--backdrop); }
+.sheet__handle { min-height: 28px; display: grid; place-items: center; }
+.sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
+.sheet__title { margin: 0; padding: 2px 20px 2px; font-size: 16px; font-weight: 650; }
+.sheet__sub { margin: 2px 20px 8px; font-size: 12.5px; color: var(--head-ink); }
+.sheet__sub[hidden] { display: none; }
+.sheet__actions { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.sheet__action {
+  min-height: 52px; width: 100%; padding: 0 20px;
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--divider);
+  color: var(--ink); font: 600 14.5px/1.3 var(--font-sans); cursor: pointer;
+  touch-action: manipulation;
+}
+.sheet__action:first-child { border-top: 1px solid var(--divider); }
+.sheet__action:active:not(:disabled) { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+.sheet__action:disabled { opacity: .45; cursor: not-allowed; }
+.sheet__action--danger { color: var(--danger); }
+.sheet__action svg { flex: none; width: 18px; height: 18px; }
+
+/* Phone rows carry no inline pencil/trash (spec 296): the sheet replaces them.
+   The generate.css backing plate behind the pair goes with them. */
+@media (max-width: 720px) {
+  #panelBody .row-edit, #panelBody .row-delete,
+  #chList .row-edit, #chList .row-delete { display: none; }
+  #panelBody li:has(> .row-edit)::after,
+  #chList li:has(> .row-edit)::after { display: none; }
+  #panelBody li:has(> .row-delete) .book { padding-right: 10px; }
+}
+
+/* ---------- phone toolbar identity + stage scroller (spec 296, US1) -------
+   The reading identity moves into the toolbar; the stage owns scrolling
+   below it so the scrollbar track never paints through the bar. */
+@media (max-width: 720px) {
+  :root[data-topbar="stacked"] { --topbar-h: 66px; }
+  .topbar { padding-right: 52px; } /* clear of the fixed theme foot */
+  .topbar__logo { flex: none; }
+  :root[data-topbar] .topbar__logo { display: none; }
+  .topbar__id { flex: 1; min-width: 0; text-align: center; }
+  .topbar__id[hidden] { display: none; }
+  .topbar__name {
+    display: block; font-size: 14.5px; font-weight: 650; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar__sub {
+    display: none; font-size: 11.5px; line-height: 1.3; color: var(--head-ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  :root[data-topbar="stacked"] .topbar__sub { display: block; }
+  .topbar__lang:empty, .topbar__actions:empty { display: none; }
+  .topbar__lang .read__lang { margin: 0; }
+  .topbar__actions .read__project-btn { margin: 0; }
+  :root[data-topbar] .read__title,
+  :root[data-topbar] .read__eyebrow { display: none; }
+  :root[data-topbar] .read__head { margin-bottom: 10px; }
+  #serviceMediaButton { display: none; }
+  :root .stage {
+    position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0;
+    margin-left: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .freshness-badge { top: calc(var(--topbar-h) + 8px); }
+  /* The scroller starts below the toolbar, so the landing section loses the
+     toolbar height twice from the old document-flow formula (spec 296 US1,
+     guarding R15's centre). */
+  [data-home="landing"] .search-home {
+    min-height: calc(100dvh - (2 * var(--topbar-h)) - var(--stage-pad-top) - var(--stage-pad-bottom));
+  }
+}
+
+/* ---------- Alkitab chapters on phone (spec 296, US2) ----------------------
+   No mini-collapse affordance in a full-width drawer; the chapter drawer's
+   close becomes a labelled full-width back bar; numbers form a grid across
+   the drawer and the scroll chevrons retire (touch scrolls directly). */
+.ch__collapse-label { display: none; }
+@media (max-width: 720px) {
+  #panelCollapse, .panel__expand { display: none; }
+  :root[data-ch-mode="chapter"] #chCollapse {
+    width: 100%; height: 48px;
+    display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    font: 600 14.5px/1.3 var(--font-sans); color: var(--ink);
+  }
+  :root[data-ch-mode="chapter"] #chCollapse svg { flex: none; transform: rotate(180deg); }
+  :root[data-ch-mode="chapter"] .ch__collapse-label { display: inline; }
+  :root[data-ch-mode="chapter"] #chList {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 8px; align-items: stretch; padding: 6px 18px 20px;
+  }
+  :root[data-ch-mode="chapter"] #chList li { min-width: 0; }
+  :root[data-ch-mode="chapter"] .ch-num { width: 100%; height: 48px; }
+  :root[data-ch-mode="chapter"] .ch__ind { display: none !important; }
+}
+
+/* Song verse gutter buttons retire on phone (spec 296, US4): the row itself
+   taps to edit and holds to reorder; the number never swaps out. */
+@media (max-width: 720px) {
+  .v__acts { display: none; }
+  .read .v__n { opacity: 1; }
+}
+
+/* Tata Ibadah stage on phone (spec 296, US5): no floating cluster, no seam
+   bars — instead an explicit full-width ＋ row per seam in flow. */
+.entry__plus { display: none; }
+@media (max-width: 720px) {
+  .entry__acts { display: none; }
+  .tatib__item--acts { padding-right: 12px; }
+  .entry__add-inner, .entry__start-inner { display: none; }
+  .entry__add, .entry__start { height: auto; margin-top: 0; }
+  .entry__plus {
+    display: grid; place-items: center;
+    width: 100%; height: 48px; margin: 2px 0;
+    border: 1.5px dashed var(--divider); border-radius: 10px;
+    background: var(--canvas); color: var(--head-ink); cursor: pointer;
+    touch-action: manipulation;
+  }
+  .entry__plus:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
+  .entry__plus:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .entry__plus svg { width: 20px; height: 20px; }
+}
+
+/* Media Library rows on phone (spec 296, US6): Remove leaves the row for the
+   sheet; the cloud control stays in all three of its states. */
+@media (max-width: 720px) {
+  #mediaLibrary .media-library__remove { display: none; }
+}
+
+/* The entry modal's Preview is icon-only on phone (spec 296, US7): the word
+   leaves the box, the accessible name (aria-label) stays. */
+@media (max-width: 720px) {
+  .editor__preview { position: relative; padding: 0 10px; }
+  .editor__preview span {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  /* Large frame at short phone heights: scroll inside instead of clipping
+     (audit D5 — the frame is overflow:hidden at desktop heights). */
+  .editor:has([data-editor-size="large"]) .editor__content { overflow-y: auto; }
+  .editor:has([data-editor-size="large"]) [data-editor-grow] textarea { min-height: 8rem; }
+  /* Editor text at 16px on phone: iOS Safari zooms into smaller inputs. */
+  .editor input, .editor textarea, .editor select { font-size: 16px; }
+}
+
+/* Picker presentations on phone (spec 296, US9): the anchored popover menu
+   becomes a bottom sheet; chapter/verse options form a number grid and
+   their in-menu filters retire (the grid replaces them). */
+@media (max-width: 720px) {
+  .editor__picker-menu {
+    left: 0 !important; right: 0; top: auto !important; bottom: 0 !important;
+    width: 100% !important; max-width: none;
+    max-height: 76dvh !important;
+    border-radius: 20px 20px 0 0; border-bottom: 0;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .editor__picker-options { flex: 1; min-height: 0; }
+  .editor__picker-menu .editor__picker-option,
+  .editor__picker-menu .editor__songoption { min-height: 48px; }
+  #entry-chapter-menu > input,
+  #entry-verse_start-menu > input,
+  #entry-verse_end-menu > input { display: none; }
+  #entry-chapter-menu .editor__picker-options,
+  #entry-verse_start-menu .editor__picker-options,
+  #entry-verse_end-menu .editor__picker-options {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 8px; align-content: start; padding-top: 8px;
+  }
+  #entry-chapter-menu .editor__picker-option,
+  #entry-verse_start-menu .editor__picker-option,
+  #entry-verse_end-menu .editor__picker-option {
+    width: 100%; text-align: center; border: 1px solid var(--divider);
+    border-radius: 12px; background: var(--rail-bg); padding: 0;
+  }
+  .editor__picker-option.is-range {
+    background: color-mix(in srgb, var(--active-bg) 16%, transparent);
+  }
+  /* Modal date picker (phone): centred card, explicit Cancel/OK below. */
+  .editor__date-calendar.is-modal {
+    position: fixed !important; inset: auto !important;
+    left: 50% !important; top: 50% !important;
+    transform: translate(-50%, -50%);
+    width: min(360px, calc(100vw - 32px)) !important;
+    max-height: calc(100dvh - 32px) !important;
+  }
+  .editor__date-modal-foot { display: none; }
+  .editor__date-calendar.is-modal .editor__date-modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px;
+  }
+}
+.editor__date-modal-foot { display: none; }

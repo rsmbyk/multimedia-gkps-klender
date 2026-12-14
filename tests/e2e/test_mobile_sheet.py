@@ -1,0 +1,184 @@
+"""The shared backdrop sheet and hold gesture on phone (spec 296, foundational + US3).
+
+Phone viewport 390x844 with a touch context. A hold is driven with real
+PointerEvents dispatched at the row's centre in Chromium (Playwright's
+touchscreen has tap only) — the page's own timer/movement logic is the real
+code under test. Skips cleanly without Playwright.
+"""
+import unittest
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings, tag
+from django.urls import reverse
+
+from multimedia.songs import models as songs
+from multimedia.tatib import models as tatib
+from datetime import date
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+    HAS_PLAYWRIGHT = True
+except ImportError:  # pragma: no cover - depends on environment
+    HAS_PLAYWRIGHT = False
+
+
+def pointer(kind, x, y):
+    return """([x, y]) => {
+      const t = document.elementFromPoint(x, y);
+      const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                 clientX: x, clientY: y, screenX: x, screenY: y,
+                 pointerId: 7, isPrimary: true, button: 0, buttons: 1};
+      t.dispatchEvent(new PointerEvent('%s', o));
+    }""" % kind
+
+
+@tag('e2e')
+@unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class MobileSheetE2ETests(StaticLiveServerTestCase):
+    def setUp(self):
+        self.hymn_book = songs.Book.objects.create(
+            name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
+        self.book = songs.Book.objects.create(name='Buku Ende', short_name='BE')
+        self.song = songs.Song.objects.create(book=self.book, title='Sihol Pujionku')
+        songs.Verse.objects.create(song=self.song, number=1, lyric='Bait satu')
+        self.service = tatib.TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 12, 20), is_active=True)
+        self._playwright = sync_playwright().start()
+        try:
+            self.browser = self._playwright.chromium.launch()
+        except Exception as error:  # pragma: no cover - depends on environment
+            self._playwright.stop()
+            raise unittest.SkipTest(f'playwright browser unavailable: {error}')
+        self.context = self.browser.new_context(
+            viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+
+    def tearDown(self):
+        self.browser.close()
+        self._playwright.stop()
+        super().tearDown()
+
+    # -- helpers ---------------------------------------------------------
+
+    def open_kidung(self):
+        self.page.goto(self.live_server_url + reverse('web-books'))
+        self.page.wait_for_load_state('networkidle')
+        self.page.locator('#drawerControl').tap()
+        self.page.locator('[data-panel="kidung"]').tap()
+        self.page.wait_for_selector('#panelBody .book')
+
+    def centre(self, locator):
+        locator.scroll_into_view_if_needed()
+        box = locator.bounding_box()
+        return box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+
+    def fire(self, locator, kind, x, y):
+        locator.evaluate(
+            """(el, args) => {
+              const [kind, x, y] = args;
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: x, clientY: y, screenX: x, screenY: y,
+                         pointerId: 7, isPrimary: true, button: 0, buttons: 1};
+              el.dispatchEvent(new PointerEvent(kind, o));
+            }""", [kind, x, y])
+
+    def hold(self, locator):
+        x, y = self.centre(locator)
+        self.fire(locator, 'pointerdown', x, y)
+        self.page.wait_for_timeout(650)
+        self.fire(locator, 'pointerup', x, y)
+        # a real browser fires click right after pointerup; simulate that
+        # release click so the hold's suppression is spent on it, as in life.
+        locator.evaluate("el => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))")
+
+    # -- foundational sheet contract -------------------------------------
+
+    def test_hold_on_songbook_row_opens_sheet_without_navigating(self):
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        self.hold(row)
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(self.page.locator('#actionSheet')).to_contain_text('Buku Ende')
+        # released hold must not navigate to the songbook page
+        self.assertTrue(self.page.url.endswith('/songs/'))
+
+    def test_sheet_actions_are_edit_and_delete_for_the_row(self):
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
+        actions = self.page.locator('#actionSheet [data-sheet-action]')
+        expect(actions).to_have_count(2)
+        expect(actions.nth(0)).to_contain_text('Edit')
+        expect(actions.nth(1)).to_contain_text('Delete')
+
+    def test_row_buttons_are_not_drawn_on_phone(self):
+        self.open_kidung()
+        expect(self.page.locator('#panelBody .row-edit').first).to_be_hidden()
+        expect(self.page.locator('#panelBody .row-delete').first).to_be_hidden()
+
+    def test_movement_cancels_the_hold_into_scroll(self):
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        x, y = self.centre(row)
+        self.fire(row, 'pointerdown', x, y)
+        self.fire(row, 'pointermove', x, y + 40)
+        self.page.wait_for_timeout(650)
+        self.fire(row, 'pointerup', x, y)
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+
+    def test_escape_closes_sheet_and_returns_focus_to_row(self):
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        self.hold(row)
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.keyboard.press('Escape')
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+        focused = self.page.evaluate(
+            "() => { const a = document.activeElement; return a && a.classList.contains('book'); }")
+        self.assertTrue(focused)
+
+    def test_hold_on_song_row_opens_sheet_and_tap_navigates(self):
+        self.open_kidung()
+        self.page.locator('#panelBody .book', has_text='Buku Ende').tap()
+        self.page.wait_for_selector('#chList .songrow')
+        expect(self.page.locator('#chList .row-edit').first).to_be_hidden()
+        self.hold(self.page.locator('#chList .songrow', has_text='Sihol Pujionku'))
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text('Sihol Pujionku')
+        expect(sheet).to_contain_text('Edit song')
+        expect(sheet).to_contain_text('Delete song')
+        self.page.keyboard.press('Escape')
+        self.page.locator('#chList .songrow', has_text='Sihol Pujionku').tap()
+        self.page.wait_for_function(
+            "() => location.pathname === '/songs/%d/'" % self.song.id)
+
+    def test_hold_on_service_row_opens_sheet_and_tap_navigates(self):
+        self.page.goto(self.live_server_url + reverse('web-tatib'))
+        self.page.wait_for_load_state('networkidle')
+        self.page.locator('#drawerControl').tap()
+        self.page.locator('[data-panel="tatib"]').tap()
+        self.page.wait_for_selector('#panelBody .book')
+        expect(self.page.locator('#panelBody .row-edit').first).to_be_hidden()
+        self.hold(self.page.locator('#panelBody .book', has_text='Ibadah Minggu'))
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text('Edit Tata Ibadah')
+        expect(sheet).to_contain_text('Delete Tata Ibadah')
+        self.page.keyboard.press('Escape')
+        self.page.locator('#panelBody .book', has_text='Ibadah Minggu').tap()
+        self.page.wait_for_function(
+            "() => location.pathname === '/tatib/%d/'" % self.service.id)
+
+    def test_tap_on_songbook_row_still_navigates(self):
+        self.open_kidung()
+        self.page.locator('#panelBody .book', has_text='Buku Ende').tap()
+        self.page.wait_for_selector('#chList .songrow')
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+
+    def test_hold_on_hymn_row_opens_nothing(self):
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Kidung Jemaat'))
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
