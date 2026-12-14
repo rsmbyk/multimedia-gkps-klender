@@ -4438,22 +4438,13 @@ li.gkps-pending-row [data-editor-delete] {
   .entry__plus svg { width: 20px; height: 20px; }
 }
 
-/* Translation toggle in the phone toolbar (spec 296 review): one theme-style
-   44px button showing the current code; tapping it switches edition. The
-   segmented two-code control remains above 720px in the stage head. */
+/* Translation code button in the phone toolbar (spec 296 review): a plain
+   rail button like the theme toggle, labelled with the current code; the
+   segmented control stays above 720px in the stage head. */
 @media (max-width: 720px) {
-  .topbar__lang .read__lang { border: 0; background: transparent; padding: 0; }
-  .topbar__lang .read__lang-thumb { display: none; }
-  .topbar__lang .read__lang :is(a, button)[aria-pressed="false"] { display: none; }
-  .topbar__lang .read__lang :is(a, button)[aria-pressed="true"] {
-    min-width: 44px; height: 44px; padding: 0 10px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 10px; background: transparent; color: var(--ink);
-    font-size: 13px; font-weight: 650;
-  }
-  .topbar__lang .read__lang :is(a, button)[aria-pressed="true"]:active {
-    box-shadow: inset 0 0 0 999px var(--row-press-wash);
-  }
+  .topbar__lang .read__lang { display: none; }
+  .topbar__codebtn { flex: none; font-weight: 650; letter-spacing: .02em; }
+  .topbar__codebtn[hidden] { display: none; }
 }
 
 /* Media Library rows on phone (spec 296, US6): Remove leaves the row for the

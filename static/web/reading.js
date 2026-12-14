@@ -2878,18 +2878,11 @@
         if (node !== lang) node.remove();
       });
     }
-    if (lang && !lang.dataset.phoneBound) {
-      /* Phone: the visible code button switches edition (spec 296 review). */
-      lang.dataset.phoneBound = 'true';
-      lang.addEventListener('click', function (event) {
-        if (!mqNarrow.matches) return;
-        var active = event.target.closest && event.target.closest('[aria-pressed="true"]');
-        if (!active || !lang.contains(active)) return;
-        var other = lang.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
-        if (other) { event.preventDefault(); other.click(); }
-      });
-    }
-    if (lang) {
+    /* The toolbar code button (spec 296 review): a plain rail button like
+       the theme toggle, labelled with the current code; tapping it clicks
+       the other edition's anchor in the hidden segmented control. */
+    var codeBtn = document.getElementById('topbarLangBtn');
+    if (lang && codeBtn) {
       var langParts = [].slice.call(lang.querySelectorAll('[aria-pressed]'));
       var langActive = langParts.filter(function (n) {
         return n.getAttribute('aria-pressed') === 'true';
@@ -2897,11 +2890,16 @@
       var langOther = langParts.filter(function (n) {
         return n.getAttribute('aria-pressed') === 'false' && n.getAttribute('aria-disabled') !== 'true';
       })[0];
-      if (langActive) {
-        langActive.setAttribute('aria-label', langOther
+      var showCode = narrow && isIdentity && kind === 'bible' && langActive;
+      codeBtn.hidden = !showCode;
+      if (showCode) {
+        codeBtn.textContent = langActive.textContent.trim();
+        codeBtn.setAttribute('aria-label', langOther
           ? 'Switch to ' + langOther.textContent.trim() + ' translation'
           : langActive.textContent.trim() + ' translation');
       }
+    } else if (codeBtn) {
+      codeBtn.hidden = true;
     }
     if (lang) {
       if (narrow && isIdentity && topbarLangEl) {
@@ -2935,6 +2933,14 @@
   }
   if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncTopbarIdentity);
   else if (mqNarrow.addListener) mqNarrow.addListener(syncTopbarIdentity);
+  var topbarLangBtn = document.getElementById('topbarLangBtn');
+  if (topbarLangBtn) {
+    topbarLangBtn.addEventListener('click', function () {
+      var langNow = document.querySelector('#topbarLang .read__lang');
+      var other = langNow && langNow.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
+      if (other) other.click();
+    });
+  }
 
   /* ---------- init ---------- */
   syncState();

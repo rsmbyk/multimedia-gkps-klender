@@ -125,22 +125,23 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
 
     def test_translation_is_a_theme_style_code_button_on_phone(self):
         self.open('web-bible-chapter', self.book.id, 3)
-        lang = self.page.locator('#topbarLang .read__lang')
-        visible = lang.locator('[aria-pressed="true"]')
-        expect(visible).to_be_visible()
-        self.assertEqual(visible.inner_text().strip(), 'TB')
-        box = visible.bounding_box()
-        self.assertGreaterEqual(box['height'], 44)
-        self.assertGreaterEqual(box['width'], 44)
-        # the other code is not drawn as a second segment on phone
-        expect(lang.locator('[aria-pressed="false"]')).to_be_hidden()
+        # one plain button like the theme toggle: code as its label, no
+        # pressed-state segmented control drawn at all on phone
+        btn = self.page.locator('#topbarLangBtn')
+        expect(btn).to_be_visible()
+        self.assertEqual(btn.inner_text().strip(), 'TB')
+        self.assertIsNone(btn.get_attribute('aria-pressed'))
+        box = btn.bounding_box()
+        theme_box = self.page.locator('#themeBtn').bounding_box()
+        self.assertEqual(box['height'], theme_box['height'])
+        self.assertEqual(box['width'], theme_box['width'])
+        self.assertEqual(self.page.locator('#topbarLang .read__lang').count(), 1)
+        expect(self.page.locator('#topbarLang .read__lang')).to_be_hidden()
         # tapping the code button switches edition, still one button
-        visible.tap()
+        btn.tap()
         self.page.wait_for_function(
             "() => document.getElementById('topbarName')?.textContent === 'Johannes 3'")
-        self.assertEqual(self.page.locator('#topbarLang .read__lang').count(), 1)
-        now = lang.locator('[aria-pressed="true"]')
-        self.assertEqual(now.inner_text().strip(), 'SIM')
+        self.assertEqual(btn.inner_text().strip(), 'SIM')
 
     def test_stage_is_the_scroller_below_the_toolbar(self):
         self.open('web-bible-chapter', self.book.id, 3)
