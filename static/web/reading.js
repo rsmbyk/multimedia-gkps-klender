@@ -2878,6 +2878,31 @@
         if (node !== lang) node.remove();
       });
     }
+    if (lang && !lang.dataset.phoneBound) {
+      /* Phone: the visible code button switches edition (spec 296 review). */
+      lang.dataset.phoneBound = 'true';
+      lang.addEventListener('click', function (event) {
+        if (!mqNarrow.matches) return;
+        var active = event.target.closest && event.target.closest('[aria-pressed="true"]');
+        if (!active || !lang.contains(active)) return;
+        var other = lang.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
+        if (other) { event.preventDefault(); other.click(); }
+      });
+    }
+    if (lang) {
+      var langParts = [].slice.call(lang.querySelectorAll('[aria-pressed]'));
+      var langActive = langParts.filter(function (n) {
+        return n.getAttribute('aria-pressed') === 'true';
+      })[0];
+      var langOther = langParts.filter(function (n) {
+        return n.getAttribute('aria-pressed') === 'false' && n.getAttribute('aria-disabled') !== 'true';
+      })[0];
+      if (langActive) {
+        langActive.setAttribute('aria-label', langOther
+          ? 'Switch to ' + langOther.textContent.trim() + ' translation'
+          : langActive.textContent.trim() + ' translation');
+      }
+    }
     if (lang) {
       if (narrow && isIdentity && topbarLangEl) {
         if (lang.parentNode !== topbarLangEl) {

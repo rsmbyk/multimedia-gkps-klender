@@ -43,6 +43,13 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         bible.Verse.objects.create(
             book_translation=self.translation, chapter=1, verse=1,
             text='Ayat pembuka pasal satu.')
+        sim_version = bible.Version.objects.create(
+            lang=indonesian, name='Bibel Simalungun', abbreviation='SIM')
+        sim_translation = bible.BookTranslation.objects.create(
+            version=sim_version, book=book, translation='Johannes')
+        bible.Verse.objects.create(
+            book_translation=sim_translation, chapter=3, verse=1,
+            text='Sonai do hinakasi ni Debata portibi on.')
         self.book = book
 
         hymn_book = songs.Book.objects.create(
@@ -115,6 +122,25 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
             self.page.wait_for_function(
                 f"() => document.getElementById('topbarName')?.textContent === 'Yohanes {chapter}'")
             self.assertEqual(count(), 1)
+
+    def test_translation_is_a_theme_style_code_button_on_phone(self):
+        self.open('web-bible-chapter', self.book.id, 3)
+        lang = self.page.locator('#topbarLang .read__lang')
+        visible = lang.locator('[aria-pressed="true"]')
+        expect(visible).to_be_visible()
+        self.assertEqual(visible.inner_text().strip(), 'TB')
+        box = visible.bounding_box()
+        self.assertGreaterEqual(box['height'], 44)
+        self.assertGreaterEqual(box['width'], 44)
+        # the other code is not drawn as a second segment on phone
+        expect(lang.locator('[aria-pressed="false"]')).to_be_hidden()
+        # tapping the code button switches edition, still one button
+        visible.tap()
+        self.page.wait_for_function(
+            "() => document.getElementById('topbarName')?.textContent === 'Johannes 3'")
+        self.assertEqual(self.page.locator('#topbarLang .read__lang').count(), 1)
+        now = lang.locator('[aria-pressed="true"]')
+        self.assertEqual(now.inner_text().strip(), 'SIM')
 
     def test_stage_is_the_scroller_below_the_toolbar(self):
         self.open('web-bible-chapter', self.book.id, 3)
