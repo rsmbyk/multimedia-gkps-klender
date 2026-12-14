@@ -1817,7 +1817,9 @@
         if (action) action.failure();
         deleting = false;
         if (release) { release(); release = null; }
-        else deleteButton.disabled = false;
+        /* The accept stays disabled until this confirmation is closed. The
+           next confirmDelete() builds a fresh, enabled button (spec 291). */
+        deleteButton.disabled = true;
       });
     });
   }
