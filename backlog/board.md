@@ -41,6 +41,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-313](./items/ITEM-313-note-entry-limit-preview.md) | Note entry text limit, note modal preview removal, untruncated reading stage | The note form caps at 64 characters with client and server caps; the note's new/edit modal loses Preview (Save/Cancel only); the reading stage never clamps or previews a note, including old longer notes. | fix | P2 | S | [292](../specs/292-note-entry-limit-preview/spec.md) | 2026-12-14 |
 
 ## In progress
 
