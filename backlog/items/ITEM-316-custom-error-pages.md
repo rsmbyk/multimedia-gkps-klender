@@ -1,6 +1,6 @@
 ---
 id: ITEM-316
-status: in-review
+status: done
 title: 'Site-wide custom error pages'
 type: feat
 priority: P1
@@ -11,8 +11,8 @@ spec: specs/294-custom-error-pages
 branch: feat/294-custom-error-pages
 pr: 747
 issue:
-closed_at:
-closed_reason:
+closed_at: 2026-12-14
+closed_reason: merged into develop via #747
 bump: minor
 release_version:
 ---

@@ -62,12 +62,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-316](./items/ITEM-316-custom-error-pages.md) | Site-wide custom error pages | Unknown addresses and server failures answer Django's bare pages today; a design-language error page (with JSON kept for machine requests) replaces them | feat | P1 | S | [294](../specs/294-custom-error-pages/spec.md) | [#747](https://github.com/rsmbyk/multimedia-gkps-klender/pull/747) | 2026-12-14 |
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-316](./items/ITEM-316-custom-error-pages.md) | Site-wide custom error pages | Unknown addresses and server failures answer Django's bare pages today; a design-language error page (with JSON kept for machine requests) replaces them | feat | P1 | S | [294](../specs/294-custom-error-pages/spec.md) | develop via [#747](https://github.com/rsmbyk/multimedia-gkps-klender/pull/747) | 2026-12-14 |
 | [ITEM-315](./items/ITEM-315-confirmation-opener-disabled.md) | Confirmation buttons stay enabled while their dialog is open | Copy/Generate openers plus sidebar delete, preview mode switch and Media Library Remove lock while their confirmations are up; failed accepts stay disabled until close/reopen. Verse delete, OBS prompt and legacy Fomantic modals are out of scope | fix | P2 | M | [291](../specs/291-confirmation-opener-disabled/spec.md) | develop via [#745](https://github.com/rsmbyk/multimedia-gkps-klender/pull/745) | 2026-12-14 |
 | [ITEM-314](./items/ITEM-314-in-place-list-updates.md) | List add/edit/delete updates the row in place | A same-page save re-fetches the whole region and brings the stage placeholder back; the affected row should update, enter, flash or leave in place with no placeholder, bar or full repaint | feat | P1 | M | [293](../specs/293-in-place-list-updates/spec.md) | develop via [#744](https://github.com/rsmbyk/multimedia-gkps-klender/pull/744) | 2026-12-14 |
 | [ITEM-313](./items/ITEM-313-note-entry-limit-preview.md) | Note entry text limit, note modal preview removal, untruncated reading stage | The note form caps at 64 characters with client and server caps; the note's new/edit modal loses Preview (Save/Cancel only); the reading stage never clamps or previews a note, including old longer notes. | fix | P2 | S | [292](../specs/292-note-entry-limit-preview/spec.md) | develop via [#742](https://github.com/rsmbyk/multimedia-gkps-klender/pull/742) | 2026-12-14 |
