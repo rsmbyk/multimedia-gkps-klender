@@ -1357,19 +1357,36 @@
   if (drawerBackdrop) {
     drawerBackdrop.addEventListener('click', closeEverything);
   }
-  window.addEventListener('resize', function () {
+  /* Crossing-triggered, not every resize (spec 296 review): a height-only
+     resize — the software keyboard opening over a focused filter — must not
+     close the drawer it just opened. */
+  function onOverlayChange(event) {
     /* above the overlay width the menu has no drawer to be in */
-    if (!mqOverlay.matches && root.dataset.rail === 'open') closeRail();
+    if (!event.matches && root.dataset.rail === 'open') closeRail();
+  }
+  function onNarrowChange(event) {
     /* entering the phone width: the open columns become a drawer over the
        page, so the shell arrives on the page with nothing over it */
-    if (mqNarrow.matches && (root.dataset.nav !== 'closed' || root.dataset.ch === 'open'
-        || root.dataset.rail === 'open')) {
+    if (!event.matches) return;
+    if (root.dataset.nav !== 'closed' || root.dataset.ch === 'open'
+        || root.dataset.rail === 'open') {
       root.dataset.rail = 'closed';
       root.dataset.nav = 'closed';
       root.dataset.ch = 'closed';
       syncState();
     }
-  });
+  }
+  if (mqOverlay.addEventListener) {
+    mqOverlay.addEventListener('change', onOverlayChange);
+    mqNarrow.addEventListener('change', onNarrowChange);
+  } else {
+    var wasOverlay = mqOverlay.matches, wasNarrow = mqNarrow.matches;
+    window.addEventListener('resize', function () {
+      var overlayNow = mqOverlay.matches, narrowNow = mqNarrow.matches;
+      if (overlayNow !== wasOverlay) { onOverlayChange({matches: overlayNow}); wasOverlay = overlayNow; }
+      if (narrowNow !== wasNarrow) { onNarrowChange({matches: narrowNow}); wasNarrow = narrowNow; }
+    });
+  }
 
   panelCollapse.addEventListener('click', function () {
     if (activeSection === 'alkitab') {
