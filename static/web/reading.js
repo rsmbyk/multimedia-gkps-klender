@@ -1590,6 +1590,22 @@
       data.name = 'Media Library';
       return data;
     }
+    if (source.classList && source.classList.contains('result-row')) {
+      var title = source.querySelector('.result-row__title');
+      var meta = source.querySelector('.result-row__meta');
+      data.name = title ? title.textContent.trim() : '';
+      data.eyebrow = meta ? meta.textContent.trim() : '';
+      if (kind === 'service') data.eyebrow = 'Tata Ibadah';
+      if (kind === 'chapter') {
+        var match = data.name.match(/^(.*?)\s+(\d+):(\d+)(?::(\d+))?$/);
+        if (match) {
+          data.name = match[1].trim();
+          data.no = match[2];
+          data.eyebrow = match[4] ? 'vv ' + match[3] + '-' + match[4] : '';
+        }
+      }
+      return data;
+    }
     if (source.classList && source.classList.contains('rail__btn')) {
       var railName = source.querySelector('.rail__name');
       data.name = railName ? railName.textContent.trim() : source.getAttribute('aria-label') || '';
@@ -1623,6 +1639,32 @@
       data.no = shortCode ? shortCode.textContent.trim() : '';
     }
     return data;
+  }
+  /* The seed for an in-place refresh: the open page itself, not a generic bible. */
+  function refreshSeed() {
+    var read = document.getElementById('read');
+    var kind = read ? read.getAttribute('data-kind') : '';
+    function text(id) {
+      var el = document.getElementById(id);
+      return el ? el.textContent.trim() : '';
+    }
+    var name = text('readName');
+    var eyebrow = text('readEyebrow');
+    var no = text('readNo');
+    if (kind === 'song') return {kind: 'song', data: {name: name, eyebrow: eyebrow, no: no}};
+    if (kind === 'tatib') return {kind: 'service', data: {name: name, eyebrow: eyebrow, no: no}};
+    if (kind === 'bible') return {kind: 'chapter', data: {name: name, no: no, eyebrow: ''}};
+    if (kind === 'media-library') return {kind: 'media-library', data: {name: 'Media Library'}};
+    if (kind === 'results') return {kind: 'results', data: {name: name || 'Search', query: name}};
+    var path = window.location.pathname;
+    if (/\/search(\/|$)/.test(path)) {
+      var query = new window.URL(window.location.href).searchParams.get('q') || '';
+      return {kind: 'results', data: {name: query || 'Search', query: query}};
+    }
+    if (/\/media-library(\/|$)/.test(path)) {
+      return {kind: 'media-library', data: {name: 'Media Library'}};
+    }
+    return {kind: 'chapter', data: {name: name, no: no, eyebrow: eyebrow}};
   }
   function placeholderFor(kind, data) {
     var ph = document.createElement('div');
@@ -1873,11 +1915,13 @@
       cancelled: false, done: false,
       finish: null
     };
-    var seed = seedFrom(opts.source, kind);
+    var resolved = kind === 'refresh' ? refreshSeed() : null;
+    var seed = resolved ? resolved.data : seedFrom(opts.source, kind);
+    var placeholderKind = resolved ? resolved.kind : kind;
     sections.forEach(function (section) { barFor(section); });
     if (writes && !quiet) {
       stage.setAttribute('aria-busy', 'true');
-      stage.appendChild(placeholderFor(kind, seed));
+      stage.appendChild(placeholderFor(placeholderKind, seed));
       stage.classList.add('stage--destination-placeholder');
     }
     if (!quiet) lockItem(opts.source);
@@ -2355,7 +2399,11 @@
       var row = event.target.closest('.result-row');
       if (row && stage.contains(row)) {
         event.preventDefault();
-        navigate(row.href, { kind: 'result' });
+        var rowKind = row.dataset.kind === 'songs' ? 'song'
+          : row.dataset.kind === 'tatib' ? 'service'
+          : row.dataset.kind === 'bible' || row.dataset.kind === 'passage' ? 'chapter'
+          : 'result';
+        navigate(row.href, { kind: rowKind, source: row });
       }
     });
     stage.addEventListener('submit', function (event) {

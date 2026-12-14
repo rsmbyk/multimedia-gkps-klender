@@ -257,6 +257,7 @@
   }
   function render() {
     var list = $('mediaFileList');
+    page.querySelectorAll('#mediaFileList [data-skeleton]').forEach(function (row) { row.remove(); });
     var shown = files.filter(function (file) { return (!types.size || types.has(file.family)) && (!unusedOnly || uses && !(uses[file.sha256] || []).length); });
     shown.sort(function (a, b) { return sort.startsWith('size') ? (sort.endsWith('desc') ? b.size - a.size : a.size - b.size) : (sort.endsWith('desc') ? b.uploaded_at.localeCompare(a.uploaded_at) : a.uploaded_at.localeCompare(b.uploaded_at)); });
     $('mediaResultCount').textContent = shown.length + ' of ' + files.length + ' files shown';
@@ -572,12 +573,8 @@
      companion's status/files and the service references have all arrived. */
   $('mediaResultCount').textContent = 'Loading files…';
   var empty = $('mediaEmpty');
+  empty.hidden = true;
   empty.textContent = '';
-  var spinner = node('span', 'media-library__loading-spinner');
-  spinner.setAttribute('aria-hidden', 'true');
-  empty.appendChild(spinner);
-  empty.appendChild(document.createTextNode('Loading files on this computer…'));
-  empty.hidden = false;
   refresh();
   document.addEventListener('media:status', function (event) {
     if (!page.isConnected) return;

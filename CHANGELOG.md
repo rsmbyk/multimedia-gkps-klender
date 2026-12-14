@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Media Library list no longer blinks on idle polls.** The companion's 2-second status poll no longer rebuilds the file list when nothing changed, so the rows stop repainting twice a second and hover and keyboard focus survive the poll. (spec 283, ITEM-306)
 - **Share online works for every local file.** A Media Library file the server has never registered — one no saved entry referenced — now registers at share time and uploads instead of failing with a JSON parse error, and every share refusal is answered in plain words. (spec 285, ITEM-307)
 - **Note entries are capped at 64 and never previewed on the stage.** A note's form caps at 64 characters (client and server), its new/edit modal has no Preview (Save/Cancel only), and the reading stage never clamps or previews a note, including notes stored longer than 64; other entry kinds keep their clamp/Preview. (spec 292, ITEM-313)
+- **One placeholder per destination, however it is requested.** An in-page refresh, sidebar/rail click, search-result click or direct Media Library open now shows the destination's own placeholder — chapter, song, service, results or the same three file-row skeletons — seeded from the destination, never a generic Bible skeleton; a save-triggered update stays placeholder-free. (spec 295, ITEM-316)
 
 ### Changed
 

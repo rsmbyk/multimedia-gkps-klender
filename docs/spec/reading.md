@@ -2145,6 +2145,23 @@ write is pending. A polite, pre-rendered status region SHALL announce opening an
 each; focus SHALL not be moved by the announcement. (spec 243; modified 2026-12-14 by
 `293-in-place-list-updates`)
 
+An in-place refresh of an open chapter, song or service page SHALL resolve that page's kind
+and seed from the current `#read` content and URL, so the placeholder matches the click that
+opened it. A search-result click SHALL pass the row's own kind and seed: a song row uses the
+song anatomy with its title and eyebrow, a service row uses the Tata Ibadah anatomy with the
+service name, and a passage row uses the chapter/passage anatomy with the reference parsed
+into book and chapter. A refresh that writes the stage SHALL use the same anatomy and seed as
+the click that opened the destination. (spec 295)
+
+#### Scenario: an in-place refresh
+- WHEN an open chapter, song or service page is refreshed in place
+- THEN the placeholder is that page's own anatomy and seed, not a generic Bible skeleton
+
+#### Scenario: a search-result click
+- WHEN a song, service or passage result row is clicked
+- THEN the placeholder uses that row's kind — song, Tata Ibadah or chapter — seeded with the
+  row's title/meta or parsed reference
+
 #### Scenario: a rail click with both lists open
 - WHEN a rail section is fetched slowly while both sidebars are open
 - THEN that rail icon dims, both list tops show a bar, and the reading page keeps its current content
@@ -2197,9 +2214,11 @@ the placeholder. A later page-writing click SHALL cancel the in-flight fetch and
 and placeholder, following R61. On failure into a full page load the pending state SHALL remain
 until unload. A polite status region SHALL announce opening and settlement once each without moving
 focus, and reduced motion SHALL stop the bar's sweep while keeping the lock and placeholder text.
-On a direct Media Library load that bypasses the rail placeholder, the result count and empty slot
-SHALL show a loading line with a small spinner centred above the text until the companion status/files and service
-references resolve, then render once with the spinner removed. While a destination placeholder is shown, the previous stage content — search home,
+On a direct Media Library open that bypasses the rail placeholder, the list SHALL show the same
+three identical `.media-library__file` skeleton rows (icon, name, meta, unused line and two action
+bars) and the result count SHALL read “Loading files…” until the companion status/files and service
+references resolve, then render once with the skeletons replaced and the count set to the real total;
+no spinner or loading line in the empty slot is shown while the skeletons are up. While a destination placeholder is shown, the previous stage content — search home,
 search results or reading article — SHALL be hidden rather than left visible below a shorter
 skeleton. (spec 245)
 
@@ -2219,6 +2238,11 @@ skeleton. (spec 245)
 #### Scenario: arrival and supersede
 - WHEN the page paints, or another tile is clicked while one is pending
 - THEN all pending state clears or retargets, and the arriving tile becomes current
+
+#### Scenario: a direct Media Library open
+- WHEN `/media-library/` opens directly while the companion status/files and references are slow
+- THEN the list shows three identical skeleton file rows and the count reads “Loading files…”
+  with no spinner in the empty slot, and the real rows replace them once the data resolves
 
 ### R63 — Media Library is a destination, not a reading section
 
@@ -2996,3 +3020,41 @@ destination keeps R61/R62 pending state. (spec 293)
 #### Scenario: reduced motion
 - WHEN a row is added, edited or deleted under `prefers-reduced-motion: reduce`
 - THEN the change applies instantly with no enter, exit or slide travel
+
+### R86 — One placeholder per destination, however it is requested
+
+A destination's pending placeholder SHALL be chosen from the destination kind and its known seed,
+never from the request method. An in-page refresh of an open chapter, song, service, search-result
+set or Media Library page SHALL resolve that page's kind and seed from the current `#read` content
+and URL, so its placeholder matches the click or refresh that opened it. A search-result click SHALL
+pass the row's own kind and seed: a song row uses the song anatomy with its title and eyebrow, a
+service row uses the Tata Ibadah anatomy with the service name, and a passage row uses the
+chapter/passage anatomy with the reference parsed into book and chapter. A direct Media Library open
+SHALL render the same three skeleton file rows, with the same classes and content offsets, as the rail
+placeholder. The same destination reached by any two user-initiated in-page methods SHALL produce the
+same placeholder classes, seed text and content offsets at a given viewport. A save-triggered refresh
+SHALL remain quiet: no lock, bar, `aria-busy`, placeholder or announcement. On settlement, failure and
+supersede the lock, bar, `aria-busy` and placeholder SHALL clear or retarget; a full-page fallback keeps
+the pending state until unload. Reduced motion SHALL stop the bar sweep while keeping the pending
+state. No endpoint, schema, permission, navigation-destination or save/update behaviour changes.
+(spec 295)
+
+#### Scenario: an in-place refresh
+- WHEN an open chapter, song, service or search-results page is refreshed in place
+- THEN the placeholder is that page's own anatomy and seed, not a generic Bible skeleton
+
+#### Scenario: a search-result click
+- WHEN a song, service or passage result row is clicked
+- THEN the placeholder uses that row's kind — song, Tata Ibadah or chapter — seeded with the row's
+  title/meta or parsed reference
+
+#### Scenario: a direct Media Library open versus the rail
+- WHEN `/media-library/` opens directly and the Media Library rail tile is clicked
+- THEN both show the same three skeleton file-row classes and content offsets, and the count reads
+  “Loading files…” until the data resolves
+
+#### Scenario: supersede, failure and reduced motion
+- WHEN a second fetch starts while one is pending, a fetch fails, or the user prefers reduced motion
+- THEN the pending state retargets or clears on settlement, a failed fetch falls back to a full page
+  load with the pending state until unload, and the bar does not sweep while the lock, `aria-busy`,
+  skeleton and seed text remain

@@ -288,24 +288,10 @@ class NavigationPendingTests(StaticLiveServerTestCase):
         try:
             slow_network(page, latency=1500)
             page.goto(self.live_server_url + '/media-library/', wait_until='commit')
+            expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(3, timeout=8000)
             expect(page.locator('#mediaResultCount')).to_have_text('Loading files…', timeout=8000)
-            expect(page.locator('#mediaEmpty')).to_contain_text(
-                'Loading files on this computer…', timeout=8000)
-            spinner = page.locator('#mediaEmpty .media-library__loading-spinner')
-            expect(spinner).to_be_visible(timeout=8000)
-            self.assertEqual(spinner.evaluate('(e) => getComputedStyle(e).animationDuration'), '0.8s')
-            self.assertEqual(spinner.evaluate('(e) => getComputedStyle(e).display'), 'block')
-            above = page.evaluate("""() => {
-              const spinner = document.querySelector('#mediaEmpty .media-library__loading-spinner');
-              const range = document.createRange();
-              range.selectNodeContents(document.getElementById('mediaEmpty'));
-              const nodes = Array.from(document.getElementById('mediaEmpty').childNodes)
-                .filter(n => n.nodeType === Node.TEXT_NODE);
-              if (!nodes.length) return false;
-              range.selectNode(nodes[0]);
-              return spinner.getBoundingClientRect().bottom <= range.getBoundingClientRect().top;
-            }""")
-            self.assertTrue(above, 'spinner must sit above the loading text')
+            self.assertTrue(page.locator('#mediaEmpty').is_hidden())
+            expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(0, timeout=8000)
             expect(page.locator('#mediaResultCount')).to_contain_text('files shown', timeout=8000)
             self.assertEqual(page.locator('#mediaEmpty .media-library__loading-spinner').count(), 0)
         finally:
