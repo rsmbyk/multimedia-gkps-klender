@@ -9,7 +9,7 @@ keep the button disabled until the dialog is closed?" — owner request
 2026-12-14, followed by "read the repo docs and processes again and redo it
 properly" and the Gate 2 note "can you also look for buttons with similar
 behavior and apply it to them?" (scope: design-system confirmations only).
-**Demand**: `ITEM-313` (Ready from Gate 1; returns to Specify on the Gate 2
+**Demand**: `ITEM-315` (Ready from Gate 1; returns to Specify on the Gate 2
 scope change, SDD-25)
 **Capability**: `new: reading/R86` — confirmation buttons hold their disabled
 state until the dialog closes. Contexts already specified (otherwise
