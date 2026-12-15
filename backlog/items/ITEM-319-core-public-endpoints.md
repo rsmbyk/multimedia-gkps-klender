@@ -1,6 +1,6 @@
 ---
 id: ITEM-319
-status: in-progress
+status: in-review
 title: 'Core public operational and discovery endpoints'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-15
 updated: 2026-12-15
 spec: specs/297-core-public-endpoints
 branch: feat/297-core-public-endpoints
-pr:
+pr: 752
 issue: 751
 closed_at:
 closed_reason:
