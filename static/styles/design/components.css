@@ -4558,6 +4558,21 @@ li.gkps-pending-row [data-editor-delete] {
      (audit D5 — the frame is overflow:hidden at desktop heights). */
   .editor:has([data-editor-size="large"]) .editor__content { overflow-y: auto; }
   .editor:has([data-editor-size="large"]) [data-editor-grow] textarea { min-height: 8rem; }
+  /* The frame's flex chain carries min-height:0 at desktop heights so the
+     grow field and drop zone absorb slack; at phone heights that let
+     them shrink below their own minimums (textarea 8rem, drop 270px)
+     and paint over the title field and actions when the keyboard took
+     half the screen (owner screenshots). Auto minimums on the chain
+     make the content taller than the box instead, and the scroller
+     above takes the overflow — grow/panel still absorb slack when the
+     screen is tall enough. */
+  .editor:has([data-editor-size="large"]) .editor__body,
+  .editor:has([data-editor-size="large"]) .editor__form,
+  .editor:has([data-editor-size="large"]) [data-editor-grow],
+  .editor:has([data-editor-size="large"]) .media-entry__panel { min-height: auto; }
+  /* The library panel keeps its own internal scroll; only a floor joins
+     the modal's natural height, not the whole list's. */
+  .editor:has([data-editor-size="large"]) .media-entry__panel--library { min-height: 10rem; }
   /* Editor text at 16px on phone: iOS Safari zooms into smaller inputs. */
   .editor input, .editor textarea, .editor select { font-size: 16px; }
 }

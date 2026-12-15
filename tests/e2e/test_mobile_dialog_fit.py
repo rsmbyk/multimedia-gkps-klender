@@ -88,18 +88,31 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
             self.assertLessEqual(m['save']['bottom'], m['vh'] - 4, (label, 'save clipped', m))
         return m
 
-    def assert_fields_inside(self, label):
-        clipped = self.page.evaluate("""() => {
-          const dlg = document.querySelector('#editorModal');
-          const db = dlg.getBoundingClientRect();
-          const els = [...dlg.querySelectorAll(
-            '.editor__field, .media-entry__tabs, .media-entry__drop, .editor__title')];
-          return els.filter((el) => {
+    def assert_no_overlap(self, selectors, label):
+        overlaps = self.page.evaluate("""(sels) => {
+          const rects = sels.map((sel) => {
+            const el = document.querySelector(sel);
+            if (!el || el.hidden) return null;
             const r = el.getBoundingClientRect();
-            return r.height > 0 && (r.bottom > db.bottom + 1 || r.top < db.top - 1);
-          }).map((el) => el.className);
+            return r.height > 0 ? {sel, top: r.top, bottom: r.bottom} : null;
+          }).filter(Boolean);
+          const bad = [];
+          for (let i = 1; i < rects.length; i++) {
+            if (rects[i].top < rects[i - 1].bottom - 1) {
+              bad.push([rects[i - 1].sel, rects[i].sel,
+                        Math.round(rects[i - 1].bottom - rects[i].top)]);
+            }
+          }
+          return bad;
+        }""", selectors)
+        self.assertEqual(overlaps, [], (label, 'stacked blocks overlap', overlaps))
+
+    def scroll_editor_to_bottom(self):
+        self.page.evaluate("""() => {
+          const c = document.querySelector('#editorModal .editor__content');
+          c.scrollTop = c.scrollHeight;
         }""")
-        self.assertEqual(clipped, [], (label, 'fields clipped by dialog box', clipped))
+        self.page.wait_for_timeout(300)
 
     def close_editor(self):
         # Escape may first close an open picker menu, or raise the leave
@@ -117,13 +130,20 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_function(
             "() => !document.querySelector('#editorModal')?.open")
 
+    TEXT_BLOCKS = ['.editor__title', '.editor__screen-mode-wrap',
+                   '[data-editor-grow] textarea', '.editor__actions']
+    MEDIA_BLOCKS = ['.editor__title', '.media-entry__tabs', '.media-entry__drop',
+                    'form[data-entry-form="media"] > .editor__field',
+                    '.editor__actions']
+
     def test_large_text_dialog_fits_at_phone_sizes(self):
         self.open_service(self.empty)
         for width, height in ((390, 844), (320, 568)):
             self.page.set_viewport_size({'width': width, 'height': height})
             self.click_opener('text')
+            self.assert_no_overlap(self.TEXT_BLOCKS, f'text {width}x{height}')
+            self.scroll_editor_to_bottom()
             self.assert_fits('#editorModal', f'text {width}x{height}')
-            self.assert_fields_inside(f'text {width}x{height}')
             self.close_editor()
 
     def test_large_media_dialog_fits_at_phone_sizes(self):
@@ -131,8 +151,26 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         for width, height in ((390, 844), (320, 568)):
             self.page.set_viewport_size({'width': width, 'height': height})
             self.click_opener('media')
+            self.assert_no_overlap(self.MEDIA_BLOCKS, f'media {width}x{height}')
+            self.scroll_editor_to_bottom()
             self.assert_fits('#editorModal', f'media {width}x{height}')
-            self.assert_fields_inside(f'media {width}x{height}')
+            self.close_editor()
+
+    def test_large_dialogs_do_not_overlap_at_keyboard_height(self):
+        # Owner screenshots: with the keyboard up (~half the screen) the
+        # textarea/drop zone painted over the title field and action bar
+        # instead of the modal scrolling. At 420px tall the stacked
+        # blocks must not overlap, and Save must be reachable by
+        # scrolling the dialog's own content.
+        self.open_service(self.empty)
+        self.page.set_viewport_size({'width': 390, 'height': 420})
+        for kind, blocks in (('text', self.TEXT_BLOCKS), ('media', self.MEDIA_BLOCKS)):
+            self.click_opener(kind)
+            self.page.locator('#editorModal input').first.focus()
+            self.page.wait_for_timeout(300)
+            self.assert_no_overlap(blocks, f'{kind} keyboard height')
+            self.scroll_editor_to_bottom()
+            self.assert_fits('#editorModal', f'{kind} keyboard height')
             self.close_editor()
 
     def test_compact_passage_dialog_fits_at_phone_sizes(self):
