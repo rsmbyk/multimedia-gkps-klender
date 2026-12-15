@@ -765,11 +765,43 @@
         hideMenu();
       }
     });
+    /* Touch presses choose on the press itself (owner's phone): some
+       browsers spend the first click after a layer opens on focus and
+       deliver none for it, leaving the tap dead in the open menu. A clean
+       press (down+up on the same option, without scrolling) chooses on
+       pointerup; the click following a delivered tap is then ignored for
+       that press. Mouse and keyboard keep the plain click path. */
+    var pressOption = null, pressX = 0, pressY = 0;
+    var pressFiredOption = null, pressFiredAt = 0;
+    list.addEventListener('pointerdown', function (event) {
+      if (event.pointerType === 'mouse') return;
+      var option = event.target.closest && event.target.closest(config.optionSelector);
+      if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+      event.preventDefault();
+      pressOption = option;
+      pressX = event.clientX;
+      pressY = event.clientY;
+    });
+    list.addEventListener('pointermove', function (event) {
+      if (pressOption && (Math.abs(event.clientX - pressX) > 10 ||
+                          Math.abs(event.clientY - pressY) > 10)) pressOption = null;
+    });
+    list.addEventListener('pointerup', function (event) {
+      if (event.pointerType === 'mouse' || !pressOption) return;
+      var option = pressOption;
+      pressOption = null;
+      if (Math.abs(event.clientX - pressX) > 10 ||
+          Math.abs(event.clientY - pressY) > 10) return;
+      pressFiredOption = option;
+      pressFiredAt = Date.now();
+      config.choose(option);
+    });
+    list.addEventListener('pointercancel', function () { pressOption = null; });
     list.addEventListener('click', function (event) {
       var option = event.target.closest(config.optionSelector);
-      if (option && !option.disabled && !option.hidden && list.contains(option)) {
-        config.choose(option);
-      }
+      if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+      if (option === pressFiredOption && Date.now() - pressFiredAt < 800) return;
+      config.choose(option);
     });
 
     return { refresh: refresh, show: showMenu, hide: hideMenu };
@@ -857,14 +889,46 @@
       var picker = control.closest('.editor__picker');
       var list = picker && picker.querySelector('[data-picker-options]');
       if (!list) return;
-      list.addEventListener('click', function (event) {
-        var item = event.target.closest('[data-picker-option]');
-        if (!item || !list.contains(item) || control.disabled) return;
-        event.preventDefault();
+      function chooseItem(item) {
         control.value = item.dataset.value;
         renderRangeControl(control);
         closeMenus(scope, false);
         control.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      /* Same press-to-choose as the combos (owner's phone): a clean touch
+         press on a tile chooses even when no click is ever delivered. */
+      var pressItem = null, pressX = 0, pressY = 0;
+      var pressFiredItem = null, pressFiredAt = 0;
+      list.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse') return;
+        var item = event.target.closest && event.target.closest('[data-picker-option]');
+        if (!item || !list.contains(item) || control.disabled) return;
+        event.preventDefault();
+        pressItem = item;
+        pressX = event.clientX;
+        pressY = event.clientY;
+      });
+      list.addEventListener('pointermove', function (event) {
+        if (pressItem && (Math.abs(event.clientX - pressX) > 10 ||
+                          Math.abs(event.clientY - pressY) > 10)) pressItem = null;
+      });
+      list.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressItem) return;
+        var item = pressItem;
+        pressItem = null;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        pressFiredItem = item;
+        pressFiredAt = Date.now();
+        chooseItem(item);
+      });
+      list.addEventListener('pointercancel', function () { pressItem = null; });
+      list.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-picker-option]');
+        if (!item || !list.contains(item) || control.disabled) return;
+        if (item === pressFiredItem && Date.now() - pressFiredAt < 800) return;
+        event.preventDefault();
+        chooseItem(item);
       });
     }
 

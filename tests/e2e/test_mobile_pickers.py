@@ -98,6 +98,26 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.page.locator('#entry-chapter-trigger').tap()
         self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
 
+    def test_book_option_press_without_click_still_chooses(self):
+        # Owner's phone: tapping a book in the open dropdown neither
+        # selected it nor closed the menu — its browser spends the first
+        # click after a layer opens on focus and delivers none. A clean
+        # press (down+up, no click follows) must still choose.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.locator('#entry-book-menu .editor__songoption--book').first.evaluate(
+            """el => {
+              const r = el.getBoundingClientRect();
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+                         pointerId: 9, isPrimary: true, button: 0, buttons: 1};
+              el.dispatchEvent(new PointerEvent('pointerdown', o));
+              el.dispatchEvent(new PointerEvent('pointerup', {...o, buttons: 0}));
+            }""")
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
+        self.assertEqual(
+            self.page.locator('#entry-book-search').input_value(), 'Yohanes')
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
