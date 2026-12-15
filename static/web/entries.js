@@ -802,6 +802,7 @@
       pickerLog('LPD t=' + event.pointerType + ' ' + pickerTargetDesc(event.target));
       if (event.pointerType === 'mouse') return;
       var option = event.target.closest && event.target.closest(config.optionSelector);
+      pickerLog('LPD option=' + (option ? pickerTargetDesc(option) : 'null') + ' hidden=' + (option && option.hidden) + ' disabled=' + (option && option.disabled) + ' inList=' + (option && list.contains(option)));
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
       event.preventDefault();
       pressOption = option;
@@ -810,7 +811,10 @@
     });
     list.addEventListener('pointermove', function (event) {
       if (pressOption && (Math.abs(event.clientX - pressX) > 10 ||
-                          Math.abs(event.clientY - pressY) > 10)) pressOption = null;
+                          Math.abs(event.clientY - pressY) > 10)) {
+        pickerLog('LPMOVE-CANCEL dx=' + (event.clientX - pressX) + ' dy=' + (event.clientY - pressY));
+        pressOption = null;
+      }
     });
     function chooseOnce(option) {
       pickerLog('CHOOSE ' + pickerTargetDesc(option) + ' guard=' + (option === pressFiredOption && Date.now() - pressFiredAt < 800));
@@ -833,7 +837,7 @@
           Math.abs(event.clientY - pressY) > 10) return;
       chooseOnce(option);
     });
-    list.addEventListener('pointercancel', function () { pressOption = null; });
+    list.addEventListener('pointercancel', function () { pickerLog('LPCANCEL press=' + (pressOption ? pickerTargetDesc(pressOption) : 'none')); pressOption = null; });
     /* Retargeted releases (owner's phone): the lift can land on the menu
        surface instead of the option, so the list never sees it. The menu
        level and the touch pair below trust the option recorded at
@@ -899,7 +903,9 @@
         pickerLog('DOCPD t=' + event.pointerType + ' ' + event.clientX + ',' + event.clientY + ' tgt=' + pickerTargetDesc(event.target));
         if (!docAlive() || event.pointerType === 'mouse' ||
             menu.hidden || menu.classList.contains('closing')) return;
-        if (docDown(event.clientX, event.clientY)) event.preventDefault();
+        var docOk = docDown(event.clientX, event.clientY);
+        pickerLog('DOCPD resolved=' + docOk + ' press=' + (docPress ? pickerTargetDesc(docPress.option) : 'none'));
+        if (docOk) event.preventDefault();
       }
       function onDocPointerUp(event) {
         pickerLog('DOCPU t=' + event.pointerType + ' press=' + (docPress ? pickerTargetDesc(docPress.option) : 'none'));
@@ -936,6 +942,7 @@
     list.addEventListener('click', function (event) {
       pickerLog('CLICK ' + pickerTargetDesc(event.target));
       var option = event.target.closest(config.optionSelector);
+      pickerLog('CLICKCHK option=' + (option ? pickerTargetDesc(option) : 'null') + ' hidden=' + (option && option.hidden) + ' disabled=' + (option && option.disabled) + ' inList=' + (option && list.contains(option)));
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
       chooseOnce(option);
     });
