@@ -39,6 +39,17 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
             title='Pembuka', text='Isi pembuka template.')
+        self.sep_service = tatib.TataIbadah.objects.create(
+            name='Ibadah Pemisah', date=date(2026, 12, 27),
+            kind=TataIbadahKind.SERVICE, is_active=True)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.sep_service, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
+            title='Satu', text='Bagian satu.')
+        tatib.ServiceEntry.objects.create(
+            tatib=self.sep_service, kind=tatib.ServiceEntryKind.SECTION_BREAK, order_number=2)
+        tatib.ServiceEntry.objects.create(
+            tatib=self.sep_service, kind=tatib.ServiceEntryKind.TEXT, order_number=3,
+            title='Dua', text='Bagian dua.')
 
         self._playwright = sync_playwright().start()
         try:
@@ -78,6 +89,22 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         expect(sheet).to_contain_text('Preview')
         expect(sheet).to_contain_text('Edit')
         expect(sheet).to_contain_text('Delete')
+
+    def test_entry_edit_action_opens_its_editor(self):
+        self.open_service(self.service)
+        self.page.locator('.tatib__item[data-entry-pk]').first.locator('.tatib__tx').tap()
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.locator('#actionSheet [data-sheet-action]', has_text='Edit').tap()
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+
+    def test_section_separator_rules_hidden_on_phone(self):
+        self.open_service(self.sep_service)
+        disp = self.page.evaluate("""() => {
+          const el = document.querySelector('.tatib__eos');
+          return {before: getComputedStyle(el, '::before').display,
+                  after: getComputedStyle(el, '::after').display};
+        }""")
+        self.assertEqual(disp, {'before': 'none', 'after': 'none'}, disp)
 
     def test_title_link_still_jumps(self):
         self.open_service(self.service)

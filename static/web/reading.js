@@ -2741,6 +2741,7 @@
         if (run) run();
       }
       btn.addEventListener('click', fireAction);
+      btn._fireAction = fireAction;
       /* Some mobile browsers spend the first tap after a modal dialog
          opens on dialog focus and deliver no click for it — the same
          behaviour behind the backdrop needing two taps. A clean touch
@@ -2751,6 +2752,12 @@
       var pressX = 0, pressY = 0, pressed = false;
       btn.addEventListener('pointerdown', function (event) {
         if (event.pointerType === 'mouse') return;
+        /* Cancel the gesture's compatibility mouse events at the source:
+           the press itself (pointerup) is the trigger, and a synthesized
+           click dispatched after the sheet closes would otherwise be
+           hit-tested against whatever now sits under the finger — entry
+           editors could be raced or closed by it on the owner's phone. */
+        event.preventDefault();
         pressed = true;
         pressX = event.clientX;
         pressY = event.clientY;
@@ -2782,20 +2789,58 @@
        deliver no click; a clean press (down+up both on the backdrop itself)
        closes on that first tap regardless (owner device review). */
     var sheetPressOnBackdrop = false;
+    var sheetPressBtn = null, sheetPressX = 0, sheetPressY = 0;
     sheetEl.addEventListener('pointerdown', function (event) {
       sheetPressOnBackdrop = event.target === sheetEl;
+      if (sheetPressOnBackdrop) {
+        /* Cancel this gesture's compatibility mouse events: closing on
+           pointerup would otherwise let the browser hit-test the
+           synthesized mousedown/click against the control the backdrop
+           covered — its pressed wash showed, and its click could fire
+           (owner's phone). The pointerup handler below still closes. */
+        event.preventDefault();
+        sheetPressBtn = null;
+      } else {
+        sheetPressBtn = (event.target.closest &&
+          event.target.closest('[data-sheet-action]')) || null;
+        sheetPressX = event.clientX;
+        sheetPressY = event.clientY;
+      }
+    });
+    sheetEl.addEventListener('pointermove', function (event) {
+      if (sheetPressBtn && (Math.abs(event.clientX - sheetPressX) > 10 ||
+                            Math.abs(event.clientY - sheetPressY) > 10)) {
+        sheetPressBtn = null;  /* scrolling the sheet, not pressing */
+      }
     });
     sheetEl.addEventListener('pointerup', function (event) {
       if (sheetPressOnBackdrop && event.target === sheetEl) {
-        /* Closing here, before the synthesized click is dispatched, would
-           let that click land on whatever the backdrop covered — the
-           control underneath fired too (owner's phone). Arm the same
-           time-boxed swallow used for hold releases so the following
-           click is eaten instead. */
+        /* Belt and braces for browsers that synthesize the click anyway:
+           arm the time-boxed swallow so it is eaten, not delivered below.
+           A fresh pointerdown clears it (see the document handler). */
         armClickSuppression();
         closeSheet();
+      } else if (sheetPressBtn && event.pointerType !== 'mouse') {
+        /* Fallback for browsers that retarget the release to the dialog
+           when it closes mid-press: resolve the button at the lift point
+           and fire it if it is the one that was pressed. The button's own
+           pointerup handler normally beats this; the once-only guard in
+           fireAction makes a second arrival harmless. */
+        var btn = event.target.closest &&
+          event.target.closest('[data-sheet-action]');
+        if (!btn) {
+          var atPoint = document.elementFromPoint(event.clientX, event.clientY);
+          btn = atPoint && atPoint.closest &&
+            atPoint.closest('[data-sheet-action]');
+        }
+        if (btn === sheetPressBtn && btn._fireAction) btn._fireAction();
       }
       sheetPressOnBackdrop = false;
+      sheetPressBtn = null;
+    });
+    sheetEl.addEventListener('pointercancel', function () {
+      sheetPressOnBackdrop = false;
+      sheetPressBtn = null;
     });
     sheetEl.addEventListener('close', function () {
       var opener = sheetOpener;
@@ -2814,6 +2859,16 @@
       if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
       event.preventDefault();
       event.stopPropagation();
+    }
+  }, true);
+  /* A fresh press is always deliberate: clear any armed swallow when one
+     lands, so it can only ever eat the pending synthesized click from the
+     gesture that armed it (dispatched before any new press), never the
+     tap the user actually means next. */
+  document.addEventListener('pointerdown', function () {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
     }
   }, true);
 

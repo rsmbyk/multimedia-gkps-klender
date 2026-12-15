@@ -199,6 +199,48 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_selector('#actionSheet[open]', state='detached')
         session.detach()
 
+    def test_real_touch_backdrop_tap_leaks_no_events_underneath(self):
+        # Owner's phone: dismissing via the scrim showed the pressed effect
+        # on the control underneath (compat mouse events hit-tested after
+        # the dialog closed). No pointer/mouse event may reach the tile,
+        # and a deliberate tap right after dismissal must still work.
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        bx, by = self.centre(row)
+        session = self.page.context.new_cdp_session(self.page)
+
+        def touch(typ, tx, ty):
+            points = [{'x': tx, 'y': ty, 'id': 1}] if typ != 'touchEnd' else []
+            session.send('Input.dispatchTouchEvent',
+                         {'type': typ, 'touchPoints': points})
+
+        touch('touchStart', bx, by)
+        self.page.wait_for_timeout(700)
+        touch('touchEnd', bx, by)
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.evaluate("""() => {
+          window.__tileEvents = {pointerdown: 0, mousedown: 0, click: 0};
+          const panel = document.getElementById('panelBody');
+          ['pointerdown', 'mousedown', 'click'].forEach((name) => {
+            panel.addEventListener(name, (e) => {
+              if (e.target.closest('.book')) window.__tileEvents[name]++;
+            });
+          });
+        }""")
+        touch('touchStart', bx, by)
+        touch('touchEnd', bx, by)
+        self.page.wait_for_selector('#actionSheet[open]', state='detached')
+        self.page.wait_for_timeout(400)
+        leaked = self.page.evaluate("() => window.__tileEvents")
+        self.assertEqual(leaked, {'pointerdown': 0, 'mousedown': 0, 'click': 0}, leaked)
+        # a deliberate tap immediately afterwards still activates the tile
+        touch('touchStart', bx, by)
+        touch('touchEnd', bx, by)
+        self.page.wait_for_timeout(400)
+        after = self.page.evaluate("() => window.__tileEvents")
+        self.assertGreaterEqual(after['pointerdown'], 1, after)
+        session.detach()
+
     def test_sheet_header_breathes_and_actions_have_icons(self):
         self.open_kidung()
         self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
@@ -211,10 +253,15 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
           const firstAction = document.querySelector('#sheetActions .sheet__action');
           const icon = firstAction && firstAction.querySelector('svg');
           const ir = icon ? icon.getBoundingClientRect() : null;
+          const sub = document.getElementById('sheetSub');
+          const subBottom = sub && !sub.hidden ? sub.getBoundingClientRect().bottom : tr.bottom;
+          const actTop = firstAction ? firstAction.getBoundingClientRect().top : tr.bottom;
           return {titleTopGap: Math.round(tr.top - sheet.top),
+                  belowGap: Math.round(actTop - subBottom),
                   iconW: ir ? Math.round(ir.width) : 0};
         }""")
-        self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
+        self.assertGreaterEqual(geo['titleTopGap'], 48, geo)
+        self.assertGreaterEqual(geo['belowGap'], 18, geo)
         self.assertGreaterEqual(geo['iconW'], 16, geo)
         # no close button in the header: the scrim tap dismisses (owner review)
         expect(self.page.locator('#sheetClose')).to_have_count(0)
