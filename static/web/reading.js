@@ -2732,6 +2732,21 @@
     sheetEl.addEventListener('click', function (event) {
       if (event.target === sheetEl) closeSheet();
     });
+    /* Some mobile browsers spend the first backdrop tap on dialog focus and
+       deliver no click; a clean press (down+up both on the backdrop itself)
+       closes on that first tap regardless (owner device review). */
+    var sheetPressOnBackdrop = false;
+    sheetEl.addEventListener('pointerdown', function (event) {
+      sheetPressOnBackdrop = event.target === sheetEl;
+    });
+    sheetEl.addEventListener('pointerup', function (event) {
+      if (sheetPressOnBackdrop && event.target === sheetEl) closeSheet();
+      sheetPressOnBackdrop = false;
+    });
+    var sheetCloseBtn = document.getElementById('sheetClose');
+    if (sheetCloseBtn) {
+      sheetCloseBtn.addEventListener('click', function () { closeSheet(); });
+    }
     sheetEl.addEventListener('close', function () {
       var opener = sheetOpener;
       sheetOpener = null;
@@ -2802,10 +2817,14 @@
     var title = nameEl ? nameEl.textContent.trim() : (link ? link.textContent.trim() : '');
     var subEl = li.querySelector('.book__s');
     var actions = [];
+    function btnIcon(btn) {
+      var svg = btn && btn.querySelector('svg');
+      return svg ? svg.outerHTML : '';
+    }
     if (editBtn) {
       var kind = editBtn.getAttribute('data-editor-open') || '';
       actions.push({
-        kind: 'edit', label: 'Edit ' + (SHEET_NOUNS[kind] || 'item'),
+        kind: 'edit', label: 'Edit ' + (SHEET_NOUNS[kind] || 'item'), iconSvg: btnIcon(editBtn),
         run: function () { editBtn.click(); }
       });
     }
@@ -2813,6 +2832,7 @@
       var dkind = deleteBtn.getAttribute('data-editor-delete') || '';
       actions.push({
         kind: 'delete', danger: true, label: 'Delete ' + (SHEET_NOUNS[dkind] || 'item'),
+        iconSvg: btnIcon(deleteBtn),
         run: function () { deleteBtn.click(); }
       });
     }

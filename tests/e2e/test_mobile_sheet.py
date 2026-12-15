@@ -135,9 +135,8 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('#actionSheet[open]')).to_be_visible()
         self.page.keyboard.press('Escape')
         expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
-        focused = self.page.evaluate(
-            "() => { const a = document.activeElement; return a && a.classList.contains('book'); }")
-        self.assertTrue(focused)
+        self.page.wait_for_function(
+            "() => document.activeElement?.classList?.contains('book') === true")
 
     def test_hold_on_song_row_opens_sheet_and_tap_navigates(self):
         self.open_kidung()
@@ -176,6 +175,49 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         self.open_kidung()
         self.page.locator('#panelBody .book', has_text='Buku Ende').tap()
         self.page.wait_for_selector('#chList .songrow')
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+
+    def test_real_touch_hold_then_single_scrim_tap_closes(self):
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        x, y = self.centre(row)
+        session = self.page.context.new_cdp_session(self.page)
+
+        def touch(typ, tx, ty):
+            points = [{'x': tx, 'y': ty, 'id': 1}] if typ != 'touchEnd' else []
+            session.send('Input.dispatchTouchEvent',
+                         {'type': typ, 'touchPoints': points})
+
+        touch('touchStart', x, y)
+        self.page.wait_for_timeout(700)
+        touch('touchEnd', x, y)
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.assertTrue(self.page.url.endswith('/songs/'))
+        # one tap on the scrim above the sheet closes it
+        touch('touchStart', 195, 110)
+        touch('touchEnd', 195, 110)
+        self.page.wait_for_selector('#actionSheet[open]', state='detached')
+        session.detach()
+
+    def test_sheet_header_breathes_and_actions_have_icons(self):
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
+        geo = self.page.evaluate("""() => {
+          const sheet = document.getElementById('actionSheet').getBoundingClientRect();
+          const title = document.getElementById('sheetTitle');
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const tr = range.getClientRects()[0];
+          const firstAction = document.querySelector('#sheetActions .sheet__action');
+          const icon = firstAction && firstAction.querySelector('svg');
+          const ir = icon ? icon.getBoundingClientRect() : null;
+          return {titleTopGap: Math.round(tr.top - sheet.top),
+                  iconW: ir ? Math.round(ir.width) : 0};
+        }""")
+        self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
+        self.assertGreaterEqual(geo['iconW'], 16, geo)
+        # the header's close button dismisses with one tap
+        self.page.locator('#sheetClose').tap()
         expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
 
     def test_hold_on_hymn_row_opens_nothing(self):

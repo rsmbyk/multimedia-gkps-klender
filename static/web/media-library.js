@@ -179,11 +179,16 @@
       if (window.matchMedia('(max-width: 720px)').matches && window.gkpsSheet) {
         var sheetActions = [{
           kind: 'preview', label: 'Preview file',
+          iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
+            'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/>' +
+            '<circle cx="10" cy="10" r="2.1"/></svg>',
           run: function () { opener.click(); }
         }];
         if (!protectedFiles.has(file.sha256)) {
           sheetActions.push({
             kind: 'remove', danger: true, label: 'Remove from this computer',
+            iconSvg: remove.querySelector('svg') ? remove.querySelector('svg').outerHTML : '',
             run: function () { remove.click(); }
           });
         }

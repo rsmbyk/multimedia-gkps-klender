@@ -1956,6 +1956,9 @@
         return {
           kind: 'add',
           label: btn.textContent.trim().replace(/^\+/, '').trim(),
+          iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
+            'stroke-width="1.9" stroke-linecap="round" aria-hidden="true">' +
+            '<path d="M10 4.5v11M4.5 10h11"/></svg>',
           run: function () { btn.click(); }
         };
       });
@@ -1973,10 +1976,12 @@
     var head = item.querySelector('.read__sec, .slot__kind');
     var entryActions = [].slice.call(ctrlBtns).map(function (btn) {
       var labEl = btn.querySelector('.entry__ctrl-label');
+      var svg = btn.querySelector('svg');
       return {
         kind: 'entry',
         danger: btn.classList.contains('entry__ctrl--danger'),
         label: labEl ? labEl.textContent.trim() : (btn.getAttribute('aria-label') || 'Action'),
+        iconSvg: svg ? svg.outerHTML : '',
         run: function () { btn.click(); }
       };
     });

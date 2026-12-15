@@ -4322,8 +4322,10 @@ li.gkps-pending-row [data-editor-delete] {
 .sheet::backdrop { background: var(--backdrop); }
 .sheet__handle { min-height: 28px; display: grid; place-items: center; }
 .sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
-.sheet__title { margin: 0; padding: 2px 20px 2px; font-size: 16px; font-weight: 650; }
-.sheet__sub { margin: 2px 20px 8px; font-size: 12.5px; color: var(--head-ink); }
+.sheet__headrow { display: flex; align-items: flex-start; padding: 6px 8px 0 20px; }
+.sheet__title { flex: 1; min-width: 0; margin: 0; padding: 4px 0 2px; font-size: 16px; font-weight: 650; }
+.sheet__close { flex: none; }
+.sheet__sub { margin: 2px 20px 14px; font-size: 12.5px; color: var(--head-ink); }
 .sheet__sub[hidden] { display: none; }
 .sheet__actions { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
 .sheet__action {
