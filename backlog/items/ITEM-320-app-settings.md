@@ -1,6 +1,6 @@
 ---
 id: ITEM-320
-status: in-progress
+status: in-review
 title: 'Hidden authenticated app settings page'
 type: feat
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-15
 updated: 2026-12-15
 spec: specs/298-app-settings
 branch: feat/298-app-settings
-pr:
+pr: 754
 issue: 753
 closed_at:
 closed_reason:

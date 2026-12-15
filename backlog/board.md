@@ -48,7 +48,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-320](./items/ITEM-320-app-settings.md) | Hidden authenticated app settings page | Add a hidden, owner-only authenticated settings page to view and update app configuration values without exposing the route to other visitors | feat | P1 | M | [298](../specs/298-app-settings/spec.md) | 2026-12-15 |
 
 
 
@@ -63,6 +62,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-320](./items/ITEM-320-app-settings.md) | Hidden authenticated app settings page | Add a hidden, owner-only authenticated settings page to view and update app configuration values without exposing the route to other visitors | feat | P1 | M | [298](../specs/298-app-settings/spec.md) | [#754](https://github.com/rsmbyk/multimedia-gkps-klender/pull/754) | 2026-12-15 |
 
 
 ## Done
