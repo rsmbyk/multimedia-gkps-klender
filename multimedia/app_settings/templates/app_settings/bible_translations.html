@@ -1,0 +1,39 @@
+{% extends "app_settings/base.html" %}
+{% block title %}Bible translations — Settings{% endblock %}
+{% block content %}
+<section class="settings-stage settings-stage--wide" id="pageBible" aria-labelledby="bibleTitle">
+  <header class="settings-header">
+    <h1 class="settings-header__title" id="bibleTitle">Bible translations</h1>
+    <p class="settings-header__sub">Bible translations currently available in the database.</p>
+  </header>
+
+  <article class="settings-card settings-card--table" aria-label="Available Bible translations">
+    {% if translations %}
+    <table class="settings-table" id="bibleTable">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Short code</th>
+          <th scope="col">Old Testament</th>
+          <th scope="col">New Testament</th>
+          <th scope="col">Added</th>
+        </tr>
+      </thead>
+      <tbody id="bibleTableBody">
+        {% for row in translations %}
+        <tr>
+          <td class="settings-table__name" data-label="Name">{{ row.name }}</td>
+          <td data-label="Short code">{% if row.code %}<span class="settings-code-badge">{{ row.code }}</span>{% else %}&mdash;{% endif %}</td>
+          <td data-label="Old Testament">{{ row.old_label }}</td>
+          <td data-label="New Testament">{{ row.new_label }}</td>
+          <td class="settings-table__date" data-label="Added">{{ row.added }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="settings-empty" id="bibleEmpty">No Bible translations available yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

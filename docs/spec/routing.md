@@ -2,7 +2,7 @@
 
 **capability**: `routing`
 **last folded**: 2026-12-15
-**slices**: `297-core-public-endpoints`, `294-custom-error-pages`, `194-legacy-route-retirement`
+**slices**: `298-app-settings`, `297-core-public-endpoints`, `294-custom-error-pages`, `194-legacy-route-retirement`
 
 Which addresses the site answers and where an address that no longer exists sends the request. The
 capability was created by spec 194, the release that retired the old OBS docks and sources and the
@@ -109,3 +109,12 @@ Six canonical no-slash routes SHALL be served at the site root (`GET` and `HEAD`
 - **Given** `SITE_INDEXABLE` is `False` (staging/local default), **When** `/robots.txt` and `/sitemap.xml` are requested, **Then** `/robots.txt` answers `Disallow: /` and `/sitemap.xml` answers `404`.
 - **Given** `SITE_INDEXABLE` is `True` (production), **When** `/robots.txt` and `/sitemap.xml` are requested, **Then** `/robots.txt` allows public reading paths and disallows `/tatib/` and internal surfaces, and `/sitemap.xml` lists only active Bible books/chapters, active songbooks, and active songs in active songbooks.
 - **Given** `GET /favicon.ico` or `GET /.well-known/security.txt`, **When** requested, **Then** `/favicon.ico` directly serves the committed ICO bytes (`image/x-icon`) and `/.well-known/security.txt` serves the RFC 9116 contact document.
+
+### R6 — Django's built-in `/admin/` is disabled
+
+Django's built-in `/admin/` interface and URL patterns SHALL NOT be mounted in `multimedia/urls.py`; every `/admin/` and `/admin/<sub-path>` request SHALL fall through to `404 Not Found` (`routing/R4` custom error card or JSON when `DEBUG=False`), while `/robots.txt` (`routing/R5`) MAY retain `Disallow: /admin/` under `SITE_INDEXABLE=True`. Operator and audit access is provided exclusively by `app-settings/R1`–`R5`. (spec 298)
+
+**Scenarios**
+
+- **Given** `DEBUG` is off and an anonymous visitor or superuser requests `/admin/` or `/admin/login/`, **When** routed, **Then** the server answers `404 Not Found` (HTML error card for browsers, JSON `{"detail": "Not found."}` otherwise).
+- **Given** `SITE_INDEXABLE` is `True`, **When** `/robots.txt` is requested, **Then** `Disallow: /admin/` remains present while `/settings/` is omitted.

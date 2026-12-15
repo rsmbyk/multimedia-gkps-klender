@@ -36,6 +36,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
+from multimedia.app_settings import activity as activity_log
+from multimedia.app_settings.models import ActivityAction, ActivityObjectType
 from multimedia.bible import models as bible_models
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
@@ -233,6 +235,21 @@ def editor_form(request, kind, pk=None):
                   _editor_fragment_context(kind, form, pk, target))
 
 
+_EDITOR_ACTIVITY_TYPES = {
+    'songbook': (ActivityObjectType.SONGBOOK, activity_log.label_songbook),
+    'song': (ActivityObjectType.SONG, activity_log.label_song),
+    'verse': (ActivityObjectType.SONG_VERSE, activity_log.label_song_verse),
+    'tatib': (ActivityObjectType.SERVICE, activity_log.label_service),
+    'template': (ActivityObjectType.SERVICE, activity_log.label_service),
+}
+
+
+def _entry_activity_meta(entry):
+    if entry.parent_id is not None:
+        return ActivityObjectType.CHOICE_OPTION, activity_log.label_choice_option(entry)
+    return ActivityObjectType.SERVICE_ENTRY, activity_log.label_service_entry(entry)
+
+
 def editor_save(request, kind, pk=None):
     if not editors.editors_allowed(request):
         return HttpResponseForbidden('Editing is restricted.')
@@ -257,6 +274,15 @@ def editor_save(request, kind, pk=None):
             saved = editors.save_form(kind, form, target)
             if changed and kind == 'song':
                 version_guard.bump_referencing_services(saved)
+            if changed and kind in _EDITOR_ACTIVITY_TYPES:
+                obj_type, label_fn = _EDITOR_ACTIVITY_TYPES[kind]
+                activity_log.log_activity(
+                    request,
+                    object_type=obj_type,
+                    action=ActivityAction.CREATE if pk is None else ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=label_fn(saved),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     data = {'ok': True, 'id': saved.pk, 'kind': kind, 'created': pk is None}
@@ -345,11 +371,21 @@ def editor_delete(request, kind, pk):
                         'error': 'delete unavailable',
                         'message': f'Used in {count} Tata Ibadah — delete unavailable',
                         'count': count}, status=400)
+            obj_type, label_fn = _EDITOR_ACTIVITY_TYPES[kind]
+            record_pk = record.pk
+            record_label = label_fn(record)
             if kind in ('tatib', 'template'):
                 record.is_active = False
                 record.save(update_fields=['is_active'])
             else:
                 record.delete()
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.DELETE,
+                object_id=record_pk,
+                object_label=record_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': record.pk, 'kind': kind})
@@ -403,6 +439,13 @@ def old_item_save(request, pk):
             saved = form.save()
             if changed:
                 version_guard.bump_service(parent)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SERVICE_ENTRY,
+                    action=ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=activity_log.label_legacy_item(saved),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'old-item'})
@@ -422,9 +465,18 @@ def old_item_delete(request, pk):
             parent = version_guard.locked(
                 tatib_models.TataIbadah, service.pk,
                 version_guard.expected(request, 'expected_parent_version'))
+            item_pk = current.pk
+            item_label = activity_log.label_legacy_item(current)
             current.delete()
             _compact_service_order(service)
             version_guard.bump_service(parent)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE_ENTRY,
+                action=ActivityAction.DELETE,
+                object_id=item_pk,
+                object_label=item_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
@@ -892,6 +944,14 @@ def entry_save(request, pk=None):
                 saved = form.save()
             if changed:
                 version_guard.bump_service(form.tatib)
+                obj_type, obj_label = _entry_activity_meta(saved)
+                activity_log.log_activity(
+                    request,
+                    object_type=obj_type,
+                    action=ActivityAction.CREATE if entry is None else ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=obj_label,
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'entry'})
@@ -941,6 +1001,14 @@ def entry_screen_breaks(request, pk):
                                   'screen_breaks_reset', 'version'])
         if changed:
             version_guard.bump_service(entry.tatib)
+            obj_type, obj_label = _entry_activity_meta(entry)
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.EDIT,
+                object_id=entry.pk,
+                object_label=obj_label,
+            )
         return JsonResponse({'ok': True, 'breaks': breaks, 'default_screen_mode': mode,
                              'screen_state_signature': _screen_state_signature(entry)})
 
@@ -958,9 +1026,18 @@ def entry_delete(request, pk):
             parent = version_guard.locked(
                 tatib_models.TataIbadah, service.pk,
                 version_guard.expected(request, 'expected_parent_version'))
+            entry_pk = current.pk
+            obj_type, obj_label = _entry_activity_meta(current)
             current.delete()
             _compact_service_order(service)
             version_guard.bump_service(parent)
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.DELETE,
+                object_id=entry_pk,
+                object_label=obj_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
@@ -1173,6 +1250,13 @@ def tatib_generate(request, service_id):
                         entry.save()
                     continue
                 _copy_entry(row, service, order)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE,
+                action=ActivityAction.CREATE,
+                object_id=service.pk,
+                object_label=activity_log.label_service(service),
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     except _GenerateError as exc:
@@ -1257,6 +1341,13 @@ def tatib_copy_as_template(request, service_id):
                             child.save(update_fields=['parent'])
                     continue
                 _copy_entry(row, copy, order)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE,
+                action=ActivityAction.CREATE,
+                object_id=copy.pk,
+                object_label=activity_log.label_service(copy),
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'id': copy.pk,
@@ -1320,10 +1411,17 @@ def entry_reorder(request):
                 entry.order_number = position
             if order:
                 tatib_models.ServiceEntry.objects.bulk_update(order, ['order_number'])
-            if before != [entry.pk for entry in current_entries]:
+            if before != [entry.pk for entry in order]:
                 for entry in moved:
                     version_guard.bump(entry)
                 version_guard.bump_service(locked_service)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SERVICE,
+                    action=ActivityAction.EDIT,
+                    object_id=locked_service.pk,
+                    object_label=activity_log.label_service(locked_service),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({

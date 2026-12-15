@@ -1,0 +1,39 @@
+{% extends "app_settings/base.html" %}
+{% block title %}Hymn books — Settings{% endblock %}
+{% block content %}
+<section class="settings-stage settings-stage--wide" id="pageHymns" aria-labelledby="hymnsTitle">
+  <header class="settings-header">
+    <h1 class="settings-header__title" id="hymnsTitle">Hymn books</h1>
+    <p class="settings-header__sub">Hymn books currently available in the database.</p>
+  </header>
+
+  <article class="settings-card settings-card--table" aria-label="Available hymn books">
+    {% if hymn_books %}
+    <table class="settings-table" id="hymnsTable">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Short name</th>
+          <th scope="col" class="settings-table__num">Songs</th>
+          <th scope="col" class="settings-table__num">Total verses</th>
+          <th scope="col">Added</th>
+        </tr>
+      </thead>
+      <tbody id="hymnsTableBody">
+        {% for row in hymn_books %}
+        <tr>
+          <td class="settings-table__name" data-label="Name">{{ row.name }}</td>
+          <td data-label="Short name">{% if row.short_name %}<span class="settings-code-badge">{{ row.short_name }}</span>{% else %}&mdash;{% endif %}</td>
+          <td class="settings-table__num" data-label="Songs">{{ row.songs }}</td>
+          <td class="settings-table__num" data-label="Total verses">{{ row.verses }}</td>
+          <td class="settings-table__date" data-label="Added">{{ row.added }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="settings-empty" id="hymnsEmpty">No hymn books available yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

@@ -12,6 +12,9 @@ class Version(models.Model):
     lang = models.ForeignKey(Language, models.PROTECT)
     name = models.CharField(max_length=32)
     abbreviation = models.CharField(max_length=8, blank=True, null=True)
+    old_testament_label = models.CharField(max_length=64, blank=True, default='')
+    new_testament_label = models.CharField(max_length=64, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     def __str__(self):
         return f'{self.name} ({self.lang})'

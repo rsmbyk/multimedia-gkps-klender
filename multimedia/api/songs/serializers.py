@@ -6,7 +6,7 @@ from multimedia.songs import models
 class BookSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Book
-        exclude = ('is_deleted', 'deleted_at', 'deleted_by')
+        exclude = ('is_deleted', 'deleted_at', 'deleted_by', 'created_at')
 
 
 class SongSerializer(serializers.ModelSerializer):

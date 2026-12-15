@@ -13,7 +13,6 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
 from django.urls import path, re_path, include
 
 from multimedia import public_endpoints, retirement
@@ -22,7 +21,6 @@ from multimedia.web.reading import views as reading_views
 from multimedia.web.reading import goto as goto_views
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
     path('api/', include('multimedia.api.urls')),
     # The service projector (specs 006, 091, 119). One page, /projector, outside the
     # legacy /obs/ routes: the dock and the overlay carry the state; ?service=<id>
@@ -62,6 +60,7 @@ urlpatterns = [
     path('sitemap.xml', public_endpoints.sitemap_xml, name='public-sitemap'),
     path('favicon.ico', public_endpoints.favicon, name='public-favicon'),
     path('.well-known/security.txt', public_endpoints.security_txt, name='public-security-txt'),
+    path('settings/', include('multimedia.app_settings.urls')),
     path('', include('multimedia.web.urls')),
 ]
 
