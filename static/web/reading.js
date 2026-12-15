@@ -2823,13 +2823,33 @@
         sheetPressBtn = null;  /* scrolling the sheet, not pressing */
       }
     });
+    /* Touch cancellation for backdrop presses: some browsers ignore a
+       canceled pointerdown yet still synthesize the compat mouse sequence
+       after the dialog closes, hit-testing it against the covered control
+       (its pressed wash showed on the owner's phone). Canceling the touch
+       events themselves stops that synthesis at the source. */
+    ['touchstart', 'touchend'].forEach(function (name) {
+      sheetEl.addEventListener(name, function (event) {
+        if (event.target === sheetEl) event.preventDefault();
+      }, {passive: false});
+    });
     sheetEl.addEventListener('pointerup', function (event) {
       if (sheetPressOnBackdrop && event.target === sheetEl) {
         /* Belt and braces for browsers that synthesize the click anyway:
            arm the time-boxed swallow so it is eaten, not delivered below.
-           A fresh pointerdown clears it (see the document handler). */
+           A fresh pointerdown clears it (see the document handler). The
+           close itself defers to the next frame: compat events for this
+           tap are hit-tested right after pointerup, and while the dialog
+           is still open they land on it instead of the covered control.
+           A delivered click closes sooner via the click handler above;
+           this covers the click the browser spends on dialog focus. */
         armClickSuppression(1000);
-        closeSheet();
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function () { closeSheet(); });
+        } else {
+          closeSheet();
+        }
+        setTimeout(function () { closeSheet(); }, 120);
       } else if (sheetPressBtn && event.pointerType !== 'mouse') {
         /* Fallback for browsers that retarget the release to the dialog
            when it closes mid-press: resolve the button at the lift point

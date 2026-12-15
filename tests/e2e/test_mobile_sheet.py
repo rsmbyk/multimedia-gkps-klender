@@ -261,7 +261,7 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
                   iconW: ir ? Math.round(ir.width) : 0};
         }""")
         self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
-        self.assertGreaterEqual(geo['belowGap'], 18, geo)
+        self.assertGreaterEqual(geo['belowGap'], 22, geo)
         self.assertGreaterEqual(geo['iconW'], 16, geo)
         # no close button in the header: the scrim tap dismisses (owner review)
         expect(self.page.locator('#sheetClose')).to_have_count(0)
@@ -313,6 +313,9 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
             if (e.target.closest('.book')) window.__tileClicks++;
           });
           const sheet = document.getElementById('actionSheet');
+          const touchEv = new TouchEvent('touchstart', {bubbles: true, cancelable: true});
+          sheet.dispatchEvent(touchEv);
+          window.__touchPrevented = touchEv.defaultPrevented;
           const o = {bubbles: true, cancelable: true, pointerType: 'touch',
                      clientX: 195, clientY: 110, pointerId: 7, button: 0};
           sheet.dispatchEvent(new PointerEvent('pointerdown', o));
@@ -325,6 +328,7 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
             "el => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))")
         self.page.wait_for_timeout(400)
         self.assertEqual(self.page.evaluate("() => window.__tileClicks"), 0)
+        self.assertTrue(self.page.evaluate("() => window.__touchPrevented"))
 
     def test_hold_on_hymn_row_opens_nothing(self):
         self.open_kidung()
