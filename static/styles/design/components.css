@@ -4564,6 +4564,15 @@ li.gkps-pending-row [data-editor-delete] {
   /* Book names centre in their 48px rows (owner review): baseline
      alignment packed them to the top once the row outgrew the text. */
   .editor__picker-menu .editor__songoption--book { align-items: center; }
+  /* Song rows centre the same way (owner review): a stretched block button
+     only centres by UA courtesy, which not every browser extends — flex
+     centring is explicit. Chapter/verse tiles likewise. */
+  .editor__picker-menu .editor__songoption { display: flex; align-items: center; }
+  #entry-chapter-menu .editor__picker-option,
+  #entry-verse_start-menu .editor__picker-option,
+  #entry-verse_end-menu .editor__picker-option {
+    display: flex; align-items: center; justify-content: center;
+  }
   #entry-chapter-menu > input,
   #entry-verse_start-menu > input,
   #entry-verse_end-menu > input { display: none; }

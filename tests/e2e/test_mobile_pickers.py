@@ -125,6 +125,26 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_function(
             "() => document.getElementById('id_song').value === '%d'" % self.song.id)
 
+    def test_song_option_text_is_vertically_centred(self):
+        self.open_editor('song')
+        self.page.locator('#entry-song-search').tap()
+        self.page.wait_for_selector('#entry-song-menu:not([hidden])')
+        geo = self.page.evaluate("""() => {
+          const row = document.querySelector('#entry-song-menu .editor__songoption');
+          const rr = row.getBoundingClientRect();
+          const cs = getComputedStyle(row);
+          const text = [...row.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+          const range = document.createRange();
+          range.selectNode(text);
+          const tr = range.getClientRects()[0];
+          return {delta: Math.abs((tr.top + tr.height / 2) - (rr.top + rr.height / 2)),
+                  display: cs.display, align: cs.alignItems};
+        }""")
+        self.assertLessEqual(geo['delta'], 2.5, geo)
+        # centring is explicit flex, not UA button behaviour (owner's phone)
+        self.assertEqual(geo['display'], 'flex', geo)
+        self.assertEqual(geo['align'], 'center', geo)
+
     # -- Chapter / verse grids --------------------------------------------------
 
     def test_chapter_picker_is_a_number_grid_without_filter(self):
