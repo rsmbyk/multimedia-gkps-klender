@@ -159,6 +159,29 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(
             self.page.locator('#entry-book-search').input_value(), 'Yohanes')
 
+    def test_book_option_press_survives_layout_shift(self):
+        # Owner's Chrome Android: tapping a row blurs the search field,
+        # the keyboard dismisses, and the sheet jumps — the release lands
+        # over whatever moved under the finger. The press recorded at
+        # finger-down must still choose, by identity within tap tolerance.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.locator('#entry-book-menu .editor__songoption--book').first.evaluate(
+            """el => {
+              const r = el.getBoundingClientRect();
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+                         pointerId: 9, isPrimary: true, button: 0, buttons: 1};
+              el.dispatchEvent(new PointerEvent('pointerdown', o));
+              const menu = document.getElementById('entry-book-menu');
+              menu.style.transform = 'translateY(120px)';  // keyboard-dismiss shift
+              document.body.dispatchEvent(
+                new PointerEvent('pointerup', {...o, buttons: 0}));
+            }""")
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
+        self.assertEqual(
+            self.page.locator('#entry-book-search').input_value(), 'Yohanes')
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()

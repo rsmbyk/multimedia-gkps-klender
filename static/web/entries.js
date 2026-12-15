@@ -807,9 +807,11 @@
     });
     list.addEventListener('pointercancel', function () { pressOption = null; });
     /* Retargeted releases (owner's phone): the lift can land on the menu
-       surface instead of the option, so the list never sees it. Resolve
-       the pressed option at the lift point from the menu level, and cover
-       browsers whose pointerup is unreliable here with the touch pair. */
+       surface instead of the option, so the list never sees it. The menu
+       level and the touch pair below trust the option recorded at
+       finger-down (within tap tolerance) rather than re-resolving under
+       the finger — a layout shift (keyboard dismissing) moves the rows
+       between down and up on Chrome Android. */
     if (menu) {
       menu.addEventListener('pointerup', function (event) {
         if (event.pointerType === 'mouse' || !pressOption) return;
@@ -817,9 +819,7 @@
         pressOption = null;
         if (Math.abs(event.clientX - pressX) > 10 ||
             Math.abs(event.clientY - pressY) > 10) return;
-        if (optionAtPoint(event.clientX, event.clientY) === option) {
-          chooseOnce(option);
-        }
+        chooseOnce(option);
       });
       var touchPress = null;
       list.addEventListener('touchstart', function (event) {
@@ -836,9 +836,7 @@
         touchPress = null;
         if (!t || Math.abs(t.clientX - press.x) > 10 ||
             Math.abs(t.clientY - press.y) > 10) return;
-        if (optionAtPoint(t.clientX, t.clientY) === press.option) {
-          chooseOnce(press.option);
-        }
+        chooseOnce(press.option);
       });
       menu.addEventListener('touchcancel', function () { touchPress = null; });
     }
@@ -861,7 +859,7 @@
         var press = docPress;
         docPress = null;
         if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
-        if (optionAtPoint(x, y) === press.option) chooseOnce(press.option);
+        chooseOnce(press.option);
       }
       function docAlive() {
         if (menu.isConnected) return true;
@@ -1047,9 +1045,7 @@
           pressItem = null;
           if (Math.abs(event.clientX - pressX) > 10 ||
               Math.abs(event.clientY - pressY) > 10) return;
-          if (itemAtPoint(event.clientX, event.clientY) === item) {
-            chooseOnce(item);
-          }
+          chooseOnce(item);
         });
         var touchPress = null;
         list.addEventListener('touchstart', function (event) {
@@ -1065,9 +1061,7 @@
           touchPress = null;
           if (!t || Math.abs(t.clientX - press.x) > 10 ||
               Math.abs(t.clientY - press.y) > 10) return;
-          if (itemAtPoint(t.clientX, t.clientY) === press.item) {
-            chooseOnce(press.item);
-          }
+          chooseOnce(press.item);
         });
         rangeMenu.addEventListener('touchcancel', function () { touchPress = null; });
       }
@@ -1087,7 +1081,7 @@
           var press = docPress;
           docPress = null;
           if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
-          if (itemAtPoint(x, y) === press.item) chooseOnce(press.item);
+          chooseOnce(press.item);
         }
         function rangeDocAlive() {
           if (rangeMenu.isConnected) return true;
