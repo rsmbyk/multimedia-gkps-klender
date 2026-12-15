@@ -202,6 +202,27 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertTrue(disp['hidden'], disp)
         self.assertEqual(disp['display'], 'none', disp)
 
+    def test_field_tap_retargeted_click_does_not_close_menu(self):
+        # Owner's Chrome Android: the opening tap's click retargets
+        # outside the picker after the input lifts into the menu and the
+        # keyboard shifts layout, so the outside-click closer dismissed
+        # the menu a millisecond after it opened. A click whose press
+        # started inside a picker is never an outside click.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.evaluate("""() => {
+          const inp = document.getElementById('entry-book-search');
+          const r = inp.getBoundingClientRect();
+          inp.dispatchEvent(new PointerEvent('pointerdown', {
+            bubbles: true, cancelable: true, pointerType: 'touch',
+            clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+            pointerId: 9, isPrimary: true, button: 0, buttons: 1}));
+          document.body.dispatchEvent(new MouseEvent(
+            'click', {bubbles: true, cancelable: true}));
+        }""")
+        self.page.wait_for_timeout(400)
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
