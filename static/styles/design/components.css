@@ -4316,7 +4316,9 @@ li.gkps-pending-row [data-editor-delete] {
    rounder than a centred dialog so it reads as a sheet rising from the edge. */
 .sheet {
   position: fixed; inset: auto 0 0 0;
-  width: min(100%, 42rem); max-height: calc(100dvh - 24px);
+  /* max-width none: the UA dialog cap (100% - 2em) otherwise insets the
+     sheet from both edges; the preview sheet is full-bleed (owner review). */
+  width: min(100%, 42rem); max-width: none; max-height: calc(100dvh - 24px);
   margin: 0 auto; padding: 0 0 calc(10px + env(safe-area-inset-bottom, 0px));
   border: 0; border-radius: 20px 20px 0 0;
   background: var(--canvas); color: var(--ink);
@@ -4327,8 +4329,8 @@ li.gkps-pending-row [data-editor-delete] {
 .sheet::backdrop { background: var(--backdrop); }
 .sheet__handle { min-height: 28px; display: grid; place-items: center; }
 .sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
-.sheet__title { margin: 0; padding: 10px 20px 16px; font-size: 16px; font-weight: 650; }
-.sheet__sub { margin: 8px 20px 24px; font-size: 12.5px; color: var(--head-ink); }
+.sheet__title { margin: 0; padding: 10px 20px 8px; font-size: 16px; font-weight: 650; }
+.sheet__sub { margin: 4px 20px 16px; font-size: 12.5px; color: var(--head-ink); }
 .sheet__sub[hidden] { display: none; }
 .sheet__actions { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
 .sheet__action {

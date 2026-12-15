@@ -258,10 +258,16 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
           const actTop = firstAction ? firstAction.getBoundingClientRect().top : tr.bottom;
           return {titleTopGap: Math.round(tr.top - sheet.top),
                   belowGap: Math.round(actTop - subBottom),
+                  sheetLeft: Math.round(sheet.left), sheetW: Math.round(sheet.width),
+                  innerW: window.innerWidth,
                   iconW: ir ? Math.round(ir.width) : 0};
         }""")
         self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
-        self.assertGreaterEqual(geo['belowGap'], 22, geo)
+        self.assertGreaterEqual(geo['belowGap'], 14, geo)
+        self.assertLessEqual(geo['belowGap'], 18, geo)
+        # full-bleed like the preview: no inset from either edge
+        self.assertLessEqual(geo['sheetLeft'], 1, geo)
+        self.assertGreaterEqual(geo['sheetW'], geo['innerW'] - 1, geo)
         self.assertGreaterEqual(geo['iconW'], 16, geo)
         # no close button in the header: the scrim tap dismisses (owner review)
         expect(self.page.locator('#sheetClose')).to_have_count(0)
