@@ -4450,6 +4450,13 @@ li.gkps-pending-row [data-editor-delete] {
   .topbar__codebtn[hidden] { display: none; }
 }
 
+/* No drawer scrim on phone (spec 296 review): the drawers cover the whole
+   width, so a scrim only flashes in during the slide-in, over the strip the
+   drawer has not reached yet. The 721–1272px dimmed page stays. */
+@media (max-width: 720px) {
+  .drawer-backdrop { display: none !important; }
+}
+
 /* Media Library rows on phone (spec 296, US6): Remove leaves the row for the
    sheet; the cloud control stays in all three of its states. */
 @media (max-width: 720px) {

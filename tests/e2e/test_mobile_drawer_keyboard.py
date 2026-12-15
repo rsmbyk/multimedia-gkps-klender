@@ -69,6 +69,15 @@ class MobileDrawerKeyboardE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self.nav_state(), 'open')
         expect(self.page.locator('#panelBody .book').first).to_be_visible()
 
+    def test_phone_drawers_have_no_scrim_but_tablet_still_does(self):
+        self.open_books_drawer()
+        # the drawer covers the whole phone width, so there is no dimmed
+        # page behind it to click — and no scrim flashing in mid-slide
+        expect(self.page.locator('#drawerBackdrop')).to_be_hidden()
+        self.page.set_viewport_size({'width': 768, 'height': 900})
+        self.page.wait_for_timeout(400)
+        expect(self.page.locator('#drawerBackdrop')).to_be_visible()
+
     def test_entering_phone_width_still_closes_drawers(self):
         self.page.set_viewport_size({'width': 1440, 'height': 900})
         self.page.goto(self.live_server_url + reverse('web-bible'))
