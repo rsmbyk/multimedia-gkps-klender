@@ -420,6 +420,58 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
                          ('closed', 'closed', 'closed'))
         self.assertEqual(self.page.url, url)
 
+    def test_back_closes_only_the_last_opened_level(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        url = self.page.url
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="tatib"]')
+        self.page.wait_for_timeout(400)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'open'))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'),
+                         'Back closed more than the last opened level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.rail !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('closed', 'closed'))
+        self.assertEqual(self.page.url, url)
+
+    def test_back_unwinds_chapters_then_panel(self):
+        self.open('web-bible-chapter', self.book.pk, 1)
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="alkitab"]')
+        self.page.wait_for_timeout(400)
+        self.page.locator('#panelBody a.book').first.click()
+        self.page.wait_for_timeout(900)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('open', 'open', 'open'))
+        url = self.page.url
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.ch !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'closed'),
+                         'Back did not close only the chapters level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'))
+
     def test_closing_with_the_control_spends_the_sentinel(self):
         self.open('web-tatib-service', self.service.pk)
         self.at(425)

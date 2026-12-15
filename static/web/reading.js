@@ -1151,19 +1151,30 @@
   if (!songSortBtn.hidden) syncSortBtn();
 
   /* ---------- state machine: closed <-> open <-> mini ---------- */
-  /* Browser Back closes an open drawer stack instead of leaving the page
-     (owner request): opening the stack at overlay widths pushes a
-     sentinel history entry carrying the current URL, and the popstate
-     handler spends that entry on closeEverything(). Closing by the
-     drawer's own controls pops the sentinel (drawerPopExpected swallows
-     the resulting popstate); a navigation's own history write supersedes
-     it. Armed only once the shell's base entry exists (drawerHistoryReady),
-     and suppressed while navigate() swaps a page in. */
-  var drawerWasOpen = false;
-  var drawerSentinel = false;
-  var drawerPopExpected = false;
+  /* Browser Back unwinds the drawer stack one level at a time instead of
+     leaving the page (owner request): each level (rail menu, section
+     panel, chapters) pushes its own sentinel history entry when it opens
+     at overlay widths, and the popstate handler spends the top entry on
+     closing only that level. Closing a level by its own controls pops
+     its sentinel (drawerPopExpected swallows the resulting popstate); a
+     navigation's own history write supersedes the whole stack. Levels a
+     swap opens are tracked without an entry while the swap runs
+     (drawerNavSuppressed) and armed when it lands; a level a swap closes
+     strands its entry above the stack (drawerInertTop), and the handler
+     spends that stranded pop on the topmost open level. Armed only once
+     the shell's base entry exists (drawerHistoryReady). */
+  var drawerPrevOpen = {rail: false, panel: false, chapters: false};
+  var drawerStack = [];        /* {level, url, armed}, bottom -> top */
+  var drawerPopExpected = 0;   /* our own sentinel pops in flight */
+  var drawerInertTop = 0;      /* sentinel entries stranded above the stack top by a swap */
+  var drawerInertUrl = null;
   var drawerNavSuppressed = false;
   var drawerHistoryReady = false;
+  function closeDrawerLevel(level) {
+    if (level === 'chapters') closeChapters(true);
+    else if (level === 'panel') closePanel();
+    else if (level === 'rail') closeRail();
+  }
   function syncSearchBtn() {
     var sidebarOpen = root.dataset.nav !== 'closed' || root.dataset.ch !== 'closed';
     if (root.dataset.read === 'on' || sidebarOpen) railSearch.removeAttribute('aria-current');
@@ -1187,18 +1198,51 @@
     /* One control for the whole stack, and one attribute that tells the
        stylesheet to hold the page still behind it (spec 138). */
     var anyDrawerOpen = root.dataset.rail === 'open' || sectionOpen;
+    var drawerNow = {
+      rail: root.dataset.rail === 'open',
+      panel: panelOpen,
+      chapters: root.dataset.ch === 'open'
+    };
     if (drawerHistoryReady && mqOverlay.matches) {
-      if (anyDrawerOpen && !drawerWasOpen && !drawerSentinel && !drawerPopExpected) {
-        drawerSentinel = true;
-        history.pushState({gkps: true, gkpsDrawer: true,
-                           url: location.pathname + location.search}, '', location.href);
-      } else if (!anyDrawerOpen && drawerWasOpen && drawerSentinel && !drawerNavSuppressed) {
-        drawerSentinel = false;
-        drawerPopExpected = true;
-        history.back();
+      var drawerOrder = ['rail', 'panel', 'chapters'];
+      var di, closeLevel, openLevel;
+      /* closes first, top level first: each pops its own sentinel */
+      for (di = drawerOrder.length - 1; di >= 0; di--) {
+        closeLevel = drawerOrder[di];
+        if (drawerPrevOpen[closeLevel] && !drawerNow[closeLevel]) {
+          for (var ci = drawerStack.length - 1; ci >= 0; ci--) {
+            if (drawerStack[ci].level === closeLevel) {
+              var removed = drawerStack.splice(ci, 1)[0];
+              if (removed.armed && ci === drawerStack.length) {
+                if (drawerNavSuppressed) {
+                  drawerInertTop++;
+                  drawerInertUrl = removed.url;
+                } else {
+                  drawerPopExpected++;
+                  history.back();
+                }
+              }
+              break;
+            }
+          }
+        }
+      }
+      /* opens, bottom level first: rail under panel under chapters */
+      for (di = 0; di < drawerOrder.length; di++) {
+        openLevel = drawerOrder[di];
+        if (!drawerPrevOpen[openLevel] && drawerNow[openLevel]
+            && !drawerStack.some(function (e) { return e.level === openLevel; })) {
+          var armed = !drawerNavSuppressed;
+          drawerStack.push({level: openLevel, armed: armed,
+                            url: location.pathname + location.search});
+          if (armed) {
+            history.pushState({gkps: true, gkpsDrawer: true, drawerLevel: openLevel,
+                               url: location.pathname + location.search}, '', location.href);
+          }
+        }
       }
     }
-    drawerWasOpen = anyDrawerOpen;
+    drawerPrevOpen = drawerNow;
     if (drawerControl) {
       drawerControl.dataset.glyph = anyDrawerOpen ? 'close' : 'menu';
       drawerControl.setAttribute('aria-expanded', String(anyDrawerOpen));
@@ -1982,6 +2026,19 @@
       if (record.done) return;
       record.done = true;
       drawerNavSuppressed = false;
+      /* Levels the swap opened were tracked without sentinel entries;
+         arm them now that the arrived page is the current entry. A
+         history traversal must not push (it would truncate Forward). */
+      if (!opts.skipHistory && !opts.historyTraversal) {
+        drawerStack.forEach(function (entry) {
+          if (!entry.armed && drawerPrevOpen[entry.level]) {
+            entry.armed = true;
+            entry.url = location.pathname + location.search;
+            history.pushState({gkps: true, gkpsDrawer: true, drawerLevel: entry.level,
+                               url: entry.url}, '', location.href);
+          }
+        });
+      }
       unlockItem(record.source);
       clearBars(record.bars);
       clearStageFor(record);
@@ -2350,10 +2407,14 @@
     if (fresh.home === 'results') railSearch.setAttribute('href', url);
     document.title = doc.title;
     syncVisibleBibleTitle();
-    /* A real history write supersedes a drawer sentinel still on top:
+    /* A real history write supersedes the drawer sentinels still on top:
        Back from the arrived page goes to the page before the drawer,
-       never to the sentinel. Rail switches write nothing and keep it. */
-    if (drawerSentinel && (opts.replaceUrl || !opts.skipHistory)) drawerSentinel = false;
+       never to a sentinel. Rail switches write nothing and keep them. */
+    if (opts.replaceUrl || !opts.skipHistory) {
+      drawerStack = [];
+      drawerInertTop = 0;
+      drawerInertUrl = null;
+    }
     if (opts.replaceUrl) {
       history.replaceState({gkps: true, url: url, kind: kind}, '', url);
     } else if (!opts.skipHistory) {
@@ -3181,19 +3242,30 @@
   window.addEventListener('popstate', function (event) {
     var state = event.state;
     if (drawerPopExpected) {
-      /* Our own sentinel pop after a UI close: same page, already closed. */
-      drawerPopExpected = false;
-      drawerSentinel = false;
+      /* Our own sentinel pop after a UI close of that level: stay. */
+      drawerPopExpected--;
       return;
     }
-    if (drawerSentinel && !(state && state.gkpsDrawer)) {
-      /* Back spent the drawer sentinel: close the stack and stay on this
-         page, unless the entry landed on is a different page entirely. */
-      drawerSentinel = false;
-      closeEverything();
-      if (state && state.gkps
-          && state.url === location.pathname + location.search) return;
+    var landedUrl = state && state.gkps ? state.url : location.pathname + location.search;
+    var drawerTop = drawerStack[drawerStack.length - 1];
+    if (drawerTop && landedUrl === drawerTop.url) {
+      /* Back spent a sentinel above this page: close only the last
+         opened level. A stranded inert sentinel spends the same press
+         on the topmost open level beneath it. */
+      drawerStack.pop();
+      if (drawerInertTop) drawerInertTop--;
+      closeDrawerLevel(drawerTop.level);
+      return;
     }
+    if (!drawerTop && drawerInertTop && landedUrl === drawerInertUrl) {
+      drawerInertTop--;
+      return;
+    }
+    /* Landed on a different page (or a superseded sentinel of one):
+       the tracked stack belonged to the page left behind. */
+    drawerStack = [];
+    drawerInertTop = 0;
+    drawerInertUrl = null;
     var url = state && state.gkps ? state.url : location.pathname + location.search;
     navigate(url, {kind: state && state.kind || historyKind(location.pathname),
                    skipHistory: true, historyTraversal: true,
