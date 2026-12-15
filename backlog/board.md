@@ -62,13 +62,13 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | [#756](https://github.com/rsmbyk/multimedia-gkps-klender/pull/756) | 2026-12-15 |
 
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | develop via [#756](https://github.com/rsmbyk/multimedia-gkps-klender/pull/756) | 2026-12-15 |
 | [ITEM-320](./items/ITEM-320-app-settings.md) | Hidden authenticated app settings page | Add a hidden, owner-only authenticated settings page to view and update app configuration values without exposing the route to other visitors | feat | P1 | M | [298](../specs/298-app-settings/spec.md) | develop via [#754](https://github.com/rsmbyk/multimedia-gkps-klender/pull/754) | 2026-12-15 |
 | [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | develop via [#752](https://github.com/rsmbyk/multimedia-gkps-klender/pull/752) | 2026-12-15 |
 | [ITEM-317](./items/ITEM-317-consistent-placeholders.md) | Consistent placeholders across load methods | A view, page or list should show the same placeholder for a destination however it was requested — an in-page refresh, rail/sidebar click, search-result click or list reload; save-triggered updates stay placeholder-free; the same page currently shows different skeletons | fix | P1 | M | [295](../specs/295-consistent-placeholders/spec.md) | develop via [#749](https://github.com/rsmbyk/multimedia-gkps-klender/pull/749) | 2026-12-14 |
