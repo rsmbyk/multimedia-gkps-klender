@@ -48,7 +48,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | 2026-12-15 |
 
 
 
@@ -63,6 +62,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | [#756](https://github.com/rsmbyk/multimedia-gkps-klender/pull/756) | 2026-12-15 |
 
 
 ## Done

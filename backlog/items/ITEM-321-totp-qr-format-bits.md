@@ -1,6 +1,6 @@
 ---
 id: ITEM-321
-status: in_progress
+status: in_review
 title: 'TOTP setup QR code cannot be scanned by authenticator apps'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-15
 updated: 2026-12-15
 spec: specs/299-totp-qr-format-bits
 branch: fix/299-totp-qr-format-bits
-pr:
+pr: 756
 issue: 755
 closed_at:
 closed_reason:
