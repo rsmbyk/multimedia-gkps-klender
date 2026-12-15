@@ -51,6 +51,10 @@ SITE_INDEXABLE = config('SITE_INDEXABLE', default=False, cast=bool)
 # change to the UI code.
 SIDEBAR_EDITORS_REQUIRE_LOGIN = config('SIDEBAR_EDITORS_REQUIRE_LOGIN', default=False, cast=bool)
 
+# Hidden /settings/ owner authenticator secret (spec 298). Strictly env-only
+# (never persisted to DB); generated via `manage.py generate_settings_totp`.
+APP_SETTINGS_TOTP_SECRET = config('APP_SETTINGS_TOTP_SECRET', default='')
+
 
 # Application definition
 
@@ -70,6 +74,7 @@ INSTALLED_APPS = [
     'multimedia.bookmarks',
     'multimedia.obs',
     'multimedia.web',
+    'multimedia.app_settings',
 ]
 
 MIDDLEWARE = [

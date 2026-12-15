@@ -1,0 +1,154 @@
+{% extends "app_settings/base.html" %}
+{% block title %}Activity logs — Settings{% endblock %}
+{% block content %}
+<section class="settings-stage settings-stage--xl" id="pageActivity" aria-labelledby="activityTitle">
+  <header class="settings-header">
+    <h1 class="settings-header__title" id="activityTitle">Activity logs</h1>
+    <p class="settings-header__sub">Recent create, edit, and delete activities across songbooks, songs, song verses, services, service entries, and choice options.</p>
+  </header>
+
+  <form id="activityFilterForm" method="get" action="{% url 'app-settings-activity' %}">
+    <article class="settings-card settings-card--table settings-card--table-filters" aria-label="Recorded activity logs">
+      <div class="settings-pagination settings-pagination--top" id="activityPaginationTop"{% if not show_top_bar %} hidden{% endif %}>
+        <div class="settings-pagination__left">
+          <span class="settings-pagination__info" id="activityPageInfoTop">{{ summary_text }}</span>
+          <a class="settings-filter-clear" id="activityClearFilters" href="{% url 'app-settings-activity' %}"{% if not has_filters %} hidden{% endif %}>Clear filters</a>
+        </div>
+        <div class="settings-pagination__controls" id="activityPaginationControlsTop"{% if not show_bottom_bar %} hidden{% endif %}>
+          {% if prev_url %}
+          <a class="settings-page-btn" id="activityPrevBtnTop" href="{{ prev_url }}">Previous</a>
+          {% else %}
+          <button type="button" class="settings-page-btn" id="activityPrevBtnTop" disabled>Previous</button>
+          {% endif %}
+          {% if next_url %}
+          <a class="settings-page-btn" id="activityNextBtnTop" href="{{ next_url }}">Next</a>
+          {% else %}
+          <button type="button" class="settings-page-btn" id="activityNextBtnTop" disabled>Next</button>
+          {% endif %}
+        </div>
+      </div>
+
+      <table class="settings-table" id="activityTable"{% if not show_table %} hidden{% endif %}>
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col" data-filter-col="ip">
+              <details class="settings-th-filter" id="activityIpDropdown">
+                <summary class="settings-th-filter__trigger" aria-label="Filter by IP address"{% if ip_count %} data-active="true"{% endif %}>
+                  <span>IP address</span>
+                  <span class="settings-th-filter__count"{% if not ip_count %} hidden{% endif %}>{{ ip_count }}</span>
+                  <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 7.5 10 12.5 15 7.5"/>
+                  </svg>
+                </summary>
+                <div class="settings-multiselect__menu" role="group" aria-label="Filter by IP address">
+                  <div class="settings-multiselect__list" id="activityIpOptions">
+                    {% if ip_options %}
+                      {% for opt in ip_options %}
+                      <label class="settings-multiselect__option{% if opt.mono %} settings-multiselect__option--mono{% endif %}">
+                        <input type="checkbox" name="ip" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
+                        <span>{{ opt.label }}</span>
+                      </label>
+                      {% endfor %}
+                    {% else %}
+                      <p class="settings-multiselect__empty">No IPs on this page.</p>
+                    {% endif %}
+                  </div>
+                  <div class="settings-multiselect__footer">
+                    <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityIpDropdown"{% if not ip_count %} hidden{% endif %}>Reset</button>
+                    <button type="submit" class="settings-multiselect__apply"{% if not ip_options %} disabled{% endif %}>Apply</button>
+                  </div>
+                </div>
+              </details>
+            </th>
+            <th scope="col" data-filter-col="object">
+              <details class="settings-th-filter" id="activityObjectDropdown">
+                <summary class="settings-th-filter__trigger" aria-label="Filter by object"{% if object_count %} data-active="true"{% endif %}>
+                  <span>Object</span>
+                  <span class="settings-th-filter__count"{% if not object_count %} hidden{% endif %}>{{ object_count }}</span>
+                  <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 7.5 10 12.5 15 7.5"/>
+                  </svg>
+                </summary>
+                <div class="settings-multiselect__menu" role="group" aria-label="Filter by object">
+                  <div class="settings-multiselect__list">
+                    {% for opt in object_options %}
+                    <label class="settings-multiselect__option">
+                      <input type="checkbox" name="object" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
+                      <span>{{ opt.label }}</span>
+                    </label>
+                    {% endfor %}
+                  </div>
+                  <div class="settings-multiselect__footer">
+                    <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityObjectDropdown"{% if not object_count %} hidden{% endif %}>Reset</button>
+                    <button type="submit" class="settings-multiselect__apply">Apply</button>
+                  </div>
+                </div>
+              </details>
+            </th>
+            <th scope="col" data-filter-col="action">
+              <details class="settings-th-filter" id="activityActionDropdown">
+                <summary class="settings-th-filter__trigger" aria-label="Filter by action"{% if action_count %} data-active="true"{% endif %}>
+                  <span>Action</span>
+                  <span class="settings-th-filter__count"{% if not action_count %} hidden{% endif %}>{{ action_count }}</span>
+                  <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 7.5 10 12.5 15 7.5"/>
+                  </svg>
+                </summary>
+                <div class="settings-multiselect__menu" role="group" aria-label="Filter by action">
+                  <div class="settings-multiselect__list">
+                    {% for opt in action_options %}
+                    <label class="settings-multiselect__option">
+                      <input type="checkbox" name="action" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
+                      <span>{{ opt.label }}</span>
+                    </label>
+                    {% endfor %}
+                  </div>
+                  <div class="settings-multiselect__footer">
+                    <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityActionDropdown"{% if not action_count %} hidden{% endif %}>Reset</button>
+                    <button type="submit" class="settings-multiselect__apply">Apply</button>
+                  </div>
+                </div>
+              </details>
+            </th>
+            <th scope="col">Target</th>
+          </tr>
+        </thead>
+        {% if rows %}
+        <tbody id="activityTableBody">
+          {% for row in rows %}
+          <tr>
+            <td class="settings-table__date" data-label="Time">{{ row.time }}</td>
+            <td class="settings-table__ip" data-label="IP address">{{ row.ip }}</td>
+            <td data-label="Object">{{ row.object_label }}</td>
+            <td data-label="Action"><span class="settings-action-badge settings-action-badge--{{ row.action }}">{{ row.action_label }}</span></td>
+            <td class="settings-table__target" data-label="Target">{{ row.target }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endif %}
+      </table>
+
+      {% if not rows %}
+      <p class="settings-empty" id="activityEmpty">{% if has_filters %}No activity logs match the selected filters.{% else %}No activity logs recorded yet.{% endif %}</p>
+      {% endif %}
+
+      <div class="settings-pagination settings-pagination--bottom" id="activityPaginationBottom"{% if not show_bottom_bar %} hidden{% endif %}>
+        <span class="settings-pagination__info" id="activityPageInfoBottom">{{ summary_text }}</span>
+        <div class="settings-pagination__controls">
+          {% if prev_url %}
+          <a class="settings-page-btn" id="activityPrevBtnBottom" href="{{ prev_url }}">Previous</a>
+          {% else %}
+          <button type="button" class="settings-page-btn" id="activityPrevBtnBottom" disabled>Previous</button>
+          {% endif %}
+          {% if next_url %}
+          <a class="settings-page-btn" id="activityNextBtnBottom" href="{{ next_url }}">Next</a>
+          {% else %}
+          <button type="button" class="settings-page-btn" id="activityNextBtnBottom" disabled>Next</button>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  </form>
+</section>
+{% endblock %}

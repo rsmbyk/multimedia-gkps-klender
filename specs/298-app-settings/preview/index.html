@@ -1,0 +1,2721 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Settings — Multimedia GKPS Klender (Static Preview)</title>
+<link rel="shortcut icon" type="image/png" href="../../../static/assets/gkps.png">
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* =====================================================================
+     Preview-only rules for proposed settings UI (.settings-*).
+     Plan will move these rules into static/styles/design/components.css.
+     Every colour, spacing, radius, and easing curve comes from tokens.css.
+     ===================================================================== */
+
+  body {
+    display: block;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+  }
+
+  /* ---------- Sign-in screen (extends .maintenance + .maintenance__card) ---------- */
+  .settings-auth {
+    padding: 32px 16px 88px;
+  }
+
+  .settings-auth__card {
+    width: 100%;
+    max-width: 24rem; /* 384px */
+    padding: 40px 32px;
+    text-align: center;
+  }
+
+  .settings-auth__logo-wrap {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(20, 20, 18, .12), 0 3px 8px rgba(20, 20, 18, .22);
+    display: grid;
+    place-items: center;
+  }
+
+  .settings-auth__logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .settings-auth__title {
+    margin: 16px 0 8px;
+    font-size: 1.5rem; /* 24px */
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .settings-auth__lead {
+    margin: 0 0 24px;
+    font-size: 0.875rem; /* 14px */
+    line-height: 1.45;
+    color: var(--head-ink);
+  }
+
+  .settings-auth__form {
+    text-align: left;
+  }
+
+  .settings-auth__field + .settings-auth__field {
+    margin-top: 14px;
+  }
+
+  .settings-auth__label {
+    display: block;
+    margin-bottom: 6px;
+    font: 600 12.5px/1.3 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-auth__code,
+  .settings-auth__input {
+    width: 100%;
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    background: var(--canvas);
+    color: var(--ink);
+    transition: border-color 200ms var(--ease-timing), box-shadow 200ms var(--ease-timing), background-color 200ms var(--ease-timing);
+  }
+
+  .settings-auth__code {
+    height: 48px;
+    padding: 8px 14px;
+    font: 600 24px/1.2 var(--font-sans);
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .settings-auth__input {
+    min-height: 40px;
+    padding: 8px 12px;
+    font: 500 14px/1.35 var(--font-sans);
+  }
+
+  .settings-auth__code::placeholder,
+  .settings-auth__input::placeholder {
+    color: var(--head-ink);
+    opacity: .55;
+  }
+
+  .settings-auth__code:focus,
+  .settings-auth__input:focus {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent);
+  }
+
+  .settings-auth__code.is-invalid,
+  .settings-auth__input.is-invalid {
+    border-color: var(--danger);
+  }
+
+  .settings-auth__code.is-invalid:focus,
+  .settings-auth__input.is-invalid:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 24%, transparent);
+  }
+
+  .settings-auth__code:disabled,
+  .settings-auth__input:disabled {
+    background: var(--icon-hover-bg);
+    color: var(--head-ink);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  .settings-auth__error {
+    min-height: 18px;
+    margin: 10px 0 0;
+    font: 600 13px/1.4 var(--font-sans);
+    color: var(--danger);
+  }
+
+  .settings-auth__error[hidden] {
+    display: none;
+  }
+
+  .settings-auth__submit {
+    width: 100%;
+    min-height: var(--btn); /* 44px */
+    margin-top: 16px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--r-btn); /* 8px */
+    background: var(--active-bg);
+    color: var(--active-ink);
+    font: 600 14px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 200ms var(--ease-timing), opacity 200ms var(--ease-timing);
+  }
+
+  .settings-auth__submit:hover:not(:disabled) { background: var(--p-hover); }
+  .settings-auth__submit:active:not(:disabled) { background: var(--p-press); }
+  .settings-auth__submit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .settings-auth__submit:disabled {
+    background: var(--divider);
+    color: var(--head-ink);
+    cursor: not-allowed;
+  }
+
+  .settings-auth__switch-wrap {
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  .settings-auth__switch {
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--head-ink);
+    font: 500 13px/1.3 var(--font-sans);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 200ms var(--ease-timing);
+  }
+
+  .settings-auth__switch:hover:not(:disabled) { color: var(--ink); }
+  .settings-auth__switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .settings-auth__switch:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ---------- Authenticated multi-page settings shell ---------- */
+  .settings-shell {
+    display: flex;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+  }
+
+  .settings-topbar {
+    display: none;
+  }
+
+  .settings-backdrop {
+    display: none;
+  }
+
+  .settings-sidebar {
+    flex: none;
+    width: 248px; /* 15.5rem */
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px;
+    background: var(--rail-bg);
+    border-right: 1px solid var(--divider);
+    transition: background-color 200ms var(--ease-timing), border-color 200ms var(--ease-timing), transform 200ms var(--ease-timing);
+  }
+
+  .settings-sidebar__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 6px 14px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .settings-sidebar__logo {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    padding: 4px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(20, 20, 18, .12), 0 2px 6px rgba(20, 20, 18, .18);
+    display: grid;
+    place-items: center;
+  }
+
+  .settings-sidebar__logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .settings-sidebar__brand {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings-sidebar__title {
+    font: 650 15px/1.2 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .settings-sidebar__back {
+    font: 500 12.5px/1.3 var(--font-sans);
+    color: var(--head-ink);
+    text-decoration: none;
+    border-radius: 4px;
+    transition: color 200ms var(--ease-timing);
+  }
+
+  .settings-sidebar__back:hover { color: var(--ink); }
+  .settings-sidebar__back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 14px;
+  }
+
+  .settings-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font: 500 14px/1.3 var(--font-sans);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 200ms var(--ease-timing), color 200ms var(--ease-timing);
+  }
+
+  .settings-nav__link svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--icon);
+  }
+
+  .settings-nav__link:hover { background: var(--icon-hover-bg); }
+  .settings-nav__link:active { background: var(--row-press-wash); }
+  .settings-nav__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .settings-nav__link[aria-current="page"] {
+    background: var(--sidebar-selected-bg);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .settings-sidebar__foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider);
+  }
+
+  .settings-signout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    background: none;
+    color: var(--ink);
+    font: 600 13.5px/1 var(--font-sans);
+    cursor: pointer;
+    transition: border-color 200ms var(--ease-timing), background-color 200ms var(--ease-timing), color 200ms var(--ease-timing);
+  }
+
+  .settings-signout-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .settings-signout-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-wash);
+  }
+
+  .settings-signout-btn:active {
+    background: var(--danger-press-wash);
+  }
+
+  .settings-signout-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Main stage ---------- */
+  .settings-main {
+    flex: 1;
+    min-width: 0;
+    padding: 40px 40px 96px;
+  }
+
+  .settings-stage {
+    width: 100%;
+    max-width: 680px; /* 42.5rem */
+  }
+
+  .settings-stage--wide {
+    max-width: 820px; /* 51.25rem */
+  }
+
+  .settings-stage--xl {
+    max-width: 960px; /* 60rem */
+  }
+
+  .settings-header {
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .settings-header__title {
+    margin: 0 0 6px;
+    font: 700 24px/1.2 var(--font-sans);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .settings-header__sub {
+    margin: 0;
+    font: 400 14px/1.5 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-card {
+    background: var(--rail-bg);
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    padding: 20px 24px;
+    transition: background-color 200ms var(--ease-timing), border-color 200ms var(--ease-timing);
+  }
+
+  .settings-card + .settings-card {
+    margin-top: 16px;
+  }
+
+  .settings-card--table {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .settings-card--table-filters {
+    overflow: visible;
+  }
+
+  .settings-card--table-filters .settings-pagination--top {
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+  }
+
+  .settings-card--table-filters .settings-pagination--bottom {
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+  }
+
+  .settings-card--table-filters .settings-empty {
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+  }
+
+  .settings-card--table-filters .settings-pagination--top[hidden] ~ .settings-empty {
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+  }
+
+  .settings-card__title {
+    margin: 0 0 6px;
+    font: 650 16px/1.3 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .settings-card__desc {
+    margin: 0 0 16px;
+    font: 400 13.5px/1.5 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-card__desc--flush {
+    margin-bottom: 0;
+  }
+
+  /* ---------- Bible translations table ---------- */
+  .settings-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .settings-table thead th {
+    padding: 12px 16px;
+    font: 600 12px/1.3 var(--font-sans);
+    color: var(--head-ink);
+    border-bottom: 1px solid var(--divider);
+    white-space: nowrap;
+  }
+
+  .settings-table tbody tr {
+    transition: background-color 200ms var(--ease-timing);
+  }
+
+  .settings-table tbody tr:hover {
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-table tbody td {
+    padding: 14px 16px;
+    font: 400 14px/1.4 var(--font-sans);
+    color: var(--ink);
+    border-bottom: 1px solid var(--divider);
+    vertical-align: middle;
+  }
+
+  .settings-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .settings-table__name {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .settings-table__num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .settings-table__date {
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--head-ink);
+    white-space: nowrap;
+  }
+
+  .settings-code-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 600 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
+
+  .settings-empty {
+    margin: 0;
+    padding: 32px 24px;
+    text-align: center;
+    font: 400 14px/1.5 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  /* ---------- Activity logs in-header filters, badges & pagination ---------- */
+  .settings-table thead th[data-filter-col] {
+    padding: 6px 10px;
+  }
+
+  .settings-th-filter {
+    position: relative;
+    display: inline-block;
+  }
+
+  .settings-th-filter__trigger {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--head-ink);
+    font: 600 12px/1.3 var(--font-sans);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 200ms var(--ease-timing), background-color 200ms var(--ease-timing), color 200ms var(--ease-timing);
+  }
+
+  .settings-th-filter__trigger::-webkit-details-marker {
+    display: none;
+  }
+
+  .settings-th-filter__trigger:hover,
+  .settings-th-filter[open] .settings-th-filter__trigger {
+    color: var(--ink);
+    background: var(--icon-hover-bg);
+    border-color: var(--divider);
+  }
+
+  .settings-th-filter[open] .settings-th-filter__trigger {
+    border-color: var(--focus);
+  }
+
+  .settings-th-filter__trigger[data-active="true"] {
+    color: var(--link);
+    background: var(--active-flash);
+    border-color: color-mix(in srgb, var(--link) 32%, transparent);
+  }
+
+  .settings-th-filter__trigger:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-th-filter__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--link);
+    color: var(--canvas);
+    font: 650 11px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .settings-th-filter__chevron {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    color: currentColor;
+    transition: transform 200ms var(--ease-timing);
+  }
+
+  .settings-th-filter[open] .settings-th-filter__chevron {
+    transform: rotate(180deg);
+  }
+
+  .settings-multiselect__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    min-width: 196px;
+    width: max-content;
+    max-width: 248px;
+    padding: 6px;
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    background: var(--canvas);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-weight: 500;
+  }
+
+  .settings-multiselect__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .settings-multiselect__option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font: 500 13.5px/1.3 var(--font-sans);
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 200ms var(--ease-timing);
+  }
+
+  .settings-multiselect__option--mono span {
+    font: 500 12.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .settings-multiselect__empty {
+    margin: 0;
+    padding: 8px 10px;
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-multiselect__option:hover {
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-multiselect__option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--active-bg);
+    cursor: pointer;
+  }
+
+  :root[data-theme="dark"] .settings-multiselect__option input[type="checkbox"] {
+    color-scheme: dark;
+  }
+
+  .settings-multiselect__option input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-multiselect__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 6px 4px 2px;
+    border-top: 1px solid var(--divider);
+  }
+
+  .settings-multiselect__apply {
+    margin-left: auto;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--active-bg);
+    color: var(--active-ink);
+    font: 600 12.5px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 200ms var(--ease-timing);
+  }
+
+  .settings-multiselect__apply:hover { background: var(--p-hover); }
+  .settings-multiselect__apply:active { background: var(--p-press); }
+  .settings-multiselect__apply:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .settings-multiselect__apply:disabled { opacity: .45; cursor: not-allowed; }
+
+  .settings-multiselect__reset {
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--head-ink);
+    font: 500 12.5px/1 var(--font-sans);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 200ms var(--ease-timing), background-color 200ms var(--ease-timing);
+  }
+
+  .settings-multiselect__reset:hover {
+    color: var(--ink);
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-multiselect__reset:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-pagination__left {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .settings-filter-clear {
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--head-ink);
+    font: 500 12.5px/1 var(--font-sans);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 200ms var(--ease-timing), background-color 200ms var(--ease-timing);
+  }
+
+  .settings-filter-clear:hover {
+    color: var(--ink);
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-filter-clear:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-action-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    font: 600 12px/1.35 var(--font-sans);
+    white-space: nowrap;
+  }
+
+  .settings-action-badge--create {
+    background: var(--active-flash);
+    color: var(--link);
+    border-color: color-mix(in srgb, var(--link) 32%, transparent);
+  }
+
+  .settings-action-badge--edit {
+    background: var(--canvas);
+    color: var(--ink);
+    border-color: var(--divider);
+  }
+
+  .settings-action-badge--delete {
+    background: var(--danger-wash);
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  }
+
+  .settings-table__target {
+    font-weight: 500;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  .settings-table__ip {
+    font: 500 12.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--head-ink);
+    white-space: nowrap;
+  }
+
+  .settings-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--rail-bg);
+  }
+
+  .settings-pagination--top {
+    border-top: 0;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .settings-pagination--bottom {
+    border-top: 1px solid var(--divider);
+  }
+
+  .settings-pagination__info {
+    font: 500 13px/1.4 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--head-ink);
+  }
+
+  .settings-pagination__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .settings-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 200ms var(--ease-timing), background-color 200ms var(--ease-timing), opacity 200ms var(--ease-timing);
+  }
+
+  .settings-page-btn:hover:not(:disabled) {
+    border-color: var(--focus);
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-page-btn:active:not(:disabled) {
+    background: var(--row-press-wash);
+  }
+
+  .settings-page-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-page-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Secondary controls & Security QR popup ---------- */
+  .settings-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 600 13.5px/1 var(--font-sans);
+    cursor: pointer;
+    transition: border-color 200ms var(--ease-timing), background-color 200ms var(--ease-timing), opacity 200ms var(--ease-timing);
+  }
+
+  .settings-secondary svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .settings-secondary:hover:not(:disabled) {
+    border-color: var(--focus);
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-secondary:active:not(:disabled) {
+    background: var(--row-press-wash);
+  }
+
+  .settings-secondary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .settings-secondary:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  .settings-note {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--canvas);
+    color: var(--head-ink);
+    font: 400 12.5px/1.45 var(--font-sans);
+  }
+
+  .settings-note code {
+    font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink);
+  }
+
+  /* Modal <dialog> matching .media-library__dialog geometry and tokens */
+  .settings-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-height: min(86vh, 46rem);
+    margin: auto;
+    padding: 24px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--canvas);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+  }
+
+  .settings-dialog::backdrop {
+    background: var(--backdrop);
+  }
+
+  .settings-dialog[open] {
+    animation: media-library-in 190ms cubic-bezier(.2, .8, .2, 1) both;
+  }
+
+  .settings-dialog[open]::backdrop {
+    animation: modal-backdrop-in 190ms ease both;
+  }
+
+  .settings-dialog__title {
+    margin: 0 0 6px;
+    font: 650 18px/1.25 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .settings-dialog__lead {
+    margin: 0 0 18px;
+    font: 400 13.5px/1.45 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-dialog__status {
+    padding: 28px 16px;
+    text-align: center;
+    font: 500 13.5px/1.45 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-dialog__error {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+    border-radius: 9px;
+    background: var(--danger-wash);
+    font: 600 13px/1.4 var(--font-sans);
+    color: var(--danger);
+  }
+
+  .settings-dialog__qr-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .settings-qr__frame {
+    padding: 16px;
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    background: #FFFFFF; /* forced white quiet zone in light & dark themes for camera scanning */
+    line-height: 0;
+  }
+
+  .settings-qr__svg {
+    width: 192px;
+    height: 192px;
+    display: block;
+    shape-rendering: crispEdges;
+  }
+
+  .settings-qr__meta {
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .settings-qr__key-label {
+    display: block;
+    margin: 0 0 6px;
+    font: 600 12px/1.3 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-qr__key {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--rail-bg);
+    color: var(--ink);
+    font: 600 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+    word-break: break-word;
+    user-select: all;
+  }
+
+  .settings-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .settings-dialog__close {
+    height: 38px;
+    padding: 0 18px;
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    font: 600 13.5px/1 var(--font-sans);
+    cursor: pointer;
+    transition: border-color 200ms var(--ease-timing), background-color 200ms var(--ease-timing);
+  }
+
+  .settings-dialog__close:hover {
+    border-color: var(--focus);
+    background: var(--icon-hover-bg);
+  }
+
+  .settings-dialog__close:active {
+    background: var(--row-press-wash);
+  }
+
+  .settings-dialog__close:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Definition rows on Security ---------- */
+  .settings-dl {
+    margin: 0;
+  }
+
+  .settings-dl--bordered {
+    margin: 0 0 16px;
+    border-top: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .settings-dl--bordered .settings-dl__row:last-child {
+    padding-bottom: 12px;
+  }
+
+  .settings-dl__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .settings-dl__row:last-child {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+
+  .settings-dl__row dt {
+    font: 500 13px/1.4 var(--font-sans);
+    color: var(--head-ink);
+  }
+
+  .settings-dl__row dd {
+    margin: 0;
+    font: 550 14px/1.4 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    text-align: right;
+  }
+
+  /* ---------- Mobile drawer & stacked table at <= 720px ---------- */
+  @media (max-width: 720px) {
+    .settings-shell {
+      display: block;
+    }
+
+    .settings-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: 52px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--rail-bg);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .settings-topbar__toggle {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--icon);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .settings-topbar__toggle:hover { background: var(--icon-hover-bg); }
+    .settings-topbar__toggle:active { background: var(--row-press-wash); }
+    .settings-topbar__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .settings-topbar__toggle svg { width: 22px; height: 22px; display: block; }
+
+    .settings-topbar__title {
+      font: 650 15px/1.2 var(--font-sans);
+      color: var(--ink);
+    }
+
+    .settings-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: var(--backdrop);
+      opacity: 0;
+      pointer-events: none;
+      display: block;
+      transition: opacity 200ms var(--ease-timing);
+    }
+
+    .settings-shell.is-drawer-open .settings-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      transform: translateX(-100%);
+      box-shadow: var(--shadow);
+    }
+
+    .settings-shell.is-drawer-open .settings-sidebar {
+      transform: translateX(0);
+    }
+
+    .settings-main {
+      padding: 72px 16px 96px;
+    }
+
+    .settings-card {
+      padding: 18px 16px;
+    }
+
+    .settings-card--table {
+      padding: 0;
+    }
+
+    .settings-dl__row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .settings-dl__row dd {
+      text-align: left;
+    }
+
+    .settings-table thead {
+      display: none;
+    }
+
+    .settings-table,
+    .settings-table tbody,
+    .settings-table tr,
+    .settings-table td {
+      display: block;
+      width: 100%;
+    }
+
+    .settings-table tbody tr {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .settings-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .settings-table tbody td {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 0;
+      border-bottom: 0;
+      text-align: right;
+    }
+
+    .settings-table tbody td::before {
+      content: attr(data-label);
+      font: 500 12.5px/1.4 var(--font-sans);
+      color: var(--head-ink);
+      text-align: left;
+      flex: none;
+    }
+
+    .settings-card--table-filters .settings-table thead {
+      display: block;
+      position: relative;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .settings-card--table-filters .settings-table thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .settings-card--table-filters .settings-table thead th:not([data-filter-col]) {
+      display: none;
+    }
+
+    .settings-card--table-filters .settings-table thead th[data-filter-col] {
+      display: block;
+      width: auto;
+      padding: 0;
+      border-bottom: 0;
+    }
+
+    .settings-card--table-filters .settings-th-filter {
+      position: static;
+    }
+
+    .settings-card--table-filters .settings-th-filter__trigger {
+      border-color: var(--divider);
+      background: var(--rail-bg);
+    }
+
+    .settings-card--table-filters .settings-multiselect__menu {
+      left: 16px;
+      right: 16px;
+      top: calc(100% + 4px);
+      width: auto;
+      min-width: 0;
+      max-width: none;
+    }
+
+    .settings-pagination {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .settings-pagination__controls {
+      justify-content: flex-end;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .settings-auth__code,
+    .settings-auth__input,
+    .settings-auth__submit,
+    .settings-auth__switch,
+    .settings-sidebar,
+    .settings-sidebar__back,
+    .settings-nav__link,
+    .settings-signout-btn,
+    .settings-card,
+    .settings-table tbody tr,
+    .settings-th-filter__trigger,
+    .settings-th-filter__chevron,
+    .settings-multiselect__option,
+    .settings-multiselect__apply,
+    .settings-multiselect__reset,
+    .settings-filter-clear,
+    .settings-page-btn,
+    .settings-secondary,
+    .settings-dialog__close,
+    .settings-backdrop {
+      transition: none;
+    }
+
+    .settings-dialog[open],
+    .settings-dialog[open]::backdrop {
+      animation: none;
+    }
+  }
+
+  /* ---------- Preview-only floating control bar (NOT part of shipped UI) ---------- */
+  [data-preview-chrome] {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 90;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 32px);
+    padding: 8px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--rail-bg);
+    color: var(--ink);
+    box-shadow: var(--shadow-dialog);
+    font: 500 12px/1.2 var(--font-sans);
+  }
+
+  [data-preview-chrome] .pv-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  [data-preview-chrome] .pv-label {
+    font-weight: 650;
+    color: var(--head-ink);
+    margin-right: 4px;
+  }
+
+  [data-preview-chrome] button {
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--divider);
+    border-radius: 7px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 500 12px/1 var(--font-sans);
+    cursor: pointer;
+  }
+
+  [data-preview-chrome] button:hover {
+    background: var(--icon-hover-bg);
+  }
+
+  [data-preview-chrome] button[aria-pressed="true"] {
+    background: var(--active-bg);
+    border-color: var(--active-bg);
+    color: var(--active-ink);
+    font-weight: 600;
+  }
+
+  [data-preview-chrome] button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     Screen 1: Unauthenticated Sign-in (/settings/)
+     ============================================================ -->
+<main id="screenSignin" class="maintenance settings-auth" aria-label="Settings sign-in">
+  <div class="maintenance__card settings-auth__card">
+    <div class="settings-auth__logo-wrap">
+      <img src="../../../static/assets/gkps.png" alt="" width="36" height="36">
+    </div>
+    <h1 class="settings-auth__title">Settings</h1>
+    <p class="settings-auth__lead" id="signinLead">Enter the 6-digit code from your authenticator app.</p>
+
+    <form class="settings-auth__form" id="signinForm" novalidate>
+      <div id="signinTotpPanel">
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="totpCode">Authentication code</label>
+          <input
+            class="settings-auth__code"
+            id="totpCode"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="one-time-code"
+            maxlength="6"
+            placeholder="000000"
+            aria-describedby="signinError"
+          >
+        </div>
+      </div>
+
+      <div id="signinPasswordPanel" hidden>
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="signinUsername">Username</label>
+          <input
+            class="settings-auth__input"
+            id="signinUsername"
+            name="username"
+            type="text"
+            autocomplete="username"
+            placeholder="Username"
+            aria-describedby="signinError"
+          >
+        </div>
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="signinPassword">Password</label>
+          <input
+            class="settings-auth__input"
+            id="signinPassword"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Password"
+            aria-describedby="signinError"
+          >
+        </div>
+      </div>
+
+      <p class="settings-auth__error" id="signinError" role="alert" hidden></p>
+      <button class="settings-auth__submit" id="signinSubmit" type="submit">Verify</button>
+
+      <div class="settings-auth__switch-wrap">
+        <button type="button" class="settings-auth__switch" id="signinModeToggle">Sign in with password</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<!-- ============================================================
+     Screens 2–6: Authenticated Multi-page Shell
+     (/settings/general/, /settings/bible-translations/, /settings/hymn-books/, /settings/activity-logs/, /settings/security/)
+     ============================================================ -->
+<div id="screenShell" class="settings-shell" hidden>
+  <header class="settings-topbar" aria-label="Settings toolbar">
+    <button
+      type="button"
+      class="settings-topbar__toggle"
+      id="drawerToggle"
+      aria-controls="settingsSidebar"
+      aria-expanded="false"
+      aria-label="Open settings menu"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+    <span class="settings-topbar__title">Settings</span>
+  </header>
+
+  <div class="settings-backdrop" id="settingsBackdrop" aria-hidden="true"></div>
+
+  <aside class="settings-sidebar" id="settingsSidebar" aria-label="Settings navigation">
+    <div class="settings-sidebar__head">
+      <div class="settings-sidebar__logo">
+        <img src="../../../static/assets/gkps.png" alt="" width="24" height="24">
+      </div>
+      <div class="settings-sidebar__brand">
+        <span class="settings-sidebar__title">Settings</span>
+        <a class="settings-sidebar__back" href="#back-to-site" onclick="return false;">&larr; Back to site</a>
+      </div>
+    </div>
+
+    <nav class="settings-nav" aria-label="Settings sections">
+      <button type="button" class="settings-nav__link" id="navGeneral" data-nav="general" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M4 17h16M9 4v6M15 14v6"/>
+        </svg>
+        <span>General</span>
+      </button>
+      <button type="button" class="settings-nav__link" id="navBible" data-nav="bible">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/>
+          <path d="M12 9.6v10.4"/>
+          <path d="M12 2.6v4.6M10.1 4.5h3.8"/>
+        </svg>
+        <span>Bible translations</span>
+      </button>
+      <button type="button" class="settings-nav__link" id="navHymns" data-nav="hymns">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17.4V5.6l10.2-2v11.6"/>
+          <circle cx="6.7" cy="17.4" r="2.4"/>
+          <circle cx="16.9" cy="15.2" r="2.4"/>
+        </svg>
+        <span>Hymn books</span>
+      </button>
+      <button type="button" class="settings-nav__link" id="navActivity" data-nav="activity">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+        <span>Activity logs</span>
+      </button>
+      <button type="button" class="settings-nav__link" id="navSecurity" data-nav="security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/>
+          <path d="m9.5 12.2 1.8 1.8 3.4-3.6"/>
+        </svg>
+        <span>Security</span>
+      </button>
+    </nav>
+
+    <div class="settings-sidebar__foot">
+      <button type="button" class="settings-signout-btn" id="sidebarSignout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <path d="M16 17l5-5-5-5"/>
+          <path d="M21 12H9"/>
+        </svg>
+        <span>Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="settings-main" id="settingsMain">
+    <!-- Sub-page: /settings/general/ -->
+    <section class="settings-stage" id="pageGeneral" aria-labelledby="generalTitle">
+      <header class="settings-header">
+        <h1 class="settings-header__title" id="generalTitle">General</h1>
+        <p class="settings-header__sub">Application settings overview.</p>
+      </header>
+
+      <article class="settings-card" aria-label="General settings overview">
+        <h2 class="settings-card__title">General settings</h2>
+        <p class="settings-card__desc settings-card__desc--flush">No general settings are configured here yet. Application configuration options will appear here in upcoming updates.</p>
+      </article>
+    </section>
+
+    <!-- Sub-page: /settings/bible-translations/ -->
+    <section class="settings-stage settings-stage--wide" id="pageBible" aria-labelledby="bibleTitle" hidden>
+      <header class="settings-header">
+        <h1 class="settings-header__title" id="bibleTitle">Bible translations</h1>
+        <p class="settings-header__sub">Bible translations currently available in the database.</p>
+      </header>
+
+      <article class="settings-card settings-card--table" aria-label="Available Bible translations">
+        <table class="settings-table" id="bibleTable">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Short code</th>
+              <th scope="col">Old Testament</th>
+              <th scope="col">New Testament</th>
+              <th scope="col">Added</th>
+            </tr>
+          </thead>
+          <tbody id="bibleTableBody"></tbody>
+        </table>
+        <p class="settings-empty" id="bibleEmpty" hidden>No Bible translations available yet.</p>
+      </article>
+    </section>
+
+    <!-- Sub-page: /settings/hymn-books/ -->
+    <section class="settings-stage settings-stage--wide" id="pageHymns" aria-labelledby="hymnsTitle" hidden>
+      <header class="settings-header">
+        <h1 class="settings-header__title" id="hymnsTitle">Hymn books</h1>
+        <p class="settings-header__sub">Hymn books currently available in the database.</p>
+      </header>
+
+      <article class="settings-card settings-card--table" aria-label="Available hymn books">
+        <table class="settings-table" id="hymnsTable">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Short name</th>
+              <th scope="col" class="settings-table__num">Songs</th>
+              <th scope="col" class="settings-table__num">Total verses</th>
+              <th scope="col">Added</th>
+            </tr>
+          </thead>
+          <tbody id="hymnsTableBody"></tbody>
+        </table>
+        <p class="settings-empty" id="hymnsEmpty" hidden>No hymn books available yet.</p>
+      </article>
+    </section>
+
+    <!-- Sub-page: /settings/activity-logs/ -->
+    <section class="settings-stage settings-stage--xl" id="pageActivity" aria-labelledby="activityTitle" hidden>
+      <header class="settings-header">
+        <h1 class="settings-header__title" id="activityTitle">Activity logs</h1>
+        <p class="settings-header__sub">Recent create, edit, and delete activities across songbooks, songs, song verses, services, service entries, and choice options.</p>
+      </header>
+
+      <form id="activityFilterForm">
+        <article class="settings-card settings-card--table settings-card--table-filters" aria-label="Recorded activity logs">
+          <div class="settings-pagination settings-pagination--top" id="activityPaginationTop">
+            <div class="settings-pagination__left">
+              <span class="settings-pagination__info" id="activityPageInfoTop">Showing 1&ndash;10 of 10 logs</span>
+              <button type="button" class="settings-filter-clear" id="activityClearFilters" hidden>Clear filters</button>
+            </div>
+            <div class="settings-pagination__controls" id="activityPaginationControlsTop">
+              <button type="button" class="settings-page-btn" id="activityPrevBtnTop" disabled>Previous</button>
+              <button type="button" class="settings-page-btn" id="activityNextBtnTop" disabled>Next</button>
+            </div>
+          </div>
+          <table class="settings-table" id="activityTable">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col" data-filter-col="ip">
+                  <details class="settings-th-filter" id="activityIpDropdown">
+                    <summary class="settings-th-filter__trigger" aria-label="Filter by IP address">
+                      <span>IP address</span>
+                      <span class="settings-th-filter__count" hidden>0</span>
+                      <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 7.5 10 12.5 15 7.5"/>
+                      </svg>
+                    </summary>
+                    <div class="settings-multiselect__menu" role="group" aria-label="Filter by IP address">
+                      <div class="settings-multiselect__list" id="activityIpOptions"></div>
+                      <div class="settings-multiselect__footer">
+                        <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityIpDropdown" hidden>Reset</button>
+                        <button type="submit" class="settings-multiselect__apply">Apply</button>
+                      </div>
+                    </div>
+                  </details>
+                </th>
+                <th scope="col" data-filter-col="object">
+                  <details class="settings-th-filter" id="activityObjectDropdown">
+                    <summary class="settings-th-filter__trigger" aria-label="Filter by object">
+                      <span>Object</span>
+                      <span class="settings-th-filter__count" hidden>0</span>
+                      <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 7.5 10 12.5 15 7.5"/>
+                      </svg>
+                    </summary>
+                    <div class="settings-multiselect__menu" role="group" aria-label="Filter by object">
+                      <div class="settings-multiselect__list">
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="songbook"><span>Songbook</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="song"><span>Song</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="song_verse"><span>Song verse</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="service"><span>Service</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="service_entry"><span>Service entry</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="object" value="choice_option"><span>Choice option</span></label>
+                      </div>
+                      <div class="settings-multiselect__footer">
+                        <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityObjectDropdown" hidden>Reset</button>
+                        <button type="submit" class="settings-multiselect__apply">Apply</button>
+                      </div>
+                    </div>
+                  </details>
+                </th>
+                <th scope="col" data-filter-col="action">
+                  <details class="settings-th-filter" id="activityActionDropdown">
+                    <summary class="settings-th-filter__trigger" aria-label="Filter by action">
+                      <span>Action</span>
+                      <span class="settings-th-filter__count" hidden>0</span>
+                      <svg class="settings-th-filter__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 7.5 10 12.5 15 7.5"/>
+                      </svg>
+                    </summary>
+                    <div class="settings-multiselect__menu" role="group" aria-label="Filter by action">
+                      <div class="settings-multiselect__list">
+                        <label class="settings-multiselect__option"><input type="checkbox" name="action" value="create"><span>Created</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="action" value="edit"><span>Edited</span></label>
+                        <label class="settings-multiselect__option"><input type="checkbox" name="action" value="delete"><span>Deleted</span></label>
+                      </div>
+                      <div class="settings-multiselect__footer">
+                        <button type="button" class="settings-multiselect__reset" data-reset-dropdown="activityActionDropdown" hidden>Reset</button>
+                        <button type="submit" class="settings-multiselect__apply">Apply</button>
+                      </div>
+                    </div>
+                  </details>
+                </th>
+                <th scope="col">Target</th>
+              </tr>
+            </thead>
+            <tbody id="activityTableBody"></tbody>
+          </table>
+          <p class="settings-empty" id="activityEmpty" hidden>No activity logs recorded yet.</p>
+          <div class="settings-pagination settings-pagination--bottom" id="activityPaginationBottom">
+            <span class="settings-pagination__info" id="activityPageInfoBottom">Showing 1&ndash;10 of 10 logs</span>
+            <div class="settings-pagination__controls">
+              <button type="button" class="settings-page-btn" id="activityPrevBtnBottom" disabled>Previous</button>
+              <button type="button" class="settings-page-btn" id="activityNextBtnBottom" disabled>Next</button>
+            </div>
+          </div>
+        </article>
+      </form>
+    </section>
+
+    <!-- Sub-page: /settings/security/ -->
+    <section class="settings-stage" id="pageSecurity" aria-labelledby="securityTitle" hidden>
+      <header class="settings-header">
+        <h1 class="settings-header__title" id="securityTitle">Security</h1>
+        <p class="settings-header__sub">Active session status and authentication details for the settings area.</p>
+      </header>
+
+      <article class="settings-card">
+        <h2 class="settings-card__title">Session &amp; authentication</h2>
+        <p class="settings-card__desc">Session expires automatically when the browser closes or after 24 hours of inactivity.</p>
+        <dl class="settings-dl">
+          <div class="settings-dl__row">
+            <dt>Authentication</dt>
+            <dd id="securityAuthMethod">TOTP authenticator app (RFC 6238)</dd>
+          </div>
+          <div class="settings-dl__row">
+            <dt>Signed in</dt>
+            <dd>2026-12-15 11:45 UTC</dd>
+          </div>
+          <div class="settings-dl__row">
+            <dt>Last activity</dt>
+            <dd>2026-12-15 11:48 UTC</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="settings-card" aria-labelledby="authenticatorTitle">
+        <h2 class="settings-card__title" id="authenticatorTitle">Authenticator app</h2>
+        <p class="settings-card__desc">Display the QR code for the active TOTP secret to add this site to an authenticator app.</p>
+
+        <dl class="settings-dl settings-dl--bordered">
+          <div class="settings-dl__row">
+            <dt>TOTP status</dt>
+            <dd id="securityTotpStatus">Configured</dd>
+          </div>
+        </dl>
+
+        <button type="button" class="settings-secondary" id="securityShowQr" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM20 14v3h-1M14 20h3M20 20h1"/>
+          </svg>
+          <span>Show QR code</span>
+        </button>
+
+        <p class="settings-note" id="securityTotpUnconfigured" hidden>
+          TOTP is not configured yet. Run <code>manage.py generate_settings_totp</code> and set <code>APP_SETTINGS_TOTP_SECRET</code> in your environment to enable authenticator sign-in.
+        </p>
+      </article>
+    </section>
+  </main>
+</div>
+
+<!-- ============================================================
+     Modal popup: Authenticator QR code (/settings/security/)
+     ============================================================ -->
+<dialog class="settings-dialog" id="securityQrDialog" aria-labelledby="qrDialogTitle">
+  <h2 class="settings-dialog__title" id="qrDialogTitle">Authenticator QR code</h2>
+  <p class="settings-dialog__lead">Scan this code in your authenticator app (6 digits &middot; 30 s &middot; SHA-1).</p>
+
+  <div class="settings-dialog__status" id="qrDialogLoading" hidden>Loading QR code&hellip;</div>
+
+  <p class="settings-dialog__error" id="qrDialogError" role="alert" hidden>Unable to load QR code. Please try again.</p>
+
+  <div class="settings-dialog__qr-wrap" id="qrDialogContent">
+    <div class="settings-qr__frame">
+      <svg class="settings-qr__svg" viewBox="0 0 21 21" role="img" aria-label="Authenticator QR code">
+        <rect width="21" height="21" fill="#FFFFFF"/>
+        <path fill="#111111" d="M0,0 h7 v7 h-7 z M1,1 v5 h5 v-5 z M2,2 h3 v3 h-3 z M14,0 h7 v7 h-7 z M15,1 v5 h5 v-5 z M16,2 h3 v3 h-3 z M0,14 h7 v7 h-7 z M1,15 v5 h5 v-5 z M2,16 h3 v3 h-3 z M8,6 h1 v1 h-1 z M10,6 h1 v1 h-1 z M12,6 h1 v1 h-1 z M6,8 h1 v1 h-1 z M6,10 h1 v1 h-1 z M6,12 h1 v1 h-1 z M9,0 h1 v2 h-1 z M11,1 h2 v1 h-2 z M8,3 h2 v1 h-2 z M12,3 h1 v2 h-1 z M9,5 h2 v1 h-2 z M0,8 h2 v1 h-2 z M3,8 h2 v2 h-2 z M1,10 h2 v2 h-2 z M4,11 h1 v2 h-1 z M0,12 h2 v1 h-2 z M8,8 h2 v2 h-2 z M11,8 h1 v1 h-1 z M13,8 h2 v1 h-2 z M16,8 h2 v2 h-2 z M19,8 h2 v1 h-2 z M9,10 h2 v1 h-2 z M12,10 h2 v2 h-2 z M15,10 h1 v2 h-1 z M18,10 h2 v1 h-2 z M8,12 h2 v1 h-2 z M11,12 h1 v2 h-1 z M14,12 h3 v1 h-3 z M19,12 h2 v2 h-2 z M9,14 h2 v1 h-2 z M12,14 h2 v2 h-2 z M16,14 h2 v1 h-2 z M19,14 h1 v2 h-1 z M8,16 h1 v2 h-1 z M10,16 h2 v1 h-2 z M14,16 h2 v2 h-2 z M17,16 h2 v1 h-2 z M9,18 h2 v2 h-2 z M12,18 h1 v2 h-1 z M15,19 h2 v2 h-2 z M18,18 h3 v2 h-3 z M8,20 h1 v1 h-1 z M13,20 h2 v1 h-2 z"/>
+      </svg>
+    </div>
+    <div class="settings-qr__meta">
+      <span class="settings-qr__key-label">Manual setup key</span>
+      <code class="settings-qr__key">JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP</code>
+    </div>
+  </div>
+
+  <div class="settings-dialog__actions">
+    <button type="button" class="settings-dialog__close" id="qrDialogClose">Close</button>
+  </div>
+</dialog>
+
+<!-- ============================================================
+     Preview-only floating control bar (NOT part of shipped UI)
+     ============================================================ -->
+<div data-preview-chrome aria-label="Preview controls">
+  <div class="pv-group">
+    <span class="pv-label">Screen</span>
+    <button type="button" data-pv-screen="signin" aria-pressed="true">Sign in</button>
+    <button type="button" data-pv-screen="general" aria-pressed="false">General</button>
+    <button type="button" data-pv-screen="bible" aria-pressed="false">Bible translations</button>
+    <button type="button" data-pv-screen="hymns" aria-pressed="false">Hymn books</button>
+    <button type="button" data-pv-screen="activity" aria-pressed="false">Activity logs</button>
+    <button type="button" data-pv-screen="security" aria-pressed="false">Security</button>
+  </div>
+  <div class="pv-group" id="pvStates"></div>
+  <div class="pv-group">
+    <span class="pv-label">Theme</span>
+    <button type="button" data-pv-theme="light" aria-pressed="true">Light</button>
+    <button type="button" data-pv-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var screen = 'signin';
+    var signinMode = 'totp'; // 'totp' | 'password'
+    var stateByScreen = {
+      signin: 'totp-default',
+      general: 'default',
+      bible: 'default',
+      hymns: 'default',
+      activity: 'default',
+      security: 'default'
+    };
+
+    var STATE_OPTIONS = {
+      signin: [
+        { id: 'totp-default', label: 'TOTP default' },
+        { id: 'totp-invalid', label: 'TOTP invalid' },
+        { id: 'pw-default', label: 'Password mode' },
+        { id: 'pw-invalid', label: 'Password invalid' },
+        { id: 'ratelimit', label: 'Rate limited' },
+        { id: 'loading', label: 'Submitting' }
+      ],
+      general: [
+        { id: 'default', label: 'Default' }
+      ],
+      bible: [
+        { id: 'default', label: 'Default' },
+        { id: 'dated', label: 'With dated row' },
+        { id: 'empty', label: 'Empty' }
+      ],
+      hymns: [
+        { id: 'default', label: 'Default' },
+        { id: 'dated', label: 'With dated row' },
+        { id: 'empty', label: 'Empty' }
+      ],
+      activity: [
+        { id: 'default', label: 'Default' },
+        { id: 'filtered', label: 'Filtered' },
+        { id: 'paginated', label: 'Paginated' },
+        { id: 'empty', label: 'Empty' },
+        { id: 'filtered-empty', label: 'Filtered empty' }
+      ],
+      security: [
+        { id: 'default', label: 'Configured' },
+        { id: 'popup', label: 'QR popup' },
+        { id: 'loading', label: 'QR loading' },
+        { id: 'error', label: 'QR error' },
+        { id: 'unconfigured', label: 'Not configured' }
+      ]
+    };
+
+    var BIBLE_SEEDED_ROWS = [
+      {
+        name: 'Bibel',
+        code: 'SIM',
+        oldLabel: 'Padan na Basaia',
+        newLabel: 'Padan na Baru',
+        added: '\u2014'
+      },
+      {
+        name: 'Terjemahan Baru',
+        code: 'TB',
+        oldLabel: 'Perjanjian Lama',
+        newLabel: 'Perjanjian Baru',
+        added: '\u2014'
+      }
+    ];
+
+    var BIBLE_DATED_SAMPLE = {
+      name: 'New Edition',
+      code: 'NEW',
+      oldLabel: 'Old Testament',
+      newLabel: 'New Testament',
+      added: '2026-12-15 21:20'
+    };
+
+    var HYMN_SEEDED_ROWS = [
+      { name: 'Haleluya', shortName: 'HAL', songs: 507, verses: 1842, added: '\u2014' },
+      { name: 'Kidung Jemaat', shortName: 'KJ', songs: 478, verses: 1910, added: '\u2014' },
+      { name: 'Pelengkap Kidung Jemaat', shortName: 'PKJ', songs: 308, verses: 1105, added: '\u2014' },
+      { name: 'Nyanyikanlah Kidung Baru', shortName: 'NKB', songs: 230, verses: 864, added: '\u2014' }
+    ];
+
+    var HYMN_DATED_SAMPLE = {
+      name: 'New Hymn Book',
+      shortName: 'NHB',
+      songs: 42,
+      verses: 168,
+      added: '2026-12-15 21:35'
+    };
+
+    var ACTIVITY_OBJECT_LABELS = {
+      songbook: 'Songbook',
+      song: 'Song',
+      song_verse: 'Song verse',
+      service: 'Service',
+      service_entry: 'Service entry',
+      choice_option: 'Choice option'
+    };
+
+    var ACTIVITY_ACTION_LABELS = {
+      create: 'Created',
+      edit: 'Edited',
+      delete: 'Deleted'
+    };
+
+    var ACTIVITY_SAMPLE_ROWS = [
+      {
+        time: '2026-12-15 21:46',
+        object: 'choice_option',
+        action: 'create',
+        target: 'Sunday Worship Template \u00b7 Opening Hymn \u00b7 Haleluya No. 1',
+        ip: '203.0.113.42'
+      },
+      {
+        time: '2026-12-15 21:42',
+        object: 'service_entry',
+        action: 'edit',
+        target: 'Praise & Worship Service \u2014 Scripture (Mazmur 23:1-6)',
+        ip: '203.0.113.42'
+      },
+      {
+        time: '2026-12-15 21:38',
+        object: 'song_verse',
+        action: 'edit',
+        target: 'Evening Worship Songs \u2014 Kuasamu Terlebih Besar \u00b7 Verse 2',
+        ip: '203.0.113.42'
+      },
+      {
+        time: '2026-12-15 21:35',
+        object: 'service',
+        action: 'create',
+        target: 'Christmas Eve Service (2026-12-24)',
+        ip: '198.51.100.19'
+      },
+      {
+        time: '2026-12-15 21:31',
+        object: 'songbook',
+        action: 'create',
+        target: 'Evening Worship Songs',
+        ip: '203.0.113.42'
+      },
+      {
+        time: '2026-12-15 21:26',
+        object: 'song',
+        action: 'create',
+        target: 'Evening Worship Songs \u2014 Rahmatmu Cukup',
+        ip: '198.51.100.19'
+      },
+      {
+        time: '2026-12-15 21:19',
+        object: 'choice_option',
+        action: 'edit',
+        target: 'Youth Service Template \u00b7 Closing Prayer \u00b7 Text',
+        ip: '2001:db8::84'
+      },
+      {
+        time: '2026-12-15 21:12',
+        object: 'song_verse',
+        action: 'delete',
+        target: 'Youth Chorus \u2014 Test Draft Chorus \u00b7 Verse 3',
+        ip: '203.0.113.77'
+      },
+      {
+        time: '2026-12-15 20:55',
+        object: 'songbook',
+        action: 'edit',
+        target: 'Youth Fellowship Collection',
+        ip: '198.51.100.19'
+      },
+      {
+        time: '2026-12-15 20:40',
+        object: 'service',
+        action: 'delete',
+        target: 'Midweek Prayer (Template)',
+        ip: '\u2014'
+      }
+    ];
+
+    var ACTIVITY_PAGE_SIZE = 50;
+    var ACTIVITY_PAGINATED_TOTAL = 125;
+    var activityPage = 1;
+
+    function buildPaginatedDataset() {
+      var rows = [];
+      for (var i = 0; i < ACTIVITY_PAGINATED_TOTAL; i++) {
+        var seed = ACTIVITY_SAMPLE_ROWS[i % ACTIVITY_SAMPLE_ROWS.length];
+        var day = 15 - Math.floor(i / 24);
+        var hour = 23 - (i % 24);
+        var hh = (hour < 10 ? '0' : '') + hour;
+        var dd = (day < 10 ? '0' : '') + day;
+        var pageIp;
+        if (i < 50) {
+          pageIp = ['203.0.113.42', '198.51.100.19', '2001:db8::84'][i % 3];
+        } else if (i < 100) {
+          pageIp = ['198.51.100.25', '203.0.113.88', '\u2014'][(i - 50) % 3];
+        } else {
+          pageIp = ['192.0.2.14', '2001:db8::99'][(i - 100) % 2];
+        }
+        rows.push({
+          time: '2026-12-' + dd + ' ' + hh + ':15',
+          object: seed.object,
+          action: seed.action,
+          target: seed.target + ' #' + (ACTIVITY_PAGINATED_TOTAL - i),
+          ip: pageIp
+        });
+      }
+      return rows;
+    }
+
+    var ACTIVITY_PAGINATED_ROWS = buildPaginatedDataset();
+
+    var screenSignin = document.getElementById('screenSignin');
+    var screenShell = document.getElementById('screenShell');
+    var pageGeneral = document.getElementById('pageGeneral');
+    var pageBible = document.getElementById('pageBible');
+    var pageHymns = document.getElementById('pageHymns');
+    var pageActivity = document.getElementById('pageActivity');
+    var pageSecurity = document.getElementById('pageSecurity');
+    var navGeneral = document.getElementById('navGeneral');
+    var navBible = document.getElementById('navBible');
+    var navHymns = document.getElementById('navHymns');
+    var navActivity = document.getElementById('navActivity');
+    var navSecurity = document.getElementById('navSecurity');
+    var pvStates = document.getElementById('pvStates');
+
+    var signinLead = document.getElementById('signinLead');
+    var signinTotpPanel = document.getElementById('signinTotpPanel');
+    var signinPasswordPanel = document.getElementById('signinPasswordPanel');
+    var totpCode = document.getElementById('totpCode');
+    var signinUsername = document.getElementById('signinUsername');
+    var signinPassword = document.getElementById('signinPassword');
+    var signinError = document.getElementById('signinError');
+    var signinSubmit = document.getElementById('signinSubmit');
+    var signinModeToggle = document.getElementById('signinModeToggle');
+
+    var bibleTable = document.getElementById('bibleTable');
+    var bibleTableBody = document.getElementById('bibleTableBody');
+    var bibleEmpty = document.getElementById('bibleEmpty');
+
+    var hymnsTable = document.getElementById('hymnsTable');
+    var hymnsTableBody = document.getElementById('hymnsTableBody');
+    var hymnsEmpty = document.getElementById('hymnsEmpty');
+
+    var activityFilterForm = document.getElementById('activityFilterForm');
+    var activityObjectDropdown = document.getElementById('activityObjectDropdown');
+    var activityActionDropdown = document.getElementById('activityActionDropdown');
+    var activityIpDropdown = document.getElementById('activityIpDropdown');
+    var activityIpOptions = document.getElementById('activityIpOptions');
+    var activityClearFilters = document.getElementById('activityClearFilters');
+    var activityTable = document.getElementById('activityTable');
+    var activityTableBody = document.getElementById('activityTableBody');
+    var activityEmpty = document.getElementById('activityEmpty');
+    var activityPaginationTop = document.getElementById('activityPaginationTop');
+    var activityPaginationControlsTop = document.getElementById('activityPaginationControlsTop');
+    var activityPageInfoTop = document.getElementById('activityPageInfoTop');
+    var activityPrevBtnTop = document.getElementById('activityPrevBtnTop');
+    var activityNextBtnTop = document.getElementById('activityNextBtnTop');
+    var activityPaginationBottom = document.getElementById('activityPaginationBottom');
+    var activityPageInfoBottom = document.getElementById('activityPageInfoBottom');
+    var activityPrevBtnBottom = document.getElementById('activityPrevBtnBottom');
+    var activityNextBtnBottom = document.getElementById('activityNextBtnBottom');
+
+    var securityAuthMethod = document.getElementById('securityAuthMethod');
+    var securityTotpStatus = document.getElementById('securityTotpStatus');
+    var securityShowQr = document.getElementById('securityShowQr');
+    var securityTotpUnconfigured = document.getElementById('securityTotpUnconfigured');
+
+    var securityQrDialog = document.getElementById('securityQrDialog');
+    var qrDialogLoading = document.getElementById('qrDialogLoading');
+    var qrDialogError = document.getElementById('qrDialogError');
+    var qrDialogContent = document.getElementById('qrDialogContent');
+    var qrDialogClose = document.getElementById('qrDialogClose');
+
+    var drawerToggle = document.getElementById('drawerToggle');
+    var settingsBackdrop = document.getElementById('settingsBackdrop');
+
+    function setDrawer(open) {
+      screenShell.classList.toggle('is-drawer-open', open);
+      drawerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      drawerToggle.setAttribute('aria-label', open ? 'Close settings menu' : 'Open settings menu');
+    }
+
+    function closeQrDialog(syncState) {
+      if (securityQrDialog.open) securityQrDialog.close();
+      if (syncState && screen === 'security' && (stateByScreen.security === 'popup' || stateByScreen.security === 'loading' || stateByScreen.security === 'error')) {
+        stateByScreen.security = 'default';
+        renderStateButtons();
+      }
+    }
+
+    function setSigninModeUi(mode) {
+      signinMode = mode;
+      var isPw = mode === 'password';
+      signinTotpPanel.hidden = isPw;
+      signinPasswordPanel.hidden = !isPw;
+      signinLead.textContent = isPw
+        ? 'Enter your username and password.'
+        : 'Enter the 6-digit code from your authenticator app.';
+      signinModeToggle.textContent = isPw
+        ? 'Use authenticator code instead'
+        : 'Sign in with password';
+      signinSubmit.textContent = isPw ? 'Sign in' : 'Verify';
+    }
+
+    function renderBibleRows(rows) {
+      bibleTableBody.innerHTML = '';
+      if (!rows.length) {
+        bibleTable.hidden = true;
+        bibleEmpty.hidden = false;
+        return;
+      }
+      bibleTable.hidden = false;
+      bibleEmpty.hidden = true;
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        var tdName = document.createElement('td');
+        tdName.className = 'settings-table__name';
+        tdName.dataset.label = 'Name';
+        tdName.textContent = row.name;
+
+        var tdCode = document.createElement('td');
+        tdCode.dataset.label = 'Short code';
+        var badge = document.createElement('span');
+        badge.className = 'settings-code-badge';
+        badge.textContent = row.code;
+        tdCode.appendChild(badge);
+
+        var tdOld = document.createElement('td');
+        tdOld.dataset.label = 'Old Testament';
+        tdOld.textContent = row.oldLabel;
+
+        var tdNew = document.createElement('td');
+        tdNew.dataset.label = 'New Testament';
+        tdNew.textContent = row.newLabel;
+
+        var tdAdded = document.createElement('td');
+        tdAdded.className = 'settings-table__date';
+        tdAdded.dataset.label = 'Added';
+        tdAdded.textContent = row.added;
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdCode);
+        tr.appendChild(tdOld);
+        tr.appendChild(tdNew);
+        tr.appendChild(tdAdded);
+        bibleTableBody.appendChild(tr);
+      });
+    }
+
+    function renderHymnRows(rows) {
+      hymnsTableBody.innerHTML = '';
+      if (!rows.length) {
+        hymnsTable.hidden = true;
+        hymnsEmpty.hidden = false;
+        return;
+      }
+      hymnsTable.hidden = false;
+      hymnsEmpty.hidden = true;
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        var tdName = document.createElement('td');
+        tdName.className = 'settings-table__name';
+        tdName.dataset.label = 'Name';
+        tdName.textContent = row.name;
+
+        var tdShort = document.createElement('td');
+        tdShort.dataset.label = 'Short name';
+        var badge = document.createElement('span');
+        badge.className = 'settings-code-badge';
+        badge.textContent = row.shortName;
+        tdShort.appendChild(badge);
+
+        var tdSongs = document.createElement('td');
+        tdSongs.className = 'settings-table__num';
+        tdSongs.dataset.label = 'Songs';
+        tdSongs.textContent = row.songs.toLocaleString('en-US');
+
+        var tdVerses = document.createElement('td');
+        tdVerses.className = 'settings-table__num';
+        tdVerses.dataset.label = 'Total verses';
+        tdVerses.textContent = row.verses.toLocaleString('en-US');
+
+        var tdAdded = document.createElement('td');
+        tdAdded.className = 'settings-table__date';
+        tdAdded.dataset.label = 'Added';
+        tdAdded.textContent = row.added;
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdShort);
+        tr.appendChild(tdSongs);
+        tr.appendChild(tdVerses);
+        tr.appendChild(tdAdded);
+        hymnsTableBody.appendChild(tr);
+      });
+    }
+
+    function getSelectedValues(dropdown) {
+      var values = [];
+      dropdown.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+        values.push(cb.value);
+      });
+      return values;
+    }
+
+    function syncDropdownHeader(dropdown) {
+      var trigger = dropdown.querySelector('.settings-th-filter__trigger');
+      var countEl = dropdown.querySelector('.settings-th-filter__count');
+      var resetBtn = dropdown.querySelector('.settings-multiselect__reset');
+      var count = dropdown.querySelectorAll('input[type="checkbox"]:checked').length;
+      if (count > 0) {
+        trigger.setAttribute('data-active', 'true');
+        countEl.textContent = String(count);
+        countEl.hidden = false;
+        if (resetBtn) resetBtn.hidden = false;
+      } else {
+        trigger.removeAttribute('data-active');
+        countEl.textContent = '0';
+        countEl.hidden = true;
+        if (resetBtn) resetBtn.hidden = true;
+      }
+    }
+
+    function setSelectedValues(dropdown, values) {
+      var wanted = {};
+      (values || []).forEach(function (v) { wanted[v] = true; });
+      dropdown.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.checked = Boolean(wanted[cb.value]);
+      });
+      syncDropdownHeader(dropdown);
+    }
+
+    function getIpFilterKey(ip) {
+      return (!ip || ip === '\u2014') ? 'none' : ip;
+    }
+
+    function populateIpFilterOptions(pageRows, selectedValues) {
+      var seen = {};
+      var realIps = [];
+      var hasNone = false;
+      (pageRows || []).forEach(function (row) {
+        var key = getIpFilterKey(row.ip);
+        if (seen[key]) return;
+        seen[key] = true;
+        if (key === 'none') hasNone = true;
+        else realIps.push(key);
+      });
+      (selectedValues || []).forEach(function (key) {
+        if (!key || seen[key]) return;
+        seen[key] = true;
+        if (key === 'none') hasNone = true;
+        else realIps.push(key);
+      });
+      realIps.sort();
+      if (hasNone) realIps.push('none');
+
+      var wanted = {};
+      (selectedValues || []).forEach(function (v) { wanted[v] = true; });
+
+      var applyBtn = activityIpDropdown.querySelector('.settings-multiselect__apply');
+      activityIpOptions.innerHTML = '';
+      if (!realIps.length) {
+        var emptyNote = document.createElement('p');
+        emptyNote.className = 'settings-multiselect__empty';
+        emptyNote.textContent = 'No IPs on this page.';
+        activityIpOptions.appendChild(emptyNote);
+        if (applyBtn) applyBtn.disabled = true;
+      } else {
+        if (applyBtn) applyBtn.disabled = false;
+        realIps.forEach(function (key) {
+          var label = document.createElement('label');
+          label.className = 'settings-multiselect__option' + (key === 'none' ? '' : ' settings-multiselect__option--mono');
+          var input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'ip';
+          input.value = key;
+          input.checked = Boolean(wanted[key]);
+          var span = document.createElement('span');
+          span.textContent = key === 'none' ? '\u2014 (Unknown)' : key;
+          label.appendChild(input);
+          label.appendChild(span);
+          activityIpOptions.appendChild(label);
+        });
+      }
+      syncDropdownHeader(activityIpDropdown);
+    }
+
+    function closeFilterDropdowns(exceptDropdown) {
+      [activityObjectDropdown, activityActionDropdown, activityIpDropdown].forEach(function (dd) {
+        if (dd !== exceptDropdown && dd.open) dd.open = false;
+      });
+    }
+
+    function syncActivityPagination(topVisible, bottomVisible, summaryText, prevDisabled, nextDisabled) {
+      activityPaginationTop.hidden = !topVisible;
+      activityPaginationControlsTop.hidden = !bottomVisible;
+      activityPaginationBottom.hidden = !bottomVisible;
+      if (topVisible) activityPageInfoTop.textContent = summaryText;
+      if (!bottomVisible) return;
+      activityPageInfoBottom.textContent = summaryText;
+      activityPrevBtnTop.disabled = prevDisabled;
+      activityPrevBtnBottom.disabled = prevDisabled;
+      activityNextBtnTop.disabled = nextDisabled;
+      activityNextBtnBottom.disabled = nextDisabled;
+    }
+
+    function renderActivityView(allRows, emptyMessage) {
+      var objFilters = getSelectedValues(activityObjectDropdown);
+      var actFilters = getSelectedValues(activityActionDropdown);
+      var ipFilters = getSelectedValues(activityIpDropdown);
+      var hasFilters = objFilters.length > 0 || actFilters.length > 0 || ipFilters.length > 0;
+      activityClearFilters.hidden = !hasFilters;
+
+      var filtered = allRows.filter(function (row) {
+        if (objFilters.length && objFilters.indexOf(row.object) === -1) return false;
+        if (actFilters.length && actFilters.indexOf(row.action) === -1) return false;
+        if (ipFilters.length && ipFilters.indexOf(getIpFilterKey(row.ip)) === -1) return false;
+        return true;
+      });
+
+      activityTableBody.innerHTML = '';
+      if (!filtered.length) {
+        activityEmpty.hidden = false;
+        activityEmpty.textContent = emptyMessage || (hasFilters
+          ? 'No activity logs match the selected filters.'
+          : 'No activity logs recorded yet.');
+        populateIpFilterOptions([], ipFilters);
+        if (hasFilters) {
+          activityTable.hidden = false;
+          syncActivityPagination(true, false, '0 matching logs', true, true);
+        } else {
+          activityTable.hidden = true;
+          syncActivityPagination(false, false, '', true, true);
+        }
+        return;
+      }
+
+      var total = filtered.length;
+      var totalPages = Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
+      if (activityPage > totalPages) activityPage = totalPages;
+      if (activityPage < 1) activityPage = 1;
+
+      var startIdx = (activityPage - 1) * ACTIVITY_PAGE_SIZE;
+      var pageRows = filtered.slice(startIdx, startIdx + ACTIVITY_PAGE_SIZE);
+
+      activityTable.hidden = false;
+      activityEmpty.hidden = true;
+
+      pageRows.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        var tdTime = document.createElement('td');
+        tdTime.className = 'settings-table__date';
+        tdTime.dataset.label = 'Time';
+        tdTime.textContent = row.time;
+
+        var tdObj = document.createElement('td');
+        tdObj.dataset.label = 'Object';
+        tdObj.textContent = ACTIVITY_OBJECT_LABELS[row.object] || row.object;
+
+        var tdAction = document.createElement('td');
+        tdAction.dataset.label = 'Action';
+        var badge = document.createElement('span');
+        badge.className = 'settings-action-badge settings-action-badge--' + row.action;
+        badge.textContent = ACTIVITY_ACTION_LABELS[row.action] || row.action;
+        tdAction.appendChild(badge);
+
+        var tdTarget = document.createElement('td');
+        tdTarget.className = 'settings-table__target';
+        tdTarget.dataset.label = 'Target';
+        tdTarget.textContent = row.target;
+
+        var tdIp = document.createElement('td');
+        tdIp.className = 'settings-table__ip';
+        tdIp.dataset.label = 'IP address';
+        tdIp.textContent = row.ip || '\u2014';
+
+        tr.appendChild(tdTime);
+        tr.appendChild(tdIp);
+        tr.appendChild(tdObj);
+        tr.appendChild(tdAction);
+        tr.appendChild(tdTarget);
+        activityTableBody.appendChild(tr);
+      });
+
+      var endIdx = startIdx + pageRows.length;
+      populateIpFilterOptions(pageRows, ipFilters);
+      var summaryText = 'Showing ' + (startIdx + 1) + '\u2013' + endIdx + ' of ' + total + ' log' + (total === 1 ? '' : 's') + ' (Page ' + activityPage + ' of ' + totalPages + ')';
+      syncActivityPagination(true, true, summaryText, activityPage <= 1, activityPage >= totalPages);
+    }
+
+    function currentActivitySource(s) {
+      if (s === 'empty') return [];
+      if (s === 'paginated') return ACTIVITY_PAGINATED_ROWS;
+      return ACTIVITY_SAMPLE_ROWS;
+    }
+
+    function applyState(s) {
+      stateByScreen[screen] = s;
+      if (screen !== 'security') closeQrDialog(false);
+
+      if (screen === 'signin') {
+        totpCode.classList.remove('is-invalid');
+        signinUsername.classList.remove('is-invalid');
+        signinPassword.classList.remove('is-invalid');
+        totpCode.disabled = false;
+        signinUsername.disabled = false;
+        signinPassword.disabled = false;
+        signinSubmit.disabled = false;
+        signinModeToggle.disabled = false;
+        signinError.hidden = true;
+        signinError.textContent = '';
+
+        if (s === 'totp-default') {
+          setSigninModeUi('totp');
+          totpCode.value = '';
+        } else if (s === 'totp-invalid') {
+          setSigninModeUi('totp');
+          totpCode.value = '123456';
+          totpCode.classList.add('is-invalid');
+          signinError.hidden = false;
+          signinError.textContent = 'Invalid code. Please try again.';
+        } else if (s === 'pw-default') {
+          setSigninModeUi('password');
+          signinUsername.value = '';
+          signinPassword.value = '';
+        } else if (s === 'pw-invalid') {
+          setSigninModeUi('password');
+          signinUsername.value = 'owner';
+          signinPassword.value = 'wrongpass';
+          signinUsername.classList.add('is-invalid');
+          signinPassword.classList.add('is-invalid');
+          signinError.hidden = false;
+          signinError.textContent = 'Invalid credentials. Please try again.';
+        } else if (s === 'ratelimit') {
+          setSigninModeUi(signinMode);
+          totpCode.disabled = true;
+          signinUsername.disabled = true;
+          signinPassword.disabled = true;
+          signinSubmit.disabled = true;
+          signinError.hidden = false;
+          signinError.textContent = 'Too many attempts. Try again in a few minutes.';
+        } else if (s === 'loading') {
+          setSigninModeUi(signinMode);
+          if (signinMode === 'totp' && !totpCode.value) totpCode.value = '482910';
+          if (signinMode === 'password' && !signinUsername.value) {
+            signinUsername.value = 'owner';
+            signinPassword.value = '••••••••••';
+          }
+          signinSubmit.disabled = true;
+          signinModeToggle.disabled = true;
+          signinSubmit.textContent = signinMode === 'password' ? 'Signing in\u2026' : 'Verifying\u2026';
+        }
+      } else if (screen === 'bible') {
+        if (s === 'empty') {
+          renderBibleRows([]);
+        } else if (s === 'dated') {
+          renderBibleRows(BIBLE_SEEDED_ROWS.concat([BIBLE_DATED_SAMPLE]));
+        } else {
+          renderBibleRows(BIBLE_SEEDED_ROWS);
+        }
+      } else if (screen === 'hymns') {
+        if (s === 'empty') {
+          renderHymnRows([]);
+        } else if (s === 'dated') {
+          renderHymnRows(HYMN_SEEDED_ROWS.concat([HYMN_DATED_SAMPLE]));
+        } else {
+          renderHymnRows(HYMN_SEEDED_ROWS);
+        }
+      } else if (screen === 'activity') {
+        closeFilterDropdowns(null);
+        if (s === 'default') {
+          setSelectedValues(activityObjectDropdown, []);
+          setSelectedValues(activityActionDropdown, []);
+          populateIpFilterOptions([], []);
+          activityPage = 1;
+          renderActivityView(ACTIVITY_SAMPLE_ROWS, '');
+        } else if (s === 'filtered') {
+          setSelectedValues(activityObjectDropdown, ['song_verse', 'choice_option']);
+          setSelectedValues(activityActionDropdown, []);
+          populateIpFilterOptions([], ['203.0.113.42', '2001:db8::84']);
+          activityPage = 1;
+          renderActivityView(ACTIVITY_SAMPLE_ROWS, '');
+        } else if (s === 'paginated') {
+          setSelectedValues(activityObjectDropdown, []);
+          setSelectedValues(activityActionDropdown, []);
+          populateIpFilterOptions([], []);
+          activityPage = 2;
+          renderActivityView(ACTIVITY_PAGINATED_ROWS, '');
+        } else if (s === 'empty') {
+          setSelectedValues(activityObjectDropdown, []);
+          setSelectedValues(activityActionDropdown, []);
+          populateIpFilterOptions([], []);
+          activityPage = 1;
+          renderActivityView([], 'No activity logs recorded yet.');
+        } else if (s === 'filtered-empty') {
+          setSelectedValues(activityObjectDropdown, ['songbook']);
+          setSelectedValues(activityActionDropdown, ['delete']);
+          populateIpFilterOptions([], []);
+          activityPage = 1;
+          renderActivityView(ACTIVITY_SAMPLE_ROWS, 'No activity logs match the selected filters.');
+        }
+      } else if (screen === 'security') {
+        var unconfigured = s === 'unconfigured';
+        securityAuthMethod.textContent = unconfigured
+          ? 'Password'
+          : 'TOTP authenticator app (RFC 6238)';
+        securityTotpStatus.textContent = unconfigured ? 'Not configured' : 'Configured';
+        securityShowQr.hidden = unconfigured;
+        securityTotpUnconfigured.hidden = !unconfigured;
+
+        qrDialogLoading.hidden = true;
+        qrDialogError.hidden = true;
+        qrDialogContent.hidden = true;
+
+        if (s === 'popup' || s === 'loading' || s === 'error') {
+          if (s === 'popup') qrDialogContent.hidden = false;
+          else if (s === 'loading') qrDialogLoading.hidden = false;
+          else if (s === 'error') qrDialogError.hidden = false;
+          if (!securityQrDialog.open) securityQrDialog.showModal();
+        } else {
+          closeQrDialog(false);
+        }
+      }
+      renderStateButtons();
+    }
+
+    function renderStateButtons() {
+      var opts = STATE_OPTIONS[screen];
+      var active = stateByScreen[screen];
+      pvStates.innerHTML = '<span class="pv-label">State</span>';
+      opts.forEach(function (opt) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt.label;
+        btn.dataset.pvState = opt.id;
+        btn.setAttribute('aria-pressed', opt.id === active ? 'true' : 'false');
+        btn.addEventListener('click', function () { applyState(opt.id); });
+        pvStates.appendChild(btn);
+      });
+    }
+
+    function setScreen(next) {
+      screen = next;
+      setDrawer(false);
+      closeFilterDropdowns(null);
+      document.querySelectorAll('[data-pv-screen]').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', btn.dataset.pvScreen === next ? 'true' : 'false');
+      });
+
+      if (next === 'signin') {
+        screenSignin.hidden = false;
+        screenShell.hidden = true;
+      } else {
+        screenSignin.hidden = true;
+        screenShell.hidden = false;
+        pageGeneral.hidden = next !== 'general';
+        pageBible.hidden = next !== 'bible';
+        pageHymns.hidden = next !== 'hymns';
+        pageActivity.hidden = next !== 'activity';
+        pageSecurity.hidden = next !== 'security';
+        [
+          [navGeneral, 'general'],
+          [navBible, 'bible'],
+          [navHymns, 'hymns'],
+          [navActivity, 'activity'],
+          [navSecurity, 'security']
+        ].forEach(function (pair) {
+          if (next === pair[1]) pair[0].setAttribute('aria-current', 'page');
+          else pair[0].removeAttribute('aria-current');
+        });
+      }
+      applyState(stateByScreen[next]);
+    }
+
+    document.querySelectorAll('[data-pv-screen]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setScreen(btn.dataset.pvScreen); });
+    });
+
+    document.querySelectorAll('[data-pv-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var theme = btn.dataset.pvTheme;
+        document.documentElement.dataset.theme = theme;
+        document.querySelectorAll('[data-pv-theme]').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.dataset.pvTheme === theme ? 'true' : 'false');
+        });
+      });
+    });
+
+    signinModeToggle.addEventListener('click', function () {
+      applyState(signinMode === 'totp' ? 'pw-default' : 'totp-default');
+    });
+
+    navGeneral.addEventListener('click', function () { setScreen('general'); });
+    navBible.addEventListener('click', function () { setScreen('bible'); });
+    navHymns.addEventListener('click', function () { setScreen('hymns'); });
+    navActivity.addEventListener('click', function () { setScreen('activity'); });
+    navSecurity.addEventListener('click', function () { setScreen('security'); });
+    document.getElementById('sidebarSignout').addEventListener('click', function () { setScreen('signin'); });
+
+    [activityObjectDropdown, activityActionDropdown, activityIpDropdown].forEach(function (dd) {
+      dd.addEventListener('toggle', function () {
+        if (dd.open) closeFilterDropdowns(dd);
+      });
+      dd.addEventListener('change', function () {
+        syncDropdownHeader(dd);
+      });
+    });
+
+    document.querySelectorAll('[data-reset-dropdown]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dd = document.getElementById(btn.dataset.resetDropdown);
+        if (!dd) return;
+        setSelectedValues(dd, []);
+        dd.open = false;
+        activityPage = 1;
+        if (!getSelectedValues(activityObjectDropdown).length && !getSelectedValues(activityActionDropdown).length && !getSelectedValues(activityIpDropdown).length && (stateByScreen.activity === 'filtered' || stateByScreen.activity === 'filtered-empty')) {
+          stateByScreen.activity = 'default';
+          renderStateButtons();
+        }
+        renderActivityView(currentActivitySource(stateByScreen.activity), '');
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.settings-th-filter')) closeFilterDropdowns(null);
+    });
+
+    activityFilterForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      closeFilterDropdowns(null);
+      activityPage = 1;
+      renderActivityView(currentActivitySource(stateByScreen.activity), '');
+    });
+    activityClearFilters.addEventListener('click', function () {
+      closeFilterDropdowns(null);
+      setSelectedValues(activityObjectDropdown, []);
+      setSelectedValues(activityActionDropdown, []);
+      setSelectedValues(activityIpDropdown, []);
+      activityPage = 1;
+      if (stateByScreen.activity === 'filtered' || stateByScreen.activity === 'filtered-empty') {
+        stateByScreen.activity = 'default';
+        renderStateButtons();
+      }
+      renderActivityView(currentActivitySource(stateByScreen.activity), '');
+    });
+    function stepActivityPage(delta) {
+      var next = activityPage + delta;
+      if (next < 1) return;
+      activityPage = next;
+      renderActivityView(currentActivitySource(stateByScreen.activity), '');
+    }
+    activityPrevBtnTop.addEventListener('click', function () { stepActivityPage(-1); });
+    activityPrevBtnBottom.addEventListener('click', function () { stepActivityPage(-1); });
+    activityNextBtnTop.addEventListener('click', function () { stepActivityPage(1); });
+    activityNextBtnBottom.addEventListener('click', function () { stepActivityPage(1); });
+
+    securityShowQr.addEventListener('click', function () {
+      if (!securityShowQr.hidden && !securityShowQr.disabled) applyState('popup');
+    });
+    qrDialogClose.addEventListener('click', function () { closeQrDialog(true); });
+    securityQrDialog.addEventListener('click', function (e) {
+      if (e.target === securityQrDialog) closeQrDialog(true);
+    });
+    securityQrDialog.addEventListener('cancel', function () {
+      setTimeout(function () { closeQrDialog(true); }, 0);
+    });
+
+    drawerToggle.addEventListener('click', function () {
+      setDrawer(!screenShell.classList.contains('is-drawer-open'));
+    });
+    settingsBackdrop.addEventListener('click', function () { setDrawer(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (activityObjectDropdown.open || activityActionDropdown.open || activityIpDropdown.open) closeFilterDropdowns(null);
+        if (screenShell.classList.contains('is-drawer-open')) setDrawer(false);
+      }
+    });
+
+    document.getElementById('signinForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (signinMode === 'totp') {
+        var digits = totpCode.value.replace(/\D/g, '');
+        if (digits.length !== 6) {
+          applyState('totp-invalid');
+        } else {
+          setScreen('general');
+          applyState('default');
+        }
+      } else {
+        if (!signinUsername.value.trim() || !signinPassword.value) {
+          applyState('pw-invalid');
+        } else {
+          setScreen('general');
+          applyState('default');
+        }
+      }
+    });
+
+    setScreen('signin');
+  })();
+</script>
+</body>
+</html>

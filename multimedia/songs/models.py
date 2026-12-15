@@ -56,6 +56,7 @@ class Book(SoftDeleteModel):
         blank=True,
         validators=[BookShortNameUniqueValidator()])
     is_hymn_book = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     def __str__(self):
         return self.name

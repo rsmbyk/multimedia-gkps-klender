@@ -11,6 +11,8 @@ from django.http import HttpResponseForbidden, HttpResponseNotAllowed, JsonRespo
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 
+from multimedia.app_settings import activity as activity_log
+from multimedia.app_settings.models import ActivityAction, ActivityObjectType
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
 from multimedia.web.reading import editors
@@ -85,6 +87,13 @@ def verse_new(request):
                 song=song, number=(live[-1].number + 1 if live else 1), lyric=lyric)
             version_guard.bump(song)
             version_guard.bump_referencing_services(song)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SONG_VERSE,
+                action=ActivityAction.CREATE,
+                object_id=verse.pk,
+                object_label=activity_log.label_song_verse(verse),
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'verse': verse.pk, 'number': verse.number})
@@ -116,6 +125,13 @@ def verse_save(request, pk):
                 verse.save(update_fields=['lyric', 'version'])
                 version_guard.bump(song)
                 version_guard.bump_referencing_services(song)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SONG_VERSE,
+                    action=ActivityAction.EDIT,
+                    object_id=verse.pk,
+                    object_label=activity_log.label_song_verse(verse),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'verse': verse.pk, 'number': verse.number})
@@ -148,11 +164,20 @@ def verse_delete(request, pk):
         with transaction.atomic():
             current = version_guard.locked(
                 type(verse), verse.pk, version_guard.expected(request))
+            verse_pk = current.pk
+            verse_label = activity_log.label_song_verse(current)
             current.soft_delete(deleted_by=request.user if request.user.is_authenticated else None)
             live = list(song.verse_set.filter(is_deleted=False).order_by('number'))
             _renumber(live)
             version_guard.bump(song)
             version_guard.bump_referencing_services(song)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SONG_VERSE,
+                action=ActivityAction.DELETE,
+                object_id=verse_pk,
+                object_label=verse_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'verse': verse.pk})
@@ -190,6 +215,13 @@ def verse_reorder(request):
                 _renumber(ordered)
                 version_guard.bump(song)
                 version_guard.bump_referencing_services(song)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SONG,
+                    action=ActivityAction.EDIT,
+                    object_id=song.pk,
+                    object_label=activity_log.label_song(song),
+                )
     except (version_guard.VersionConflict, TypeError, ValueError) as exc:
         if isinstance(exc, version_guard.VersionConflict):
             return version_guard.conflict_response(exc)
