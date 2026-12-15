@@ -4325,9 +4325,9 @@ li.gkps-pending-row [data-editor-delete] {
 }
 .sheet:not([open]) { display: none; }
 .sheet::backdrop { background: var(--backdrop); }
-.sheet__handle { min-height: 36px; display: grid; place-items: center; }
+.sheet__handle { min-height: 28px; display: grid; place-items: center; }
 .sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
-.sheet__title { margin: 0; padding: 14px 20px 6px; font-size: 16px; font-weight: 650; }
+.sheet__title { margin: 0; padding: 10px 20px 6px; font-size: 16px; font-weight: 650; }
 .sheet__sub { margin: 6px 20px 20px; font-size: 12.5px; color: var(--head-ink); }
 .sheet__sub[hidden] { display: none; }
 .sheet__actions { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
@@ -4454,9 +4454,11 @@ li.gkps-pending-row [data-editor-delete] {
   .entry__plus:active { box-shadow: inset 0 0 0 999px var(--row-press-wash); }
   .entry__plus:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .entry__plus svg { width: 20px; height: 20px; }
-  /* Section separator rules retire on phone (owner review): the rule and
-     its diamond between entries go; the row's spacing and any note stay. */
-  .tatib__eos::before, .tatib__eos::after { display: none; }
+  /* Separator lines retire on phone (owner review): the end-of-section
+     rule and diamond, and the seam insertion lines that run through the
+     dashed ＋ rows, no longer draw. Row spacing and notes stay. */
+  .tatib__eos::before, .tatib__eos::after,
+  .entry__add::before, .entry__start::before { display: none; }
 }
 
 /* Translation code button in the phone toolbar (spec 296 review): a plain

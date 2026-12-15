@@ -260,7 +260,7 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
                   belowGap: Math.round(actTop - subBottom),
                   iconW: ir ? Math.round(ir.width) : 0};
         }""")
-        self.assertGreaterEqual(geo['titleTopGap'], 48, geo)
+        self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
         self.assertGreaterEqual(geo['belowGap'], 18, geo)
         self.assertGreaterEqual(geo['iconW'], 16, geo)
         # no close button in the header: the scrim tap dismisses (owner review)

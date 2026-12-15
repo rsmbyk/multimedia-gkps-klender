@@ -2697,15 +2697,18 @@
   var sheetOpener = null;
   var suppressNextClick = false;
   var suppressTimer = null;
-  function armClickSuppression() {
+  function armClickSuppression(ms) {
     suppressNextClick = true;
     if (suppressTimer) clearTimeout(suppressTimer);
-    /* The click being swallowed follows its pointerup within a frame or
-       two. Time-boxing matters: if a browser eats that click outright
-       (the first-click-after-dialog behaviour on the owner's phone), an
-       unbounded flag stays armed and swallows the user's next deliberate
-       tap — which was the first tap on a sheet action button. */
-    suppressTimer = setTimeout(function () { suppressNextClick = false; }, 250);
+    /* The events being swallowed follow their pointerup within a frame or
+       two — or, on the owner's phone, after a synthesized-click delay of
+       a few hundred ms. Time-boxing matters: if a browser eats them
+       outright (the first-click-after-dialog behaviour), an unbounded
+       flag stays armed and swallows the user's next deliberate tap. A
+       fresh pointerdown also disarms (see the document handler below), so
+       a longer window here only ever eats synthesized events. */
+    suppressTimer = setTimeout(function () { suppressNextClick = false; },
+                               typeof ms === 'number' ? ms : 250);
   }
 
   function closeSheet() {
@@ -2772,6 +2775,13 @@
         if (Math.abs(event.clientX - pressX) > 10 ||
             Math.abs(event.clientY - pressY) > 10) return;
         fireAction();
+        /* The synthesized mouse sequence for this tap is dispatched after
+           the press — on the owner's phone slowly enough that an editor
+           opened by run() is already on top when its click lands on the
+           editor backdrop and closes it. Swallow that sequence (armed
+           after run()'s own synthetic click has passed); a deliberate
+           next press clears the arm. */
+        armClickSuppression(1000);
       });
       btn.addEventListener('pointercancel', function () { pressed = false; });
       sheetActionsEl.appendChild(btn);
@@ -2818,7 +2828,7 @@
         /* Belt and braces for browsers that synthesize the click anyway:
            arm the time-boxed swallow so it is eaten, not delivered below.
            A fresh pointerdown clears it (see the document handler). */
-        armClickSuppression();
+        armClickSuppression(1000);
         closeSheet();
       } else if (sheetPressBtn && event.pointerType !== 'mouse') {
         /* Fallback for browsers that retarget the release to the dialog
@@ -2833,7 +2843,10 @@
           btn = atPoint && atPoint.closest &&
             atPoint.closest('[data-sheet-action]');
         }
-        if (btn === sheetPressBtn && btn._fireAction) btn._fireAction();
+        if (btn === sheetPressBtn && btn._fireAction) {
+          btn._fireAction();
+          armClickSuppression(1000);  /* as in the button's own pointerup */
+        }
       }
       sheetPressOnBackdrop = false;
       sheetPressBtn = null;
@@ -2853,14 +2866,20 @@
       });
     });
   }
-  document.addEventListener('click', function (event) {
-    if (suppressNextClick) {
-      suppressNextClick = false;
-      if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
+  /* While armed, swallow synthesized mouse sequences in capture.
+     Swallowing the mousedown is what stops the pressed wash on whatever
+     now sits under the finger after a dialog closes mid-gesture. The arm
+     is not spent by the first synthesized click: on the owner's phone
+     that click can arrive late, after an editor it raced is already open,
+     so the arm lives until expiry or the next deliberate press
+     (pointerdown handler below). */
+  ['mousedown', 'mouseup', 'click'].forEach(function (name) {
+    document.addEventListener(name, function (event) {
+      if (!suppressNextClick) return;
       event.preventDefault();
       event.stopPropagation();
-    }
-  }, true);
+    }, true);
+  });
   /* A fresh press is always deliberate: clear any armed swallow when one
      lands, so it can only ever eat the pending synthesized click from the
      gesture that armed it (dispatched before any new press), never the

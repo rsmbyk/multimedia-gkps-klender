@@ -95,16 +95,31 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         self.page.locator('.tatib__item[data-entry-pk]').first.locator('.tatib__tx').tap()
         expect(self.page.locator('#actionSheet[open]')).to_be_visible()
         self.page.locator('#actionSheet [data-sheet-action]', has_text='Edit').tap()
+        self.page.wait_for_function(
+            "() => document.getElementById('editorModal').open === true")
+        # The delayed synthesized click of that same tap must not land on
+        # the freshly opened editor's backdrop and close it (owner's phone:
+        # the modal opened and immediately closed).
+        self.page.evaluate("""() => {
+          document.getElementById('editorModal').dispatchEvent(
+            new MouseEvent('click', {bubbles: true, cancelable: true}));
+        }""")
+        self.page.wait_for_timeout(400)
         expect(self.page.locator('#editorModal[open]')).to_be_visible()
 
     def test_section_separator_rules_hidden_on_phone(self):
         self.open_service(self.sep_service)
         disp = self.page.evaluate("""() => {
-          const el = document.querySelector('.tatib__eos');
-          return {before: getComputedStyle(el, '::before').display,
-                  after: getComputedStyle(el, '::after').display};
+          const eos = document.querySelector('.tatib__eos');
+          const add = document.querySelector('.entry__add');
+          const start = document.querySelector('.entry__start');
+          return {eosBefore: getComputedStyle(eos, '::before').display,
+                  eosAfter: getComputedStyle(eos, '::after').display,
+                  seamAdd: getComputedStyle(add, '::before').display,
+                  seamStart: getComputedStyle(start, '::before').display};
         }""")
-        self.assertEqual(disp, {'before': 'none', 'after': 'none'}, disp)
+        self.assertEqual(disp, {'eosBefore': 'none', 'eosAfter': 'none',
+                                'seamAdd': 'none', 'seamStart': 'none'}, disp)
 
     def test_title_link_still_jumps(self):
         self.open_service(self.service)
