@@ -634,6 +634,7 @@
     syncBibleSidebar();
     syncRailTranslationLabels();
     syncVisibleBibleTitle();
+    syncTopbarIdentity();
   }
   function bindLangLinks() {
     if (!stage.dataset.langLinksBound) {
@@ -2831,9 +2832,8 @@
   var topbarIdEl = document.getElementById('topbarId');
   var topbarNameEl = document.getElementById('topbarName');
   var topbarSubEl = document.getElementById('topbarSub');
-  var topbarLangEl = document.getElementById('topbarLang');
   var topbarActionsEl = document.getElementById('topbarActions');
-  var langOrigin = null, genOrigin = null;
+  var genOrigin = null;
 
   function rememberOrigin(el) {
     return el && el.parentNode ? {parent: el.parentNode, next: el.nextSibling} : null;
@@ -2869,15 +2869,11 @@
       topbarIdEl.hidden = true;
       delete root.dataset.topbar;
     }
-    /* Each swap brings a fresh toggle with its fragment; the previous page's
-       relocated toggle must leave the slot first, or one accrues per passage. */
-    var lang = readEl.querySelector('.read__lang')
-      || (topbarLangEl && topbarLangEl.querySelector('.read__lang'));
-    if (topbarLangEl) {
-      [].slice.call(topbarLangEl.querySelectorAll('.read__lang')).forEach(function (node) {
-        if (node !== lang) node.remove();
-      });
-    }
+    /* The segmented control stays in the stage (hidden at phone width): its
+       click handler only fires inside the stage, so relocating the node
+       would turn an edition switch into a full reload — server-rendered
+       open drawers would flash before the narrow boot-close (review fix). */
+    var lang = readEl.querySelector('.read__lang');
     /* The toolbar code button (spec 296 review): a plain rail button like
        the theme toggle, labelled with the current code; tapping it clicks
        the other edition's anchor in the hidden segmented control. */
@@ -2900,17 +2896,6 @@
       }
     } else if (codeBtn) {
       codeBtn.hidden = true;
-    }
-    if (lang) {
-      if (narrow && isIdentity && topbarLangEl) {
-        if (lang.parentNode !== topbarLangEl) {
-          if (!langOrigin || !langOrigin.parent.isConnected) langOrigin = rememberOrigin(lang);
-          topbarLangEl.appendChild(lang);
-        }
-      } else if (lang.parentNode === topbarLangEl) {
-        restoreNode(lang, langOrigin, readEl.querySelector('.read__row'));
-        langOrigin = rememberOrigin(lang);
-      }
     }
     var genBtn = readEl.querySelector('[data-generate-open]')
       || (topbarActionsEl && topbarActionsEl.querySelector('[data-generate-open]'));
@@ -2936,7 +2921,7 @@
   var topbarLangBtn = document.getElementById('topbarLangBtn');
   if (topbarLangBtn) {
     topbarLangBtn.addEventListener('click', function () {
-      var langNow = document.querySelector('#topbarLang .read__lang');
+      var langNow = document.querySelector('.read__lang');
       var other = langNow && langNow.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
       if (other) other.click();
     });

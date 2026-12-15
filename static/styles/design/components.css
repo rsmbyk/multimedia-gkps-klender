@@ -4368,11 +4368,11 @@ li.gkps-pending-row [data-editor-delete] {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   :root[data-topbar="stacked"] .topbar__sub { display: block; }
-  .topbar__lang:empty, .topbar__actions:empty { display: none; }
-  .topbar__lang .read__lang { margin: 0; }
+  .topbar__actions:empty { display: none; }
   .topbar__actions .read__project-btn { margin: 0; }
   :root[data-topbar] .read__title,
-  :root[data-topbar] .read__eyebrow { display: none; }
+  :root[data-topbar] .read__eyebrow,
+  :root[data-topbar] .read__lang { display: none; }
   :root[data-topbar] .read__head { margin-bottom: 10px; }
   #serviceMediaButton { display: none; }
   :root .stage {
@@ -4442,7 +4442,6 @@ li.gkps-pending-row [data-editor-delete] {
    rail button like the theme toggle, labelled with the current code; the
    segmented control stays above 720px in the stage head. */
 @media (max-width: 720px) {
-  .topbar__lang .read__lang { display: none; }
   .topbar__codebtn { flex: none; font-weight: 650; letter-spacing: .02em; }
   .topbar__codebtn[hidden] { display: none; }
 }

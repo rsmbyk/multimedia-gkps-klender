@@ -105,13 +105,13 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         self.open('web-bible-chapter', self.book.id, 3)
         info = self.topbar_text()
         self.assertEqual(info['name'], 'Yohanes 3')
-        self.assertTrue(info['langInBar'])
+        expect(self.page.locator('#topbarLangBtn')).to_be_visible()
         expect(self.page.locator('.topbar__logo')).to_be_hidden()
         expect(self.page.locator('.read__title')).to_be_hidden()
 
     def test_toggle_does_not_accumulate_across_swaps(self):
         self.open('web-bible-chapter', self.book.id, 3)
-        count = lambda: self.page.locator('#topbarLang .read__lang').count()
+        count = lambda: self.page.locator('.read__lang').count()
         self.assertEqual(count(), 1)
         for chapter in (1, 3):
             self.page.locator('#drawerControl').tap()
@@ -135,13 +135,17 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         theme_box = self.page.locator('#themeBtn').bounding_box()
         self.assertEqual(box['height'], theme_box['height'])
         self.assertEqual(box['width'], theme_box['width'])
-        self.assertEqual(self.page.locator('#topbarLang .read__lang').count(), 1)
-        expect(self.page.locator('#topbarLang .read__lang')).to_be_hidden()
+        self.assertEqual(self.page.locator('.read__lang').count(), 1)
+        expect(self.page.locator('.read__lang')).to_be_hidden()
         # tapping the code button switches edition, still one button
+        self.page.evaluate("() => { window.__spa = 1; }")
         btn.tap()
         self.page.wait_for_function(
             "() => document.getElementById('topbarName')?.textContent === 'Johannes 3'")
         self.assertEqual(btn.inner_text().strip(), 'SIM')
+        # edition switch is in place: no full reload (which would flash the
+        # server-rendered open drawers before the narrow boot-close runs)
+        self.assertEqual(self.page.evaluate("() => window.__spa || 0"), 1)
 
     def test_stage_is_the_scroller_below_the_toolbar(self):
         self.open('web-bible-chapter', self.book.id, 3)
