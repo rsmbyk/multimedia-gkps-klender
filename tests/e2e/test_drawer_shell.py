@@ -403,6 +403,52 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         state = self.state()
         self.assertEqual((state['rail'], state['nav'], state['ch']), ('closed', 'closed', 'closed'))
 
+    def test_back_closes_the_open_drawer_instead_of_leaving(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        url = self.page.url
+        self.open_menu()
+        self.assertEqual(self.state()['rail'], 'open')
+        self.assertTrue(self.page.evaluate(
+            "() => !!(history.state && history.state.gkpsDrawer)"))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.rail !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('closed', 'closed', 'closed'))
+        self.assertEqual(self.page.url, url)
+
+    def test_closing_with_the_control_spends_the_sentinel(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        self.open_menu()
+        self.page.click('#drawerControl')
+        self.page.wait_for_function(
+            "() => !(history.state && history.state.gkpsDrawer)", timeout=5000)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('closed', 'closed'))
+
+    def test_row_navigation_supersedes_the_drawer_sentinel(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="tatib"]')
+        self.page.wait_for_timeout(300)
+        self.page.click(f'#panelBody a[href="{reverse("web-tatib-service", args=[self.other_service.pk])}"]')
+        self.wait_for_url(f'/tatib/{self.other_service.pk}/')
+        self.page.wait_for_timeout(400)
+        self.assertFalse(self.page.evaluate(
+            "() => !!(history.state && history.state.gkpsDrawer)"))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => location.pathname === '/tatib/%d/'" % self.service.pk, timeout=8000)
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('closed', 'closed', 'closed'))
+
     def test_the_menu_lists_the_sections_with_their_names(self):
         self.open('web-tatib-service', self.service.pk)
         self.at(425)

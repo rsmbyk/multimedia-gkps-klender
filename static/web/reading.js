@@ -1151,6 +1151,19 @@
   if (!songSortBtn.hidden) syncSortBtn();
 
   /* ---------- state machine: closed <-> open <-> mini ---------- */
+  /* Browser Back closes an open drawer stack instead of leaving the page
+     (owner request): opening the stack at overlay widths pushes a
+     sentinel history entry carrying the current URL, and the popstate
+     handler spends that entry on closeEverything(). Closing by the
+     drawer's own controls pops the sentinel (drawerPopExpected swallows
+     the resulting popstate); a navigation's own history write supersedes
+     it. Armed only once the shell's base entry exists (drawerHistoryReady),
+     and suppressed while navigate() swaps a page in. */
+  var drawerWasOpen = false;
+  var drawerSentinel = false;
+  var drawerPopExpected = false;
+  var drawerNavSuppressed = false;
+  var drawerHistoryReady = false;
   function syncSearchBtn() {
     var sidebarOpen = root.dataset.nav !== 'closed' || root.dataset.ch !== 'closed';
     if (root.dataset.read === 'on' || sidebarOpen) railSearch.removeAttribute('aria-current');
@@ -1174,6 +1187,18 @@
     /* One control for the whole stack, and one attribute that tells the
        stylesheet to hold the page still behind it (spec 138). */
     var anyDrawerOpen = root.dataset.rail === 'open' || sectionOpen;
+    if (drawerHistoryReady && mqOverlay.matches) {
+      if (anyDrawerOpen && !drawerWasOpen && !drawerSentinel && !drawerPopExpected) {
+        drawerSentinel = true;
+        history.pushState({gkps: true, gkpsDrawer: true,
+                           url: location.pathname + location.search}, '', location.href);
+      } else if (!anyDrawerOpen && drawerWasOpen && drawerSentinel && !drawerNavSuppressed) {
+        drawerSentinel = false;
+        drawerPopExpected = true;
+        history.back();
+      }
+    }
+    drawerWasOpen = anyDrawerOpen;
     if (drawerControl) {
       drawerControl.dataset.glyph = anyDrawerOpen ? 'close' : 'menu';
       drawerControl.setAttribute('aria-expanded', String(anyDrawerOpen));
@@ -1913,6 +1938,10 @@
         && opts.source.getAttribute('aria-disabled') === 'true') {
       return Promise.resolve(false);
     }
+    /* The swap inside applyPage runs syncState with the drawer opening or
+       closing as a side effect; that must not arm/pop the Back sentinel —
+       this navigation's own history write supersedes it instead. */
+    drawerNavSuppressed = true;
     if (!opts.historyTraversal) saveSearchSnapshot();
 
     activeFetches.slice().forEach(function (fetch) {
@@ -1952,6 +1981,7 @@
     function finish(success) {
       if (record.done) return;
       record.done = true;
+      drawerNavSuppressed = false;
       unlockItem(record.source);
       clearBars(record.bars);
       clearStageFor(record);
@@ -2320,6 +2350,10 @@
     if (fresh.home === 'results') railSearch.setAttribute('href', url);
     document.title = doc.title;
     syncVisibleBibleTitle();
+    /* A real history write supersedes a drawer sentinel still on top:
+       Back from the arrived page goes to the page before the drawer,
+       never to the sentinel. Rail switches write nothing and keep it. */
+    if (drawerSentinel && (opts.replaceUrl || !opts.skipHistory)) drawerSentinel = false;
     if (opts.replaceUrl) {
       history.replaceState({gkps: true, url: url, kind: kind}, '', url);
     } else if (!opts.skipHistory) {
@@ -3143,8 +3177,23 @@
     history.replaceState({gkps: true, url: location.pathname + location.search,
       kind: historyKind(location.pathname)}, '', location.href);
   }
+  drawerHistoryReady = true;
   window.addEventListener('popstate', function (event) {
     var state = event.state;
+    if (drawerPopExpected) {
+      /* Our own sentinel pop after a UI close: same page, already closed. */
+      drawerPopExpected = false;
+      drawerSentinel = false;
+      return;
+    }
+    if (drawerSentinel && !(state && state.gkpsDrawer)) {
+      /* Back spent the drawer sentinel: close the stack and stay on this
+         page, unless the entry landed on is a different page entirely. */
+      drawerSentinel = false;
+      closeEverything();
+      if (state && state.gkps
+          && state.url === location.pathname + location.search) return;
+    }
     var url = state && state.gkps ? state.url : location.pathname + location.search;
     navigate(url, {kind: state && state.kind || historyKind(location.pathname),
                    skipHistory: true, historyTraversal: true,
