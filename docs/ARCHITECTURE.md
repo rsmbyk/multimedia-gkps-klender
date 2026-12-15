@@ -53,6 +53,15 @@ Django's `handler400/403/404/410/500` in `multimedia/urls.py`; spec 294, routing
 card at its own copy for browser navigations, a JSON `detail` for machine requests. DEBUG on keeps
 Django's technical pages.
 
+Six core public endpoints (`multimedia/public_endpoints.py`, registered without trailing slashes in
+`multimedia/urls.py`; spec 297, routing R5) provide operational probes and discovery metadata:
+`/healthz` answers zero-query JSON liveness (staying 200 under `MAINTENANCE_MODE` and accepting
+Railway's `Host: healthcheck.railway.app` via `RailwayHealthcheckMiddleware`), `/status` reports
+live `SELECT 1` database readiness and `VERSION`, `/robots.txt` and `/sitemap.xml` are gated by
+`SITE_INDEXABLE` (default `False`; when `True`, exposing only public Bible, songbook, and song
+pages), `/favicon.ico` serves the committed multi-size `static/assets/favicon.ico` directly, and
+`/.well-known/security.txt` serves RFC 9116 contact metadata.
+
 Public reading pages use the project's own design language (`static/styles/design/tokens.css`,
 `components.css`); Fomantic UI remains in use by the editor and OBS surfaces until they migrate.
 

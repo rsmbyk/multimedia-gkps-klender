@@ -41,6 +41,10 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # MAINTENANCE_MODE env var.
 MAINTENANCE_MODE = config('MAINTENANCE_MODE', default=False, cast=bool)
 
+# Search-engine indexing posture (spec 297). Defaults to False so staging and
+# local checkouts never invite crawling; production enables it explicitly.
+SITE_INDEXABLE = config('SITE_INDEXABLE', default=False, cast=bool)
+
 # Sidebar editors (spec 005). The owner's decision is that anyone may write to the
 # corpus from the reading sidebars, so this defaults to False. Setting it True
 # restricts the controls *and* the write endpoints to signed-in staff, without any
@@ -69,6 +73,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'multimedia.public_endpoints.RailwayHealthcheckMiddleware',
     'django.middleware.security.SecurityMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
