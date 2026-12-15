@@ -12,6 +12,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
 from django.urls import reverse
 
+from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 from multimedia.tatib.models import TataIbadahKind
 
@@ -47,6 +48,9 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
             title='Pembuka', text='Isi pembuka template.')
+        ordinary = songs.Book.objects.create(name='Buku Ende', short_name='BE')
+        self.song = songs.Song.objects.create(book=ordinary, title='Sihol Pujionku')
+        songs.Verse.objects.create(song=self.song, number=1, lyric='Bait satu')
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -166,6 +170,39 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('#editorModal[open]')).to_be_visible()
         value = self.page.locator('#editorModal textarea').input_value()
         self.assertIn('Satu baris doa', value)
+        self.close_editor()
+
+    def test_new_verse_header_gaps_at_phone(self):
+        self.page.goto(self.live_server_url + reverse('web-song', args=[self.song.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.locator('[data-add-verse]').evaluate('el => el.click()')
+        self.page.wait_for_selector('#editorModal[open]')
+        self.page.wait_for_timeout(400)
+        m = self.page.evaluate("""() => {
+          const dlg = document.querySelector('#editorModal').getBoundingClientRect();
+          const head = document.querySelector('#editorModal .editor__head');
+          const title = document.querySelector('#editorModal .editor__title');
+          const field = document.querySelector('#editorModal .editor__form > .editor__field');
+          const hb = head.getBoundingClientRect(), tb = title.getBoundingClientRect();
+          const fb = field.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const tr = range.getClientRects()[0] || tb;
+          return {
+            titleLeft: tr.left - dlg.left,
+            titleTop: tr.top - dlg.top,
+            ruleGap: hb.bottom - tr.bottom,
+            fieldGap: fb.top - hb.bottom,
+            headPadding: getComputedStyle(head).padding,
+            titlePadding: getComputedStyle(title).padding,
+          };
+        }""")
+        # phone gutters are 18px (R10): the title sits on the same inset as
+        # the fields, one rule 16-17px below it, first field 14px below that
+        self.assertAlmostEqual(m['titleLeft'], 18, delta=2, msg=m)
+        self.assertAlmostEqual(m['titleTop'], 16, delta=2, msg=m)
+        self.assertAlmostEqual(m['ruleGap'], 16, delta=2, msg=m)
+        self.assertAlmostEqual(m['fieldGap'], 14, delta=2, msg=m)
         self.close_editor()
 
     def test_date_calendar_fits_phone_viewport(self):

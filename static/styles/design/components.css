@@ -4462,6 +4462,15 @@ li.gkps-pending-row [data-editor-delete] {
   .drawer-backdrop { display: none !important; }
 }
 
+/* Head-bearing large editors at ≤650px (spec 296 review): the head carries
+   the phone band (16px/18px) and the title inside it carries no padding —
+   the ≤650 large-title rule is for headless forms, and stacking both put
+   the verse title 44px in while its fields sit at 18px. */
+@media (max-width: 650px) {
+  .editor:has([data-editor-size="large"]) .editor__head { padding: 16px 18px 14px; }
+  .editor:has([data-editor-size="large"]) .editor__head .editor__title { padding: 0; }
+}
+
 /* Media Library rows on phone (spec 296, US6): Remove leaves the row for the
    sheet; the cloud control stays in all three of its states. */
 @media (max-width: 720px) {
