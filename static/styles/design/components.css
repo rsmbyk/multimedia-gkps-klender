@@ -4441,6 +4441,9 @@ li.gkps-pending-row [data-editor-delete] {
 .entry__plus { display: none; }
 @media (max-width: 720px) {
   .entry__acts { display: none; }
+  /* The entry title is inert on phone (owner review): tapping anywhere on
+     the entry opens its sheet, and the jump lives there as an action. */
+  .entry__jump { pointer-events: none; }
   .tatib__item--acts { padding-right: 12px; }
   .entry__add-inner, .entry__start-inner { display: none; }
   .entry__add, .entry__start { height: auto; margin-top: 0; }
@@ -4551,6 +4554,9 @@ li.gkps-pending-row [data-editor-delete] {
   .editor__picker-options { flex: 1; min-height: 0; }
   .editor__picker-menu .editor__picker-option,
   .editor__picker-menu .editor__songoption { min-height: 48px; }
+  /* Book names centre in their 48px rows (owner review): baseline
+     alignment packed them to the top once the row outgrew the text. */
+  .editor__picker-menu .editor__songoption--book { align-items: center; }
   #entry-chapter-menu > input,
   #entry-verse_start-menu > input,
   #entry-verse_end-menu > input { display: none; }

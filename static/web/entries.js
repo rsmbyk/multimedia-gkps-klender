@@ -1985,8 +1985,26 @@
         run: function () { btn.click(); }
       };
     });
+    /* The title's jump rides along as the sheet's first action (owner
+       review: at phone width the title itself is inert, tapping anywhere
+       on the entry opens this sheet). */
+    var jumpAnchor = item.querySelector('.entry__jump');
+    if (jumpAnchor) {
+      entryActions.unshift({
+        kind: 'jump',
+        label: item.classList.contains('tatib__item--song') ? 'Open song'
+          : item.classList.contains('tatib__item--scripture') ? 'Open passage'
+          : (jumpAnchor.getAttribute('aria-label') || 'Open entry'),
+        iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
+          'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M3.5 10h12M11 4.5 16.5 10 11 15.5"/></svg>',
+        run: function () { jumpAnchor.click(); }
+      });
+    }
+    var subEl = item.querySelector(':scope > .read__sub');
     window.gkpsSheet.open({
       title: head ? head.textContent.trim() : 'Entry',
+      sub: subEl ? subEl.textContent.trim() : '',
       actions: entryActions, opener: item
     });
   });

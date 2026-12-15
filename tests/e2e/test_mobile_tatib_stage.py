@@ -50,6 +50,11 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.sep_service, kind=tatib.ServiceEntryKind.TEXT, order_number=3,
             title='Dua', text='Bagian dua.')
+        media = tatib.MediaIdentity.objects.create(
+            sha256='2' * 64, byte_count=120, family='image', display_filename='slide.png')
+        tatib.ServiceEntry.objects.create(
+            tatib=self.sep_service, kind=tatib.ServiceEntryKind.MEDIA, order_number=4,
+            media=media, media_filename='slide.png', title='Gambar')
 
         self._playwright = sync_playwright().start()
         try:
@@ -121,12 +126,32 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         self.assertEqual(disp, {'eosBefore': 'none', 'eosAfter': 'none',
                                 'seamAdd': 'none', 'seamStart': 'none'}, disp)
 
-    def test_title_link_still_jumps(self):
+    def test_title_tap_opens_sheet_and_jump_lives_there(self):
+        # Owner review: the entry title no longer navigates on phone —
+        # tapping it opens the entry sheet like anywhere else on the entry,
+        # and the jump is the sheet's first action.
         self.open_service(self.service)
-        self.page.locator('.entry__jump').first.tap()
+        # the title link itself is inert (pointer-events none): a finger
+        # lands on the heading around it, which opens the sheet
+        self.page.locator('.tatib__item--song .read__sec').tap()
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        self.assertIn('/tatib/', self.page.url)
+        expect(self.page.locator('#actionSheet [data-sheet-action="jump"]')).to_contain_text('Open song')
+        self.page.locator('#actionSheet [data-sheet-action="jump"]').tap()
         self.page.wait_for_function(
             "() => location.pathname === '/songs/%d/'" % self.song.id)
-        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+
+    def test_entry_sheet_shows_entry_subheader(self):
+        # The bait row (song) and the media file info (media) ride along as
+        # the sheet's subheader.
+        self.open_service(self.service)
+        self.page.locator('.tatib__item--song .read__sec').tap()
+        expect(self.page.locator('#sheetSub')).to_contain_text('Bait 1')
+        self.page.keyboard.press('Escape')
+        self.open_service(self.sep_service)
+        self.page.locator('.tatib__item--media .read__sec').tap()
+        expect(self.page.locator('#sheetSub')).to_contain_text('slide.png')
 
     def test_plus_rows_are_full_width_and_bar_buttons_hidden(self):
         self.open_service(self.service)

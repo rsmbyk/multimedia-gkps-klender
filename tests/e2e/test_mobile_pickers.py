@@ -98,6 +98,20 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.page.locator('#entry-chapter-trigger').tap()
         self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
 
+    def test_book_option_text_is_vertically_centred(self):
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        delta = self.page.evaluate("""() => {
+          const row = document.querySelector('#entry-book-menu .editor__songoption--book');
+          const name = row.querySelector('.book__n');
+          const rr = row.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const tr = range.getClientRects()[0];
+          return Math.abs((tr.top + tr.height / 2) - (rr.top + rr.height / 2));
+        }""")
+        self.assertLessEqual(delta, 2.5, delta)
+
     def test_song_picker_is_a_sheet_and_commits(self):
         self.open_editor('song')
         search = self.page.locator('#entry-song-search')
