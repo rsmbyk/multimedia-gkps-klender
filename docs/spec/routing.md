@@ -1,8 +1,8 @@
 # routing
 
 **capability**: `routing`
-**last folded**: 2026-12-14
-**slices**: `294-custom-error-pages`, `194-legacy-route-retirement`
+**last folded**: 2026-12-15
+**slices**: `297-core-public-endpoints`, `294-custom-error-pages`, `194-legacy-route-retirement`
 
 Which addresses the site answers and where an address that no longer exists sends the request. The
 capability was created by spec 194, the release that retired the old OBS docks and sources and the
@@ -97,3 +97,15 @@ route's status changes. (spec 294)
   answer is 404 with a JSON `detail`, never HTML.
 - **Given** DEBUG is on, **When** an unknown address is opened, **Then** Django's technical 404
   answers, exactly as before this requirement.
+
+### R5 — Core public operational and discovery endpoints
+
+Six canonical no-slash routes SHALL be served at the site root (`GET` and `HEAD` with identical status and headers and an empty `HEAD` body; `405` on other methods; `404` on trailing-slash forms; absolute URLs honouring `SECURE_PROXY_SSL_HEADER`): `/healthz` SHALL answer `200` `application/json` `{"status": "ok"}` with `Cache-Control: no-store`, zero database queries, `MAINTENANCE_MODE` bypass, and acceptance of Railway's `Host: healthcheck.railway.app` without opening `ALLOWED_HOSTS` elsewhere; `/status` SHALL check database connectivity via `SELECT 1` and answer `{"status": "ok"|"degraded", "version": "<VERSION>", "maintenance": <bool>, "checks": {"database": "ok"|"error"}}` with `Cache-Control: no-store` at `200` or `503` without leaking internals; `/robots.txt` (`200`, `text/plain; charset=utf-8`, `public, max-age=3600`) SHALL read `SITE_INDEXABLE` (default `False`), returning `Disallow: /` when `False` and allowing `/`, `/bible/`, `/songs/` while disallowing `/tatib/` and internal/operator paths plus declaring `Sitemap: <origin>/sitemap.xml` when `True`; `/sitemap.xml` (`public, max-age=3600`) SHALL answer `404` when `SITE_INDEXABLE` is `False` and dynamically emit `application/xml; charset=utf-8` listing active public home, Bible book/chapter, songbook, and song URLs (excluding `/tatib/` and soft-deleted songbooks/songs) when `True`; `/favicon.ico` SHALL directly serve the multi-size `static/assets/favicon.ico` bytes at `200` `image/x-icon` (`public, max-age=86400`, zero queries, no redirect); and `/.well-known/security.txt` SHALL answer `200` `text/plain; charset=utf-8` (`public, max-age=86400`) with RFC 9116 `Contact`, `Expires`, `Preferred-Languages: id, en`, and dynamic `Canonical`. (spec 297)
+
+**Scenarios**
+
+- **Given** Railway sends `GET /healthz` with `Host: healthcheck.railway.app` (or `MAINTENANCE_MODE` is on), **When** the server responds, **Then** it answers `200` `{"status": "ok"}` with zero queries while `/` keeps `ALLOWED_HOSTS` and maintenance 503 enforcement.
+- **Given** `GET /status`, **When** PostgreSQL responds to `SELECT 1`, **Then** it answers `200` with `VERSION` and `"database": "ok"`; **When** PostgreSQL fails, **Then** it answers `503` with `"status": "degraded"` and `"database": "error"` without leaking credentials, hostnames, or exception text.
+- **Given** `SITE_INDEXABLE` is `False` (staging/local default), **When** `/robots.txt` and `/sitemap.xml` are requested, **Then** `/robots.txt` answers `Disallow: /` and `/sitemap.xml` answers `404`.
+- **Given** `SITE_INDEXABLE` is `True` (production), **When** `/robots.txt` and `/sitemap.xml` are requested, **Then** `/robots.txt` allows public reading paths and disallows `/tatib/` and internal surfaces, and `/sitemap.xml` lists only active Bible books/chapters, active songbooks, and active songs in active songbooks.
+- **Given** `GET /favicon.ico` or `GET /.well-known/security.txt`, **When** requested, **Then** `/favicon.ico` directly serves the committed ICO bytes (`image/x-icon`) and `/.well-known/security.txt` serves the RFC 9116 contact document.

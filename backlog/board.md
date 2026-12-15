@@ -48,6 +48,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | 2026-12-15 |
 
 
 
