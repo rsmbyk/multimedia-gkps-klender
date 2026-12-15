@@ -70,6 +70,23 @@ class MobileChaptersE2ETests(StaticLiveServerTestCase):
         box = bar.bounding_box()
         self.assertGreaterEqual(box['width'], 340)
         self.assertGreaterEqual(box['height'], 44)
+        # content (arrow + label) is centred as one group, arrow pointing back
+        geo = self.page.evaluate("""() => {
+          const bar = document.querySelector('#chCollapse');
+          const svg = bar.querySelector('svg');
+          const label = bar.querySelector('.ch__collapse-label');
+          const b = bar.getBoundingClientRect();
+          const s = svg.getBoundingClientRect();
+          const l = label.getBoundingClientRect();
+          return {
+            barCentre: b.left + b.width / 2,
+            contentCentre: (s.left + l.right) / 2,
+            transform: getComputedStyle(svg).transform,
+          };
+        }""")
+        self.assertAlmostEqual(geo['contentCentre'], geo['barCentre'], delta=2)
+        # the base glyph already points left (back); no rotation may flip it
+        self.assertIn(geo['transform'], ('none', 'matrix(1, 0, 0, 1, 0, 0)'), geo['transform'])
 
     def test_chapter_numbers_form_a_grid_without_chevrons(self):
         self.open_chapters()
