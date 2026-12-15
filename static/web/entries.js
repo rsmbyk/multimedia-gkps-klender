@@ -465,7 +465,8 @@
   }
   function closeMenu(menu, immediate) {
     pickerLog('CLOSEMENU imm=' + immediate + ' stack=' +
-      String(new Error().stack || '').split('\n').slice(2, 5).join(' <- '));
+      String(new Error().stack || '').split('\n').slice(2, 8)
+        .map(function (f) { return f.trim().replace(/^at /, '').slice(0, 60); }).join(' <- '));
     if (!menu) return;
     if (menu.dataset.closing && !immediate) return;
     menu.classList.remove('closing');
