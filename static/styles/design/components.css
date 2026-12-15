@@ -3697,6 +3697,11 @@ html[data-theme="dark"] .edit-toast.is-success { --toast-accent: #83c5a2; }
   border-radius: 9px; user-select: none; cursor: grabbing;
 }
 #readBody .v.is-dragging > * { visibility: hidden; }
+/* Belt and braces for the touch scroll takeover (spec 296 review): browsers
+   that re-check touch-action mid-gesture stop scrolling on the row as soon
+   as a drag is arranging; the rest are covered by the touchmove cancel in
+   songs_verse.js, since touch-action is normally judged at pointerdown. */
+body.is-arranging #readBody .v { touch-action: none; }
 .verse__ghost,
 .v.verse__ghost {
   position: fixed; z-index: 1000; box-sizing: border-box;

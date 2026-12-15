@@ -102,6 +102,35 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
         first = self.page.locator('.v').first
         expect(first).to_contain_text('Bait kedua yang panjang')
 
+    def test_real_touch_hold_and_drag_reorders_verse(self):
+        # A real finger drag, not synthetic events: the browser is free to
+        # take the gesture over for scrolling (pointercancel) unless the
+        # drag suppresses it — the owner's phone could not reorder (spec 296 review).
+        self.open_song(self.song)
+        row = self.page.locator('.v[data-verse-number="2"]')
+        row.scroll_into_view_if_needed()
+        box = row.bounding_box()
+        x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        session = self.page.context.new_cdp_session(self.page)
+
+        def touch(typ, tx, ty):
+            points = [{'x': tx, 'y': ty, 'id': 1}] if typ != 'touchEnd' else []
+            session.send('Input.dispatchTouchEvent',
+                         {'type': typ, 'touchPoints': points})
+
+        touch('touchStart', x, y)
+        self.page.wait_for_timeout(700)  # hold arms reorder
+        for i in range(1, 8):
+            touch('touchMove', x, y - 20 * i)
+            self.page.wait_for_timeout(40)
+        self.page.wait_for_timeout(250)
+        touch('touchEnd', x, y - 140)
+        session.detach()
+        self.page.wait_for_timeout(900)  # write lands
+        self.open_song(self.song)
+        first = self.page.locator('.v').first
+        expect(first).to_contain_text('Bait kedua yang panjang')
+
     def test_tap_on_hymn_verse_opens_nothing(self):
         self.open_song(self.hymn_song)
         self.page.locator('.v[data-verse-number="1"]').tap()

@@ -72,6 +72,16 @@
     document.body.classList.remove('is-arranging');
   }
 
+  /* Real fingers (spec 296 review): once a hold has armed the row drag,
+     the browser must not take the gesture over for scrolling — it fires
+     pointercancel and the drag dies. touch-action is judged at
+     pointerdown, before any hold can be known, so while a drag is live we
+     cancel touchmove instead (registered non-passive at drag start,
+     removed at drag end, so ordinary scrolling is untouched). */
+  function stopScrollTakeover(event) {
+    if (drag) event.preventDefault();
+  }
+
   function startDrag(event, row) {
     if (event.button !== 0) return;
     if (verses().length < 2) return;  /* one verse has nowhere to go (owner) */
@@ -100,6 +110,7 @@
     /* recompute clamped offset after collapse (rect is compact now) */
     drag.offsetY = Math.min(event.clientY - rect.top, rect.height / 2);
     document.body.style.userSelect = 'none';
+    document.addEventListener('touchmove', stopScrollTakeover, {passive: false});
     document.body.classList.add('is-arranging');
     pointerY = event.clientY;
     /* Sidebar's 3px dead zone is in pointermove; the first frame is a no-op until then. */
@@ -182,6 +193,7 @@
   }
 
   function endDrag(event) {
+    document.removeEventListener('touchmove', stopScrollTakeover);
     if (!drag) return;
     var current = drag;
     var moved = drag.moved;
