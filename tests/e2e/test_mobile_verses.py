@@ -26,6 +26,7 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
             songs.Verse.objects.create(song=self.song, number=n, lyric=lyric)
         self.single = songs.Song.objects.create(book=ordinary, title='Lagu Tunggal')
         songs.Verse.objects.create(song=self.single, number=1, lyric='Satu bait saja')
+        self.empty_song = songs.Song.objects.create(book=ordinary, title='Lagu Kosong')
         hymn = songs.Book.objects.create(name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
         self.hymn_song = songs.Song.objects.create(book=hymn, number=4, title='Hymn Empat')
         songs.Verse.objects.create(song=self.hymn_song, number=1, lyric='Bait hymn satu')
@@ -61,6 +62,18 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
                 clientX: x, clientY: y, screenX: x, screenY: y,
                 pointerId: 9, isPrimary: true, button: 0, buttons: 1}));
             }""", [kind, x, y])
+
+    def test_add_verse_button_is_full_width_on_phone(self):
+        self.open_song(self.song)
+        box = self.page.locator('[data-add-verse]').bounding_box()
+        self.assertGreaterEqual(box['width'], 340)
+        # and the empty song's invitation button spans the same width
+        self.page.goto(self.live_server_url + reverse('web-song', args=[self.empty_song.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.wait_for_selector('[data-add-verse]')
+        box = self.page.locator('[data-add-verse]').bounding_box()
+        # invitation block padding (16px sides) inside the stage padding
+        self.assertGreaterEqual(box['width'], 320)
 
     def test_gutter_buttons_not_drawn_on_phone(self):
         self.open_song(self.song)

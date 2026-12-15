@@ -4420,6 +4420,11 @@ li.gkps-pending-row [data-editor-delete] {
 @media (max-width: 720px) {
   .v__acts { display: none; }
   .read .v__n { opacity: 1; }
+  /* Add verse spans the row on phone (owner review, spec 296): in the song
+     header (Project is hidden here) and in the empty-song invitation. */
+  .read__project { flex: 1 1 auto; }
+  .verse-add__btn { width: 100%; justify-content: center; min-height: 48px; }
+  .entry__empty-actions { width: 100%; }
 }
 
 /* Tata Ibadah stage on phone (spec 296, US5): no floating cluster, no seam
