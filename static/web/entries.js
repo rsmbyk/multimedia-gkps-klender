@@ -842,6 +842,68 @@
       });
       menu.addEventListener('touchcancel', function () { touchPress = null; });
     }
+    /* Document-level coordinate capture (owner's Chrome Android): the
+       tap's events can be spent on the popover layer without ever
+       targeting the option or the list. Resolve the pressed option by
+       coordinates in capture phase, where focus-spending cannot hide
+       the press. Self-removes once the form (and menu) is gone. */
+    if (menu) {
+      var docPress = null;
+      function docDown(x, y) {
+        var option = optionAtPoint(x, y);
+        if (!option || option.disabled || option.hidden ||
+            !list.contains(option) || !menu.contains(option)) return false;
+        docPress = {option: option, x: x, y: y};
+        return true;
+      }
+      function docUp(x, y) {
+        if (!docPress) return;
+        var press = docPress;
+        docPress = null;
+        if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
+        if (optionAtPoint(x, y) === press.option) chooseOnce(press.option);
+      }
+      function docAlive() {
+        if (menu.isConnected) return true;
+        cleanupDoc();
+        return false;
+      }
+      function onDocPointerDown(event) {
+        if (!docAlive() || event.pointerType === 'mouse' ||
+            menu.hidden || menu.classList.contains('closing')) return;
+        if (docDown(event.clientX, event.clientY)) event.preventDefault();
+      }
+      function onDocPointerUp(event) {
+        if (!docAlive() || event.pointerType === 'mouse') return;
+        docUp(event.clientX, event.clientY);
+      }
+      function onDocPointerCancel() { docPress = null; }
+      function onDocTouchStart(event) {
+        if (!docAlive() || menu.hidden || menu.classList.contains('closing')) return;
+        var t = event.changedTouches[0];
+        if (t) docDown(t.clientX, t.clientY);
+      }
+      function onDocTouchEnd(event) {
+        if (!docAlive()) return;
+        var t = event.changedTouches[0];
+        if (t) docUp(t.clientX, t.clientY);
+      }
+      function onDocTouchCancel() { docPress = null; }
+      function cleanupDoc() {
+        document.removeEventListener('pointerdown', onDocPointerDown, true);
+        document.removeEventListener('pointerup', onDocPointerUp, true);
+        document.removeEventListener('pointercancel', onDocPointerCancel, true);
+        document.removeEventListener('touchstart', onDocTouchStart, true);
+        document.removeEventListener('touchend', onDocTouchEnd, true);
+        document.removeEventListener('touchcancel', onDocTouchCancel, true);
+      }
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+      document.addEventListener('pointerup', onDocPointerUp, true);
+      document.addEventListener('pointercancel', onDocPointerCancel, true);
+      document.addEventListener('touchstart', onDocTouchStart, true);
+      document.addEventListener('touchend', onDocTouchEnd, true);
+      document.addEventListener('touchcancel', onDocTouchCancel, true);
+    }
     list.addEventListener('click', function (event) {
       var option = event.target.closest(config.optionSelector);
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
@@ -1008,6 +1070,66 @@
           }
         });
         rangeMenu.addEventListener('touchcancel', function () { touchPress = null; });
+      }
+      /* Document-level coordinate capture, as in the combos: presses whose
+         events are spent on the popover layer still resolve by point. */
+      if (rangeMenu) {
+        var docPress = null;
+        function rangeDocDown(x, y) {
+          var item = itemAtPoint(x, y);
+          if (!item || !list.contains(item) || !rangeMenu.contains(item) ||
+              control.disabled) return false;
+          docPress = {item: item, x: x, y: y};
+          return true;
+        }
+        function rangeDocUp(x, y) {
+          if (!docPress) return;
+          var press = docPress;
+          docPress = null;
+          if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
+          if (itemAtPoint(x, y) === press.item) chooseOnce(press.item);
+        }
+        function rangeDocAlive() {
+          if (rangeMenu.isConnected) return true;
+          cleanupRangeDoc();
+          return false;
+        }
+        function onRangeDocPointerDown(event) {
+          if (!rangeDocAlive() || event.pointerType === 'mouse' ||
+              rangeMenu.hidden || rangeMenu.classList.contains('closing')) return;
+          if (rangeDocDown(event.clientX, event.clientY)) event.preventDefault();
+        }
+        function onRangeDocPointerUp(event) {
+          if (!rangeDocAlive() || event.pointerType === 'mouse') return;
+          rangeDocUp(event.clientX, event.clientY);
+        }
+        function onRangeDocPointerCancel() { docPress = null; }
+        function onRangeDocTouchStart(event) {
+          if (!rangeDocAlive() || rangeMenu.hidden ||
+              rangeMenu.classList.contains('closing')) return;
+          var t = event.changedTouches[0];
+          if (t) rangeDocDown(t.clientX, t.clientY);
+        }
+        function onRangeDocTouchEnd(event) {
+          if (!rangeDocAlive()) return;
+          var t = event.changedTouches[0];
+          if (t) rangeDocUp(t.clientX, t.clientY);
+        }
+        function onRangeDocTouchCancel() { docPress = null; }
+        function cleanupRangeDoc() {
+          document.removeEventListener('pointerdown', onRangeDocPointerDown, true);
+          document.removeEventListener('pointerup', onRangeDocPointerUp, true);
+          document.removeEventListener('pointercancel', onRangeDocPointerCancel, true);
+          document.removeEventListener('touchstart', onRangeDocTouchStart, true);
+          document.removeEventListener('touchend', onRangeDocTouchEnd, true);
+          document.removeEventListener('touchcancel', onRangeDocTouchCancel, true);
+        }
+        document.addEventListener('pointerdown', onRangeDocPointerDown, true);
+        document.addEventListener('pointerup', onRangeDocPointerUp, true);
+        document.addEventListener('pointercancel', onRangeDocPointerCancel, true);
+        document.addEventListener('touchstart', onRangeDocTouchStart, true);
+        document.addEventListener('touchend', onRangeDocTouchEnd, true);
+        document.addEventListener('touchcancel', onRangeDocTouchCancel, true);
       }
       list.addEventListener('click', function (event) {
         var item = event.target.closest('[data-picker-option]');

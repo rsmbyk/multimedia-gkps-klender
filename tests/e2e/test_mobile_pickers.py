@@ -139,6 +139,26 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(
             self.page.locator('#entry-book-search').input_value(), 'Yohanes')
 
+    def test_book_option_spent_press_still_chooses(self):
+        # Chrome Android (owner): the tap's events can be spent on the
+        # popover layer itself, never reaching the option or the list.
+        # A press resolved by coordinates at the document level must
+        # still choose the book under the finger.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.locator('#entry-book-menu .editor__songoption--book').first.evaluate(
+            """el => {
+              const r = el.getBoundingClientRect();
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+                         pointerId: 9, isPrimary: true, button: 0, buttons: 1};
+              document.body.dispatchEvent(new PointerEvent('pointerdown', o));
+              document.body.dispatchEvent(new PointerEvent('pointerup', {...o, buttons: 0}));
+            }""")
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
+        self.assertEqual(
+            self.page.locator('#entry-book-search').input_value(), 'Yohanes')
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
