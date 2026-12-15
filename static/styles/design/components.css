@@ -4485,6 +4485,22 @@ li.gkps-pending-row [data-editor-delete] {
   .preview__body { padding-top: 14px; }
 }
 
+/* Empty invitations centre vertically on phone (spec 296 review): the
+   quarter-band above still governs wider windows (R6/R40); at ≤720px the
+   band is the full body height, so the block centres in the stage. The
+   nothing-open stage (R87 family) already centres in the stage box. */
+@media (max-width: 720px) {
+  .read[data-kind="tatib"] .read__body:has(> .entry__empty),
+  .read[data-kind="song"] .read__body:has(> .entry__empty) {
+    grid-template-rows: minmax(min-content, 100%);
+    padding-top: 0;
+  }
+  .stage:has(.read[data-kind="tatib"] .entry__empty),
+  .stage:has(.read[data-kind="song"] .entry__empty) {
+    padding-bottom: var(--stage-pad-top);
+  }
+}
+
 /* Media Library rows on phone (spec 296, US6): Remove leaves the row for the
    sheet; the cloud control stays in all three of its states. */
 @media (max-width: 720px) {

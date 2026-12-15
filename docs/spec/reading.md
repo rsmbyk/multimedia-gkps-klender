@@ -144,6 +144,8 @@ and the top-aligned flow it has always had.
 - WHEN an empty service is rendered from the saved library
 - THEN its tiles carry the same labels, one glyph each and the same square size as the server route
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the invitation block centres vertically in the stage instead of at the quarter mark (owner review); the quarter-band above still governs wider windows. The nothing-open stage likewise centres in the stage box at phone width.
+
 ### R7 — A sidebar list's empty state says which nothing it is
 
 Each of the shell's two sidebar lists SHALL show one empty-state block at a time, centred on that list's
@@ -1484,7 +1486,7 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 - WHEN the page is a hymn song's or editing is restricted
 - THEN no verse control is drawn and every endpoint refuses the write
 
-**Modified by spec 296 (2026-12-15)**: at ≤720px the grip and edit controls are not drawn — tapping the verse opens its editor and holding it runs the same reorder gesture (R90); the hover/focus painting and keyboard grip behaviour above still govern wider windows.
+**Modified by spec 296 (2026-12-15)**: at ≤720px the grip and edit controls are not drawn — tapping the verse opens its editor and holding it runs the same reorder gesture (R90); the hover/focus painting and keyboard grip behaviour above still govern wider windows. The empty-song invitation likewise centres vertically in the stage at phone width instead of the quarter band.
 
 ### R41 — Sidebar records are deleted through a confirmed, guarded action
 

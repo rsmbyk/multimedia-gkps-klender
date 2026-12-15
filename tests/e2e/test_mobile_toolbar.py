@@ -67,6 +67,11 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.service, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
             text='Nyanyian pembuka.')
+        self.empty_service = tatib.TataIbadah.objects.create(
+            name='Ibadah Kosong', date=date(2026, 12, 27), kind=TataIbadahKind.SERVICE,
+            is_active=True)
+        ordinary = songs.Book.objects.create(name='Buku Ende', short_name='BE')
+        self.empty_song = songs.Song.objects.create(book=ordinary, title='Lagu Kosong')
         self.template = tatib.TataIbadah.objects.create(
             name='Minggu Biasa', kind=TataIbadahKind.TEMPLATE, is_active=True)
         tatib.ServiceEntry.objects.create(
@@ -242,6 +247,35 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         self.assertIn('KJ 4', info['sub'])
 
     # -- Guardrails -----------------------------------------------------------
+
+    def test_empty_reading_stage_is_vertically_centred_on_phone(self):
+        self.page.goto(self.live_server_url + reverse('web-tatib') + '?stage=empty')
+        self.page.wait_for_load_state('networkidle')
+        self.page.wait_for_selector('.read[data-kind="empty"] .entry__empty')
+        geo = self.page.evaluate("""() => {
+          const s = document.querySelector('.stage').getBoundingClientRect();
+          const e = document.querySelector('.read[data-kind="empty"] .entry__empty').getBoundingClientRect();
+          return {stageCentre: s.top + s.height / 2, blockCentre: e.top + e.height / 2,
+                  stageTop: s.top, stageBottom: s.bottom};
+        }""")
+        self.assertAlmostEqual(geo['blockCentre'], geo['stageCentre'], delta=4, msg=geo)
+
+    def centre_delta(self, block_sel):
+        return self.page.evaluate("""(sel) => {
+          const s = document.querySelector('.stage').getBoundingClientRect();
+          const e = document.querySelector(sel).getBoundingClientRect();
+          return Math.abs((e.top + e.height / 2) - (s.top + s.height / 2));
+        }""", block_sel)
+
+    def test_empty_service_invitation_is_centred_on_phone(self):
+        self.open('web-tatib-service', self.empty_service.id)
+        self.page.wait_for_selector('.entry__empty')
+        self.assertLessEqual(self.centre_delta('.entry__empty'), 4)
+
+    def test_empty_song_invitation_is_centred_on_phone(self):
+        self.open('web-song', self.empty_song.id)
+        self.page.wait_for_selector('.entry__empty')
+        self.assertLessEqual(self.centre_delta('.entry__empty'), 4)
 
     def test_logo_stays_on_landing_and_search_centre_holds(self):
         self.open('web-index')
