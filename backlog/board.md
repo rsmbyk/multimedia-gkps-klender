@@ -63,13 +63,13 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | [#752](https://github.com/rsmbyk/multimedia-gkps-klender/pull/752) | 2026-12-15 |
 
 
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | develop via [#752](https://github.com/rsmbyk/multimedia-gkps-klender/pull/752) | 2026-12-15 |
 | [ITEM-317](./items/ITEM-317-consistent-placeholders.md) | Consistent placeholders across load methods | A view, page or list should show the same placeholder for a destination however it was requested — an in-page refresh, rail/sidebar click, search-result click or list reload; save-triggered updates stay placeholder-free; the same page currently shows different skeletons | fix | P1 | M | [295](../specs/295-consistent-placeholders/spec.md) | develop via [#749](https://github.com/rsmbyk/multimedia-gkps-klender/pull/749) | 2026-12-14 |
 | [ITEM-316](./items/ITEM-316-custom-error-pages.md) | Site-wide custom error pages | Unknown addresses and server failures answer Django's bare pages today; a design-language error page (with JSON kept for machine requests) replaces them | feat | P1 | S | [294](../specs/294-custom-error-pages/spec.md) | develop via [#747](https://github.com/rsmbyk/multimedia-gkps-klender/pull/747) | 2026-12-14 |
 | [ITEM-315](./items/ITEM-315-confirmation-opener-disabled.md) | Confirmation buttons stay enabled while their dialog is open | Copy/Generate openers plus sidebar delete, preview mode switch and Media Library Remove lock while their confirmations are up; failed accepts stay disabled until close/reopen. Verse delete, OBS prompt and legacy Fomantic modals are out of scope | fix | P2 | M | [291](../specs/291-confirmation-opener-disabled/spec.md) | develop via [#745](https://github.com/rsmbyk/multimedia-gkps-klender/pull/745) | 2026-12-14 |
