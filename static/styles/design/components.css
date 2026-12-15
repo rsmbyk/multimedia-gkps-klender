@@ -4327,10 +4327,15 @@ li.gkps-pending-row [data-editor-delete] {
 }
 .sheet:not([open]) { display: none; }
 .sheet::backdrop { background: var(--backdrop); }
-.sheet__handle { min-height: 28px; display: grid; place-items: center; }
+.sheet__handle { min-height: 28px; padding-top: 8px; display: grid; place-items: center; }
 .sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
-.sheet__title { margin: 0; padding: 10px 20px 8px; font-size: 16px; font-weight: 650; }
-.sheet__sub { margin: 4px 20px 16px; font-size: 12.5px; color: var(--head-ink); }
+/* Header geometry follows the spec preview (owner review): compact handle
+   zone, title close under it, sub-caption tight below, first action right
+   after. Sheets without a sub-caption get the air under the title instead
+   (the case that read as cramped before subheaders existed). */
+.sheet__title { margin: 0; padding: 4px 20px 2px; font-size: 15px; font-weight: 650; }
+.sheet__title:has(+ .sheet__sub[hidden]) { padding-bottom: 12px; }
+.sheet__sub { margin: 2px 20px 10px; font-size: 12px; color: var(--head-ink); }
 .sheet__sub[hidden] { display: none; }
 .sheet__actions { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
 .sheet__action {
