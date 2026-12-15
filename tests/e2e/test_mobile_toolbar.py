@@ -50,6 +50,9 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         bible.Verse.objects.create(
             book_translation=sim_translation, chapter=3, verse=1,
             text='Sonai do hinakasi ni Debata portibi on.')
+        bible.Verse.objects.create(
+            book_translation=sim_translation, chapter=1, verse=1,
+            text='Ulaon ni Apostel pasal sada.')
         self.book = book
 
         hymn_book = songs.Book.objects.create(
@@ -122,6 +125,41 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
             self.page.wait_for_function(
                 f"() => document.getElementById('topbarName')?.textContent === 'Yohanes {chapter}'")
             self.assertEqual(count(), 1)
+            # the stage's segmented control stays hidden and the toolbar
+            # button keeps working after the swap (owner review, spec 296)
+            expect(self.page.locator('.read__lang')).to_be_hidden()
+            btn = self.page.locator('#topbarLangBtn')
+            expect(btn).to_be_visible()
+            self.assertEqual(btn.inner_text().strip(), 'TB')
+            # and it still switches after the swap, in place
+            self.page.evaluate("() => { window.__spa = 1; }")
+            diag_before = self.page.evaluate("""() => ({
+              langCount: document.querySelectorAll('.read__lang').length,
+              langInStage: !!document.querySelector('.stage .read__lang'),
+              codeBtnText: document.getElementById('topbarLangBtn')?.textContent,
+              simPressed: document.querySelector('#langSim')?.getAttribute('aria-pressed'),
+              readLang: document.querySelector('#read')?.getAttribute('lang'),
+              readName: document.getElementById('readName')?.textContent,
+              topbarName: document.getElementById('topbarName')?.textContent,
+              dataTopbar: document.documentElement.dataset.topbar,
+            })""")
+            btn.tap()
+            self.page.wait_for_timeout(800)
+            diag_after = self.page.evaluate("""() => ({
+              readLang: document.querySelector('#read')?.getAttribute('lang'),
+              readName: document.getElementById('readName')?.textContent,
+              topbarName: document.getElementById('topbarName')?.textContent,
+              simPressed: document.querySelector('#langSim')?.getAttribute('aria-pressed'),
+              spa: window.__spa || 0,
+            })""")
+            self.assertEqual(diag_after['readName'], 'Johannes', (diag_before, diag_after))
+            self.page.wait_for_function(
+                "() => document.getElementById('topbarName')?.textContent === 'Johannes %d'" % chapter)
+            self.assertEqual(self.page.evaluate("() => window.__spa || 0"), 1)
+            self.assertEqual(btn.inner_text().strip(), 'SIM')
+            btn.tap()
+            self.page.wait_for_function(
+                f"() => document.getElementById('topbarName')?.textContent === 'Yohanes {chapter}'")
 
     def test_translation_is_a_theme_style_code_button_on_phone(self):
         self.open('web-bible-chapter', self.book.id, 3)

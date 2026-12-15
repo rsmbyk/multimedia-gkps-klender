@@ -2847,6 +2847,11 @@
     }
   }
   function syncTopbarIdentity() {
+    /* Swaps may replace the topbar subtree; never trust cached references. */
+    topbarIdEl = document.getElementById('topbarId');
+    topbarNameEl = document.getElementById('topbarName');
+    topbarSubEl = document.getElementById('topbarSub');
+    topbarActionsEl = document.getElementById('topbarActions');
     if (!topbarNameEl || !readEl) return;
     var narrow = mqNarrow.matches;
     var kind = readEl.getAttribute('data-page-kind') || '';
@@ -2918,14 +2923,13 @@
   }
   if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncTopbarIdentity);
   else if (mqNarrow.addListener) mqNarrow.addListener(syncTopbarIdentity);
-  var topbarLangBtn = document.getElementById('topbarLangBtn');
-  if (topbarLangBtn) {
-    topbarLangBtn.addEventListener('click', function () {
-      var langNow = document.querySelector('.read__lang');
-      var other = langNow && langNow.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
-      if (other) other.click();
-    });
-  }
+  /* Delegated, not bound to the button node: swaps may replace it. */
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest || !event.target.closest('#topbarLangBtn')) return;
+    var langNow = document.querySelector('.read__lang');
+    var other = langNow && langNow.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
+    if (other) other.click();
+  });
 
   /* ---------- init ---------- */
   syncState();
