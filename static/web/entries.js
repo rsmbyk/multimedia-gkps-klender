@@ -1944,6 +1944,17 @@
      listing that seam's kinds. Actions click the existing buttons, so every
      flow (editor, preview, delete, insertion) is today's. */
   var mqNarrowStage = window.matchMedia('(max-width: 720px)');
+  /* Each add row carries its kind's own glyph (owner review) — the same
+     paths the stage kind marks and the empty-service tiles draw. */
+  var KIND_ICONS = {
+    text: '<path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/>',
+    song: '<path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/>',
+    scripture: '<path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/>',
+    media: '<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M10.4 9.2v5.6l4.6-2.8z"/>',
+    note: '<path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/>',
+    fill_in: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+    choice: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="3.4"/>'
+  };
   document.addEventListener('click', function (event) {
     if (!mqNarrowStage.matches || !window.gkpsSheet) return;
     var plus = event.target.closest && event.target.closest('[data-entry-plus]');
@@ -1956,9 +1967,9 @@
         return {
           kind: 'add',
           label: btn.textContent.trim().replace(/^\+/, '').trim(),
-          iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
-            'stroke-width="1.9" stroke-linecap="round" aria-hidden="true">' +
-            '<path d="M10 4.5v11M4.5 10h11"/></svg>',
+          iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            (KIND_ICONS[btn.dataset.entryOpen] || '<path d="M12 5v14M5 12h14"/>') + '</svg>',
           run: function () { btn.click(); }
         };
       });

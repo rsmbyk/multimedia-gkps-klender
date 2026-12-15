@@ -173,6 +173,26 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator('#editorModal[open]')).to_be_visible()
         expect(self.page.locator('#editorModal')).to_contain_text('Text')
 
+    def test_add_sheet_rows_carry_kind_icons(self):
+        self.open_service(self.service)
+        self.page.locator('[data-entry-plus]').first.tap()
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        icons = self.page.evaluate("""() => {
+          const byLabel = {};
+          document.querySelectorAll('#actionSheet [data-sheet-action="add"]')
+            .forEach(b => {
+              const svg = b.querySelector('svg');
+              byLabel[b.textContent.trim()] = svg ? svg.innerHTML : '';
+            });
+          return byLabel;
+        }""")
+        self.assertIn('M4.5 6.5', icons['Text'])
+        self.assertIn('M9 17.4V5.6', icons['Song'])
+        self.assertIn('M12 9.6c', icons['Passage'])
+        self.assertIn('<rect', icons['Media'])
+        self.assertIn('M15.3 3.5', icons['Note'])
+        self.assertEqual(len({icons[k] for k in ('Text', 'Song', 'Passage', 'Media', 'Note')}), 5)
+
     def test_template_plus_sheet_includes_slots(self):
         self.open_service(self.template)
         self.page.locator('[data-entry-plus]').first.tap()
