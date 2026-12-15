@@ -2991,6 +2991,20 @@
     var nameEl = li.querySelector('.book__n, .songrow__t');
     var title = nameEl ? nameEl.textContent.trim() : (link ? link.textContent.trim() : '');
     var subEl = li.querySelector('.book__s');
+    var sub = subEl ? subEl.textContent.trim() : '';
+    if (!sub && link && link.classList.contains('songrow')) {
+      /* Song rows carry no sub of their own: the sheet subheader is the
+         songbook they live in (owner review) — the active panel row's
+         name, else the list heading after its dash. */
+      var activeBook = document.querySelector(
+        '#panelBody a.book[aria-current="true"] .book__n');
+      if (activeBook) sub = activeBook.textContent.trim();
+      if (!sub) {
+        var chTitleEl = document.getElementById('chTitle');
+        var parts = chTitleEl ? chTitleEl.textContent.split('—') : [];
+        if (parts.length > 1) sub = parts.slice(1).join('—').trim();
+      }
+    }
     var actions = [];
     function btnIcon(btn) {
       var svg = btn && btn.querySelector('svg');
@@ -3011,7 +3025,7 @@
         run: function () { deleteBtn.click(); }
       });
     }
-    return {title: title, sub: subEl ? subEl.textContent.trim() : '', actions: actions,
+    return {title: title, sub: sub, actions: actions,
             opener: link || li};
   }
   bindHold(panelBody, sheetFromRowButtons);

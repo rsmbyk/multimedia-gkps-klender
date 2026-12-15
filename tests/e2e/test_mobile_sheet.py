@@ -160,6 +160,8 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         sheet = self.page.locator('#actionSheet[open]')
         expect(sheet).to_be_visible()
         expect(sheet).to_contain_text('Sihol Pujionku')
+        # the songbook name rides along as the sheet subheader
+        expect(self.page.locator('#sheetSub')).to_contain_text('Buku Ende')
         expect(sheet).to_contain_text('Edit song')
         expect(sheet).to_contain_text('Delete song')
         self.page.keyboard.press('Escape')
