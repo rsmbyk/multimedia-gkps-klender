@@ -4380,6 +4380,10 @@ li.gkps-pending-row [data-editor-delete] {
     margin-left: 0; overflow-y: auto; overscroll-behavior: contain;
   }
   .freshness-badge { top: calc(var(--topbar-h) + 8px); }
+  /* The scroller starts below the toolbar (US1), so the stage's top padding
+     is the reading inset only — the old topbar+18px clearance would double
+     the toolbar height as dead space above the first content. */
+  :root .stage { --stage-pad-top: 18px; }
   /* The scroller starts below the toolbar, so the landing section loses the
      toolbar height twice from the old document-flow formula (spec 296 US1,
      guarding R15's centre). */

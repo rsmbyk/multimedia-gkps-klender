@@ -203,6 +203,14 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         }""")
         self.assertGreater(scrolled['stage'], 0)
         self.assertEqual(scrolled['doc'], 0)
+        # no dead space above the first verse: the scroller already starts
+        # below the toolbar, so its top padding is just the reading inset
+        gap = self.page.evaluate("""() => {
+          const stage = document.querySelector('.stage').getBoundingClientRect();
+          const first = document.querySelector('.v').getBoundingClientRect();
+          return first.top - stage.top;
+        }""")
+        self.assertLessEqual(gap, 40)
 
     # -- Tata Ibadah --------------------------------------------------------
 
