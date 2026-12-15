@@ -159,11 +159,19 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         self.open_service(self.empty)
         self.click_opener('text')
         self.page.locator('#editorModal textarea').fill('Satu baris doa pembuka.')
+        self.page.locator('#editorModal input[name="title"]').fill('Doa Pembuka')
         self.page.locator('[data-entry-preview]').click()
         self.page.wait_for_selector('#previewModal[open]')
         self.page.wait_for_timeout(300)
         self.assert_fits('#previewModal', 'preview')
         self.assert_fits('#editorModal', 'editor under preview')
+        preview_gap = self.page.evaluate("""() => {
+          const head = document.querySelector('#previewModal .preview__head');
+          const first = document.querySelector('#previewModal .preview__line, #previewModal .preview__row');
+          if (!head || !first) return 0;
+          return Math.round(first.getBoundingClientRect().top - head.getBoundingClientRect().bottom);
+        }""")
+        self.assertLessEqual(preview_gap, 16, preview_gap)
         self.page.keyboard.press('Escape')
         self.page.wait_for_selector('#previewModal[open]', state='detached')
         # parent untouched: still open, text preserved
@@ -201,9 +209,32 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         # the fields, one rule 16-17px below it, first field 14px below that
         self.assertAlmostEqual(m['titleLeft'], 18, delta=2, msg=m)
         self.assertAlmostEqual(m['titleTop'], 16, delta=2, msg=m)
-        self.assertAlmostEqual(m['ruleGap'], 16, delta=2, msg=m)
-        self.assertAlmostEqual(m['fieldGap'], 14, delta=2, msg=m)
+        # phone gaps below the header are tight (owner review, spec 296)
+        self.assertAlmostEqual(m['ruleGap'], 8, delta=2, msg=m)
+        self.assertAlmostEqual(m['fieldGap'], 6, delta=2, msg=m)
         self.close_editor()
+
+    def test_below_header_gaps_are_tight_on_phone(self):
+        self.open_service(self.empty)
+        gaps = {}
+        # headless large (text): title bottom -> first field top
+        self.click_opener('text')
+        gaps['text'] = self.page.evaluate("""() => {
+          const t = document.querySelector('#editorModal .editor__title');
+          const n = t.nextElementSibling;
+          return Math.round(n.getBoundingClientRect().top - t.getBoundingClientRect().bottom);
+        }""")
+        self.close_editor()
+        # compact (passage): title bottom -> first field top
+        self.click_opener('scripture')
+        gaps['passage'] = self.page.evaluate("""() => {
+          const t = document.querySelector('#editorModal .editor__title');
+          const n = t.nextElementSibling;
+          return Math.round(n.getBoundingClientRect().top - t.getBoundingClientRect().bottom);
+        }""")
+        self.close_editor()
+        for name, gap in gaps.items():
+            self.assertLessEqual(gap, 12, (name, gap))
 
     def test_date_calendar_fits_phone_viewport(self):
         self.page.set_viewport_size({'width': 390, 'height': 844})

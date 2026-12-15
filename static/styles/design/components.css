@@ -4471,6 +4471,20 @@ li.gkps-pending-row [data-editor-delete] {
   .editor:has([data-editor-size="large"]) .editor__head .editor__title { padding: 0; }
 }
 
+/* Tight below-header gaps on phone (spec 296 review): desktop header
+   spacing (14px margins/padding stacked) reads as dead air at phone
+   heights. Targets measured in test_mobile_dialog_fit: ~8px text-to-rule,
+   ~6px rule-to-field, ≤12px title-to-field, 14px Preview body inset. */
+@media (max-width: 720px) {
+  .editor__head { margin-bottom: 6px; }
+  .editor__title { margin-bottom: 6px; }
+  .editor:has([data-editor-size="large"]) .editor__head { padding-bottom: 6px; }
+  .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title {
+    padding-bottom: 0; margin-bottom: 6px;
+  }
+  .preview__body { padding-top: 14px; }
+}
+
 /* Media Library rows on phone (spec 296, US6): Remove leaves the row for the
    sheet; the cloud control stays in all three of its states. */
 @media (max-width: 720px) {
