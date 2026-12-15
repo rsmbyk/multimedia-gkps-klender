@@ -15,6 +15,25 @@
 
   var modal = document.getElementById('editorModal');
   if (!modal || typeof modal.showModal !== 'function') return;
+  /* TEMPORARY picker open/close diagnostics (owner device): append
+     ?pickerdebug=1 to the page URL. Remove once the dropdown's instant
+     close is diagnosed. */
+  var pickerDebug = false;
+  try { pickerDebug = new URLSearchParams(window.location.search).has('pickerdebug'); } catch (e) { /* ignore */ }
+  function pickerLog(msg) {
+    if (!pickerDebug) return;
+    var el = document.getElementById('pickerDebugLog');
+    if (!el) {
+      el = document.createElement('pre');
+      el.id = 'pickerDebugLog';
+      el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;' +
+        'background:#111;color:#7f7;font-size:11px;line-height:1.4;padding:8px;' +
+        'max-height:42vh;overflow:auto;white-space:pre-wrap;border-radius:8px';
+      document.body.appendChild(el);
+    }
+    el.textContent = (el.textContent + '\n' + msg).slice(-2500);
+    el.scrollTop = el.scrollHeight;
+  }
   var content = document.getElementById('editorContent');
   var status = document.getElementById('editorStatus');
   var feedback = window.gkpsEditFeedback;
@@ -434,6 +453,7 @@
   }
 
   function openMenu(menu) {
+    pickerLog('OPENMENU');
     if (!menu) return;
     liftSearchIntoMenu(menu);
     menu.setAttribute('popover', 'manual');
@@ -444,6 +464,8 @@
     placeMenu(menu);
   }
   function closeMenu(menu, immediate) {
+    pickerLog('CLOSEMENU imm=' + immediate + ' stack=' +
+      String(new Error().stack || '').split('\n').slice(2, 5).join(' <- '));
     if (!menu) return;
     if (menu.dataset.closing && !immediate) return;
     menu.classList.remove('closing');
@@ -903,6 +925,11 @@
       document.addEventListener('touchstart', onDocTouchStart, true);
       document.addEventListener('touchend', onDocTouchEnd, true);
       document.addEventListener('touchcancel', onDocTouchCancel, true);
+    }
+    if (menu) {
+      menu.addEventListener('toggle', function (event) {
+        pickerLog('POPOVER toggle ' + event.oldState + '->' + event.newState + ' hidden=' + menu.hidden);
+      });
     }
     list.addEventListener('click', function (event) {
       var option = event.target.closest(config.optionSelector);
