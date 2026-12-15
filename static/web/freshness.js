@@ -1,7 +1,11 @@
 /* Spec 258: poll versions, invalidate a stale page, reconcile sidebars in place. */
 (function () {
   var INTERVAL = Number(window.GKPS_FRESHNESS_INTERVAL || 10000);
-  var read = document.getElementById('read');
+  /* In-place navigation swaps or replaces #read (reading.js reconciles the
+     stage), so the element must be re-read on every poll: holding the node
+     captured at load polls a detached record — wrong-record badges and
+     missed edits on the page actually on stage (owner's phone). */
+  function currentRead() { return document.getElementById('read'); }
   var badge = document.getElementById('freshnessBadge');
   var inFlight = {};
   var baselines = {};
@@ -25,7 +29,8 @@
     if (document.documentElement.dataset.pageStale === 'true') return;
     document.documentElement.dataset.pageStale = 'true';
     document.querySelectorAll('dialog[open]').forEach(function (dialog) { dialog.close(); });
-    read.querySelectorAll('button').forEach(function (button) { button.disabled = true; });
+    var readNow = currentRead();
+    if (readNow) readNow.querySelectorAll('button').forEach(function (button) { button.disabled = true; });
     if (badge) badge.hidden = false;
   }
 
@@ -46,6 +51,7 @@
   }
 
   function pollPage() {
+    var read = currentRead();
     var baseline = read ? Number(read.dataset.pageVersion) : 0;
     if (!read || !baseline || document.documentElement.dataset.pageStale === 'true') return;
     var kind = read.dataset.pageKind === 'tatib' ? 'service' : read.dataset.pageKind;
@@ -119,9 +125,9 @@
     }, INTERVAL);
   }
 
-  if (read && read.dataset.pageVersion) {
-    setInterval(function () { if (visible()) pollPage(); }, INTERVAL);
-  }
+  /* Always poll: a page loaded without a stage record (the list view)
+     may navigate in place to one that carries a version. */
+  setInterval(function () { if (visible()) pollPage(); }, INTERVAL);
 
   var section = document.documentElement.dataset.section;
   if (section === 'tatib') {

@@ -253,6 +253,32 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         self.fire(btn, 'pointerup', x, y)
         expect(self.page.locator('#editorModal[open]')).to_be_visible()
 
+    def test_backdrop_tap_close_does_not_click_through(self):
+        # Owner's phone: tapping the scrim to dismiss also activated the
+        # control underneath. The synthesized click that follows the
+        # dismissing press must be swallowed, not delivered below.
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.evaluate("""() => {
+          window.__tileClicks = 0;
+          document.getElementById('panelBody').addEventListener('click', (e) => {
+            if (e.target.closest('.book')) window.__tileClicks++;
+          });
+          const sheet = document.getElementById('actionSheet');
+          const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                     clientX: 195, clientY: 110, pointerId: 7, button: 0};
+          sheet.dispatchEvent(new PointerEvent('pointerdown', o));
+          sheet.dispatchEvent(new PointerEvent('pointerup', {...o, buttons: 0}));
+        }""")
+        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+        # the click a browser synthesizes right after that press, retargeted
+        # to the tile underneath: it must not reach the tile's handler
+        self.page.locator('#panelBody .book', has_text='Kidung Jemaat').evaluate(
+            "el => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))")
+        self.page.wait_for_timeout(400)
+        self.assertEqual(self.page.evaluate("() => window.__tileClicks"), 0)
+
     def test_hold_on_hymn_row_opens_nothing(self):
         self.open_kidung()
         self.hold(self.page.locator('#panelBody .book', has_text='Kidung Jemaat'))

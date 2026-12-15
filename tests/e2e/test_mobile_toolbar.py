@@ -226,12 +226,19 @@ class MobileToolbarE2ETests(StaticLiveServerTestCase):
         self.assertIn('2026', info['sub'])
         self.assertEqual(info['mode'], 'stacked')
 
-    def test_template_use_template_moves_to_toolbar(self):
+    def test_template_use_template_stays_in_stage_full_width(self):
+        # Owner review: Use template belongs to the stage head (its desktop
+        # home), full width on phone — not relocated into the toolbar.
         self.open('web-tatib-service', self.template.id)
         info = self.topbar_text()
         self.assertEqual(info['sub'], 'Tata Ibadah')
-        self.assertTrue(info['genInBar'])
-        expect(self.page.locator('#topbarActions [data-generate-open]')).to_be_visible()
+        self.assertFalse(info['genInBar'])
+        btn = self.page.locator('.read__project [data-generate-open]')
+        expect(btn).to_be_visible()
+        box = btn.bounding_box()
+        self.assertGreaterEqual(box['width'], 340)
+        btn.tap()
+        expect(self.page.locator('#generateModal[open]')).to_be_visible()
 
     def test_media_files_button_hidden_on_phone(self):
         self.open('web-tatib-service', self.service.id)

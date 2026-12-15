@@ -2786,7 +2786,15 @@
       sheetPressOnBackdrop = event.target === sheetEl;
     });
     sheetEl.addEventListener('pointerup', function (event) {
-      if (sheetPressOnBackdrop && event.target === sheetEl) closeSheet();
+      if (sheetPressOnBackdrop && event.target === sheetEl) {
+        /* Closing here, before the synthesized click is dispatched, would
+           let that click land on whatever the backdrop covered — the
+           control underneath fired too (owner's phone). Arm the same
+           time-boxed swallow used for hold releases so the following
+           click is eaten instead. */
+        armClickSuppression();
+        closeSheet();
+      }
       sheetPressOnBackdrop = false;
     });
     sheetEl.addEventListener('close', function () {
@@ -2893,33 +2901,18 @@
                       suppressClick: armClickSuppression};
 
   /* ---------- toolbar identity (spec 296, US1) ----------------------------
-     At phone width the reading identity lives in the top toolbar: text is
-     copied, the edition toggle and Use template button nodes are relocated
-     for as long as the narrow layout holds (origins remembered so widening
-     restores them; fresh fragments after a swap are found where they land). */
+     At phone width the reading identity lives in the top toolbar: the
+     name/sub text is copied and the translation code button is labelled.
+     The Use template button stays in the stage head (owner review): it is
+     the template page's one action, drawn full width there on phone. */
   var topbarIdEl = document.getElementById('topbarId');
   var topbarNameEl = document.getElementById('topbarName');
   var topbarSubEl = document.getElementById('topbarSub');
-  var topbarActionsEl = document.getElementById('topbarActions');
-  var genOrigin = null;
-
-  function rememberOrigin(el) {
-    return el && el.parentNode ? {parent: el.parentNode, next: el.nextSibling} : null;
-  }
-  function restoreNode(el, origin, fallbackParent) {
-    if (!el) return;
-    if (origin && origin.parent && origin.parent.isConnected) {
-      origin.parent.insertBefore(el, origin.next);
-    } else if (fallbackParent && fallbackParent.isConnected) {
-      fallbackParent.appendChild(el);
-    }
-  }
   function syncTopbarIdentity() {
     /* Swaps may replace the topbar subtree; never trust cached references. */
     topbarIdEl = document.getElementById('topbarId');
     topbarNameEl = document.getElementById('topbarName');
     topbarSubEl = document.getElementById('topbarSub');
-    topbarActionsEl = document.getElementById('topbarActions');
     if (!topbarNameEl || !readEl) return;
     var narrow = mqNarrow.matches;
     var kind = readEl.getAttribute('data-page-kind') || '';
@@ -2969,24 +2962,6 @@
       }
     } else if (codeBtn) {
       codeBtn.hidden = true;
-    }
-    var genBtn = readEl.querySelector('[data-generate-open]')
-      || (topbarActionsEl && topbarActionsEl.querySelector('[data-generate-open]'));
-    if (topbarActionsEl) {
-      [].slice.call(topbarActionsEl.querySelectorAll('[data-generate-open]')).forEach(function (node) {
-        if (node !== genBtn) node.remove();
-      });
-    }
-    if (genBtn) {
-      if (narrow && kind === 'tatib' && topbarActionsEl) {
-        if (genBtn.parentNode !== topbarActionsEl) {
-          if (!genOrigin || !genOrigin.parent.isConnected) genOrigin = rememberOrigin(genBtn);
-          topbarActionsEl.appendChild(genBtn);
-        }
-      } else if (genBtn.parentNode === topbarActionsEl) {
-        restoreNode(genBtn, genOrigin, readEl.querySelector('.read__project') || readEl);
-        genOrigin = rememberOrigin(genBtn);
-      }
     }
   }
   if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncTopbarIdentity);

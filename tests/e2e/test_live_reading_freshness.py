@@ -75,6 +75,45 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         self.assertEqual(state['invalid'], 'true')
         page.close()
 
+    def _bump(self, model, pk):
+        def work():
+            row = model.objects.get(pk=pk)
+            row.version += 1
+            row.save(update_fields=['version'])
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(work).result()
+
+    def _navigate_to_service(self, page):
+        url = self.live_server_url + reverse('web-tatib-service', args=[self.service.pk])
+        page.evaluate("(u) => window.gkpsNavigate(u, {kind: 'service'})", url)
+        page.wait_for_function(
+            "() => { const r = document.getElementById('read');"
+            " return r && r.dataset.pageKind === 'tatib'"
+            " && r.dataset.pageId === '%d'; }" % self.service.pk, timeout=5000)
+
+    def test_inplace_navigation_tracks_the_service_now_on_stage(self):
+        # Owner's phone: opening a service in place raised "edited
+        # elsewhere" although nothing else had touched it. Freshness must
+        # poll the record now on stage, not the node it loaded with.
+        page = self._page(reverse('web-song', args=[self.song.pk]))
+        self._navigate_to_service(page)
+        self._bump(songs.Song, self.song.pk)  # the record just left: no badge
+        page.wait_for_timeout(700)
+        self.assertTrue(page.evaluate(
+            "() => document.getElementById('freshnessBadge').hidden"))
+        self._bump(tatib.TataIbadah, self.service.pk)  # the record on stage: badge
+        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        page.close()
+
+    def test_service_opened_from_the_list_page_is_tracked(self):
+        # The list page's stage carries no version; opening a service from
+        # it in place must still start tracking that service.
+        page = self._page(reverse('web-tatib'))
+        self._navigate_to_service(page)
+        self._bump(tatib.TataIbadah, self.service.pk)
+        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        page.close()
+
     def test_invalidation_closes_open_dialog(self):
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         page.eval_on_selector('[data-entry-edit]', 'el => el.click()')
