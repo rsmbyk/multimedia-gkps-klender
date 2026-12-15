@@ -262,9 +262,9 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
                   innerW: window.innerWidth,
                   iconW: ir ? Math.round(ir.width) : 0};
         }""")
-        self.assertGreaterEqual(geo['titleTopGap'], 30, geo)
-        self.assertGreaterEqual(geo['belowGap'], 8, geo)
-        self.assertLessEqual(geo['belowGap'], 14, geo)
+        self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
+        self.assertGreaterEqual(geo['belowGap'], 14, geo)
+        self.assertLessEqual(geo['belowGap'], 18, geo)
         # full-bleed like the preview: no inset from either edge
         self.assertLessEqual(geo['sheetLeft'], 1, geo)
         self.assertGreaterEqual(geo['sheetW'], geo['innerW'] - 1, geo)
