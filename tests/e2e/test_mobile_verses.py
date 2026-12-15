@@ -137,6 +137,40 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         expect(self.page.locator('#editorModal[open]')).to_have_count(0)
 
+    def test_hold_clears_text_selection_instead_of_entering_it(self):
+        # Owner device: holding a verse entered the browser's text
+        # selection mode instead of reorder. On phone the verse row is a
+        # control (tap/hold), so it must not be selectable, and arming
+        # the drag must clear any selection the long-press started.
+        self.open_song(self.song)
+        row = self.page.locator('.v[data-verse-number="2"]')
+        row.scroll_into_view_if_needed()
+        self.assertEqual(
+            self.page.evaluate(
+                "() => getComputedStyle(document.querySelector('.v')).userSelect"),
+            'none')
+        self.page.evaluate("""() => {
+          const text = document.querySelector('.v[data-verse-number="2"] .v__text');
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }""")
+        box = row.bounding_box()
+        x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        self.fire(row, 'pointerdown', x, y)
+        self.page.wait_for_timeout(650)  # hold arms reorder
+        state = self.page.evaluate("""() => ({
+          arranging: document.body.classList.contains('is-arranging'),
+          selection: String(window.getSelection() || ''),
+        })""")
+        self.assertTrue(state['arranging'], state)
+        self.assertEqual(state['selection'], '', state)
+        self.fire(row, 'pointerup', x, y)
+        self.page.wait_for_timeout(300)
+        expect(self.page.locator('#editorModal[open]')).to_have_count(0)
+
     def test_single_verse_hold_does_not_reorder_or_edit(self):
         self.open_song(self.single)
         row = self.page.locator('.v')

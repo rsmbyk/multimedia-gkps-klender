@@ -4449,6 +4449,14 @@ li.gkps-pending-row [data-editor-delete] {
 /* Song verse gutter buttons retire on phone (spec 296, US4): the row itself
    taps to edit and holds to reorder; the number never swaps out. */
 @media (max-width: 720px) {
+  /* The row is a control here (tap edit / hold reorder), so a long press
+     must not enter the browser's text selection mode — on Chrome Android
+     that won the gesture over the hold arm (owner review). Lyric text
+     stays selectable above 720px. */
+  #readBody .v, #readBody .v__text {
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
   .v__acts { display: none; }
   .read .v__n { opacity: 1; }
   /* Add verse spans the row on phone (owner review, spec 296): in the song

@@ -110,6 +110,11 @@
     /* recompute clamped offset after collapse (rect is compact now) */
     drag.offsetY = Math.min(event.clientY - rect.top, rect.height / 2);
     document.body.style.userSelect = 'none';
+    /* A long press may already have started a text selection (Chrome
+       Android starts it while the hold timer runs); arming the drag
+       ends it instead of leaving select mode painted over the gesture. */
+    var sel = window.getSelection && window.getSelection();
+    if (sel) sel.removeAllRanges();
     document.addEventListener('touchmove', stopScrollTakeover, {passive: false});
     document.body.classList.add('is-arranging');
     pointerY = event.clientY;
@@ -243,6 +248,14 @@
     endDrag(event);
   }, true);
   document.addEventListener('pointercancel', function () { clearHold(); if (drag) { endDrag(null); } }, true);
+
+  /* Long-press on a verse is the reorder hold, not the browser's
+     context menu / selection callout (same guard as the row sheets). */
+  document.addEventListener('contextmenu', function (event) {
+    if (mqCoarse.matches && event.target.closest && event.target.closest('.v')) {
+      event.preventDefault();
+    }
+  });
 
   document.addEventListener('pointerdown', function (event) {
     if (event.button !== 0) return;
