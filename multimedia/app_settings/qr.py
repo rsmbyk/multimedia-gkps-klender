@@ -220,24 +220,29 @@ def _build_base_matrix(version):
     return modules, reserved
 
 
+# ISO/IEC 18004 Figure 25 top-left format coordinates, ordered MSB-first (bit 14 -> bit 0).
+_FORMAT_COORDS_TL = (
+    (8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8),
+    (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8),
+)
+
+
 def _apply_format_bits(modules, version, mask_id):
     size = 17 + 4 * version
     fmt = _bch_format_bits(_FORMAT_ECC_M, mask_id)
-    for i in range(15):
-        bit = bool((fmt >> i) & 1)
-        if i < 6:
-            modules[8][i] = bit
-        elif i < 8:
-            modules[8][i + 1] = bit
-        else:
-            modules[8][size - 15 + i] = bit
-
-        if i < 8:
-            modules[size - 1 - i][8] = bit
-        elif i < 9:
-            modules[15 - i][8] = bit
-        else:
-            modules[15 - i - 1][8] = bit
+    # Stop the vertical split at size - 7 so the fixed dark module (size - 8, 8) stays intact.
+    coords_split = (
+        (size - 1, 8), (size - 2, 8), (size - 3, 8), (size - 4, 8),
+        (size - 5, 8), (size - 6, 8), (size - 7, 8),
+        (8, size - 8), (8, size - 7), (8, size - 6), (8, size - 5),
+        (8, size - 4), (8, size - 3), (8, size - 2), (8, size - 1),
+    )
+    for idx in range(15):
+        bit = bool((fmt >> (14 - idx)) & 1)
+        r1, c1 = _FORMAT_COORDS_TL[idx]
+        r2, c2 = coords_split[idx]
+        modules[r1][c1] = bit
+        modules[r2][c2] = bit
 
 
 def _place_codewords(modules, reserved, final_cw):

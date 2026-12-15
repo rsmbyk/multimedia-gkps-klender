@@ -22,6 +22,46 @@ from multimedia.tatib import models as tatib_models
 # RFC 6238 test secret ("12345678901234567890" -> 20 bytes)
 RFC_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
 
+# ISO/IEC 18004 Table C.1 masked BCH(15, 5) format strings for ECC Level M (0b00)
+_ISO18004_FORMAT_M = {
+    0: 0x5412,
+    1: 0x5125,
+    2: 0x5E7C,
+    3: 0x5B4B,
+    4: 0x45F9,
+    5: 0x40CE,
+    6: 0x4F97,
+    7: 0x4AA0,
+}
+
+# ISO/IEC 18004 Figure 25 top-left perimeter format coordinates, MSB-first (bit 14 -> bit 0)
+_FORMAT_COORDS_TL = (
+    (8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8),
+    (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8),
+)
+
+
+def _format_coords_split(dim):
+    """ISO/IEC 18004 Figure 25 split format coordinates, MSB-first (bit 14 -> bit 0)."""
+    return (
+        (dim - 1, 8), (dim - 2, 8), (dim - 3, 8), (dim - 4, 8),
+        (dim - 5, 8), (dim - 6, 8), (dim - 7, 8),
+        (8, dim - 8), (8, dim - 7), (8, dim - 6), (8, dim - 5),
+        (8, dim - 4), (8, dim - 3), (8, dim - 2), (8, dim - 1),
+    )
+
+
+def _read_format_copies(matrix):
+    """Read both ISO/IEC 18004 Figure 25 15-bit format strips MSB-first."""
+    dim = len(matrix)
+    fmt_tl = 0
+    for r, c in _FORMAT_COORDS_TL:
+        fmt_tl = (fmt_tl << 1) | (1 if matrix[r][c] else 0)
+    fmt_split = 0
+    for r, c in _format_coords_split(dim):
+        fmt_split = (fmt_split << 1) | (1 if matrix[r][c] else 0)
+    return fmt_tl, fmt_split
+
 
 def _gf_eval(poly_bytes, alpha_exp):
     """Evaluate polynomial sum(c * alpha^(power * alpha_exp)) in GF(256)."""
@@ -57,12 +97,12 @@ def _decode_svg_qr(svg_text):
     assert 17 + 4 * version == dim
     matrix = [[bitmap[r + quiet][c + quiet] for c in range(dim)] for r in range(dim)]
 
-    # Verify BCH(15, 5) format bits along horizontal row 8
-    fmt_raw = 0
-    for i in range(15):
-        c = i if i < 6 else (i + 1 if i < 8 else dim - 15 + i)
-        fmt_raw |= (1 if matrix[8][c] else 0) << i
-    fmt_unmasked = fmt_raw ^ 0x5412
+    assert matrix[dim - 8][8] is True, f'Fixed dark module at ({dim - 8}, 8) must be dark'
+
+    # Verify both ISO/IEC 18004 Figure 25 format copies MSB-first against Table C.1
+    fmt_tl, fmt_split = _read_format_copies(matrix)
+    assert fmt_tl == fmt_split, f'Format copies disagree: {fmt_tl:#017b} != {fmt_split:#017b}'
+    fmt_unmasked = fmt_tl ^ 0x5412
     rem = fmt_unmasked
     while rem.bit_length() >= 11:
         rem ^= 0x537 << (rem.bit_length() - 11)
@@ -70,6 +110,7 @@ def _decode_svg_qr(svg_text):
     ecc_bits = (fmt_unmasked >> 13) & 0b11
     mask_id = (fmt_unmasked >> 10) & 0b111
     assert ecc_bits == 0b00
+    assert fmt_tl == _ISO18004_FORMAT_M[mask_id]
 
     # Verify BCH(18, 6) version bits if V >= 7
     if version >= 7:
@@ -205,6 +246,99 @@ class TotpAndQrTests(SimpleTestCase):
             self.assertIn('fill="#FFFFFF"', svg_markup)
             self.assertIn('fill="#111111"', svg_markup)
             self.assertEqual(_decode_svg_qr(svg_markup), uri)
+
+    def test_qr_format_bits_match_iso18004_table_c1_for_all_masks(self):
+        for version in (1, 7, 9):
+            for mask_id, expected_fmt in _ISO18004_FORMAT_M.items():
+                modules, _ = qr._build_base_matrix(version)
+                qr._apply_format_bits(modules, version, mask_id)
+                fmt_tl, fmt_split = _read_format_copies(modules)
+                self.assertEqual(fmt_tl, expected_fmt, f'V{version} mask {mask_id} TL mismatch')
+                self.assertEqual(fmt_split, expected_fmt, f'V{version} mask {mask_id} split mismatch')
+
+    def test_qr_format_bits_preserve_dark_module_for_all_masks(self):
+        for version in range(1, 11):
+            for mask_id, expected_fmt in _ISO18004_FORMAT_M.items():
+                modules, _ = qr._build_base_matrix(version)
+                size = len(modules)
+                qr._apply_format_bits(modules, version, mask_id)
+                self.assertTrue(modules[size - 8][8], f'V{version} mask {mask_id} cleared dark module')
+                bit7 = bool((expected_fmt >> 7) & 1)
+                self.assertEqual(modules[8][8], bit7, f'V{version} mask {mask_id} TL bit 7 mismatch')
+                self.assertEqual(modules[8][size - 8], bit7, f'V{version} mask {mask_id} split bit 7 mismatch')
+
+    def test_qr_svg_round_trip_across_versions_1_to_10(self):
+        version_payloads = [
+            (1, 'hello'),
+            (2, 'https://example.com/hello'),
+            (3, 'X' * 35),
+            (4, 'A' * 55),
+            (5, 'Y' * 75),
+            (6, 'Z' * 95),
+            (7, 'B' * 115),
+            (8, 'C' * 140),
+            (9, totp.build_otpauth_uri('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')),
+            (10, 'D' * 200),
+        ]
+        for expected_version, text in version_payloads:
+            svg_markup = qr.render_qr_svg(text)
+            root = ET.fromstring(svg_markup)
+            total = int(root.attrib['viewBox'].split()[2])
+            self.assertEqual((total - 8 - 17) // 4, expected_version)
+            self.assertEqual(_decode_svg_qr(svg_markup), text)
+
+        utf8_text = 'GKPS Klender — Ibadah & Kidung ♫'
+        self.assertEqual(_decode_svg_qr(qr.render_qr_svg(utf8_text)), utf8_text)
+
+    def test_qr_capacity_limit_raises_value_error(self):
+        max_payload = 'M' * 213
+        self.assertEqual(_decode_svg_qr(qr.render_qr_svg(max_payload)), max_payload)
+        with self.assertRaises(ValueError):
+            qr.render_qr_svg('M' * 214)
+
+    def test_qr_svg_decoder_rejects_broken_format_or_dark_module(self):
+        def render_matrix_svg(matrix, quiet_modules=4):
+            dim = len(matrix)
+            total = dim + 2 * quiet_modules
+            commands = []
+            for r, row in enumerate(matrix):
+                c = 0
+                while c < dim:
+                    if not row[c]:
+                        c += 1
+                        continue
+                    start = c
+                    while c < dim and row[c]:
+                        c += 1
+                    commands.append(f'M{start + quiet_modules},{r + quiet_modules}h{c - start}v1h-{c - start}z')
+            return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {total}"><path d="{"".join(commands)}"/></svg>'
+
+        base = qr.encode_qr_matrix('hello')
+        dim = len(base)
+
+        # 1. Bit-reversed format strips (the spec 298 defect)
+        reversed_mat = [row[:] for row in base]
+        fmt_tl, _ = _read_format_copies(base)
+        for idx in range(15):
+            bit = bool((fmt_tl >> idx) & 1)
+            r1, c1 = _FORMAT_COORDS_TL[idx]
+            r2, c2 = _format_coords_split(dim)[idx]
+            reversed_mat[r1][c1] = bit
+            reversed_mat[r2][c2] = bit
+        with self.assertRaises(AssertionError):
+            _decode_svg_qr(render_matrix_svg(reversed_mat))
+
+        # 2. Split-copy mismatch at (8, dim - 8)
+        split_broken = [row[:] for row in base]
+        split_broken[8][dim - 8] = not split_broken[8][dim - 8]
+        with self.assertRaises(AssertionError):
+            _decode_svg_qr(render_matrix_svg(split_broken))
+
+        # 3. Cleared dark module at (dim - 8, 8)
+        dark_cleared = [row[:] for row in base]
+        dark_cleared[dim - 8][8] = False
+        with self.assertRaises(AssertionError):
+            _decode_svg_qr(render_matrix_svg(dark_cleared))
 
 
 @override_settings(
