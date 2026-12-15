@@ -2980,7 +2980,7 @@
     });
   }
 
-  var SHEET_NOUNS = {songbook: 'songbook', song: 'song', tatib: 'Tata Ibadah', template: 'template'};
+  var SHEET_NOUNS = {songbook: 'songbook', song: 'song', tatib: 'Tata Ibadah', template: 'Tata Ibadah'};
   function sheetFromRowButtons(target) {
     var li = target.closest ? target.closest('li') : null;
     if (!li || li.classList.contains('gkps-pending-row')) return null;

@@ -44,6 +44,8 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         songs.Verse.objects.create(song=self.song, number=1, lyric='Bait satu')
         self.service = tatib.TataIbadah.objects.create(
             name='Ibadah Minggu', date=date(2026, 12, 20), is_active=True)
+        self.template = tatib.TataIbadah.objects.create(
+            name='Minggu Biasa', kind=tatib.TataIbadahKind.TEMPLATE, is_active=True)
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -185,6 +187,19 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         self.page.locator('#panelBody .book', has_text='Ibadah Minggu').tap()
         self.page.wait_for_function(
             "() => location.pathname === '/tatib/%d/'" % self.service.id)
+
+    def test_hold_on_template_row_says_delete_tata_ibadah(self):
+        self.page.goto(self.live_server_url + reverse('web-tatib') + '?mode=template')
+        self.page.wait_for_load_state('networkidle')
+        self.page.locator('#drawerControl').tap()
+        self.page.locator('[data-panel="tatib"]').tap()
+        self.page.wait_for_selector('#panelBody .book')
+        self.hold(self.page.locator('#panelBody .book', has_text='Minggu Biasa'))
+        sheet = self.page.locator('#actionSheet[open]')
+        expect(sheet).to_be_visible()
+        expect(sheet).to_contain_text('Edit Tata Ibadah')
+        expect(sheet).to_contain_text('Delete Tata Ibadah')
+        expect(sheet).not_to_contain_text('Delete template')
 
     def test_tap_on_songbook_row_still_navigates(self):
         self.open_kidung()
