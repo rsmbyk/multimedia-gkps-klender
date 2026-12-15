@@ -118,6 +118,27 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(
             self.page.locator('#entry-book-search').input_value(), 'Yohanes')
 
+    def test_book_option_retargeted_release_still_chooses(self):
+        # Owner's phone again: the release can be retargeted to the menu
+        # surface instead of the option (the sheet-button quirk), so the
+        # list never sees the pointerup. The menu level resolves the
+        # option at the lift point and chooses it.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.locator('#entry-book-menu .editor__songoption--book').first.evaluate(
+            """el => {
+              const r = el.getBoundingClientRect();
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+                         pointerId: 9, isPrimary: true, button: 0, buttons: 1};
+              el.dispatchEvent(new PointerEvent('pointerdown', o));
+              document.getElementById('entry-book-menu').dispatchEvent(
+                new PointerEvent('pointerup', {...o, buttons: 0}));
+            }""")
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
+        self.assertEqual(
+            self.page.locator('#entry-book-search').input_value(), 'Yohanes')
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()

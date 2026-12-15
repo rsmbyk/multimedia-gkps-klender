@@ -786,22 +786,66 @@
       if (pressOption && (Math.abs(event.clientX - pressX) > 10 ||
                           Math.abs(event.clientY - pressY) > 10)) pressOption = null;
     });
+    function chooseOnce(option) {
+      if (option === pressFiredOption && Date.now() - pressFiredAt < 800) return;
+      pressFiredOption = option;
+      pressFiredAt = Date.now();
+      config.choose(option);
+    }
+    function optionAtPoint(x, y) {
+      var atPoint = document.elementFromPoint(x, y);
+      return atPoint && atPoint.closest &&
+        atPoint.closest(config.optionSelector);
+    }
     list.addEventListener('pointerup', function (event) {
       if (event.pointerType === 'mouse' || !pressOption) return;
       var option = pressOption;
       pressOption = null;
       if (Math.abs(event.clientX - pressX) > 10 ||
           Math.abs(event.clientY - pressY) > 10) return;
-      pressFiredOption = option;
-      pressFiredAt = Date.now();
-      config.choose(option);
+      chooseOnce(option);
     });
     list.addEventListener('pointercancel', function () { pressOption = null; });
+    /* Retargeted releases (owner's phone): the lift can land on the menu
+       surface instead of the option, so the list never sees it. Resolve
+       the pressed option at the lift point from the menu level, and cover
+       browsers whose pointerup is unreliable here with the touch pair. */
+    if (menu) {
+      menu.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressOption) return;
+        var option = pressOption;
+        pressOption = null;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        if (optionAtPoint(event.clientX, event.clientY) === option) {
+          chooseOnce(option);
+        }
+      });
+      var touchPress = null;
+      list.addEventListener('touchstart', function (event) {
+        var t = event.changedTouches[0];
+        var option = t && document.elementFromPoint(t.clientX, t.clientY);
+        option = option && option.closest && option.closest(config.optionSelector);
+        if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+        touchPress = {option: option, x: t.clientX, y: t.clientY};
+      }, {passive: true});
+      menu.addEventListener('touchend', function (event) {
+        if (!touchPress) return;
+        var t = event.changedTouches[0];
+        var press = touchPress;
+        touchPress = null;
+        if (!t || Math.abs(t.clientX - press.x) > 10 ||
+            Math.abs(t.clientY - press.y) > 10) return;
+        if (optionAtPoint(t.clientX, t.clientY) === press.option) {
+          chooseOnce(press.option);
+        }
+      });
+      menu.addEventListener('touchcancel', function () { touchPress = null; });
+    }
     list.addEventListener('click', function (event) {
       var option = event.target.closest(config.optionSelector);
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
-      if (option === pressFiredOption && Date.now() - pressFiredAt < 800) return;
-      config.choose(option);
+      chooseOnce(option);
     });
 
     return { refresh: refresh, show: showMenu, hide: hideMenu };
@@ -912,23 +956,64 @@
         if (pressItem && (Math.abs(event.clientX - pressX) > 10 ||
                           Math.abs(event.clientY - pressY) > 10)) pressItem = null;
       });
+      function chooseOnce(item) {
+        if (item === pressFiredItem && Date.now() - pressFiredAt < 800) return;
+        pressFiredItem = item;
+        pressFiredAt = Date.now();
+        chooseItem(item);
+      }
+      function itemAtPoint(x, y) {
+        var atPoint = document.elementFromPoint(x, y);
+        return atPoint && atPoint.closest &&
+          atPoint.closest('[data-picker-option]');
+      }
       list.addEventListener('pointerup', function (event) {
         if (event.pointerType === 'mouse' || !pressItem) return;
         var item = pressItem;
         pressItem = null;
         if (Math.abs(event.clientX - pressX) > 10 ||
             Math.abs(event.clientY - pressY) > 10) return;
-        pressFiredItem = item;
-        pressFiredAt = Date.now();
-        chooseItem(item);
+        chooseOnce(item);
       });
       list.addEventListener('pointercancel', function () { pressItem = null; });
+      /* Retargeted-release and touch fallbacks, as in the combos above. */
+      var rangeMenu = picker.querySelector('.editor__picker-menu');
+      if (rangeMenu) {
+        rangeMenu.addEventListener('pointerup', function (event) {
+          if (event.pointerType === 'mouse' || !pressItem) return;
+          var item = pressItem;
+          pressItem = null;
+          if (Math.abs(event.clientX - pressX) > 10 ||
+              Math.abs(event.clientY - pressY) > 10) return;
+          if (itemAtPoint(event.clientX, event.clientY) === item) {
+            chooseOnce(item);
+          }
+        });
+        var touchPress = null;
+        list.addEventListener('touchstart', function (event) {
+          var t = event.changedTouches[0];
+          var item = t && itemAtPoint(t.clientX, t.clientY);
+          if (!item || !list.contains(item) || control.disabled) return;
+          touchPress = {item: item, x: t.clientX, y: t.clientY};
+        }, {passive: true});
+        rangeMenu.addEventListener('touchend', function (event) {
+          if (!touchPress) return;
+          var t = event.changedTouches[0];
+          var press = touchPress;
+          touchPress = null;
+          if (!t || Math.abs(t.clientX - press.x) > 10 ||
+              Math.abs(t.clientY - press.y) > 10) return;
+          if (itemAtPoint(t.clientX, t.clientY) === press.item) {
+            chooseOnce(press.item);
+          }
+        });
+        rangeMenu.addEventListener('touchcancel', function () { touchPress = null; });
+      }
       list.addEventListener('click', function (event) {
         var item = event.target.closest('[data-picker-option]');
         if (!item || !list.contains(item) || control.disabled) return;
-        if (item === pressFiredItem && Date.now() - pressFiredAt < 800) return;
         event.preventDefault();
-        chooseItem(item);
+        chooseOnce(item);
       });
     }
 
