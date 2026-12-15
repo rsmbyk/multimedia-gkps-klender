@@ -2743,10 +2743,6 @@
       if (sheetPressOnBackdrop && event.target === sheetEl) closeSheet();
       sheetPressOnBackdrop = false;
     });
-    var sheetCloseBtn = document.getElementById('sheetClose');
-    if (sheetCloseBtn) {
-      sheetCloseBtn.addEventListener('click', function () { closeSheet(); });
-    }
     sheetEl.addEventListener('close', function () {
       var opener = sheetOpener;
       sheetOpener = null;

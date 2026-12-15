@@ -216,9 +216,8 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         }""")
         self.assertGreaterEqual(geo['titleTopGap'], 36, geo)
         self.assertGreaterEqual(geo['iconW'], 16, geo)
-        # the header's close button dismisses with one tap
-        self.page.locator('#sheetClose').tap()
-        expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
+        # no close button in the header: the scrim tap dismisses (owner review)
+        expect(self.page.locator('#sheetClose')).to_have_count(0)
 
     def test_hold_on_hymn_row_opens_nothing(self):
         self.open_kidung()
