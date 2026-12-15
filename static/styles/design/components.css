@@ -4589,10 +4589,14 @@ li.gkps-pending-row [data-editor-delete] {
    becomes a bottom sheet; chapter/verse options form a number grid and
    their in-menu filters retire (the grid replaces them). */
 @media (max-width: 720px) {
+  /* The sheet hangs below the field (placeMenu's inline top) and stretches
+     to the viewport bottom; the field stays in the form above it (owner
+     review — it used to travel into the sheet, leaving an empty slot). */
   .editor__picker-menu {
-    left: 0 !important; right: 0; top: auto !important; bottom: 0 !important;
+    left: 0 !important; right: 0; bottom: 0 !important;
     width: 100% !important; max-width: none;
-    max-height: 76dvh !important;
+    height: auto !important;
+    max-height: none !important; min-height: 0;
     border-radius: 20px 20px 0 0; border-bottom: 0;
     padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   }

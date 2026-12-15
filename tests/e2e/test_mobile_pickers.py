@@ -92,11 +92,16 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         # new passage opens the book menu by itself (spec 272)
         menu = self.page.locator('#entry-book-menu')
         expect(menu).to_be_visible()
+        self.page.wait_for_timeout(600)  # entrance animation settled
         box = self.menu_box('#entry-book-menu')
         self.assertGreaterEqual(box['bottom'], box['vh'] - 4)
         self.assertLessEqual(box['left'], 4)
-        # the search field travels into the sheet on phone
-        expect(self.page.locator('#entry-book-menu #entry-book-search')).to_be_visible()
+        # the search field stays in the form above the sheet (owner review:
+        # lifting it into the sheet left an empty slot in the modal)
+        expect(self.page.locator('#entry-book-search')).to_be_visible()
+        self.assertEqual(self.page.evaluate(
+            "() => document.querySelector('#entry-book-menu')"
+            ".contains(document.querySelector('#entry-book-search'))"), False)
         first = self.page.locator('#entry-book-menu .editor__songoption').first
         self.assertGreaterEqual(first.bounding_box()['height'], 44)
         # pick Yohanes: sheet closes and the chapter cascade arms
@@ -105,6 +110,30 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         expect(menu).to_be_hidden()
         self.page.locator('#entry-chapter-trigger').tap()
         self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
+
+    def test_search_field_stays_visible_above_the_open_sheet(self):
+        # Owner screenshot: with few filtered options the sheet is short
+        # and the modal behind it stays visible — the field must not
+        # leave an empty slot in the form; the sheet hangs below it.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.wait_for_timeout(600)  # entrance animation settled
+        geo = self.page.evaluate("""() => {
+          const input = document.querySelector('#entry-book-search');
+          const m = document.querySelector('#entry-book-menu');
+          const ir = input.getBoundingClientRect(), mr = m.getBoundingClientRect();
+          return {
+            inputInMenu: m.contains(input),
+            inputTop: ir.top, inputBottom: ir.bottom,
+            menuTop: mr.top, menuBottom: mr.bottom,
+            vh: window.innerHeight,
+          };
+        }""")
+        self.assertFalse(geo['inputInMenu'], geo)
+        self.assertGreaterEqual(geo['inputTop'], 0, geo)
+        self.assertLessEqual(geo['inputBottom'], geo['vh'], geo)
+        self.assertGreaterEqual(geo['menuTop'], geo['inputBottom'] - 1, geo)
+        self.assertGreaterEqual(geo['menuBottom'], geo['vh'] - 2, geo)
 
     def test_book_option_press_without_click_still_chooses(self):
         # Owner's phone: tapping a book in the open dropdown neither
@@ -266,7 +295,10 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         search = self.page.locator('#entry-song-search')
         search.tap()
         self.page.wait_for_selector('#entry-song-menu:not([hidden])')
-        expect(self.page.locator('#entry-song-menu #entry-song-search')).to_be_visible()
+        expect(search).to_be_visible()
+        self.assertEqual(self.page.evaluate(
+            "() => document.querySelector('#entry-song-menu')"
+            ".contains(document.querySelector('#entry-song-search'))"), False)
         search.fill('sihol')
         option = self.page.locator('#entry-song-menu .editor__songoption', has_text='Sihol')
         expect(option).to_be_visible()

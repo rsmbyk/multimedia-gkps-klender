@@ -410,36 +410,31 @@
      fixed menu from the dialog's origin, so it lands offset from its trigger and
      behind the dialog and reads as "the dropdown never opened". The popover also
      sidesteps the dialog's clipping without abandoning the viewport placement. */
-  /* Phone picker sheets (spec 296, US9): the search field travels into the
-     sheet while it is open, so the pinned search is the one input. */
+  /* Phone picker sheets (spec 296, US9): the field stays in the form and
+     the sheet hangs below it to the viewport bottom (owner review: the
+     field used to travel into the sheet, leaving an empty slot in the
+     modal behind it whenever the sheet was short). */
   var mqNarrowPicker = window.matchMedia('(max-width: 720px)');
-  function liftSearchIntoMenu(menu) {
-    if (!mqNarrowPicker.matches) return;
-    var picker = menu.closest('.editor__picker');
-    var input = picker && picker.querySelector('[data-menu-anchor]');
-    if (!input || menu.contains(input)) return;
-    var hadFocus = document.activeElement === input;
-    input._sheetOrigin = {parent: input.parentNode, next: input.nextSibling};
-    menu.insertBefore(input, menu.firstChild);
-    if (hadFocus) input.focus({preventScroll: true});
-  }
-  function restoreSearchFromMenu(menu) {
-    var input = menu.querySelector('[data-menu-anchor]');
-    if (!input || !input._sheetOrigin) return;
-    var origin = input._sheetOrigin;
-    input._sheetOrigin = null;
-    if (origin.parent && origin.parent.isConnected) {
-      origin.parent.insertBefore(input, origin.next);
-    }
-  }
 
   function openMenu(menu) {
     if (!menu) return;
-    liftSearchIntoMenu(menu);
     menu.setAttribute('popover', 'manual');
     menu.hidden = false;
     if (menu.showPopover && !menu.matches(':popover-open')) {
       try { menu.showPopover(); } catch (err) { /* older browser: hidden is enough */ }
+    }
+    if (mqNarrowPicker.matches) {
+      /* Give the sheet room below the field: when the space under the
+         trigger is tight (keyboard up, field low in the modal), scroll
+         the trigger to the top of the dialog's content first. */
+      var picker = menu.closest('.editor__picker');
+      var trigger = picker && picker.querySelector('[data-picker-trigger], [data-menu-anchor]');
+      if (trigger) {
+        var rect = trigger.getBoundingClientRect();
+        if (window.innerHeight - rect.bottom < 220) {
+          trigger.scrollIntoView({block: 'start'});
+        }
+      }
     }
     placeMenu(menu);
   }
@@ -453,7 +448,6 @@
       if (menu.hidePopover && menu.matches(':popover-open')) {
         try { menu.hidePopover(); } catch (err) { /* ignore */ }
       }
-      restoreSearchFromMenu(menu);
       menu.hidden = true;
       return;
     }
@@ -465,7 +459,6 @@
       if (menu.hidePopover && menu.matches(':popover-open')) {
         try { menu.hidePopover(); } catch (err) { /* ignore */ }
       }
-      restoreSearchFromMenu(menu);
       menu.hidden = true;
     }, 190);
   }
