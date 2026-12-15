@@ -182,6 +182,26 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(
             self.page.locator('#entry-book-search').input_value(), 'Yohanes')
 
+    def test_filtered_out_book_options_are_not_displayed(self):
+        # Regression (owner device): the phone flex-centring rule for
+        # picker rows outranked the [hidden] rule by order, resurrecting
+        # filtered-out books as visible-but-hidden rows whose taps every
+        # handler rightly rejected — book changes appeared dead.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.evaluate("""() => {
+          const inp = document.getElementById('entry-book-search');
+          inp.value = 'zzz-no-match';
+          inp.dispatchEvent(new Event('input', {bubbles: true}));
+        }""")
+        self.page.wait_for_timeout(400)
+        disp = self.page.evaluate("""() => {
+          const el = document.querySelector('#entry-book-menu .editor__songoption--book');
+          return {hidden: el.hidden, display: getComputedStyle(el).display};
+        }""")
+        self.assertTrue(disp['hidden'], disp)
+        self.assertEqual(disp['display'], 'none', disp)
+
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
         expect(self.page.locator('#entry-book-menu')).to_be_visible()

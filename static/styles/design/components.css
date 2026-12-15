@@ -4588,6 +4588,12 @@ li.gkps-pending-row [data-editor-delete] {
   #entry-verse_end-menu .editor__picker-option {
     display: flex; align-items: center; justify-content: center;
   }
+  /* The flex centring above must not resurrect filtered-out rows (owner
+     review): hidden options stay display:none at higher specificity. */
+  .editor__picker-menu .editor__songoption[hidden],
+  #entry-chapter-menu .editor__picker-option[hidden],
+  #entry-verse_start-menu .editor__picker-option[hidden],
+  #entry-verse_end-menu .editor__picker-option[hidden] { display: none; }
   #entry-chapter-menu > input,
   #entry-verse_start-menu > input,
   #entry-verse_end-menu > input { display: none; }

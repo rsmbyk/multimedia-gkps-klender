@@ -15,30 +15,6 @@
 
   var modal = document.getElementById('editorModal');
   if (!modal || typeof modal.showModal !== 'function') return;
-  /* TEMPORARY picker tap diagnostics (owner device): append ?pickerdebug=1
-     to the page URL to log every stage of a picker tap into an on-screen
-     box. Remove once the book-dropdown tap failure is diagnosed. */
-  var pickerDebug = false;
-  try { pickerDebug = new URLSearchParams(window.location.search).has('pickerdebug'); } catch (e) { /* ignore */ }
-  function pickerLog(msg) {
-    if (!pickerDebug) return;
-    var el = document.getElementById('pickerDebugLog');
-    if (!el) {
-      el = document.createElement('pre');
-      el.id = 'pickerDebugLog';
-      el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;' +
-        'background:#111;color:#7f7;font-size:11px;line-height:1.4;padding:8px;' +
-        'max-height:42vh;overflow:auto;white-space:pre-wrap;border-radius:8px';
-      document.body.appendChild(el);
-    }
-    el.textContent = (el.textContent + '\n' + msg).slice(-2500);
-    el.scrollTop = el.scrollHeight;
-  }
-  function pickerTargetDesc(el) {
-    if (!el || !el.tagName) return String(el);
-    return el.tagName + '.' + String(el.className || '').split(' ')[0] +
-      ' "' + String(el.textContent || '').trim().slice(0, 24) + '"';
-  }
   var content = document.getElementById('editorContent');
   var status = document.getElementById('editorStatus');
   var feedback = window.gkpsEditFeedback;
@@ -736,7 +712,6 @@
       input.setAttribute('aria-expanded', 'true');
     }
     function hideMenu() {
-      pickerLog('HIDE');
       closeMenu(menu, false);
       input.setAttribute('aria-expanded', 'false');
     }
@@ -799,10 +774,8 @@
     var pressOption = null, pressX = 0, pressY = 0;
     var pressFiredOption = null, pressFiredAt = 0;
     list.addEventListener('pointerdown', function (event) {
-      pickerLog('LPD t=' + event.pointerType + ' ' + pickerTargetDesc(event.target));
       if (event.pointerType === 'mouse') return;
       var option = event.target.closest && event.target.closest(config.optionSelector);
-      pickerLog('LPD option=' + (option ? pickerTargetDesc(option) : 'null') + ' hidden=' + (option && option.hidden) + ' disabled=' + (option && option.disabled) + ' inList=' + (option && list.contains(option)));
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
       event.preventDefault();
       pressOption = option;
@@ -812,12 +785,10 @@
     list.addEventListener('pointermove', function (event) {
       if (pressOption && (Math.abs(event.clientX - pressX) > 10 ||
                           Math.abs(event.clientY - pressY) > 10)) {
-        pickerLog('LPMOVE-CANCEL dx=' + (event.clientX - pressX) + ' dy=' + (event.clientY - pressY));
         pressOption = null;
       }
     });
     function chooseOnce(option) {
-      pickerLog('CHOOSE ' + pickerTargetDesc(option) + ' guard=' + (option === pressFiredOption && Date.now() - pressFiredAt < 800));
       if (option === pressFiredOption && Date.now() - pressFiredAt < 800) return;
       pressFiredOption = option;
       pressFiredAt = Date.now();
@@ -829,7 +800,6 @@
         atPoint.closest(config.optionSelector);
     }
     list.addEventListener('pointerup', function (event) {
-      pickerLog('LPU t=' + event.pointerType + ' press=' + (pressOption ? pickerTargetDesc(pressOption) : 'none'));
       if (event.pointerType === 'mouse' || !pressOption) return;
       var option = pressOption;
       pressOption = null;
@@ -837,7 +807,6 @@
           Math.abs(event.clientY - pressY) > 10) return;
       chooseOnce(option);
     });
-    list.addEventListener('pointercancel', function () { pickerLog('LPCANCEL press=' + (pressOption ? pickerTargetDesc(pressOption) : 'none')); pressOption = null; });
     /* Retargeted releases (owner's phone): the lift can land on the menu
        surface instead of the option, so the list never sees it. The menu
        level and the touch pair below trust the option recorded at
@@ -846,7 +815,6 @@
        between down and up on Chrome Android. */
     if (menu) {
       menu.addEventListener('pointerup', function (event) {
-        pickerLog('MPU t=' + event.pointerType + ' press=' + (pressOption ? pickerTargetDesc(pressOption) : 'none'));
         if (event.pointerType === 'mouse' || !pressOption) return;
         var option = pressOption;
         pressOption = null;
@@ -900,15 +868,12 @@
         return false;
       }
       function onDocPointerDown(event) {
-        pickerLog('DOCPD t=' + event.pointerType + ' ' + event.clientX + ',' + event.clientY + ' tgt=' + pickerTargetDesc(event.target));
         if (!docAlive() || event.pointerType === 'mouse' ||
             menu.hidden || menu.classList.contains('closing')) return;
         var docOk = docDown(event.clientX, event.clientY);
-        pickerLog('DOCPD resolved=' + docOk + ' press=' + (docPress ? pickerTargetDesc(docPress.option) : 'none'));
         if (docOk) event.preventDefault();
       }
       function onDocPointerUp(event) {
-        pickerLog('DOCPU t=' + event.pointerType + ' press=' + (docPress ? pickerTargetDesc(docPress.option) : 'none'));
         if (!docAlive() || event.pointerType === 'mouse') return;
         docUp(event.clientX, event.clientY);
       }
@@ -940,9 +905,7 @@
       document.addEventListener('touchcancel', onDocTouchCancel, true);
     }
     list.addEventListener('click', function (event) {
-      pickerLog('CLICK ' + pickerTargetDesc(event.target));
       var option = event.target.closest(config.optionSelector);
-      pickerLog('CLICKCHK option=' + (option ? pickerTargetDesc(option) : 'null') + ' hidden=' + (option && option.hidden) + ' disabled=' + (option && option.disabled) + ' inList=' + (option && list.contains(option)));
       if (!option || option.disabled || option.hidden || !list.contains(option)) return;
       chooseOnce(option);
     });
@@ -1383,7 +1346,6 @@
     }
     function pickBook(button) {
       var id = bookId(button, activeEdition());
-      pickerLog('PICKBOOK ' + pickerTargetDesc(button) + ' edition=' + activeEdition() + ' id=[' + id + '] tb=[' + (button.dataset.bookTb || '') + '] sim=[' + (button.dataset.bookSim || '') + ']');
       if (!id) return;
       select.value = id;
       options.forEach(function (option) {
