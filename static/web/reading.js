@@ -2711,11 +2711,29 @@
                                typeof ms === 'number' ? ms : 250);
   }
 
+  /* Animated close (owner review): play the exit motion, then close for
+     real. The token invalidates a pending exit if the sheet reopens
+     mid-close; reduced-motion users get the instant close. */
+  var sheetCloseToken = 0;
+  var sheetReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function closeSheet() {
-    if (sheetEl && sheetEl.open) sheetEl.close();
+    if (!sheetEl || !sheetEl.open) return;
+    if (sheetReducedMotion.matches || sheetEl.classList.contains('closing')) {
+      if (sheetReducedMotion.matches) sheetEl.close();
+      return;
+    }
+    sheetEl.classList.add('closing');
+    var token = ++sheetCloseToken;
+    setTimeout(function () {
+      if (token !== sheetCloseToken) return;
+      sheetEl.classList.remove('closing');
+      if (sheetEl.open) sheetEl.close();
+    }, 200);
   }
   function openSheet(spec) {
     if (!sheetEl || !spec) return;
+    sheetCloseToken++;
+    sheetEl.classList.remove('closing');
     sheetTitleEl.textContent = spec.title || '';
     if (spec.sub) { sheetSubEl.textContent = spec.sub; sheetSubEl.hidden = false; }
     else sheetSubEl.hidden = true;
@@ -2875,7 +2893,14 @@
       sheetPressOnBackdrop = false;
       sheetPressBtn = null;
     });
+    sheetEl.addEventListener('cancel', function (event) {
+      /* Route Escape through the animated close instead of the native one. */
+      event.preventDefault();
+      closeSheet();
+    });
     sheetEl.addEventListener('close', function () {
+      sheetCloseToken++;
+      sheetEl.classList.remove('closing');
       var opener = sheetOpener;
       sheetOpener = null;
       if (!opener || !opener.isConnected || !opener.focus) return;
@@ -2992,7 +3017,11 @@
   bindHold(panelBody, sheetFromRowButtons);
   bindHold(chList, sheetFromRowButtons);
   window.gkpsSheet = {open: openSheet, close: closeSheet, bindHold: bindHold,
-                      suppressClick: armClickSuppression};
+                      suppressClick: armClickSuppression,
+                      clearSuppression: function () {
+                        suppressNextClick = false;
+                        if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
+                      }};
 
   /* ---------- toolbar identity (spec 296, US1) ----------------------------
      At phone width the reading identity lives in the top toolbar: the

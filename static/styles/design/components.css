@@ -4327,6 +4327,21 @@ li.gkps-pending-row [data-editor-delete] {
 }
 .sheet:not([open]) { display: none; }
 .sheet::backdrop { background: var(--backdrop); }
+/* Morph motion (owner review): the sheet rises from the bottom edge on
+   open and sinks back on close; the native close is deferred until the
+   exit finishes (reading.js), and the backdrop fades with it. */
+.sheet[open] { animation: sheet-in 260ms cubic-bezier(.32, .72, .35, 1); }
+.sheet[open]::backdrop { animation: sheet-backdrop-in 220ms ease-out; }
+.sheet.closing { animation: sheet-out 200ms cubic-bezier(.5, 0, .75, 0) forwards; }
+.sheet.closing::backdrop { animation: sheet-backdrop-out 200ms ease-in forwards; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes sheet-backdrop-in { from { opacity: 0; } }
+@keyframes sheet-backdrop-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet.closing { animation: none; }
+  .sheet[open]::backdrop, .sheet.closing::backdrop { animation: none; }
+}
 .sheet__handle { min-height: 28px; padding-top: 8px; display: grid; place-items: center; }
 .sheet__handle span { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
 /* Header geometry follows the spec preview: compact handle zone, title

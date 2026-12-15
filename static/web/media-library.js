@@ -177,19 +177,53 @@
       /* Phone rows open the shared sheet instead of previewing directly
          (spec 296, US6); the cloud control stays on the row either way. */
       if (window.matchMedia('(max-width: 720px)').matches && window.gkpsSheet) {
+        /* The poll rebuild can replace this row while the sheet is open —
+           or be mid-rebuild, with no row in the DOM at all. Re-resolve the
+           live buttons by sha at tap time, retrying briefly until the
+           rebuild lands, instead of clicking nodes captured at open
+           (detached clicks go nowhere). */
+        function liveRowButton(sel) {
+          return document.querySelector(
+            '.media-library__file[data-sha="' + file.sha256 + '"] ' + sel);
+        }
+        function clickLiveButton(sel, fallback) {
+          var tries = 0;
+          (function attempt() {
+            var live = liveRowButton(sel);
+            if (live || tries >= 20) {
+              /* Clear the sheet tap's suppression arm so it cannot eat this
+                 programmatic click, then re-arm to still swallow the tap's
+                 own delayed synthesized sequence wherever it lands. */
+              if (window.gkpsSheet && window.gkpsSheet.clearSuppression) {
+                window.gkpsSheet.clearSuppression();
+              }
+              (live || fallback).click();
+              if (window.gkpsSheet && window.gkpsSheet.suppressClick) {
+                window.gkpsSheet.suppressClick(1000);
+              }
+              return;
+            }
+            tries++;
+            setTimeout(attempt, 100);
+          })();
+        }
         var sheetActions = [{
           kind: 'preview', label: 'Preview file',
           iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
             'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/>' +
             '<circle cx="10" cy="10" r="2.1"/></svg>',
-          run: function () { opener.click(); }
+          run: function () {
+            clickLiveButton('[data-preview-open]', opener);
+          }
         }];
         if (!protectedFiles.has(file.sha256)) {
           sheetActions.push({
             kind: 'remove', danger: true, label: 'Remove from this computer',
             iconSvg: remove.querySelector('svg') ? remove.querySelector('svg').outerHTML : '',
-            run: function () { remove.click(); }
+            run: function () {
+              clickLiveButton('.media-library__remove', remove);
+            }
           });
         }
         window.gkpsSheet.open({title: file.name, actions: sheetActions, opener: el});

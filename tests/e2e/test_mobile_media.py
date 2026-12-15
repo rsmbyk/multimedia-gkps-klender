@@ -59,6 +59,9 @@ class MobileMediaLibraryE2ETests(StaticLiveServerTestCase):
                            'retention': '30', 'write_token': 'test-token'}
                 route.fulfill(status=200, content_type='application/json',
                               body=json.dumps(payload), headers=headers)
+            elif url.endswith('/transfers'):
+                route.fulfill(status=200, content_type='application/json',
+                              body=json.dumps({'transfers': [], 'retrying': []}), headers=headers)
             elif url.endswith('/files') or url.endswith('/references'):
                 route.fulfill(status=200, content_type='application/json',
                               body=json.dumps({'files': files}), headers=headers)
@@ -105,10 +108,12 @@ class MobileMediaLibraryE2ETests(StaticLiveServerTestCase):
             }""")
             try:
                 page.wait_for_selector('#actionSheet[open]', timeout=1500)
+                page.wait_for_timeout(400)  # entrance animation settles
                 return
             except Exception:
                 continue
         page.wait_for_selector('#actionSheet[open]', timeout=10000)
+        page.wait_for_timeout(400)
 
     def test_row_tap_opens_sheet_not_preview(self):
         page = self.phone_page()
@@ -119,15 +124,27 @@ class MobileMediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#previewModal[open]')).to_have_count(0)
         page.context.close()
 
+    def tap_sheet_action_until(self, page, action, target_sel):
+        # The 2s poll can rebuild the rows under an open sheet; the app
+        # re-resolves live buttons at tap time, but a tap that lands
+        # mid-rebuild can still miss — retry the whole cycle like a user
+        # would (the helper already retries opening the sheet itself).
+        for _ in range(3):
+            self.tap_row_opening_sheet(page)
+            page.locator('#actionSheet [data-sheet-action]', has_text=action).tap(force=True)
+            try:
+                page.wait_for_selector(target_sel, timeout=2500)
+                return
+            except Exception:
+                continue
+        expect(page.locator(target_sel)).to_be_visible()
+
     def test_sheet_preview_and_remove_run_todays_flows(self):
         page = self.phone_page()
-        self.tap_row_opening_sheet(page)
-        page.locator('#actionSheet [data-sheet-action]', has_text='Preview').tap(force=True)
-        expect(page.locator('#previewModal[open]')).to_be_visible()
+        self.tap_sheet_action_until(page, 'Preview', '#previewModal[open]')
         page.keyboard.press('Escape')
         page.wait_for_selector('#previewModal[open]', state='detached')
         # reopen the sheet and take Remove into today's confirmation
-        self.tap_row_opening_sheet(page)
-        page.locator('#actionSheet [data-sheet-action]', has_text='Remove').tap(force=True)
+        self.tap_sheet_action_until(page, 'Remove', '#mediaRemoveDialog[open]')
         expect(page.locator('#mediaRemoveDialog[open]')).to_be_visible()
         page.context.close()

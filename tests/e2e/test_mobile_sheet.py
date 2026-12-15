@@ -128,6 +128,19 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         self.fire(row, 'pointerup', x, y)
         expect(self.page.locator('#actionSheet[open]')).to_have_count(0)
 
+    def test_sheet_animates_open_and_close(self):
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        anim = self.page.evaluate(
+            "() => getComputedStyle(document.getElementById('actionSheet')).animationName")
+        self.assertIn('sheet-in', anim)
+        self.page.keyboard.press('Escape')
+        # the exit animation plays before the native close lands
+        self.page.wait_for_function(
+            "() => document.getElementById('actionSheet').classList.contains('closing')")
+        self.page.wait_for_selector('#actionSheet[open]', state='detached', timeout=3000)
+
     def test_escape_closes_sheet_and_returns_focus_to_row(self):
         self.open_kidung()
         row = self.page.locator('#panelBody .book', has_text='Buku Ende')
