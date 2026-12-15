@@ -2407,25 +2407,30 @@
     if (fresh.home === 'results') railSearch.setAttribute('href', url);
     document.title = doc.title;
     syncVisibleBibleTitle();
-    /* A real history write supersedes the drawer sentinels still on top:
-       Back from the arrived page goes to the page before the drawer,
-       never to a sentinel. Rail switches write nothing and keep them. */
-    if (opts.replaceUrl || !opts.skipHistory) {
+    /* Only a write that actually lands supersedes the drawer sentinels:
+       Back from the arrived page then goes to the page before the drawer,
+       never to a sentinel. Kinds that write nothing (rail switches,
+       bible-book, sync) keep the stack — levels their swap opened are
+       tracked in it and armed when the navigation finishes. */
+    var drawerClearStack = function () {
       drawerStack = [];
       drawerInertTop = 0;
       drawerInertUrl = null;
-    }
+    };
     if (opts.replaceUrl) {
       history.replaceState({gkps: true, url: url, kind: kind}, '', url);
+      drawerClearStack();
     } else if (!opts.skipHistory) {
       var pushes = ['chapter', 'song', 'service', 'result', 'search', 'results',
                     'media-library'];
       if (pushes.indexOf(kind) !== -1) {
         history.pushState({gkps: true, url: url, kind: kind,
           searchId: fresh.home === 'results' ? searchId() : null}, '', url);
+        drawerClearStack();
       } else if (kind === 'more') {
         history.replaceState({gkps: true, url: url, kind: 'search',
           searchId: history.state && history.state.searchId || searchId()}, '', url);
+        drawerClearStack();
       }
     }
     if (fresh.home === 'results' && (kind === 'search' || kind === 'results')
