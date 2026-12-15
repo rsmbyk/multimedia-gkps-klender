@@ -735,8 +735,13 @@
       if (active < 0 && options.length) active = 0;
       markActive();
     }
-    function runQuery() {
-      config.query(input.value.trim(), refresh, showMenu);
+    /* Opening the menu (focus/click/arrow) shows the full list; only
+       actual typing filters by the field text. On edit the field holds
+       the current choice's label, and filtering by it on open left only
+       that one choice visible — changing it meant clearing the text
+       first, which touch users could not reliably do (owner review). */
+    function runQuery(fromTyping) {
+      config.query(fromTyping ? input.value.trim() : '', refresh, showMenu);
     }
 
     input.addEventListener('focus', function () {
@@ -744,19 +749,19 @@
       window.setTimeout(function () {
         if (document.activeElement === input) input.select();
       }, 0);
-      runQuery();
+      runQuery(false);
     });
     /* Opening the form leaves this field focused — the dialog takes the first
        control — so the first click produces no focus event and the menu stayed
        shut until the operator typed. Clicking is what they do; open on it too. */
-    input.addEventListener('click', function () { runQuery(); });
+    input.addEventListener('click', function () { runQuery(false); });
     input.addEventListener('input', function () {
       window.clearTimeout(input.dataset.comboTimer);
-      input.dataset.comboTimer = window.setTimeout(runQuery, 140);
+      input.dataset.comboTimer = window.setTimeout(function () { runQuery(true); }, 140);
     });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        if (menu.hidden) { runQuery(); return; }
+        if (menu.hidden) { runQuery(false); return; }
         event.preventDefault();
         active = Math.max(0, Math.min(options.length - 1,
           active + (event.key === 'ArrowDown' ? 1 : -1)));

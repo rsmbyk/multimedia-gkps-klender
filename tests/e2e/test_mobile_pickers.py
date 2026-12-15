@@ -30,6 +30,10 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
             name='Yoh', testament='new', number_of_chapters=21)
         self.translation = bible.BookTranslation.objects.create(
             version=version, book=self.book, translation='Yohanes')
+        genesis = bible.Book.objects.create(
+            name='Kej', testament='old', number_of_chapters=50)
+        bible.BookTranslation.objects.create(
+            version=version, book=genesis, translation='Kejadian')
         for n in range(1, 11):
             bible.Verse.objects.create(
                 book_translation=self.translation, chapter=3, verse=n,
@@ -44,6 +48,10 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         tatib.ServiceEntry.objects.create(
             tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
             title='Pembuka', text='Isi pembuka.')
+        tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.SCRIPTURE, order_number=1,
+            title='Bacaan', book_translation=self.translation, chapter=3,
+            verse_start=1, verse_end=5)
 
         self._playwright = sync_playwright().start()
         try:
@@ -222,6 +230,22 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         }""")
         self.page.wait_for_timeout(400)
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
+
+    def test_edit_book_dropdown_opens_unfiltered(self):
+        # Owner review: on edit the field holds the current book's name;
+        # opening the dropdown must show every book, not filter down to
+        # the current one behind text the user cannot easily clear.
+        self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.id]))
+        self.page.wait_for_load_state('networkidle')
+        self.page.evaluate(
+            "() => document.querySelector('[data-entry-edit]').click()")
+        self.page.wait_for_selector('#editorModal[open]')
+        self.page.wait_for_timeout(500)
+        self.page.locator('#entry-book-search').tap()
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        kejadian = self.page.locator(
+            '#entry-book-menu .editor__songoption--book', has_text='Kejadian')
+        expect(kejadian).to_be_visible()
 
     def test_book_option_text_is_vertically_centred(self):
         self.open_editor('scripture')
