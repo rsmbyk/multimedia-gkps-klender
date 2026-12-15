@@ -219,6 +219,40 @@ class MobileSheetE2ETests(StaticLiveServerTestCase):
         # no close button in the header: the scrim tap dismisses (owner review)
         expect(self.page.locator('#sheetClose')).to_have_count(0)
 
+    def test_first_action_tap_after_eaten_release_click_still_fires(self):
+        # Owner's phone: the hold opens the sheet but the browser never
+        # delivers the release click (the same first-click-after-dialog
+        # behaviour as the backdrop). The suppression armed for that click
+        # must not leak onto the first deliberate tap inside the sheet.
+        self.open_kidung()
+        row = self.page.locator('#panelBody .book', has_text='Buku Ende')
+        x, y = self.centre(row)
+        self.fire(row, 'pointerdown', x, y)
+        self.page.wait_for_timeout(650)
+        self.fire(row, 'pointerup', x, y)  # no click follows: it was eaten
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.locator('[data-sheet-action="edit"]').tap()
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+
+    def test_action_fires_on_clean_press_even_if_click_is_eaten(self):
+        # Same device behaviour, one step later: a tap on a sheet button
+        # may deliver no click at all. A clean press (down+up on the same
+        # button) must still trigger the action exactly once.
+        self.open_kidung()
+        self.hold(self.page.locator('#panelBody .book', has_text='Buku Ende'))
+        expect(self.page.locator('#actionSheet[open]')).to_be_visible()
+        self.page.evaluate("""() => {
+          document.addEventListener('click', (e) => {
+            const b = e.target.closest && e.target.closest('[data-sheet-action]');
+            if (b) { e.preventDefault(); e.stopPropagation(); }
+          }, true);
+        }""")
+        btn = self.page.locator('[data-sheet-action="edit"]')
+        x, y = self.centre(btn)
+        self.fire(btn, 'pointerdown', x, y)
+        self.fire(btn, 'pointerup', x, y)
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+
     def test_hold_on_hymn_row_opens_nothing(self):
         self.open_kidung()
         self.hold(self.page.locator('#panelBody .book', has_text='Kidung Jemaat'))

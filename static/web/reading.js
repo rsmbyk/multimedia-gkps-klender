@@ -2696,6 +2696,17 @@
   var mqCoarse = window.matchMedia('(pointer: coarse)');
   var sheetOpener = null;
   var suppressNextClick = false;
+  var suppressTimer = null;
+  function armClickSuppression() {
+    suppressNextClick = true;
+    if (suppressTimer) clearTimeout(suppressTimer);
+    /* The click being swallowed follows its pointerup within a frame or
+       two. Time-boxing matters: if a browser eats that click outright
+       (the first-click-after-dialog behaviour on the owner's phone), an
+       unbounded flag stays armed and swallows the user's next deliberate
+       tap — which was the first tap on a sheet action button. */
+    suppressTimer = setTimeout(function () { suppressNextClick = false; }, 250);
+  }
 
   function closeSheet() {
     if (sheetEl && sheetEl.open) sheetEl.close();
@@ -2716,11 +2727,46 @@
       var label = document.createElement('span');
       label.textContent = action.label;
       btn.appendChild(label);
-      btn.addEventListener('click', function () {
+      var firedAction = false;
+      function fireAction() {
+        if (firedAction || btn.disabled) return;
+        firedAction = true;
+        /* A deliberate press supersedes any pending release-click
+           suppression: run() clicks a source button, and the capture-phase
+           swallow would otherwise eat that synthetic click too. */
+        suppressNextClick = false;
+        if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
         var run = action.run;
         closeSheet();
         if (run) run();
+      }
+      btn.addEventListener('click', fireAction);
+      /* Some mobile browsers spend the first tap after a modal dialog
+         opens on dialog focus and deliver no click for it — the same
+         behaviour behind the backdrop needing two taps. A clean touch
+         press (down and up on this button, without scrolling) fires the
+         action on the press itself; firedAction makes the click that
+         follows a normally delivered tap a no-op. Mouse and keyboard
+         activation keep the plain click path. */
+      var pressX = 0, pressY = 0, pressed = false;
+      btn.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse') return;
+        pressed = true;
+        pressX = event.clientX;
+        pressY = event.clientY;
       });
+      btn.addEventListener('pointermove', function (event) {
+        if (pressed && (Math.abs(event.clientX - pressX) > 10 ||
+                        Math.abs(event.clientY - pressY) > 10)) pressed = false;
+      });
+      btn.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressed) return;
+        pressed = false;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        fireAction();
+      });
+      btn.addEventListener('pointercancel', function () { pressed = false; });
       sheetActionsEl.appendChild(btn);
     });
     sheetOpener = spec.opener || null;
@@ -2757,6 +2803,7 @@
   document.addEventListener('click', function (event) {
     if (suppressNextClick) {
       suppressNextClick = false;
+      if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
       event.preventDefault();
       event.stopPropagation();
     }
@@ -2791,8 +2838,13 @@
       if (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10) clear();
     });
     container.addEventListener('pointerup', function () {
-      /* The release click that follows a fired hold is the one to swallow. */
-      if (fired) suppressNextClick = true;
+      /* The release click that follows a fired hold is the one to swallow.
+         It may land on the row, the dialog, or a sheet button depending on
+         how the browser retargets it after the modal opens mid-press, so
+         the swallow stays document-global — but time-boxed (see
+         armClickSuppression), and a deliberate sheet-button press clears
+         it before running its action. */
+      if (fired) armClickSuppression();
       clear();
     });
     container.addEventListener('pointercancel', clear);
@@ -2838,7 +2890,7 @@
   bindHold(panelBody, sheetFromRowButtons);
   bindHold(chList, sheetFromRowButtons);
   window.gkpsSheet = {open: openSheet, close: closeSheet, bindHold: bindHold,
-                      suppressClick: function () { suppressNextClick = true; }};
+                      suppressClick: armClickSuppression};
 
   /* ---------- toolbar identity (spec 296, US1) ----------------------------
      At phone width the reading identity lives in the top toolbar: text is
