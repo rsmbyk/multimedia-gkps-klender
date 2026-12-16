@@ -35,6 +35,6 @@ change, without being asked.
 
 Worship multimedia for GKPS Klender — Bible, Songs, Tata Ibadah (service order), Bookmarks, and
 live OBS projection sources. Python 3.12 + Django 4.0 + Django REST Framework; PostgreSQL;
-WhiteNoise; deployed on Vercel (`@vercel/python`). The frontend is server-rendered templates with
+WhiteNoise; deployed on Railway (production and staging) against Neon PostgreSQL. The frontend is server-rendered templates with
 vanilla JS, jQuery, RxJS, and Fomantic UI. See [`docs/PRODUCT.md`](docs/PRODUCT.md) and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

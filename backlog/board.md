@@ -59,11 +59,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-328](./items/ITEM-328-remove-obsolete-hosting-config.md) | Remove obsolete Vercel/Render deployment config | Delete the dead Vercel/Render deployment config, keep the daily R2 cleanup on Railway, and align current docs | chore | P2 | S | — | develop via [#966](https://github.com/rsmbyk/multimedia-gkps-klender/pull/966) | 2026-12-16 |
 | [ITEM-327](./items/ITEM-327-anchor-every-card.md) | Anchor every card, tie PRs to it, and close on merge | Backfill every card with an anchor issue; require PR refs both ways; close anchors on merge | chore | P2 | S | — | develop via [#965](https://github.com/rsmbyk/multimedia-gkps-klender/pull/965) | 2026-12-16 |
 | [ITEM-326](./items/ITEM-326-media-row-preview-focus.md) | Media Library row buttons stay visible after the preview closes | Closing a file row's Preview leaves its Share/Remove buttons painted until something else is clicked; the hidden row opener cannot take the quiet focus restoration, so non-quiet row focus holds the buttons open via plain `:focus-within` | fix | P2 | S | [304](../specs/304-media-row-preview-focus/spec.md) | develop via [#767](https://github.com/rsmbyk/multimedia-gkps-klender/pull/767) | 2026-12-16 |
 | [ITEM-325](./items/ITEM-325-hymn-verse-lyric-editing.md) | Edit hymn-book verse lyrics when signed in to settings | A valid `/settings/` owner session unlocks lyric-only editing of hymn verses on their reading page (existing modal, no add/delete/reorder), and the songs API refuses every hymn-corpus write for everyone | feat | P1 | M | [303](../specs/303-hymn-verse-lyric-editing/spec.md) | develop via [#764](https://github.com/rsmbyk/multimedia-gkps-klender/pull/764) | 2026-12-16 |

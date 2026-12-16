@@ -46,7 +46,7 @@ Sequenced slices:
 ## Locked decisions
 
 - **Process:** specification-driven development with Spec Kit, TDD, Git Flow, SemVer, in-repo board (ADR 0001).
-- **Stack:** Python / Django / Django REST Framework / PostgreSQL, deployed on Vercel.
+- **Stack:** Python / Django / Django REST Framework / PostgreSQL, deployed on Railway against Neon PostgreSQL.
 - **Versioning:** SemVer; `VERSION` + `CHANGELOG.md` + annotated tag `vX.Y.Z`.
 - **Git:** Git Flow; the repository's deviations and additions are in
   [ADR 0002](adr/0002-git-flow-merge-strategy.md).

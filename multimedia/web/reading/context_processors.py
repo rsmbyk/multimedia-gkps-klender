@@ -12,8 +12,8 @@ import math
 
 from multimedia.web.reading import editors
 
-# Vercel's edge headers. A deployment without a trusted proxy in front omits
-# them; local runs do too.
+# The hosting platform's edge headers. Vercel supplied these; Railway does not, so
+# the reader's coarse position is absent there and on local runs.
 _LAT_HEADER = 'HTTP_X_VERCEL_IP_LATITUDE'
 _LON_HEADER = 'HTTP_X_VERCEL_IP_LONGITUDE'
 _CACHE_ATTR = '_gkps_ip_position'

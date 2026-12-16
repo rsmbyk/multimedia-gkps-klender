@@ -1,7 +1,7 @@
 """Per-computer media store and loopback companion for spec 103.
 
 Run with ``python -m multimedia.local_media``. The server never exposes paths
-outside its own data root and never puts binary payloads through Vercel.
+outside its own data root and never puts binary payloads through the web app.
 """
 
 import hashlib

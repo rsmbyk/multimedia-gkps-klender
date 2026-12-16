@@ -14,7 +14,7 @@ taken from the codebase; items marked *(confirm)* are the owner's call.
 
 ## Stack
 
-- **Runtime:** Python 3.12 (pinned by Vercel build; `.python-version`), Django 4.0.1.
+- **Runtime:** Python 3.12 (pinned by `.python-version` and the Railway build), Django 4.0.1.
 - **API:** Django REST Framework 3.13, django-filter, drf-dynamic-fields, uritemplate.
 - **DB:** PostgreSQL via `DATABASE_URL` (`dj-database-url`); SQLite when
   `DJANGO_DEVELOPMENT_MODE` is set.
@@ -22,7 +22,7 @@ taken from the codebase; items marked *(confirm)* are the owner's call.
 - **Static/serving:** WhiteNoise (`CompressedManifestStaticFilesStorage`), Gunicorn.
 - **Frontend:** server-rendered Django templates plus static vanilla JS with jQuery, RxJS, and
   Fomantic UI (`static/libs/`, `static/helpers/`, `static/styles/`).
-- **Hosting:** Vercel `@vercel/python`, entry `multimedia/wsgi.py`, route `/(.*)` → WSGI app.
+- **Hosting:** Railway (production and staging) against Neon PostgreSQL, served by Gunicorn through `multimedia/wsgi.py`; configured in the Railway dashboard, not by a repo manifest.
 
 ## System shape
 
@@ -116,8 +116,8 @@ endpoint; Save sends them to the import endpoint for the verified atomic copy.
 Both return the hash and metadata. Django stores only that identity and an
 immutable service-entry reference. The Media Library page fetches service
 references from Django, then sends a complete reference inventory to the
-companion before unused-file cleanup. Neither browser profile nor Vercel stores
-these file bytes. `docker compose down` preserves the named volume;
+companion before unused-file cleanup. Neither browser profile nor the deployment
+stores these file bytes. `docker compose down` preserves the named volume;
 `docker compose down -v` removes it along with the Compose database volume.
 
 - Content domains (`bible`, `songs`, `tatib`, `bookmarks`) own their models and rules.
@@ -135,5 +135,6 @@ these file bytes. `docker compose down` preserves the named volume;
 
 ## Hosting
 
-- Production: Vercel (project `multimedia-gkps-klender`), configured by `vercel.json`.
-- Allowed hosts / secrets come from environment (`.env` locally).
+- Production and staging run on Railway against Neon PostgreSQL, configured in the
+  Railway dashboard (including the pre-deploy migrate). There is no repo deploy manifest.
+- Allowed hosts / secrets come from Railway environment variables (`.env` locally).
