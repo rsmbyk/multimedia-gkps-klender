@@ -657,6 +657,25 @@
     event.preventDefault();
     event.stopPropagation();
   }, true);
+  /* The same spent-tap rule for the form field itself: at phone width the
+     sheet hangs below its field, so a tap on the field lands on the patch
+     of overlay above the sheet — and on Chrome Android it reaches the
+     field (the cursor lands there) while the sheet stays open. That tap
+     must close the sheet and be spent, not activate the field beneath it
+     (owner review). The next tap, with the sheet closed, opens normally. */
+  document.addEventListener('pointerdown', function (event) {
+    if (!mqNarrowPicker.matches) return;
+    var target = event.target;
+    var anchor = target && target.closest && target.closest('[data-menu-anchor]');
+    if (!anchor) return;
+    var picker = anchor.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    if (!menu || menu.hidden) return;
+    pickerBackdropTapAt = Date.now();
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenus(content, false);
+  }, true);
   /* Escape closes an open menu, not the whole dialog. */
   content.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;

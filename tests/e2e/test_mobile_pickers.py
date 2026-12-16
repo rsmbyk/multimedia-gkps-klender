@@ -189,24 +189,20 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         expect(menu).to_be_hidden()
 
-    def test_tap_on_field_with_sheet_open_keeps_cursor_there(self):
+    def test_tap_on_field_with_sheet_open_closes_without_pressing_it(self):
         # Owner device: tapping the form field while the sheet is open
-        # moved the cursor into the field and then immediately back into
-        # the sheet search. The sheet search only takes focus when the
-        # tap opens the sheet; with it already open the cursor stays put.
+        # hits the overlay above the field. It must just close the sheet,
+        # without the tap action reaching the field underneath (no focus,
+        # no reopen). Tapping the field again reopens normally, with
+        # focus handed to the sheet search.
         self.open_editor('scripture')
         menu = self.page.locator('#entry-book-menu')
         expect(menu).to_be_visible()
         self.page.locator('#entry-book-search').tap()
         self.page.wait_for_timeout(700)
-        self.assertEqual(
-            self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
-        expect(menu).to_be_visible()
-        # closing and tapping the field again still hands focus to the
-        # sheet search on open
-        self.page.keyboard.press('Escape')
-        self.page.wait_for_timeout(400)
         expect(menu).to_be_hidden()
+        self.assertNotEqual(
+            self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
         self.page.locator('#entry-book-search').tap()
         self.page.wait_for_timeout(700)
         expect(menu).to_be_visible()
@@ -321,12 +317,15 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
 
     def test_field_tap_retargeted_click_does_not_close_menu(self):
         # Owner's Chrome Android: the opening tap's click retargets
-        # outside the picker after the input lifts into the menu and the
-        # keyboard shifts layout, so the outside-click closer dismissed
-        # the menu a millisecond after it opened. A click whose press
-        # started inside a picker is never an outside click.
+        # outside the picker after the keyboard shifts layout, so the
+        # outside-click closer dismissed the menu a millisecond after it
+        # opened. A click whose press started inside a picker is never an
+        # outside click. (With the sheet already open, a field tap now
+        # closes it instead — see the overlay-tap test above.)
         self.open_editor('scripture')
-        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(400)
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
         self.page.evaluate("""() => {
           const inp = document.getElementById('entry-book-search');
           const r = inp.getBoundingClientRect();
@@ -334,10 +333,11 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
             bubbles: true, cancelable: true, pointerType: 'touch',
             clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
             pointerId: 9, isPrimary: true, button: 0, buttons: 1}));
+          inp.focus();
           document.body.dispatchEvent(new MouseEvent(
             'click', {bubbles: true, cancelable: true}));
         }""")
-        self.page.wait_for_timeout(400)
+        self.page.wait_for_timeout(600)
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
 
     def test_edit_book_dropdown_opens_unfiltered(self):
