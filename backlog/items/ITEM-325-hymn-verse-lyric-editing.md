@@ -1,6 +1,6 @@
 ---
 id: ITEM-325
-status: in-review
+status: done
 title: 'Edit hymn-book verse lyrics when signed in to settings'
 type: feat
 priority: P1
@@ -11,8 +11,8 @@ spec: specs/303-hymn-verse-lyric-editing
 branch: feat/303-hymn-verse-lyric-editing
 pr: 764
 issue: 765
-closed_at:
-closed_reason:
+closed_at: 2026-12-16
+closed_reason: merged into develop via #764
 bump: minor
 release_version:
 ---
