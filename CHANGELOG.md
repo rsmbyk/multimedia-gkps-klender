@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Media Library row buttons no longer stay visible after the preview dialog closes.** Closing a file's Preview left its Share and Remove buttons painted until something else was clicked; they fade out with the pointer again, and a keyboard-opened preview still returns focus to the row with its buttons showing. (spec 304, ITEM-326)
 - **Held confirmation buttons stay disabled until their dialogs close.** The Copy as template header button, the Generate footer Create, a sidebar record's delete button, a preview mode button and a Media Library file's Remove now read disabled while their confirmation is open and hand back on every dismissal; a failed accept keeps its button disabled until the dialog is reopened, instead of re-enabling at once. (spec 291, ITEM-315)
 - **Lists update in place after add/edit/delete.** Editing, adding or deleting a song, songbook, service entry or Media Library file now changes only that row — flashing, entering or leaving where it stands with its neighbours sliding — instead of refreshing the whole list and bringing the stage placeholder back. (spec 293, ITEM-314)
 - **Note entries no longer collide with their icon.** A note on the reading page now shows its text as body paragraphs like an untitled text entry, with its folded-page icon in the reserved column scripture and song use, instead of the icon painting over the first letters. (spec 289, ITEM-310)

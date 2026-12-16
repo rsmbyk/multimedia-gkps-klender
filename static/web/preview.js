@@ -783,11 +783,20 @@
     if (origin) origin.classList.remove('is-modal-origin');
     origin = null;
     if (trigger && document.contains(trigger)) {
+      /* A Media Library row's trigger is a hidden shim button: it cannot take
+         focus, so restoring to it leaves the browser's own restoration to
+         land non-quiet focus on the row and its buttons stuck painted. The
+         row itself is that list's focus stop, so restore there instead. */
+      var restoreTarget = trigger;
+      if (trigger.hasAttribute && trigger.hasAttribute('data-row-opener')) {
+        var mediaRow = trigger.closest('.media-library__file');
+        if (mediaRow) restoreTarget = mediaRow;
+      }
       if (keyboardOpened) {
-        trigger.classList.remove('focus-restore-quiet');
-        trigger.focus({ preventScroll: true });
+        restoreTarget.classList.remove('focus-restore-quiet');
+        restoreTarget.focus({ preventScroll: true });
       } else {
-        focusTools.restoreQuietly(trigger);
+        focusTools.restoreQuietly(restoreTarget);
       }
     }
     keyboardOpened = false;

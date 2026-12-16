@@ -3818,16 +3818,19 @@ body.is-arranging #readBody .v { touch-action: none; }
 .media-library__remove:hover { border-color: var(--danger); }
 /* The file row's actions (spec 282): the group takes the row's last column as one flex row;
    its buttons show only while the row is hovered or holds focus — the .entry__acts contract —
-   and outright where there is no hover to reveal them with. Their space stays reserved, so a
-   reveal never moves a row. The available-online glyph is state, not an action, and its
-   column keeps its seat. */
+   and outright where there is no hover to reveal them with. Quiet focus restored after a modal
+   (spec 058) does not count: it keeps DOM focus without impersonating hover, so a row shown in
+   a preview does not keep its buttons painted after the dialog closes. Their space stays
+   reserved, so a reveal never moves a row. The available-online glyph is state, not an action,
+   and its column keeps its seat. */
 .media-library__acts { display: flex; align-items: center; gap: 8px; }
 .media-library__file { transition: background-color var(--ease); }
 .media-library__file:hover { background: var(--icon-hover-bg); }
 .media-library__file-icon, .media-library__file-main { cursor: pointer; }
 .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 0; pointer-events: none; transition: opacity var(--ease); }
 .media-library__file:hover .media-library__acts :is(.media-library__cloud-button, .media-library__remove),
-.media-library__file:focus-within .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 1; pointer-events: auto; }
+.media-library__file:focus:not(.focus-restore-quiet) .media-library__acts :is(.media-library__cloud-button, .media-library__remove),
+.media-library__file:has(:focus:not(.focus-restore-quiet)) .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 1; pointer-events: auto; }
 @media (hover: none) and (pointer: coarse) {
   .media-library__acts :is(.media-library__cloud-button, .media-library__remove) { opacity: 1; pointer-events: auto; }
 }
