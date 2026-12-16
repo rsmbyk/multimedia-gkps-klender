@@ -8,7 +8,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--issuer', default=totp.DEFAULT_ISSUER, help='Authenticator issuer label.')
-        parser.add_argument('--label', default=totp.DEFAULT_ACCOUNT, help='Authenticator account label.')
+        parser.add_argument(
+            '--label',
+            default=totp.DEFAULT_ACCOUNT,
+            help='Optional authenticator account suffix (omit for single-label URI).',
+        )
 
     def handle(self, *args, **options):
         secret = totp.generate_secret()

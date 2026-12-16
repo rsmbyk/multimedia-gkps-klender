@@ -123,3 +123,4 @@ the templates are in [`_templates/`](./_templates/).
 | [287](287-operator-note-entry/spec.md) | Operator note entry | Accepted |
 | [298](298-app-settings/spec.md) | Hidden authenticated app settings page | Accepted |
 | [299](299-totp-qr-format-bits/spec.md) | ISO/IEC 18004 format-bit placement for the TOTP setup QR code | Accepted |
+| [300](300-totp-qr-label/spec.md) | Clean single-label TOTP provisioning URI without account suffix | Accepted |

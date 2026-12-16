@@ -49,10 +49,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
-
-
-
-
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
@@ -68,6 +64,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-322](./items/ITEM-322-totp-qr-label.md) | Remove settings suffix from TOTP authenticator label | Drop the default `settings` account suffix and redundant `issuer` query parameter from the default `otpauth://` URI so Google Authenticator shows only `Multimedia GKPS Klender` | fix | P2 | S | [300](../specs/300-totp-qr-label/spec.md) | develop via [#758](https://github.com/rsmbyk/multimedia-gkps-klender/pull/758) | 2026-12-16 |
 | [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | develop via [#756](https://github.com/rsmbyk/multimedia-gkps-klender/pull/756) | 2026-12-15 |
 | [ITEM-320](./items/ITEM-320-app-settings.md) | Hidden authenticated app settings page | Add a hidden, owner-only authenticated settings page to view and update app configuration values without exposing the route to other visitors | feat | P1 | M | [298](../specs/298-app-settings/spec.md) | develop via [#754](https://github.com/rsmbyk/multimedia-gkps-klender/pull/754) | 2026-12-15 |
 | [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | develop via [#752](https://github.com/rsmbyk/multimedia-gkps-klender/pull/752) | 2026-12-15 |

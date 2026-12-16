@@ -220,6 +220,53 @@ class TotpAndQrTests(SimpleTestCase):
             self.assertIsNone(totp.totp_fingerprint(bad_secret))
             self.assertIsNone(totp.verify_totp(bad_secret, '000000', at_time=59))
 
+    def test_build_otpauth_uri_default_uses_single_label_without_suffix_or_issuer_param(self):
+        self.assertEqual(totp.DEFAULT_ISSUER, 'Multimedia GKPS Klender')
+        self.assertEqual(totp.DEFAULT_ACCOUNT, '')
+        uri = totp.build_otpauth_uri(RFC_SECRET)
+        self.assertEqual(
+            uri,
+            f'otpauth://totp/Multimedia%20GKPS%20Klender?secret={RFC_SECRET}&algorithm=SHA1&digits=6&period=30',
+        )
+        self.assertNotIn(':settings', uri)
+        self.assertNotIn('&issuer=', uri)
+
+    def test_build_otpauth_uri_handles_overrides_escaping_and_empty_labels(self):
+        # Explicit issuer + account
+        self.assertEqual(
+            totp.build_otpauth_uri(RFC_SECRET, account='owner', issuer='GKPS Klender Service'),
+            f'otpauth://totp/GKPS%20Klender%20Service:owner?secret={RFC_SECRET}&issuer=GKPS%20Klender%20Service&algorithm=SHA1&digits=6&period=30',
+        )
+        # Whitespace trimming
+        self.assertEqual(
+            totp.build_otpauth_uri(RFC_SECRET, account='  owner  ', issuer='  GKPS  '),
+            f'otpauth://totp/GKPS:owner?secret={RFC_SECRET}&issuer=GKPS&algorithm=SHA1&digits=6&period=30',
+        )
+        # Issuer-only (blank/whitespace account)
+        self.assertEqual(
+            totp.build_otpauth_uri(RFC_SECRET, account='   ', issuer='  Multimedia GKPS Klender  '),
+            f'otpauth://totp/Multimedia%20GKPS%20Klender?secret={RFC_SECRET}&algorithm=SHA1&digits=6&period=30',
+        )
+        # Account-only (empty/whitespace/None issuer)
+        for blank_issuer in ('', '   ', None):
+            self.assertEqual(
+                totp.build_otpauth_uri(RFC_SECRET, account='Multimedia GKPS Klender', issuer=blank_issuer),
+                f'otpauth://totp/Multimedia%20GKPS%20Klender?secret={RFC_SECRET}&algorithm=SHA1&digits=6&period=30',
+            )
+        # Reserved URI characters ':' and '/' escaped with safe=''
+        self.assertEqual(
+            totp.build_otpauth_uri(RFC_SECRET, account='', issuer='GKPS:Klender/Main'),
+            f'otpauth://totp/GKPS%3AKlender%2FMain?secret={RFC_SECRET}&algorithm=SHA1&digits=6&period=30',
+        )
+        self.assertEqual(
+            totp.build_otpauth_uri(RFC_SECRET, account='a/b:c', issuer='X/Y:Z'),
+            f'otpauth://totp/X%2FY%3AZ:a%2Fb%3Ac?secret={RFC_SECRET}&issuer=X%2FY%3AZ&algorithm=SHA1&digits=6&period=30',
+        )
+        # Both empty/whitespace/None fail closed
+        for bad_issuer, bad_account in (('', ''), ('   ', '  '), (None, None), ('', None), (None, '   ')):
+            with self.assertRaises(ValueError):
+                totp.build_otpauth_uri(RFC_SECRET, account=bad_account, issuer=bad_issuer)
+
     def test_totp_generate_secret_and_management_command_output(self):
         secret = totp.generate_secret()
         self.assertEqual(len(secret), 32)
@@ -234,6 +281,22 @@ class TotpAndQrTests(SimpleTestCase):
         match = re.search(r'APP_SETTINGS_TOTP_SECRET=([A-Z2-7]{32})', output)
         self.assertIsNotNone(match)
         self.assertIn(f'secret={match.group(1)}', output)
+        self.assertIn(
+            f'Provisioning URI: otpauth://totp/Multimedia%20GKPS%20Klender?secret={match.group(1)}&algorithm=SHA1&digits=6&period=30',
+            output,
+        )
+        self.assertNotIn(':settings', output)
+        self.assertNotIn('&issuer=', output)
+
+        out_custom = StringIO()
+        call_command('generate_settings_totp', '--issuer', 'GKPS Klender Service', '--label', 'owner', stdout=out_custom)
+        custom_output = out_custom.getvalue()
+        custom_match = re.search(r'APP_SETTINGS_TOTP_SECRET=([A-Z2-7]{32})', custom_output)
+        self.assertIsNotNone(custom_match)
+        self.assertIn(
+            f'Provisioning URI: otpauth://totp/GKPS%20Klender%20Service:owner?secret={custom_match.group(1)}&issuer=GKPS%20Klender%20Service&algorithm=SHA1&digits=6&period=30',
+            custom_output,
+        )
 
     def test_qr_svg_round_trip_encodes_valid_iso18004_matrix(self):
         for uri in (
@@ -275,9 +338,9 @@ class TotpAndQrTests(SimpleTestCase):
             (4, 'A' * 55),
             (5, 'Y' * 75),
             (6, 'Z' * 95),
-            (7, 'B' * 115),
+            (7, totp.build_otpauth_uri('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')),
             (8, 'C' * 140),
-            (9, totp.build_otpauth_uri('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')),
+            (9, totp.build_otpauth_uri('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', account='settings')),
             (10, 'D' * 200),
         ]
         for expected_version, text in version_payloads:
@@ -835,7 +898,13 @@ class SettingsDirectoryAndSecurityTests(TestCase):
         self.assertEqual(qr_resp['Cache-Control'], 'no-store')
         data = json.loads(qr_resp.content)
         self.assertEqual(data['manual_key'], totp.format_manual_key(RFC_SECRET))
-        self.assertEqual(_decode_svg_qr(data['svg']), totp.build_otpauth_uri(RFC_SECRET))
+        decoded_uri = _decode_svg_qr(data['svg'])
+        self.assertEqual(
+            decoded_uri,
+            f'otpauth://totp/Multimedia%20GKPS%20Klender?secret={RFC_SECRET}&algorithm=SHA1&digits=6&period=30',
+        )
+        self.assertNotIn(':settings', decoded_uri)
+        self.assertNotIn('&issuer=', decoded_uri)
 
         # Unconfigured state hides Show QR code & fails closed on POST /totp-qr/
         self.client.post('/settings/logout/')
