@@ -21,7 +21,7 @@
 ## Phase 3 — Polish & Delivery
 
 - [X] T006 Create the board card for this slice (re-check the next free `ITEM-<n>` against `origin/develop` and sibling worktrees at creation time; expected `ITEM-323`, bump `patch`, branch `fix/301-error-page-centering`), its anchor issue once past `Speccing`, and its board row — same PR as the work, with the `In review` and `Done` moves at their delivery commits.
-- [ ] T007 Run Converge (`converge.md`) against every row of Plan's traceability table, then Fold: modified `routing/R4` block in `docs/spec/routing.md` (centred card; home link omitted at `/`), `fold.md`, and the Fold commit with the declared `patch` bump applied pre-merge (`1.48.2` → `1.48.3`) and its `CHANGELOG.md` **[Unreleased]** line in the delivery commit. Push only on the owner's word.
+- [X] T007 Run Converge (`converge.md`) against every row of Plan's traceability table, then Fold: modified `routing/R4` block in `docs/spec/routing.md` (centred card; home link omitted at `/`), `fold.md`, and the Fold commit with the declared `patch` bump applied pre-merge (`1.48.2` → `1.48.3`) and its `CHANGELOG.md` **[Unreleased]** line in the delivery commit. Push only on the owner's word.
 
 ## Phase 4 — Convergence
 

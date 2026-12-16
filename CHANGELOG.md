@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **One placeholder per destination, however it is requested.** An in-page refresh, sidebar/rail click, search-result click or direct Media Library open now shows the destination's own placeholder — chapter, song, service, results or the same three file-row skeletons — seeded from the destination, never a generic Bible skeleton; a save-triggered update stays placeholder-free. (spec 295, ITEM-316)
 - **TOTP setup QR code now scans reliably in authenticator apps.** Fixed ISO/IEC 18004 format-bit ordering, split-strip coverage, and fixed dark-module preservation in the `/settings/security/` QR generator while leaving the manual setup key, URI, and endpoint contract unchanged. (spec 299, ITEM-321)
 - **TOTP authenticator entries show only "Multimedia GKPS Klender".** Removed the default `settings` account suffix and redundant `issuer` query parameter from the default `otpauth://` provisioning URI (QR dialog and `manage.py generate_settings_totp`), while keeping explicit `--issuer`/`--label` overrides supported and failing closed on empty labels. (spec 300, ITEM-322)
+- **Custom error page is centred, and drops its way home at `/`.** The site-wide error card now sits centred in the viewport at every width instead of hugging the left edge on desktop screens, and an error answered for the home page itself no longer offers a Back to home link that would only reload it. (spec 301, ITEM-323)
 
 ### Changed
 

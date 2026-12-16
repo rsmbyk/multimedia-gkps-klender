@@ -1,6 +1,6 @@
 ---
 id: ITEM-323
-status: in-review
+status: done
 title: 'Custom error page is not centred on the page'
 type: fix
 priority: P2
@@ -11,8 +11,8 @@ spec: specs/301-error-page-centering
 branch: fix/301-error-page-centering
 pr: 760
 issue: 759
-closed_at:
-closed_reason:
+closed_at: 2026-12-16
+closed_reason: merged into develop via #760
 bump: patch
 release_version:
 ---

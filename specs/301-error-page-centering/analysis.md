@@ -3,7 +3,7 @@
 **Date**: 2026-12-16
 **Spec**: `specs/301-error-page-centering/spec.md` (`sha256:c110bab41c4cd6fe22778de142becd4c5d3fd994fa2d877d02f206819e261cff`)
 **Plan**: `specs/301-error-page-centering/plan.md` (`sha256:796fdde7864a7575d1450a35357267683ed44a25bcfe2c7d1802d3c2670bce63`)
-**Tasks**: `specs/301-error-page-centering/tasks.md` (`sha256:d527aa99c8ba2bc3b49351cda7042d873d38755f99c042c0f3f52fd13c297447`)
+**Tasks**: `specs/301-error-page-centering/tasks.md` (`sha256:35cdc80ff66fecd4c44d0dfdb93cc14f351324d971a15018c634e0db328e1f22`)
 **Research**: `specs/301-error-page-centering/research.md` (`sha256:66fff0ec7fbac7cac96f9bba8ca67d2b41df6c0904da2d53aed742a408167315`)
 **Data model**: `specs/301-error-page-centering/data-model.md` (`sha256:59c4c57ca16b0153d20b4183b8c2c2fce57984c25b2237207752905d5a4bc260`)
 **Contracts**: `specs/301-error-page-centering/contracts/README.md` (`sha256:a5d0121afc2c417c538b61e6c9d388e7f9c53c7e9dc7d61bbc98f5a2721037c5`)
