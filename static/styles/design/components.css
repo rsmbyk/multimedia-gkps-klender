@@ -2346,9 +2346,13 @@ kbd {
 .read__ed { display: contents; }
 .read__ed[hidden] { display: none; }
 
-/* Maintenance notice (spec 003): standalone page, outside the shell. */
+/* Maintenance notice (spec 003): standalone page, outside the shell.
+   `flex: 1` is load-bearing: body is a flex row for the shell, so a plain
+   block child would shrink-wrap to the card and justify-content would have
+   no width to centre in — the card sat at the left edge (spec 301). */
 .maintenance {
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
     min-height: 100vh;

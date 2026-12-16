@@ -1,8 +1,8 @@
 # routing
 
 **capability**: `routing`
-**last folded**: 2026-12-15
-**slices**: `298-app-settings`, `297-core-public-endpoints`, `294-custom-error-pages`, `194-legacy-route-retirement`
+**last folded**: 2026-12-16
+**slices**: `301-error-page-centering`, `298-app-settings`, `297-core-public-endpoints`, `294-custom-error-pages`, `194-legacy-route-retirement`
 
 Which addresses the site answers and where an address that no longer exists sends the request. The
 capability was created by spec 194, the release that retired the old OBS docks and sources and the
@@ -75,15 +75,20 @@ surface and outlives the retirement it was written for. (spec 194)
 
 With DEBUG off, the five statuses Django's handler surface routes — 400, 403, 404, 410, 500, the
 403 including a CSRF refusal — SHALL answer the site's own error card (the maintenance card at the
-status's own copy, status code shown, a link back to `/`, `noindex`) when the request asked for HTML
+status's own copy, status code shown, a link back to `/` unless the errored request is for `/` itself,
+`noindex`, centred in the viewport on both axes) when the request asked for HTML
 (`Accept` includes `text/html`), and SHALL answer a JSON `{"detail": …}` at the same status when it
 did not: an unmatched `/api/…` address and the shell's fetch endpoints keep machine-readable errors,
-never HTML. With DEBUG on, Django's technical pages SHALL answer exactly as before. The card SHALL
+never HTML. The card is centred in the viewport at every width — the standalone maintenance shell
+spans the full width it centres within, at the card's unchanged size, padding and copy — and when
+the request path is `/` itself the card carries no way-home link, which would only reload the
+current page; the CSRF refusal, answered by a template that receives no path, keeps the link at
+every path. With DEBUG on, Django's technical pages SHALL answer exactly as before. The card SHALL
 depend only on static assets — no shell, session or query — so the 500 answer renders when the site
 itself failed, and SHALL leak no traceback, exception text or settings. There is no generic 4xx/5xx
 catch-all: view-constructed error responses (the fetch endpoints' JSON 400/403/404/405/409, plain-405
 method guards, DRF's answers, the maintenance 503) are returned exactly as before, and no matched
-route's status changes. (spec 294)
+route's status changes. (specs 294, 301)
 
 **Scenarios**
 
@@ -97,6 +102,9 @@ route's status changes. (spec 294)
   answer is 404 with a JSON `detail`, never HTML.
 - **Given** DEBUG is on, **When** an unknown address is opened, **Then** Django's technical 404
   answers, exactly as before this requirement.
+- **Given** DEBUG is off, **When** an error is answered for `/` itself, **Then** the card carries
+  no way-home link and is still centred; **when** the same error is answered off-home, **then**
+  the link renders as before (spec 301).
 
 ### R5 — Core public operational and discovery endpoints
 

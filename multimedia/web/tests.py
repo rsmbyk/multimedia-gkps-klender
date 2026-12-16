@@ -635,6 +635,29 @@ class ErrorPageTests(TestCase):
         self.assertIn('href="/"', content)
         self.assertNotIn('Django tried these URL patterns', content)
 
+    def test_error_on_home_path_omits_back_to_home_link(self):
+        """Spec 301 FR-004: an error answered for `/` itself carries no way
+        home — the link would only reload the page being viewed."""
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.server_error(request)
+        self.assertEqual(response.status_code, 500)
+        content = response.content.decode()
+        self.assertIn('Something went wrong', content)
+        self.assertNotIn('Back to home', content)
+        self.assertNotIn('error__home', content)
+
+    def test_error_off_home_path_keeps_back_to_home_link(self):
+        """Spec 301 FR-004: off-home errors keep the link exactly as spec 294
+        shipped it."""
+        from multimedia.web import errors
+        request = self.factory.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        response = errors.page_not_found(request, exception=Http404())
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Back to home', content)
+        self.assertIn('href="/"', content)
+
     def test_page_not_found_handler_answers_custom_404_for_a_view_raised_404(self):
         from multimedia.web import errors
         request = self.factory.get('/', HTTP_ACCEPT='text/html')
