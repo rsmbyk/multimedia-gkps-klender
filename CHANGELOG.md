@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Note entries are capped at 64 and never previewed on the stage.** A note's form caps at 64 characters (client and server), its new/edit modal has no Preview (Save/Cancel only), and the reading stage never clamps or previews a note, including notes stored longer than 64; other entry kinds keep their clamp/Preview. (spec 292, ITEM-313)
 - **One placeholder per destination, however it is requested.** An in-page refresh, sidebar/rail click, search-result click or direct Media Library open now shows the destination's own placeholder — chapter, song, service, results or the same three file-row skeletons — seeded from the destination, never a generic Bible skeleton; a save-triggered update stays placeholder-free. (spec 295, ITEM-316)
 - **TOTP setup QR code now scans reliably in authenticator apps.** Fixed ISO/IEC 18004 format-bit ordering, split-strip coverage, and fixed dark-module preservation in the `/settings/security/` QR generator while leaving the manual setup key, URI, and endpoint contract unchanged. (spec 299, ITEM-321)
+- **TOTP authenticator entries show only "Multimedia GKPS Klender".** Removed the default `settings` account suffix and redundant `issuer` query parameter from the default `otpauth://` provisioning URI (QR dialog and `manage.py generate_settings_totp`), while keeping explicit `--issuer`/`--label` overrides supported and failing closed on empty labels. (spec 300, ITEM-322)
 
 ### Changed
 
