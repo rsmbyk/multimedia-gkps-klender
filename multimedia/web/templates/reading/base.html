@@ -448,7 +448,7 @@
    {% block search_results %}{% endblock %}
  </section>
 
- <article class="read" id="read" lang="{{ read_lang|default:'id' }}" tabindex="-1" data-page-kind="{{ read_kind }}" data-page-id="{{ read_page_id }}" data-page-version="{{ read_page_version }}"{% if read_hint %} data-kind="empty"{% elif read_kind %} data-kind="{{ read_kind }}"{% endif %}>
+ <article class="read" id="read" lang="{{ read_lang|default:'id' }}" tabindex="-1" data-page-kind="{% if read_page_kind %}{{ read_page_kind }}{% else %}{{ read_kind }}{% endif %}" data-page-id="{{ read_page_id }}" data-page-version="{{ read_page_version }}"{% if read_hint %} data-kind="empty"{% elif read_kind %} data-kind="{{ read_kind }}"{% endif %}>
  {% if not read_hint %}<header class="read__head">
    <div class="read__head-top">
     <p class="read__eyebrow" id="readEyebrow"{% if not read_eyebrow %} hidden{% endif %}>{{ read_eyebrow|default:'' }}</p>
@@ -501,7 +501,7 @@ for row actions and add options; reading.js fills it per subject.{% endcomment %
 <script src="{% static 'web/enter-delete.js' %}"></script>
 <script src="{% static 'web/enter-primary.js' %}"></script>
 <script src="{% static 'web/scrollbars.js' %}"></script>
-<script src="{% static 'web/reading.js' %}?v=14"></script>
+<script src="{% static 'web/reading.js' %}?v=15"></script>
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/feedback.js' %}"></script>
@@ -520,9 +520,9 @@ for row actions and add options; reading.js fills it per subject.{% endcomment %
 <script src="{% static 'web/age-buckets.js' %}"></script>
 <script src="{% static 'web/media-library.js' %}?v=5"></script>
 <script src="{% static 'web/media-handoff.js' %}"></script>
-<script src="{% static 'web/reorder.js' %}"></script>
-<script src="{% static 'web/songs_verse.js' %}?v=3"></script>
+<script src="{% static 'web/reorder.js' %}?v=1"></script>
+<script src="{% static 'web/songs_verse.js' %}?v=4"></script>
 <script src="{% static 'web/preview.js' %}?v=4"></script>
-<script src="{% static 'web/freshness.js' %}?v=1"></script>
+<script src="{% static 'web/freshness.js' %}?v=2"></script>
 </body>
 </html>

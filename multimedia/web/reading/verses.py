@@ -196,34 +196,38 @@ def verse_reorder(request):
         ordered_ids = [int(item) for item in (body.get('ordered_ids') or [])]
     except (TypeError, ValueError):
         return JsonResponse({'error': 'Invalid order.'}, status=400)
-    live = list(song.verse_set.filter(is_deleted=False).order_by('number'))
-    live_ids = [verse.pk for verse in live]
-    if sorted(ordered_ids) != sorted(live_ids) or len(ordered_ids) != len(live_ids):
-        return JsonResponse(
-            {'error': 'The order does not match the song\'s live verses.'}, status=400)
-    by_id = {verse.pk: verse for verse in live}
     wanted_verses = body.get('expected_verse_versions') or {}
     try:
         with transaction.atomic():
-            version_guard.locked(type(song), song.pk, version_guard.expected(request))
+            locked_song = version_guard.locked(
+                type(song), song.pk, version_guard.expected(request))
+            live = list(
+                locked_song.verse_set.filter(is_deleted=False)
+                .select_for_update().order_by('number')
+            )
+            live_ids = [verse.pk for verse in live]
+            if sorted(ordered_ids) != sorted(live_ids) or len(ordered_ids) != len(live_ids):
+                return JsonResponse(
+                    {'error': 'The order does not match the song\'s live verses.'}, status=400)
+            by_id = {verse.pk: verse for verse in live}
             for verse in live:
                 wanted = wanted_verses.get(str(verse.pk))
                 if wanted is not None:
                     version_guard.guard(verse, int(wanted))
             ordered = [by_id[pk] for pk in ordered_ids]
-            if [verse.pk for verse in live] != ordered_ids:
+            if live_ids != ordered_ids:
                 _renumber(ordered)
-                version_guard.bump(song)
-                version_guard.bump_referencing_services(song)
+                version_guard.bump(locked_song)
+                version_guard.bump_referencing_services(locked_song)
                 activity_log.log_activity(
                     request,
                     object_type=ActivityObjectType.SONG,
                     action=ActivityAction.EDIT,
-                    object_id=song.pk,
-                    object_label=activity_log.label_song(song),
+                    object_id=locked_song.pk,
+                    object_label=activity_log.label_song(locked_song),
                 )
     except (version_guard.VersionConflict, TypeError, ValueError) as exc:
         if isinstance(exc, version_guard.VersionConflict):
             return version_guard.conflict_response(exc)
         return JsonResponse({'error': 'Invalid expected versions.'}, status=400)
-    return JsonResponse({'ok': True, 'order': ordered_ids})
+    return JsonResponse({'ok': True, 'order': ordered_ids, 'version': locked_song.version})

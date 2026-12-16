@@ -2469,10 +2469,7 @@ with `<count>` from the distinct-service count, and SHALL disable Delete with th
 
 ### R72 — An open page notices a stale version
 
-Service and song pages SHALL poll the page-version endpoint every 10 s while visible. When the server's
-version differs from the version the page loaded, the page SHALL close its dialogs and disable, in place,
-all add, edit, delete, reorder and Project controls on that page. A failed poll SHALL change nothing and
-a later poll SHALL recover.
+Service, template (`kind=template`, `data-page-kind="template"` while keeping `data-kind="tatib"`), and song pages SHALL poll `/freshness/page/` every 10 s while visible against the live connected `#read` element across in-page navigations, with `Cache-Control: no-store` on `/freshness/*` endpoints and `cache: 'no-store'` on shell fetches (`PrivateHtmlCacheMiddleware` HTML caching remains unchanged). In-flight `/freshness/page/` polls SHALL be fenced by a monotonic generation token, write/refresh gates, and live `(kind, id, baseline)` checks, and SHALL ignore non-2xx, failed, or non-numeric responses. Single-operator entry/verse reorders and cross-section same-tab song edits (`kind=song` over an open service or template) SHALL synchronize `#read`'s version baseline in place, and bfcache restores (`pageshow` with `event.persisted`) SHALL silently refresh versioned pages in place. When the server's verified finite positive version differs from the live baseline, the page SHALL close its dialogs and disable, in place, all add, edit, delete, reorder and Project controls on `#read`. A failed poll SHALL change nothing and a later poll SHALL recover.
 
 #### Scenario: a second client writes
 - WHEN the server version moves ahead while the page is open
@@ -2501,8 +2498,9 @@ dated services are shown SHALL NOT appear in that list.
 ### R74 — The stale badge reloads only the page
 
 A stale page SHALL show a top-centre badge saying the page was edited elsewhere, with a Reload button
-that re-fetches the current URL and swaps the page content in place without a browser reload. The badge
-SHALL stay until that reload completes.
+that re-fetches the current URL (`no-store`) and swaps the page content in place without a browser reload,
+updating `#read`'s live version baseline. The badge SHALL stay until that reload completes or until an
+in-page stage-swapping navigation opens another page (`list`-only sidebar switches keep the badge intact).
 
 #### Scenario: Reload
 - WHEN the operator presses Reload

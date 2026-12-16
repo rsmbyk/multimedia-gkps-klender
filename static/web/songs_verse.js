@@ -11,6 +11,10 @@
 
   var drag = null;
   var pointerY = 0;
+  var inFlight = false;
+  var queuedArgs = null;
+  var writeEpoch = 0;
+  var activeReleaseWrite = null;
   /* Phone verses (spec 296, US4): tap the row to edit, hold to reorder. */
   var mqCoarse = window.matchMedia('(pointer: coarse)');
   var holdTimer = null, holdRow = null, holdFired = false, holdX = 0, holdY = 0;
@@ -189,13 +193,74 @@
     else if (pointerY > window.innerHeight - edge) window.scrollBy(0, 14);
   }
 
-  function persist(orderedIds, songPk) {
-    return fetch('/editor/verse/reorder/', {
-      method: 'POST', credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch'},
-      body: JSON.stringify({song: songPk, ordered_ids: orderedIds})
-    }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  function dispatchFreshness(name, detail) {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail }));
   }
+
+  function sendPersist(orderedIds, songPk) {
+    var epoch = writeEpoch;
+    inFlight = true;
+    var writeOpen = true;
+    function releaseWrite() {
+      if (!writeOpen) return;
+      writeOpen = false;
+      if (activeReleaseWrite === releaseWrite) activeReleaseWrite = null;
+      dispatchFreshness('freshness:write', { pending: false });
+    }
+    activeReleaseWrite = releaseWrite;
+    dispatchFreshness('freshness:write', { pending: true });
+    var request;
+    try {
+      request = fetch('/editor/verse/reorder/', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch'},
+        body: JSON.stringify({song: songPk, ordered_ids: orderedIds})
+      });
+    } catch (syncErr) {
+      request = Promise.reject(syncErr);
+    }
+    return request.then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      releaseWrite();
+      if (epoch !== writeEpoch) return data;
+      inFlight = false;
+      if (data && typeof data.version === 'number' && Number.isFinite(data.version)) {
+        dispatchFreshness('freshness:baseline', {
+          kind: 'song', id: songPk, version: data.version
+        });
+      }
+      if (queuedArgs) {
+        var next = queuedArgs;
+        queuedArgs = null;
+        return sendPersist(next.orderedIds, next.songPk);
+      }
+      return data;
+    }, function (err) {
+      releaseWrite();
+      if (epoch !== writeEpoch) return null;
+      inFlight = false;
+      queuedArgs = null;
+      throw err;
+    });
+  }
+
+  function persist(orderedIds, songPk) {
+    if (inFlight) {
+      queuedArgs = { orderedIds: orderedIds, songPk: songPk };
+      return Promise.resolve(null);
+    }
+    return sendPersist(orderedIds, songPk);
+  }
+
+  document.addEventListener('shell:page', function () {
+    writeEpoch += 1;
+    if (activeReleaseWrite) activeReleaseWrite();
+    inFlight = false;
+    queuedArgs = null;
+    clearHold();
+  });
 
   function endDrag(event) {
     document.removeEventListener('touchmove', stopScrollTakeover);

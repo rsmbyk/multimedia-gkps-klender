@@ -529,6 +529,19 @@ class ReadingViewTests(TestCase):
                             '<p class="read__eyebrow" id="readEyebrow">Tata Ibadah</p>',
                             html=True)
 
+    def test_tatib_service_and_template_emit_distinct_page_kind_and_preserve_data_kind(self):
+        service_resp = self.client.get(reverse('web-tatib-service', args=[self.service.id]))
+        self.assertContains(service_resp, 'data-page-kind="service"')
+        self.assertContains(service_resp, 'data-kind="tatib"')
+
+        template = tatib.TataIbadah.objects.create(name='Template Ibadah', date=None, is_active=True)
+        template_resp = self.client.get(reverse('web-tatib-service', args=[template.pk]))
+        self.assertEqual(template_resp.status_code, 200)
+        self.assertContains(template_resp, 'data-page-kind="template"')
+        self.assertContains(template_resp, 'data-kind="tatib"')
+        self.assertContains(template_resp, f'data-page-id="{template.pk}"')
+        self.assertContains(template_resp, f'data-page-version="{template.version}"')
+
     def test_tatib_list_buckets_its_services_by_age(self):
         """The panel asks how old a service is, not which month it fell in (spec 132)."""
         today = date(2026, 10, 25)
@@ -3392,6 +3405,30 @@ class ServiceEntryReorderTests(TestCase):
                          [self.third.pk, self.first.pk, self.second.pk])
         self.assertEqual([row['order_number'] for row in response.json()['entries']], [1, 3, 4])
 
+    def test_the_reorder_returns_updated_parent_version_for_service_and_template(self):
+        initial_version = self.tatib.version
+        changed = self.post([self.third, self.first, self.second])
+        self.assertEqual(changed.status_code, 200)
+        self.tatib.refresh_from_db()
+        self.assertEqual(self.tatib.version, initial_version + 1)
+        self.assertEqual(changed.json()['version'], self.tatib.version)
+
+        unchanged = self.post([self.third, self.first, self.second])
+        self.assertEqual(unchanged.status_code, 200)
+        self.tatib.refresh_from_db()
+        self.assertEqual(unchanged.json()['version'], self.tatib.version)
+
+        dated = tatib.TataIbadah.objects.create(name='Dated Service', date=date(2026, 11, 2))
+        a = tatib.ServiceEntry.objects.create(
+            tatib=dated, kind=tatib.ServiceEntryKind.TEXT, title='A', text='1', order_number=1)
+        b = tatib.ServiceEntry.objects.create(
+            tatib=dated, kind=tatib.ServiceEntryKind.TEXT, title='B', text='2', order_number=2)
+        dated_before = dated.version
+        dated_resp = self.post([b, a], service=dated)
+        dated.refresh_from_db()
+        self.assertEqual(dated.version, dated_before + 1)
+        self.assertEqual(dated_resp.json()['version'], dated.version)
+
     def test_the_numbers_stay_contiguous_from_one(self):
         # a list that names only one entry: it goes first, the rest follow in the order
         # they were in, and nothing is left with a hole or a duplicate
@@ -4536,6 +4573,48 @@ class FreshnessEndpointTests(TestCase):
         response = self.client.get(reverse('web-freshness-page'),
                                    {'kind': 'song', 'id': 999999})
         self.assertEqual(response.status_code, 404)
+
+    def test_template_page_version(self):
+        response = self.client.get(reverse('web-freshness-page'),
+                                   {'kind': 'template', 'id': self.template.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'version': self.template.version})
+        self.assertEqual(response.get('Cache-Control'), 'no-store')
+
+    def test_page_kind_mismatches_and_non_numeric_ids_are_not_found(self):
+        cases = (
+            {'kind': 'service', 'id': self.template.pk},
+            {'kind': 'template', 'id': self.service.pk},
+            {'kind': 'service', 'id': 'abc'},
+            {'kind': 'template', 'id': ''},
+            {'kind': 'service', 'id': '9' * 30},
+        )
+        for query in cases:
+            with self.subTest(query=query):
+                response = self.client.get(reverse('web-freshness-page'), query)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.get('Cache-Control'), 'no-store')
+        overflow_songs = self.client.get(reverse('web-freshness-songs'), {'book': '9' * 30})
+        self.assertEqual(overflow_songs.status_code, 404)
+        self.assertEqual(overflow_songs.get('Cache-Control'), 'no-store')
+
+    def test_all_freshness_endpoints_emit_no_store(self):
+        cases = (
+            (reverse('web-freshness-page'), {'kind': 'service', 'id': self.service.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'template', 'id': self.template.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'song', 'id': self.song.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'song', 'id': 999999}, 404),
+            (reverse('web-freshness-songbooks'), {}, 200),
+            (reverse('web-freshness-songs'), {'book': self.book.pk}, 200),
+            (reverse('web-freshness-songs'), {'book': 999999}, 404),
+            (reverse('web-freshness-services'), {'mode': 'service'}, 200),
+            (reverse('web-freshness-services'), {'mode': 'template'}, 200),
+        )
+        for url, query, expected_status in cases:
+            with self.subTest(url=url, query=query):
+                response = self.client.get(url, query)
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(response.get('Cache-Control'), 'no-store')
 
 
 class EntityVersionFieldTests(TestCase):
