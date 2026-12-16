@@ -1,0 +1,47 @@
+name: Cleanup Multimedia GKPS Klender expired media
+
+# Railway auto-deploys and runs migrations as a pre-deploy command, so this
+# workflow is not a deploy pipeline: it only schedules the R2 cleanup. Production
+# runs daily; staging is a manual dry run so a schedule never deletes staging
+# media behind the production secret.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to clean
+        type: choice
+        options:
+          - production
+          - staging
+        default: production
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete expired media
+        env:
+          TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'production' }}
+          PRODUCTION_URL: https://multimedia-gkps-klender.up.railway.app
+          STAGING_URL: https://multimedia-gkps-klender-staging.up.railway.app
+          PRODUCTION_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+          STAGING_SECRET: ${{ secrets.CRON_SECRET_STAGING }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = "staging" ]; then
+            APP_URL="$STAGING_URL"
+            CRON_SECRET="$STAGING_SECRET"
+          else
+            APP_URL="$PRODUCTION_URL"
+            CRON_SECRET="$PRODUCTION_SECRET"
+          fi
+          response=$(curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/media-library/cloud/cleanup/")
+          echo "$response"
+          echo "Cleanup complete on ${APP_URL#https://} (target: $TARGET)"

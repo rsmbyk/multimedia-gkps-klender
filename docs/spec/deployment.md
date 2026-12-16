@@ -15,7 +15,8 @@ SHALL keep the WSGI scheme and the existing CSRF behaviour. (spec 251)
 
 **Scenarios**
 
-- **Given** a Cloud Run request carrying `X-Forwarded-Proto: https` and a valid CSRF cookie/token,
+- **Given** a TLS-terminating proxy request (Cloud Run when this was written, Railway now)
+  carrying `X-Forwarded-Proto: https` and a valid CSRF cookie/token,
   **When** a same-origin HTTPS POST reaches a write endpoint, **Then** the origin check accepts it and
   the view runs.
 - **Given** the same request on either the production or the staging service, **When** a nonexistent

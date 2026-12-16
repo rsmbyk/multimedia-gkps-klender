@@ -193,7 +193,7 @@ docker compose exec media python -m multimedia.slide_fonts
 ## Temporary online sharing with Cloudflare R2
 
 Create a private R2 Standard bucket and an R2 S3 API token restricted to that
-bucket with Object Read & Write. In Vercel Production set
+bucket with Object Read & Write. In Railway production set
 `GKPS_R2_ACCOUNT_ID`, `GKPS_R2_BUCKET`, `GKPS_R2_ACCESS_KEY_ID`, and
 `GKPS_R2_SECRET_ACCESS_KEY` on the Django deployment. Set the same variables in
 a computer's local `.env` only when its local Django server needs to share or
@@ -220,15 +220,15 @@ the file to its local library. Online availability expires seven days after a
 successful upload. Configure an R2 object lifecycle rule for the temporary
 prefix to delete objects after eight days as a backstop; ensure the rule is
 scoped to that prefix, since lifecycle configuration replaces bucket rules.
-Django's `/media-library/cloud/cleanup/` Vercel Cron endpoint removes expired
-objects and metadata daily. Set a random `CRON_SECRET` in Vercel Production;
-Vercel sends it as a bearer token when invoking the cron endpoint. If this is
-not set, the endpoint refuses cleanup and only the R2 lifecycle rule clears
-objects. Cloudflare's R2 free tier is not an unlimited budget: monitor stored
-GB, request counts, and egress policies in the R2 dashboard.
+Django's `/media-library/cloud/cleanup/` endpoint removes expired objects and
+metadata daily. A GitHub Actions schedule calls it with a bearer token; set a
+random `CRON_SECRET` on the Railway production deployment. If this is not set,
+the endpoint refuses cleanup and only the R2 lifecycle rule clears objects.
+Cloudflare's R2 free tier is not an unlimited budget: monitor stored GB, request
+counts, and egress policies in the R2 dashboard.
 
 For a credential rotation, create a new bucket-scoped R2 S3 API token, update
-the four Vercel values and any local `.env` values, deploy/restart Django, and
+the four Railway variables and any local `.env` values, redeploy Django, and
 then revoke the old token. Browser tabs and companions do not need the raw
 secret. For a smoke test, use a non-sensitive small file: share it from one
 computer, wait for the online indicator, open a today/future service using it

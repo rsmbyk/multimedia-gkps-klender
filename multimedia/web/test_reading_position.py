@@ -10,7 +10,7 @@ import logging
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-# Vercel's edge headers, spelled as Django sees them on META.
+# Platform edge headers (the Vercel-shaped names the parser reads), as Django sees them on META.
 LAT_HEADER = 'HTTP_X_VERCEL_IP_LATITUDE'
 LON_HEADER = 'HTTP_X_VERCEL_IP_LONGITUDE'
 
@@ -20,7 +20,7 @@ class ReadingPositionTests(TestCase):
     """Fixture: a reading-page GET with the platform headers under control."""
 
     def reading_page(self, lat='-6.24', lon='106.84', **extra):
-        """GET the reading page with optional ``x-vercel-ip-*`` headers.
+        """GET the reading page with optional platform edge headers (``x-vercel-ip-*``).
 
         ``lat=None`` (or ``lon=None``) omits that header entirely, which is
         how the local and no-proxy cases arrive.
