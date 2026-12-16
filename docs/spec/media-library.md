@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-14
-**slices**: `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-16
+**slices**: `304-media-row-preview-focus`, `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -226,7 +226,11 @@ count) and the remove button SHALL sit side by side at the row's right, 36×36px
 and the row SHALL take no extra height from them. The row's buttons SHALL paint at opacity 0
 with no pointer response at rest — their space reserved, so nothing moves — and SHALL appear
 on row hover or while the row holds keyboard focus, and SHALL be painted outright where there
-is no hover to reveal them with. A hovered row SHALL take the `--icon-hover-bg` fill; an
+is no hover to reveal them with. Quiet focus restored after a modal closes (the
+`focus-restore-quiet` contract, spec 058) SHALL NOT by itself paint them — a row whose
+pointer-opened Preview has closed shows its buttons again only on hover or real keyboard
+focus, while a keyboard-opened Preview returns visible focus to the row itself with its
+buttons painted (modified 2026-12-16 by `304-media-row-preview-focus`). A hovered row SHALL take the `--icon-hover-bg` fill; an
 unused row SHALL keep its 3px left border while hovered. The available-online glyph and its
 days SHALL stay painted at rest. A protected file's remove button SHALL stay hidden and
 disabled, hovered or not.
@@ -254,6 +258,11 @@ this list only. (spec 282)
   unused row keeps its 3px left border under the fill.
 - **Given** a row reached by Tab, **When** it takes focus, **Then** its buttons appear; on a
   touch device with no hover they are shown outright.
+- **Given** a row clicked to open its Preview, **When** the Preview closes and the pointer
+  leaves the row, **Then** its buttons return to opacity 0 with no pointer response and no
+  further click; **given** the row instead opened by Enter, **when** Escape closes the
+  Preview, **then** the row itself holds focus, its buttons are painted, and Arrow keys walk
+  rows again (modified 2026-12-16 by `304-media-row-preview-focus`).
 - **Given** any family's row, **When** its icon or text area is clicked (or Enter/Space is
   pressed on the focused row), **Then** the Preview dialog opens with that file, or its
   existing unavailable state when the companion cannot serve the bytes; Escape closes it.

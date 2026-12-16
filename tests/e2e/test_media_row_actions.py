@@ -86,6 +86,9 @@ class MediaRowActionsE2ETests(StaticLiveServerTestCase):
                            'retention': '30', 'write_token': 'test-token'}
                 route.fulfill(status=200, content_type='application/json',
                               body=json.dumps(payload), headers=headers)
+            elif url.endswith('/transfers'):
+                route.fulfill(status=200, content_type='application/json',
+                              body=json.dumps({'transfers': [], 'retrying': []}), headers=headers)
             elif url.endswith('/files') or url.endswith('/references'):
                 route.fulfill(status=200, content_type='application/json',
                               body=json.dumps({'files': file_list}), headers=headers)
@@ -362,6 +365,104 @@ class MediaRowActionsE2ETests(StaticLiveServerTestCase):
         page.keyboard.press('ArrowLeft')
         self.assertIn('media-library__cloud-button',
                       page.evaluate("() => document.activeElement.className"))
+        page.context.close()
+
+    def test_closing_a_pointer_opened_preview_hides_the_row_buttons_again(self):
+        page = self.connected_page()
+        page.wait_for_selector(
+            '.media-library__file[data-sha="' + IMG_SHA + '"] .media-library__filename',
+            timeout=15000)
+        page.mouse.move(5, 5)
+        self.row(page, 'photo.jpg').locator('.media-library__filename').click()
+        page.wait_for_selector('#previewModal[open]', timeout=6000)
+        page.keyboard.press('Escape')
+        page.wait_for_function("() => !document.querySelector('#previewModal').open",
+                               timeout=5000)
+        # The pointer that clicked the row is still over it; leaving the row
+        # must hide its buttons again, without any further click.
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(400)
+        state = page.evaluate(
+            """() => {
+              const row = [...document.querySelectorAll('#mediaFileList .media-library__file')]
+                .find((r) => r.textContent.includes('photo.jpg'));
+              const active = document.activeElement;
+              return {
+                opacity: getComputedStyle(
+                  row.querySelector('.media-library__cloud-button')).opacity,
+                pointerEvents: getComputedStyle(
+                  row.querySelector('.media-library__cloud-button')).pointerEvents,
+                hovered: row.matches(':hover'),
+                activeClass: active && active.className,
+                activeIsRowOpener: !!(active && active.hasAttribute('data-row-opener')),
+                activeQuiet: !!(active && active.classList.contains('focus-restore-quiet')),
+                activeIsRow: active === row,
+              };
+            }""")
+        self.assertFalse(state['hovered'], state)
+        self.assertEqual(state['opacity'], '0', state)
+        self.assertEqual(state['pointerEvents'], 'none', state)
+        page.context.close()
+
+    def test_closing_a_keyboard_opened_preview_keeps_the_row_buttons_visible(self):
+        page = self.connected_page()
+        page.wait_for_selector(
+            '.media-library__file[data-sha="' + IMG_SHA + '"] .media-library__filename',
+            timeout=15000)
+        page.mouse.move(5, 5)
+        # a background status poll re-renders the list and can take the focus
+        # with it; re-focus a few times, as a person tabbing back would
+        for _ in range(6):
+            page.evaluate("() => [...document.querySelectorAll('#mediaFileList .media-library__file')]"
+                          ".find((r) => r.textContent.includes('photo.jpg'))?.focus()")
+            try:
+                page.wait_for_function(
+                    """(sha) => {
+                      const r = document.querySelector(
+                        '#mediaFileList .media-library__file[data-sha="' + sha + '"]');
+                      const b = r && r.querySelector('.media-library__cloud-button');
+                      return !!b && getComputedStyle(b).opacity === '1';
+                    }""", arg=IMG_SHA, timeout=800)
+                break
+            except Exception:
+                continue
+        self.wait_opacity(page, 'photo.jpg')
+        for _ in range(6):
+            page.keyboard.press('Enter')
+            try:
+                page.wait_for_selector('#previewModal[open]', timeout=800)
+                break
+            except Exception:
+                page.evaluate("() => [...document.querySelectorAll('#mediaFileList .media-library__file')]"
+                              ".find((r) => r.textContent.includes('photo.jpg'))?.focus()")
+                continue
+        page.wait_for_selector('#previewModal[open]', timeout=6000)
+        page.keyboard.press('Escape')
+        page.wait_for_function("() => !document.querySelector('#previewModal').open",
+                               timeout=5000)
+        page.wait_for_timeout(400)
+        state = page.evaluate(
+            """() => {
+              const row = [...document.querySelectorAll('#mediaFileList .media-library__file')]
+                .find((r) => r.textContent.includes('photo.jpg'));
+              const active = document.activeElement;
+              return {
+                opacity: getComputedStyle(
+                  row.querySelector('.media-library__cloud-button')).opacity,
+                hovered: row.matches(':hover'),
+                activeIsRowOpener: !!(active && active.hasAttribute('data-row-opener')),
+                activeQuiet: !!(active && active.classList.contains('focus-restore-quiet')),
+                activeIsRow: active === row,
+              };
+            }""")
+        self.assertFalse(state['hovered'], state)
+        self.assertEqual(state['opacity'], '1', state)
+        # Focus is back on the row itself — the list's one Tab stop — so the
+        # arrow keys walk rows again straight away.
+        self.assertTrue(state['activeIsRow'], state)
+        page.keyboard.press('ArrowDown')
+        page.wait_for_timeout(300)
+        self.assertEqual(page.evaluate("() => document.activeElement.dataset.sha"), AUD_SHA)
         page.context.close()
 
     def test_the_available_online_glyph_stays_visible_at_rest(self):
