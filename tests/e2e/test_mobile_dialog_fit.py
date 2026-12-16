@@ -218,6 +218,29 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
         self.assertIn('Satu baris doa', value)
         self.close_editor()
 
+    def test_preview_close_footer_is_full_width_on_phone(self):
+        self.open_service(self.empty)
+        self.click_opener('text')
+        self.page.locator('#editorModal textarea').fill('Satu baris doa pembuka.')
+        self.page.locator('[data-entry-preview]').click()
+        self.page.wait_for_selector('#previewModal[open]')
+        self.page.wait_for_timeout(400)
+        close = self.page.locator('#previewModal [data-preview-close]')
+        expect(close).to_be_visible()
+        geo = self.page.evaluate("""() => {
+          const d = document.querySelector('#previewModal').getBoundingClientRect();
+          const b = document.querySelector('#previewModal [data-preview-close]')
+            .getBoundingClientRect();
+          return {dialogW: d.width, dialogBottom: d.bottom,
+                  btnW: b.width, btnBottom: b.bottom, btnH: b.height};
+        }""")
+        self.assertGreaterEqual(geo['btnW'], geo['dialogW'] - 40, geo)
+        self.assertLessEqual(geo['btnBottom'], geo['dialogBottom'] + 1, geo)
+        self.assertGreaterEqual(geo['btnH'], 44, geo)
+        close.tap()
+        self.page.wait_for_selector('#previewModal[open]', state='detached')
+        expect(self.page.locator('#editorModal[open]')).to_be_visible()
+
     def test_new_verse_header_gaps_at_phone(self):
         self.page.goto(self.live_server_url + reverse('web-song', args=[self.song.id]))
         self.page.wait_for_load_state('networkidle')

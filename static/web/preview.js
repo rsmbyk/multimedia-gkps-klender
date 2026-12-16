@@ -737,6 +737,13 @@
     if (event.target === modal && !confirmIsOpen() && !saving) closePreview();
   });
 
+  var closeButton = modal.querySelector('[data-preview-close]');
+  if (closeButton) {
+    closeButton.addEventListener('click', function () {
+      if (!confirmIsOpen() && !saving) closePreview();
+    });
+  }
+
   function revokeInlineContent() {
     var hosts = content.querySelectorAll(
       '[data-preview-image], [data-preview-audio], [data-preview-video], [data-preview-pdf], [data-preview-slides]');
