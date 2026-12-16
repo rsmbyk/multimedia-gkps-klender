@@ -135,6 +135,34 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertGreaterEqual(geo['menuTop'], geo['inputBottom'] - 1, geo)
         self.assertGreaterEqual(geo['menuBottom'], geo['vh'] - 2, geo)
 
+    def test_sheet_search_filters_and_form_field_keeps_last_pick(self):
+        # Owner review: the sheet carries its own editable search, and
+        # the form field stays intact holding the last selected value
+        # until a pick replaces it.
+        self.open_editor('scripture')
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        sheet_search = self.page.locator('#entry-book-menu .editor__picker-sheetsearch')
+        expect(sheet_search).to_be_visible()
+        sheet_search.fill('Yohanes')
+        self.page.wait_for_timeout(400)
+        expect(self.page.locator(
+            '#entry-book-menu .editor__songoption--book', has_text='Yohanes')).to_be_visible()
+        expect(self.page.locator(
+            '#entry-book-menu .editor__songoption--book', has_text='Kejadian')).to_be_hidden()
+        # typing in the sheet search does not rewrite the form field
+        self.assertEqual(self.page.locator('#entry-book-search').input_value(), '')
+        self.page.locator(
+            '#entry-book-menu .editor__songoption--book', has_text='Yohanes').tap()
+        self.page.wait_for_timeout(400)
+        expect(self.page.locator('#entry-book-menu')).to_be_hidden()
+        self.assertEqual(self.page.locator('#entry-book-search').input_value(), 'Yohanes')
+        # reopening clears the sheet search and shows the full list again
+        self.page.locator('#entry-book-search').tap()
+        expect(self.page.locator('#entry-book-menu')).to_be_visible()
+        self.assertEqual(sheet_search.input_value(), '')
+        expect(self.page.locator(
+            '#entry-book-menu .editor__songoption--book', has_text='Kejadian')).to_be_visible()
+
     def test_book_option_press_without_click_still_chooses(self):
         # Owner's phone: tapping a book in the open dropdown neither
         # selected it nor closed the menu — its browser spends the first
@@ -299,7 +327,10 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self.page.evaluate(
             "() => document.querySelector('#entry-song-menu')"
             ".contains(document.querySelector('#entry-song-search'))"), False)
-        search.fill('sihol')
+        # filtering happens in the sheet's own search field
+        sheet_search = self.page.locator('#entry-song-menu .editor__picker-sheetsearch')
+        expect(sheet_search).to_be_visible()
+        sheet_search.fill('sihol')
         option = self.page.locator('#entry-song-menu .editor__songoption', has_text='Sihol')
         expect(option).to_be_visible()
         option.tap()

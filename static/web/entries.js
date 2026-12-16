@@ -710,11 +710,54 @@
       var current = options[active];
       if (current) scrollOptionIntoView(current, list);
     }
+    /* Phone sheet search (owner review): the sheet carries its own
+       editable filter while the form field stays intact holding the
+       last pick. Typing in it runs the same query the form field would;
+       picking writes the choice back to the form field as always. */
+    var sheetSearch = null, sheetFocusOnOpen = false;
+    function ensureSheetSearch() {
+      if (sheetSearch) return sheetSearch;
+      sheetSearch = document.createElement('input');
+      sheetSearch.type = 'search';
+      sheetSearch.className = 'editor__songsearch editor__picker-sheetsearch';
+      sheetSearch.placeholder = input.getAttribute('placeholder') || '';
+      sheetSearch.setAttribute('aria-label', 'Search options');
+      sheetSearch.setAttribute('autocomplete', 'off');
+      sheetSearch.addEventListener('input', function () {
+        window.clearTimeout(sheetSearch.dataset.comboTimer);
+        sheetSearch.dataset.comboTimer = window.setTimeout(function () {
+          config.query(sheetSearch.value.trim(), refresh, showMenu);
+        }, 140);
+      });
+      sheetSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          active = Math.max(0, Math.min(options.length - 1,
+            active + (event.key === 'ArrowDown' ? 1 : -1)));
+          markActive();
+        } else if (event.key === 'Enter' && active >= 0 && options[active]) {
+          event.preventDefault();
+          config.choose(options[active]);
+        } else if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          hideMenu();
+        }
+      });
+      sheetSearch.addEventListener('click', function (event) { event.stopPropagation(); });
+      menu.insertBefore(sheetSearch, menu.firstChild);
+      return sheetSearch;
+    }
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
       if (config.scope) closeMenus(config.scope, true);
+      var sheet = ensureSheetSearch();
       openMenu(menu);
       input.setAttribute('aria-expanded', 'true');
+      if (sheetFocusOnOpen) {
+        sheetFocusOnOpen = false;
+        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+      }
     }
     function hideMenu() {
       closeMenu(menu, false);
@@ -742,19 +785,31 @@
       window.setTimeout(function () {
         if (document.activeElement === input) input.select();
       }, 0);
+      sheetFocusOnOpen = true;
+      if (sheetSearch) sheetSearch.value = '';
       runQuery(false);
     });
     /* Opening the form leaves this field focused — the dialog takes the first
        control — so the first click produces no focus event and the menu stayed
        shut until the operator typed. Clicking is what they do; open on it too. */
-    input.addEventListener('click', function () { runQuery(false); });
+    input.addEventListener('click', function () {
+      sheetFocusOnOpen = true;
+      if (sheetSearch) sheetSearch.value = '';
+      runQuery(false);
+    });
     input.addEventListener('input', function () {
+      if (sheetSearch) sheetSearch.value = input.value;
       window.clearTimeout(input.dataset.comboTimer);
       input.dataset.comboTimer = window.setTimeout(function () { runQuery(true); }, 140);
     });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        if (menu.hidden) { runQuery(false); return; }
+        if (menu.hidden) {
+          sheetFocusOnOpen = true;
+          if (sheetSearch) sheetSearch.value = '';
+          runQuery(false);
+          return;
+        }
         event.preventDefault();
         active = Math.max(0, Math.min(options.length - 1,
           active + (event.key === 'ArrowDown' ? 1 : -1)));
@@ -1529,15 +1584,57 @@
       });
       if (options[active]) scrollOptionIntoView(options[active], list);
     }
+    /* Phone sheet search (owner review), as on the book combo: the sheet
+       filters from its own field; the form field keeps the last pick. */
+    var sheetSearch = null, sheetFocusOnOpen = false, wantedQuery = '';
+    function ensureSheetSearch() {
+      if (sheetSearch) return sheetSearch;
+      sheetSearch = document.createElement('input');
+      sheetSearch.type = 'search';
+      sheetSearch.className = 'editor__songsearch editor__picker-sheetsearch';
+      sheetSearch.placeholder = search.getAttribute('placeholder') || '';
+      sheetSearch.setAttribute('aria-label', 'Search options');
+      sheetSearch.setAttribute('autocomplete', 'off');
+      sheetSearch.addEventListener('input', function () {
+        window.clearTimeout(sheetSearch.dataset.timer);
+        sheetSearch.dataset.timer = window.setTimeout(function () {
+          find(sheetSearch.value.trim());
+        }, 140);
+      });
+      sheetSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          active = Math.max(0, Math.min(options.length - 1,
+            active + (event.key === 'ArrowDown' ? 1 : -1)));
+          markActive();
+        } else if (event.key === 'Enter' && active >= 0 && options[active]) {
+          event.preventDefault();
+          choose(options[active]);
+        } else if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          hideMenu();
+        }
+      });
+      sheetSearch.addEventListener('click', function (event) { event.stopPropagation(); });
+      menu.insertBefore(sheetSearch, menu.firstChild);
+      return sheetSearch;
+    }
     function showMenu() {
+      var sheet = ensureSheetSearch();
       openMenu(menu);
       search.setAttribute('aria-expanded', 'true');
+      if (sheetFocusOnOpen) {
+        sheetFocusOnOpen = false;
+        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+      }
     }
     function hideMenu() {
       closeMenu(menu, false);
       search.setAttribute('aria-expanded', 'false');
     }
     function find(query) {
+      wantedQuery = query;
       return fetch((modal.dataset.entrySongsUrl || '/editor/entry/songs/')
                    + '?q=' + encodeURIComponent(query), { credentials: 'same-origin' })
         .then(function (response) {
@@ -1546,7 +1643,7 @@
         })
         .then(function (html) {
           /* A slow answer must not overwrite a newer one. */
-          if (query !== (search.value || '').trim()) return;
+          if (query !== wantedQuery) return;
           list.innerHTML = html;
           options = [].slice.call(list.querySelectorAll('[data-song]'));
           active = options.length ? 0 : -1;
@@ -1617,16 +1714,23 @@
       window.setTimeout(function () {
         if (document.activeElement === search) search.select();
       }, 0);
-      if (!list.innerHTML.trim()) find(search.value.trim());
-      else showMenu();
+      sheetFocusOnOpen = true;
+      if (sheetSearch) sheetSearch.value = '';
+      if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
+        find(mqNarrowPicker.matches ? '' : search.value.trim());
+      } else showMenu();
     });
     /* As with the book field, the form can open with the search already focused,
        and then the first click raises no focus event. Click opens the list too. */
     search.addEventListener('click', function () {
-      if (!list.innerHTML.trim()) find(search.value.trim());
-      else showMenu();
+      sheetFocusOnOpen = true;
+      if (sheetSearch) sheetSearch.value = '';
+      if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
+        find(mqNarrowPicker.matches ? '' : search.value.trim());
+      } else showMenu();
     });
     search.addEventListener('input', function () {
+      if (sheetSearch) sheetSearch.value = search.value;
       window.clearTimeout(search.dataset.timer);
       search.dataset.timer = window.setTimeout(function () { find(search.value.trim()); }, 140);
     });

@@ -3271,6 +3271,9 @@ kbd {
 .editor__songsearch:disabled { color: var(--head-ink); cursor: default; }
 .editor__songsearch:disabled:hover { border-color: var(--divider); }
 .editor__songsearch { width: 100%; }
+/* The sheet-local search exists only at phone width (owner review: the
+   form field stays intact holding the last pick, this one filters). */
+.editor__picker-sheetsearch { display: none; }
 /* The song results keep the product's fixed, viewport-capped menu (spec 040), but the
    anchor is the live search field and the cap is the window, not the dialog. */
 .editor__verse-panel {
@@ -4601,6 +4604,7 @@ li.gkps-pending-row [data-editor-delete] {
     padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   }
   .editor__picker-options { flex: 1; min-height: 0; }
+  .editor__picker-menu .editor__picker-sheetsearch { display: block; flex: none; }
   .editor__picker-menu .editor__picker-option,
   .editor__picker-menu .editor__songoption { min-height: 48px; }
   /* Book names centre in their 48px rows (owner review): baseline
