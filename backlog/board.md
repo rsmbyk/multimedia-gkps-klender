@@ -48,7 +48,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-325](./items/ITEM-325-hymn-verse-lyric-editing.md) | Edit hymn-book verse lyrics when signed in to settings | A valid `/settings/` owner session unlocks lyric-only editing of hymn verses on their reading page (existing modal, no add/delete/reorder), and the songs API refuses every hymn-corpus write for everyone | feat | P1 | M | [303](../specs/303-hymn-verse-lyric-editing/spec.md) | 2026-12-16 |
 
 ## Ready
 
@@ -59,6 +58,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-325](./items/ITEM-325-hymn-verse-lyric-editing.md) | Edit hymn-book verse lyrics when signed in to settings | A valid `/settings/` owner session unlocks lyric-only editing of hymn verses on their reading page (existing modal, no add/delete/reorder), and the songs API refuses every hymn-corpus write for everyone | feat | P1 | M | [303](../specs/303-hymn-verse-lyric-editing/spec.md) | [#764](https://github.com/rsmbyk/multimedia-gkps-klender/pull/764) | 2026-12-16 |
 
 ## Done
 
