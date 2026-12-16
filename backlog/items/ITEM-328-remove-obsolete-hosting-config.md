@@ -1,6 +1,6 @@
 ---
 id: ITEM-328
-status: in-review
+status: done
 title: 'Remove obsolete Vercel/Render deployment config and target cleanup at Railway'
 type: chore
 priority: P2
@@ -11,8 +11,8 @@ spec:
 branch: chore/cleanup-obsolete-hosting
 pr: 966
 issue: 967
-closed_at:
-closed_reason:
+closed_at: 2026-12-16
+closed_reason: merged into develop (PR #966)
 bump: none
 release_version:
 ---
