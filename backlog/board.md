@@ -59,6 +59,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-328](./items/ITEM-328-remove-obsolete-hosting-config.md) | Remove obsolete Vercel/Render deployment config | Delete the dead Vercel/Render deployment config, keep the daily R2 cleanup on Railway, and align current docs | chore | P2 | S | — | #966 | 2026-12-16 |
 
 ## Done
 
