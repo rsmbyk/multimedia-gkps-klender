@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-15
-**slices**: `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-16
+**slices**: `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1435,7 +1435,19 @@ live verses SHALL draw no after-the-last-verse row; its single add control sits 
 invitation that names the state. That invitation SHALL occupy the same quarter-band of the reading
 area as an empty Tata Ibadah's, so the two invitation titles share a vertical band (within 1px at
 1440×900 and 900×700). With a single verse the grip SHALL render disabled — one verse has nowhere to
-move. A hymn song's page and a restricted reader's page SHALL render none.
+move. A hymn song's page and a restricted reader's page SHALL render none, with one exception: while
+a valid `/settings/` owner session (`app-settings/R2`) exists in the browser, a hymn song's page SHALL
+render the per-verse edit control and only that control — no grip, no *Add verse*, no empty invitation
+— opening the same *Edit verse n* modal for the lyric alone, with no delete control. That save SHALL
+change `lyric` only (verse number and order never move), under the ordinary save's blank-refusal,
+no-op and version/activity rules; every add, delete and reorder verb, the verse create form and the
+modal's delete control SHALL refuse or exclude hymn songs for every caller, owner included, and
+without a valid owner session a hymn page, modal and save SHALL behave exactly as they did before
+spec 303 (anonymous, ordinary Django login, and expired owner sessions alike). The songs REST API
+SHALL refuse (403, no row change, no activity row) every write that creates, updates or deletes a
+hymn-book verse, updates or deletes a hymn song, creates a song in a hymn book, updates or deletes a
+hymn book, or creates or changes `is_hymn_book` — for every caller, owner included; API reads and
+ordinary-book writes SHALL be unchanged.
 A verse that any service entry references SHALL NOT be deletable. Entries name verses by ID and display
 the current numbers; reordering renumbers live rows 1…n and never moves a reference. Reordering is
 pointer-only drag: grabbing a grip collapses verses to 44px one-line rows for the gesture, a ghost copy
@@ -1482,10 +1494,18 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 - THEN the edit control works and the grip renders disabled
 
 #### Scenario: hymn and restricted pages
-- WHEN the page is a hymn song's or editing is restricted
+- WHEN the page is a hymn song's with no valid owner session, or editing is restricted
 - THEN no verse control is drawn and every endpoint refuses the write
 
+#### Scenario: the owner's hymn lyric edit
+- WHEN a valid owner session exists and the owner saves changed, non-blank words from a hymn verse's *Edit verse n* modal
+- THEN only that lyric changes — number, order and song identity are unchanged — the versions bump and one `song_verse` edit activity row is written; a blank save answers 400 and an unchanged save is a no-op, each with no log row
+- WHEN the owner session has expired, or any caller attempts a hymn verse add, delete or reorder, or any hymn-corpus write through the songs API
+- THEN the write is refused (web 403 / API 403) with no row change and no activity row
+
 **Modified by spec 296 (2026-12-15)**: at ≤720px the grip and edit controls are not drawn — tapping the verse opens its editor and holding it runs the same reorder gesture (R90); the hover/focus painting and keyboard grip behaviour above still govern wider windows. The empty-song invitation likewise centres vertically in the stage at phone width instead of the quarter band.
+
+**Modified by spec 303 (2026-12-16)**: the owner-session lyric exception and the songs-API hymn-write refusals above (previously: "no verse control is drawn and every endpoint refuses the write" for every hymn caller; the API accepted hymn writes unauthenticated).
 
 ### R41 — Sidebar records are deleted through a confirmed, guarded action
 
@@ -3112,11 +3132,13 @@ At ≤720px the books drawer SHALL draw no collapse/mini control; the chapter dr
 
 ### R90 — Song verses on phone: tap edits, hold reorders
 
-At ≤720px a verse row on an editable ordinary song SHALL draw no grip/edit gutter buttons and keep its number painted; tapping the verse SHALL open its edit modal; holding it SHALL run the existing reorder gesture (compact collapse, ghost, single write on drop, renumbering) from the row itself. A hymn or read-only song's verses SHALL stay inert, a single verse SHALL NOT reorder, and a hold released without movement SHALL open nothing. Above 720px the grip, pencil, and keyboard reorder are unchanged. (spec 296)
+At ≤720px a verse row on an editable ordinary song SHALL draw no grip/edit gutter buttons and keep its number painted; tapping the verse SHALL open its edit modal; holding it SHALL run the existing reorder gesture (compact collapse, ghost, single write on drop, renumbering) from the row itself. A hymn song's verses SHALL stay inert — except that under a valid owner session (R40) tapping a hymn verse SHALL open its lyric-only edit modal and holding it SHALL NOT reorder — and a read-only ordinary song's verses SHALL stay inert; a single verse SHALL NOT reorder, and a hold released without movement SHALL open nothing. Above 720px the grip, pencil, and keyboard reorder are unchanged. (spec 296; hymn-owner tap modified by spec 303)
 
 #### Scenario: reorder by hold
 - WHEN a verse is held and dragged above another at 390px
 - THEN the order writes once on release and the verses renumber, as a grip drag does today
+
+**Modified by spec 303 (2026-12-16)**: under a valid owner session a hymn verse tap opens the lyric-only modal (R40) at phone width too; the hold-reorder gesture still never applies to hymn verses.
 
 ### R91 — The Tata Ibadah stage on phone: tap-to-sheet entries, explicit add rows
 

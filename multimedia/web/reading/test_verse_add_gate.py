@@ -1,8 +1,13 @@
 """The song page draws one Add verse control, in the header while verses exist (spec 224, 231)."""
+import time
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from multimedia.app_settings import totp as settings_totp
 from multimedia.songs import models as songs
+
+SETTINGS_TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
@@ -69,3 +74,57 @@ class EmptySongAddControlTests(TestCase):
         header = self.header(self.hymn)
         self.assertNotIn('data-add-verse', header)
         self.assertIn('data-project-goto', header)
+
+
+@override_settings(
+    STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
+    APP_SETTINGS_TOTP_SECRET=SETTINGS_TOTP_SECRET)
+class HymnOwnerSongPageTests(TestCase):
+    """Spec 303: the owner session opens a pencil-only hymn song page and
+    the lyric-only modal; without it the hymn page stays locked."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.book = songs.Book.objects.create(
+            name='Kidung Owner Page', short_name='KO', is_hymn_book=True)
+        cls.song = songs.Song.objects.create(
+            book=cls.book, number=7, title='Owner Page Hymn')
+        cls.verse = songs.Verse.objects.create(
+            song=cls.song, number=1, lyric='owner page stanza')
+
+    def _sign_in_owner(self):
+        code = settings_totp.totp_code(SETTINGS_TOTP_SECRET, at_time=time.time())
+        resp = self.client.post('/settings/', {'mode': 'totp', 'code': code})
+        self.assertEqual(resp.status_code, 302)
+
+    def test_owner_session_draws_pencil_only_on_hymn_song_page(self):
+        self._sign_in_owner()
+        resp = self.client.get(reverse('web-song', args=[self.song.pk]))
+        self.assertTrue(resp.context['can_edit_hymn_lyrics'])
+        self.assertFalse(resp.context['can_edit_verses'])
+        html = resp.content.decode()
+        self.assertIn(f'data-verse-edit="{self.verse.pk}"', html)
+        self.assertNotIn('v__grip', html)
+        self.assertNotIn('data-add-verse', html)
+
+    def test_anonymous_hymn_song_page_stays_locked(self):
+        resp = self.client.get(reverse('web-song', args=[self.song.pk]))
+        self.assertFalse(resp.context['can_edit_hymn_lyrics'])
+        html = resp.content.decode()
+        self.assertNotIn('data-verse-edit', html)
+        self.assertNotIn('v__grip', html)
+
+    def test_owner_modal_renders_lyric_only_for_hymn_verse(self):
+        self._sign_in_owner()
+        resp = self.client.get(reverse(
+            'web-editor-edit', kwargs={'kind': 'verse', 'pk': self.verse.pk}))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+        self.assertIn('owner page stanza', html)
+        self.assertNotIn('Delete verse', html)
+        self.assertTrue(resp.context['lyric_only'])
+
+    def test_anonymous_modal_for_hymn_verse_is_not_editable(self):
+        resp = self.client.get(reverse(
+            'web-editor-edit', kwargs={'kind': 'verse', 'pk': self.verse.pk}))
+        self.assertEqual(resp.status_code, 404)
