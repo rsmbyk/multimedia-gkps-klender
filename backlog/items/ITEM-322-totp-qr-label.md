@@ -1,6 +1,6 @@
 ---
 id: ITEM-322
-status: in-progress
+status: in-review
 title: 'Remove settings suffix from TOTP authenticator label'
 type: fix
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-15
 updated: 2026-12-16
 spec: specs/300-totp-qr-label
 branch: fix/300-totp-qr-label
-pr:
+pr: 758
 issue: 757
 closed_at:
 closed_reason:
