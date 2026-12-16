@@ -634,6 +634,7 @@
     syncBibleSidebar();
     syncRailTranslationLabels();
     syncVisibleBibleTitle();
+    syncTopbarIdentity();
   }
   function bindLangLinks() {
     if (!stage.dataset.langLinksBound) {
@@ -1150,6 +1151,30 @@
   if (!songSortBtn.hidden) syncSortBtn();
 
   /* ---------- state machine: closed <-> open <-> mini ---------- */
+  /* Browser Back unwinds the drawer stack one level at a time instead of
+     leaving the page (owner request): each level (rail menu, section
+     panel, chapters) pushes its own sentinel history entry when it opens
+     at overlay widths, and the popstate handler spends the top entry on
+     closing only that level. Closing a level by its own controls pops
+     its sentinel (drawerPopExpected swallows the resulting popstate); a
+     navigation's own history write supersedes the whole stack. Levels a
+     swap opens are tracked without an entry while the swap runs
+     (drawerNavSuppressed) and armed when it lands; a level a swap closes
+     strands its entry above the stack (drawerInertTop), and the handler
+     spends that stranded pop on the topmost open level. Armed only once
+     the shell's base entry exists (drawerHistoryReady). */
+  var drawerPrevOpen = {rail: false, panel: false, chapters: false};
+  var drawerStack = [];        /* {level, url, armed}, bottom -> top */
+  var drawerPopExpected = 0;   /* our own sentinel pops in flight */
+  var drawerInertTop = 0;      /* sentinel entries stranded above the stack top by a swap */
+  var drawerInertUrl = null;
+  var drawerNavSuppressed = false;
+  var drawerHistoryReady = false;
+  function closeDrawerLevel(level) {
+    if (level === 'chapters') closeChapters(true);
+    else if (level === 'panel') closePanel();
+    else if (level === 'rail') closeRail();
+  }
   function syncSearchBtn() {
     var sidebarOpen = root.dataset.nav !== 'closed' || root.dataset.ch !== 'closed';
     if (root.dataset.read === 'on' || sidebarOpen) railSearch.removeAttribute('aria-current');
@@ -1173,6 +1198,51 @@
     /* One control for the whole stack, and one attribute that tells the
        stylesheet to hold the page still behind it (spec 138). */
     var anyDrawerOpen = root.dataset.rail === 'open' || sectionOpen;
+    var drawerNow = {
+      rail: root.dataset.rail === 'open',
+      panel: panelOpen,
+      chapters: root.dataset.ch === 'open'
+    };
+    if (drawerHistoryReady && mqOverlay.matches) {
+      var drawerOrder = ['rail', 'panel', 'chapters'];
+      var di, closeLevel, openLevel;
+      /* closes first, top level first: each pops its own sentinel */
+      for (di = drawerOrder.length - 1; di >= 0; di--) {
+        closeLevel = drawerOrder[di];
+        if (drawerPrevOpen[closeLevel] && !drawerNow[closeLevel]) {
+          for (var ci = drawerStack.length - 1; ci >= 0; ci--) {
+            if (drawerStack[ci].level === closeLevel) {
+              var removed = drawerStack.splice(ci, 1)[0];
+              if (removed.armed && ci === drawerStack.length) {
+                if (drawerNavSuppressed) {
+                  drawerInertTop++;
+                  drawerInertUrl = removed.url;
+                } else {
+                  drawerPopExpected++;
+                  history.back();
+                }
+              }
+              break;
+            }
+          }
+        }
+      }
+      /* opens, bottom level first: rail under panel under chapters */
+      for (di = 0; di < drawerOrder.length; di++) {
+        openLevel = drawerOrder[di];
+        if (!drawerPrevOpen[openLevel] && drawerNow[openLevel]
+            && !drawerStack.some(function (e) { return e.level === openLevel; })) {
+          var armed = !drawerNavSuppressed;
+          drawerStack.push({level: openLevel, armed: armed,
+                            url: location.pathname + location.search});
+          if (armed) {
+            history.pushState({gkps: true, gkpsDrawer: true, drawerLevel: openLevel,
+                               url: location.pathname + location.search}, '', location.href);
+          }
+        }
+      }
+    }
+    drawerPrevOpen = drawerNow;
     if (drawerControl) {
       drawerControl.dataset.glyph = anyDrawerOpen ? 'close' : 'menu';
       drawerControl.setAttribute('aria-expanded', String(anyDrawerOpen));
@@ -1188,6 +1258,7 @@
     hideTileTip();
     updateInds();
     syncSearchBtn();
+    syncTopbarIdentity();
   }
 
   function updateInds() {
@@ -1356,19 +1427,36 @@
   if (drawerBackdrop) {
     drawerBackdrop.addEventListener('click', closeEverything);
   }
-  window.addEventListener('resize', function () {
+  /* Crossing-triggered, not every resize (spec 296 review): a height-only
+     resize — the software keyboard opening over a focused filter — must not
+     close the drawer it just opened. */
+  function onOverlayChange(event) {
     /* above the overlay width the menu has no drawer to be in */
-    if (!mqOverlay.matches && root.dataset.rail === 'open') closeRail();
+    if (!event.matches && root.dataset.rail === 'open') closeRail();
+  }
+  function onNarrowChange(event) {
     /* entering the phone width: the open columns become a drawer over the
        page, so the shell arrives on the page with nothing over it */
-    if (mqNarrow.matches && (root.dataset.nav !== 'closed' || root.dataset.ch === 'open'
-        || root.dataset.rail === 'open')) {
+    if (!event.matches) return;
+    if (root.dataset.nav !== 'closed' || root.dataset.ch === 'open'
+        || root.dataset.rail === 'open') {
       root.dataset.rail = 'closed';
       root.dataset.nav = 'closed';
       root.dataset.ch = 'closed';
       syncState();
     }
-  });
+  }
+  if (mqOverlay.addEventListener) {
+    mqOverlay.addEventListener('change', onOverlayChange);
+    mqNarrow.addEventListener('change', onNarrowChange);
+  } else {
+    var wasOverlay = mqOverlay.matches, wasNarrow = mqNarrow.matches;
+    window.addEventListener('resize', function () {
+      var overlayNow = mqOverlay.matches, narrowNow = mqNarrow.matches;
+      if (overlayNow !== wasOverlay) { onOverlayChange({matches: overlayNow}); wasOverlay = overlayNow; }
+      if (narrowNow !== wasNarrow) { onNarrowChange({matches: narrowNow}); wasNarrow = narrowNow; }
+    });
+  }
 
   panelCollapse.addEventListener('click', function () {
     if (activeSection === 'alkitab') {
@@ -1894,6 +1982,10 @@
         && opts.source.getAttribute('aria-disabled') === 'true') {
       return Promise.resolve(false);
     }
+    /* The swap inside applyPage runs syncState with the drawer opening or
+       closing as a side effect; that must not arm/pop the Back sentinel —
+       this navigation's own history write supersedes it instead. */
+    drawerNavSuppressed = true;
     if (!opts.historyTraversal) saveSearchSnapshot();
 
     activeFetches.slice().forEach(function (fetch) {
@@ -1933,6 +2025,20 @@
     function finish(success) {
       if (record.done) return;
       record.done = true;
+      drawerNavSuppressed = false;
+      /* Levels the swap opened were tracked without sentinel entries;
+         arm them now that the arrived page is the current entry. A
+         history traversal must not push (it would truncate Forward). */
+      if (!opts.skipHistory && !opts.historyTraversal) {
+        drawerStack.forEach(function (entry) {
+          if (!entry.armed && drawerPrevOpen[entry.level]) {
+            entry.armed = true;
+            entry.url = location.pathname + location.search;
+            history.pushState({gkps: true, gkpsDrawer: true, drawerLevel: entry.level,
+                               url: entry.url}, '', location.href);
+          }
+        });
+      }
       unlockItem(record.source);
       clearBars(record.bars);
       clearStageFor(record);
@@ -2301,17 +2407,30 @@
     if (fresh.home === 'results') railSearch.setAttribute('href', url);
     document.title = doc.title;
     syncVisibleBibleTitle();
+    /* Only a write that actually lands supersedes the drawer sentinels:
+       Back from the arrived page then goes to the page before the drawer,
+       never to a sentinel. Kinds that write nothing (rail switches,
+       bible-book, sync) keep the stack — levels their swap opened are
+       tracked in it and armed when the navigation finishes. */
+    var drawerClearStack = function () {
+      drawerStack = [];
+      drawerInertTop = 0;
+      drawerInertUrl = null;
+    };
     if (opts.replaceUrl) {
       history.replaceState({gkps: true, url: url, kind: kind}, '', url);
+      drawerClearStack();
     } else if (!opts.skipHistory) {
       var pushes = ['chapter', 'song', 'service', 'result', 'search', 'results',
                     'media-library'];
       if (pushes.indexOf(kind) !== -1) {
         history.pushState({gkps: true, url: url, kind: kind,
           searchId: fresh.home === 'results' ? searchId() : null}, '', url);
+        drawerClearStack();
       } else if (kind === 'more') {
         history.replaceState({gkps: true, url: url, kind: 'search',
           searchId: history.state && history.state.searchId || searchId()}, '', url);
+        drawerClearStack();
       }
     }
     if (fresh.home === 'results' && (kind === 'search' || kind === 'results')
@@ -2665,6 +2784,433 @@
   }
   retireOfflineLibrary();
 
+  /* ---------- the backdrop sheet + hold (spec 296) ------------------------
+     One bottom sheet for phone row actions. A hold (500 ms, coarse pointers
+     only) arms it; meaningful movement cancels into scroll, and the release
+     after a fired hold never also triggers the row's tap. Actions run the
+     row's own existing buttons, so editor/delete/preview flows are reused. */
+  var sheetEl = document.getElementById('actionSheet');
+  var sheetTitleEl = document.getElementById('sheetTitle');
+  var sheetSubEl = document.getElementById('sheetSub');
+  var sheetActionsEl = document.getElementById('sheetActions');
+  var mqCoarse = window.matchMedia('(pointer: coarse)');
+  var sheetOpener = null;
+  var suppressNextClick = false;
+  var suppressTimer = null;
+  function armClickSuppression(ms) {
+    suppressNextClick = true;
+    if (suppressTimer) clearTimeout(suppressTimer);
+    /* The events being swallowed follow their pointerup within a frame or
+       two — or, on the owner's phone, after a synthesized-click delay of
+       a few hundred ms. Time-boxing matters: if a browser eats them
+       outright (the first-click-after-dialog behaviour), an unbounded
+       flag stays armed and swallows the user's next deliberate tap. A
+       fresh pointerdown also disarms (see the document handler below), so
+       a longer window here only ever eats synthesized events. */
+    suppressTimer = setTimeout(function () { suppressNextClick = false; },
+                               typeof ms === 'number' ? ms : 250);
+  }
+
+  /* Animated close (owner review): play the exit motion, then close for
+     real. The token invalidates a pending exit if the sheet reopens
+     mid-close; reduced-motion users get the instant close. */
+  var sheetCloseToken = 0;
+  var sheetReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function closeSheet() {
+    if (!sheetEl || !sheetEl.open) return;
+    if (sheetReducedMotion.matches || sheetEl.classList.contains('closing')) {
+      if (sheetReducedMotion.matches) sheetEl.close();
+      return;
+    }
+    sheetEl.classList.add('closing');
+    var token = ++sheetCloseToken;
+    setTimeout(function () {
+      if (token !== sheetCloseToken) return;
+      sheetEl.classList.remove('closing');
+      if (sheetEl.open) sheetEl.close();
+    }, 200);
+  }
+  function openSheet(spec) {
+    if (!sheetEl || !spec) return;
+    sheetCloseToken++;
+    sheetEl.classList.remove('closing');
+    sheetTitleEl.textContent = spec.title || '';
+    if (spec.sub) { sheetSubEl.textContent = spec.sub; sheetSubEl.hidden = false; }
+    else sheetSubEl.hidden = true;
+    sheetActionsEl.textContent = '';
+    (spec.actions || []).forEach(function (action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sheet__action' + (action.danger ? ' sheet__action--danger' : '');
+      btn.setAttribute('data-sheet-action', action.kind || '');
+      if (action.disabled) btn.disabled = true;
+      if (action.iconSvg) btn.innerHTML = action.iconSvg;
+      var label = document.createElement('span');
+      label.textContent = action.label;
+      btn.appendChild(label);
+      var firedAction = false;
+      function fireAction() {
+        if (firedAction || btn.disabled) return;
+        firedAction = true;
+        /* A deliberate press supersedes any pending release-click
+           suppression: run() clicks a source button, and the capture-phase
+           swallow would otherwise eat that synthetic click too. */
+        suppressNextClick = false;
+        if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
+        var run = action.run;
+        closeSheet();
+        if (run) run();
+      }
+      btn.addEventListener('click', fireAction);
+      btn._fireAction = fireAction;
+      /* Some mobile browsers spend the first tap after a modal dialog
+         opens on dialog focus and deliver no click for it — the same
+         behaviour behind the backdrop needing two taps. A clean touch
+         press (down and up on this button, without scrolling) fires the
+         action on the press itself; firedAction makes the click that
+         follows a normally delivered tap a no-op. Mouse and keyboard
+         activation keep the plain click path. */
+      var pressX = 0, pressY = 0, pressed = false;
+      btn.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse') return;
+        /* Cancel the gesture's compatibility mouse events at the source:
+           the press itself (pointerup) is the trigger, and a synthesized
+           click dispatched after the sheet closes would otherwise be
+           hit-tested against whatever now sits under the finger — entry
+           editors could be raced or closed by it on the owner's phone. */
+        event.preventDefault();
+        pressed = true;
+        pressX = event.clientX;
+        pressY = event.clientY;
+      });
+      btn.addEventListener('pointermove', function (event) {
+        if (pressed && (Math.abs(event.clientX - pressX) > 10 ||
+                        Math.abs(event.clientY - pressY) > 10)) pressed = false;
+      });
+      btn.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressed) return;
+        pressed = false;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        fireAction();
+        /* The synthesized mouse sequence for this tap is dispatched after
+           the press — on the owner's phone slowly enough that an editor
+           opened by run() is already on top when its click lands on the
+           editor backdrop and closes it. Swallow that sequence (armed
+           after run()'s own synthetic click has passed); a deliberate
+           next press clears the arm. */
+        armClickSuppression(1000);
+      });
+      btn.addEventListener('pointercancel', function () { pressed = false; });
+      sheetActionsEl.appendChild(btn);
+    });
+    sheetOpener = spec.opener || null;
+    if (!sheetEl.open) sheetEl.showModal();
+    var first = sheetActionsEl.querySelector('.sheet__action:not(:disabled)');
+    if (first) first.focus();
+  }
+  if (sheetEl) {
+    sheetEl.addEventListener('click', function (event) {
+      if (event.target === sheetEl) closeSheet();
+    });
+    /* Some mobile browsers spend the first backdrop tap on dialog focus and
+       deliver no click; a clean press (down+up both on the backdrop itself)
+       closes on that first tap regardless (owner device review). */
+    var sheetPressOnBackdrop = false;
+    var sheetPressBtn = null, sheetPressX = 0, sheetPressY = 0;
+    sheetEl.addEventListener('pointerdown', function (event) {
+      sheetPressOnBackdrop = event.target === sheetEl;
+      if (sheetPressOnBackdrop) {
+        /* Cancel this gesture's compatibility mouse events: closing on
+           pointerup would otherwise let the browser hit-test the
+           synthesized mousedown/click against the control the backdrop
+           covered — its pressed wash showed, and its click could fire
+           (owner's phone). The pointerup handler below still closes. */
+        event.preventDefault();
+        sheetPressBtn = null;
+      } else {
+        sheetPressBtn = (event.target.closest &&
+          event.target.closest('[data-sheet-action]')) || null;
+        sheetPressX = event.clientX;
+        sheetPressY = event.clientY;
+      }
+    });
+    sheetEl.addEventListener('pointermove', function (event) {
+      if (sheetPressBtn && (Math.abs(event.clientX - sheetPressX) > 10 ||
+                            Math.abs(event.clientY - sheetPressY) > 10)) {
+        sheetPressBtn = null;  /* scrolling the sheet, not pressing */
+      }
+    });
+    /* Touch cancellation for backdrop presses: some browsers ignore a
+       canceled pointerdown yet still synthesize the compat mouse sequence
+       after the dialog closes, hit-testing it against the covered control
+       (its pressed wash showed on the owner's phone). Canceling the touch
+       events themselves stops that synthesis at the source. */
+    ['touchstart', 'touchend'].forEach(function (name) {
+      sheetEl.addEventListener(name, function (event) {
+        if (event.target === sheetEl) event.preventDefault();
+      }, {passive: false});
+    });
+    sheetEl.addEventListener('pointerup', function (event) {
+      if (sheetPressOnBackdrop && event.target === sheetEl) {
+        /* Belt and braces for browsers that synthesize the click anyway:
+           arm the time-boxed swallow so it is eaten, not delivered below.
+           A fresh pointerdown clears it (see the document handler). The
+           close itself defers to the next frame: compat events for this
+           tap are hit-tested right after pointerup, and while the dialog
+           is still open they land on it instead of the covered control.
+           A delivered click closes sooner via the click handler above;
+           this covers the click the browser spends on dialog focus. */
+        armClickSuppression(1000);
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function () { closeSheet(); });
+        } else {
+          closeSheet();
+        }
+        setTimeout(function () { closeSheet(); }, 120);
+      } else if (sheetPressBtn && event.pointerType !== 'mouse') {
+        /* Fallback for browsers that retarget the release to the dialog
+           when it closes mid-press: resolve the button at the lift point
+           and fire it if it is the one that was pressed. The button's own
+           pointerup handler normally beats this; the once-only guard in
+           fireAction makes a second arrival harmless. */
+        var btn = event.target.closest &&
+          event.target.closest('[data-sheet-action]');
+        if (!btn) {
+          var atPoint = document.elementFromPoint(event.clientX, event.clientY);
+          btn = atPoint && atPoint.closest &&
+            atPoint.closest('[data-sheet-action]');
+        }
+        if (btn === sheetPressBtn && btn._fireAction) {
+          btn._fireAction();
+          armClickSuppression(1000);  /* as in the button's own pointerup */
+        }
+      }
+      sheetPressOnBackdrop = false;
+      sheetPressBtn = null;
+    });
+    sheetEl.addEventListener('pointercancel', function () {
+      sheetPressOnBackdrop = false;
+      sheetPressBtn = null;
+    });
+    sheetEl.addEventListener('cancel', function (event) {
+      /* Route Escape through the animated close instead of the native one. */
+      event.preventDefault();
+      closeSheet();
+    });
+    sheetEl.addEventListener('close', function () {
+      sheetCloseToken++;
+      sheetEl.classList.remove('closing');
+      var opener = sheetOpener;
+      sheetOpener = null;
+      if (!opener || !opener.isConnected || !opener.focus) return;
+      /* The browser restores pre-dialog focus around the close event; deferring
+         one frame makes the return to the row the last focus move. */
+      window.requestAnimationFrame(function () {
+        try { opener.focus({preventScroll: true}); } catch (err) { opener.focus(); }
+      });
+    });
+  }
+  /* While armed, swallow synthesized mouse sequences in capture.
+     Swallowing the mousedown is what stops the pressed wash on whatever
+     now sits under the finger after a dialog closes mid-gesture. The arm
+     is not spent by the first synthesized click: on the owner's phone
+     that click can arrive late, after an editor it raced is already open,
+     so the arm lives until expiry or the next deliberate press
+     (pointerdown handler below). */
+  ['mousedown', 'mouseup', 'click'].forEach(function (name) {
+    document.addEventListener(name, function (event) {
+      if (!suppressNextClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+  });
+  /* A fresh press is always deliberate: clear any armed swallow when one
+     lands, so it can only ever eat the pending synthesized click from the
+     gesture that armed it (dispatched before any new press), never the
+     tap the user actually means next. */
+  document.addEventListener('pointerdown', function () {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
+    }
+  }, true);
+
+  /* resolver(eventTarget) -> sheet spec or null. */
+  function bindHold(container, resolver) {
+    if (!container) return;
+    var timer = null, startX = 0, startY = 0, pendingSpec = null, fired = false;
+    function clear() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      pendingSpec = null;
+      fired = false;
+    }
+    container.addEventListener('pointerdown', function (event) {
+      if (!mqCoarse.matches || event.pointerType === 'mouse') return;
+      var spec = resolver(event.target);
+      if (!spec) return;
+      pendingSpec = spec;
+      fired = false;
+      startX = event.clientX; startY = event.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        fired = true;
+        openSheet(pendingSpec);
+        pendingSpec = null;
+      }, 500);
+    });
+    container.addEventListener('pointermove', function (event) {
+      if (!timer) return;
+      if (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10) clear();
+    });
+    container.addEventListener('pointerup', function () {
+      /* The release click that follows a fired hold is the one to swallow.
+         It may land on the row, the dialog, or a sheet button depending on
+         how the browser retargets it after the modal opens mid-press, so
+         the swallow stays document-global — but time-boxed (see
+         armClickSuppression), and a deliberate sheet-button press clears
+         it before running its action. */
+      if (fired) armClickSuppression();
+      clear();
+    });
+    container.addEventListener('pointercancel', clear);
+    container.addEventListener('contextmenu', function (event) {
+      if (mqCoarse.matches) event.preventDefault();
+    });
+  }
+
+  var SHEET_NOUNS = {songbook: 'songbook', song: 'song', tatib: 'Tata Ibadah', template: 'Tata Ibadah'};
+  function sheetFromRowButtons(target) {
+    var li = target.closest ? target.closest('li') : null;
+    if (!li || li.classList.contains('gkps-pending-row')) return null;
+    var editBtn = li.querySelector(':scope > .row-edit');
+    var deleteBtn = li.querySelector(':scope > .row-delete');
+    if (!editBtn && !deleteBtn) return null;
+    var link = li.querySelector('a.book, a.songrow');
+    var nameEl = li.querySelector('.book__n, .songrow__t');
+    var title = nameEl ? nameEl.textContent.trim() : (link ? link.textContent.trim() : '');
+    var subEl = li.querySelector('.book__s');
+    var sub = subEl ? subEl.textContent.trim() : '';
+    if (!sub && link && link.classList.contains('songrow')) {
+      /* Song rows carry no sub of their own: the sheet subheader is the
+         songbook they live in (owner review) — the active panel row's
+         name, else the list heading after its dash. */
+      var activeBook = document.querySelector(
+        '#panelBody a.book[aria-current="true"] .book__n');
+      if (activeBook) sub = activeBook.textContent.trim();
+      if (!sub) {
+        var chTitleEl = document.getElementById('chTitle');
+        var parts = chTitleEl ? chTitleEl.textContent.split('—') : [];
+        if (parts.length > 1) sub = parts.slice(1).join('—').trim();
+      }
+    }
+    var actions = [];
+    function btnIcon(btn) {
+      var svg = btn && btn.querySelector('svg');
+      return svg ? svg.outerHTML : '';
+    }
+    if (editBtn) {
+      var kind = editBtn.getAttribute('data-editor-open') || '';
+      actions.push({
+        kind: 'edit', label: 'Edit ' + (SHEET_NOUNS[kind] || 'item'), iconSvg: btnIcon(editBtn),
+        run: function () { editBtn.click(); }
+      });
+    }
+    if (deleteBtn) {
+      var dkind = deleteBtn.getAttribute('data-editor-delete') || '';
+      actions.push({
+        kind: 'delete', danger: true, label: 'Delete ' + (SHEET_NOUNS[dkind] || 'item'),
+        iconSvg: btnIcon(deleteBtn),
+        run: function () { deleteBtn.click(); }
+      });
+    }
+    return {title: title, sub: sub, actions: actions,
+            opener: link || li};
+  }
+  bindHold(panelBody, sheetFromRowButtons);
+  bindHold(chList, sheetFromRowButtons);
+  window.gkpsSheet = {open: openSheet, close: closeSheet, bindHold: bindHold,
+                      suppressClick: armClickSuppression,
+                      clearSuppression: function () {
+                        suppressNextClick = false;
+                        if (suppressTimer) { clearTimeout(suppressTimer); suppressTimer = null; }
+                      }};
+
+  /* ---------- toolbar identity (spec 296, US1) ----------------------------
+     At phone width the reading identity lives in the top toolbar: the
+     name/sub text is copied and the translation code button is labelled.
+     The Use template button stays in the stage head (owner review): it is
+     the template page's one action, drawn full width there on phone. */
+  var topbarIdEl = document.getElementById('topbarId');
+  var topbarNameEl = document.getElementById('topbarName');
+  var topbarSubEl = document.getElementById('topbarSub');
+  function syncTopbarIdentity() {
+    /* Swaps may replace the topbar subtree; never trust cached references. */
+    topbarIdEl = document.getElementById('topbarId');
+    topbarNameEl = document.getElementById('topbarName');
+    topbarSubEl = document.getElementById('topbarSub');
+    if (!topbarNameEl || !readEl) return;
+    var narrow = mqNarrow.matches;
+    var kind = readEl.getAttribute('data-page-kind') || '';
+    var nameElPage = document.getElementById('readName');
+    var noEl = document.getElementById('readNo');
+    var eyebrowEl = document.getElementById('readEyebrow');
+    var pageName = nameElPage ? nameElPage.textContent.trim() : '';
+    var pageNo = noEl ? noEl.textContent.trim() : '';
+    var eyebrow = eyebrowEl ? eyebrowEl.textContent.trim() : '';
+    var isIdentity = narrow && root.dataset.read === 'on'
+      && (kind === 'bible' || kind === 'song' || kind === 'tatib') && pageName;
+    if (isIdentity) {
+      var header = kind === 'bible' ? (pageName + (pageNo ? ' ' + pageNo : '')) : pageName;
+      var sub = kind === 'bible' ? '' : eyebrow;
+      topbarNameEl.textContent = header;
+      topbarSubEl.textContent = sub;
+      topbarIdEl.hidden = false;
+      root.dataset.topbar = sub ? 'stacked' : 'single';
+    } else {
+      topbarIdEl.hidden = true;
+      delete root.dataset.topbar;
+    }
+    /* The segmented control stays in the stage (hidden at phone width): its
+       click handler only fires inside the stage, so relocating the node
+       would turn an edition switch into a full reload — server-rendered
+       open drawers would flash before the narrow boot-close (review fix). */
+    var lang = readEl.querySelector('.read__lang');
+    /* The toolbar code button (spec 296 review): a plain rail button like
+       the theme toggle, labelled with the current code; tapping it clicks
+       the other edition's anchor in the hidden segmented control. */
+    var codeBtn = document.getElementById('topbarLangBtn');
+    if (lang && codeBtn) {
+      var langParts = [].slice.call(lang.querySelectorAll('[aria-pressed]'));
+      var langActive = langParts.filter(function (n) {
+        return n.getAttribute('aria-pressed') === 'true';
+      })[0];
+      var langOther = langParts.filter(function (n) {
+        return n.getAttribute('aria-pressed') === 'false' && n.getAttribute('aria-disabled') !== 'true';
+      })[0];
+      var showCode = narrow && isIdentity && kind === 'bible' && langActive;
+      codeBtn.hidden = !showCode;
+      if (showCode) {
+        codeBtn.textContent = langActive.textContent.trim();
+        codeBtn.setAttribute('aria-label', langOther
+          ? 'Switch to ' + langOther.textContent.trim() + ' translation'
+          : langActive.textContent.trim() + ' translation');
+      }
+    } else if (codeBtn) {
+      codeBtn.hidden = true;
+    }
+  }
+  if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', syncTopbarIdentity);
+  else if (mqNarrow.addListener) mqNarrow.addListener(syncTopbarIdentity);
+  /* Delegated, not bound to the button node: swaps may replace it. */
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest || !event.target.closest('#topbarLangBtn')) return;
+    var langNow = document.querySelector('.read__lang');
+    var other = langNow && langNow.querySelector('[aria-pressed="false"]:not([aria-disabled="true"])');
+    if (other) other.click();
+  });
+
   /* ---------- init ---------- */
   syncState();
   scheduleIdleCollapse();
@@ -2697,8 +3243,34 @@
     history.replaceState({gkps: true, url: location.pathname + location.search,
       kind: historyKind(location.pathname)}, '', location.href);
   }
+  drawerHistoryReady = true;
   window.addEventListener('popstate', function (event) {
     var state = event.state;
+    if (drawerPopExpected) {
+      /* Our own sentinel pop after a UI close of that level: stay. */
+      drawerPopExpected--;
+      return;
+    }
+    var landedUrl = state && state.gkps ? state.url : location.pathname + location.search;
+    var drawerTop = drawerStack[drawerStack.length - 1];
+    if (drawerTop && landedUrl === drawerTop.url) {
+      /* Back spent a sentinel above this page: close only the last
+         opened level. A stranded inert sentinel spends the same press
+         on the topmost open level beneath it. */
+      drawerStack.pop();
+      if (drawerInertTop) drawerInertTop--;
+      closeDrawerLevel(drawerTop.level);
+      return;
+    }
+    if (!drawerTop && drawerInertTop && landedUrl === drawerInertUrl) {
+      drawerInertTop--;
+      return;
+    }
+    /* Landed on a different page (or a superseded sentinel of one):
+       the tracked stack belonged to the page left behind. */
+    drawerStack = [];
+    drawerInertTop = 0;
+    drawerInertUrl = null;
     var url = state && state.gkps ? state.url : location.pathname + location.search;
     navigate(url, {kind: state && state.kind || historyKind(location.pathname),
                    skipHistory: true, historyTraversal: true,

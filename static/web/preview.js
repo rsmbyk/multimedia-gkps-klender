@@ -42,6 +42,14 @@
   var pendingMode = null;
   var pendingButton = null;
   var saving = false;
+  /* Coarse-pointer gaps take two taps (spec 296, US8): the first arms the
+     reveal, the second on the same gap confirms through the save below. */
+  var mqCoarseGap = window.matchMedia('(pointer: coarse)');
+  var armedGap = null;
+  function disarmGap() {
+    if (armedGap) armedGap.classList.remove('is-armed');
+    armedGap = null;
+  }
   var imageController = null;
   var imageUrl = null;
   var imageToken = 0;
@@ -424,6 +432,7 @@
 
   function drawBreaks() {
     if (!split) return;
+    disarmGap();
     split.querySelectorAll('[data-break-after]').forEach(function (gap) {
       gap.hidden = defaultMode === 'multi_line' && gap.dataset.multiBoundary !== 'true';
     });
@@ -525,6 +534,10 @@
     if (!control || control === content) content.focus({ preventScroll: true });
   });
 
+  /* User scroll intent disarms; a programmatic scroll-into-view on tap must
+     not (it would disarm before the confirming tap lands). */
+  content.addEventListener('wheel', function () { disarmGap(); }, {passive: true});
+  content.addEventListener('touchmove', function () { disarmGap(); }, {passive: true});
   content.addEventListener('keydown', function (event) {
     if (event.target !== content) return;
     var atTop = content.scrollTop <= 0;
@@ -579,7 +592,15 @@
       return;
     }
     var gap = event.target.closest('[data-break-after]');
+    if (mqCoarseGap.matches && armedGap && !gap) disarmGap();
     if (gap && split && split.contains(gap) && split.dataset.canEdit === 'true') {
+      if (mqCoarseGap.matches && armedGap !== gap) {
+        disarmGap();
+        armedGap = gap;
+        gap.classList.add('is-armed');
+        return;
+      }
+      disarmGap();
       var position = Number(gap.dataset.breakAfter);
       var current = breaks === null ? defaultBreaks() : breaks.slice();
       var index = current.indexOf(position);
@@ -715,6 +736,13 @@
   modal.addEventListener('click', function (event) {
     if (event.target === modal && !confirmIsOpen() && !saving) closePreview();
   });
+
+  var closeButton = modal.querySelector('[data-preview-close]');
+  if (closeButton) {
+    closeButton.addEventListener('click', function () {
+      if (!confirmIsOpen() && !saving) closePreview();
+    });
+  }
 
   function revokeInlineContent() {
     var hosts = content.querySelectorAll(

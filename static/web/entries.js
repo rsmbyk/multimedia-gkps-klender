@@ -410,12 +410,31 @@
      fixed menu from the dialog's origin, so it lands offset from its trigger and
      behind the dialog and reads as "the dropdown never opened". The popover also
      sidesteps the dialog's clipping without abandoning the viewport placement. */
+  /* Phone picker sheets (spec 296, US9): the field stays in the form and
+     the sheet hangs below it to the viewport bottom (owner review: the
+     field used to travel into the sheet, leaving an empty slot in the
+     modal behind it whenever the sheet was short). */
+  var mqNarrowPicker = window.matchMedia('(max-width: 720px)');
+
   function openMenu(menu) {
     if (!menu) return;
     menu.setAttribute('popover', 'manual');
     menu.hidden = false;
     if (menu.showPopover && !menu.matches(':popover-open')) {
       try { menu.showPopover(); } catch (err) { /* older browser: hidden is enough */ }
+    }
+    if (mqNarrowPicker.matches) {
+      /* Give the sheet room below the field: when the space under the
+         trigger is tight (keyboard up, field low in the modal), scroll
+         the trigger to the top of the dialog's content first. */
+      var picker = menu.closest('.editor__picker');
+      var trigger = picker && picker.querySelector('[data-picker-trigger], [data-menu-anchor]');
+      if (trigger) {
+        var rect = trigger.getBoundingClientRect();
+        if (window.innerHeight - rect.bottom < 220) {
+          trigger.scrollIntoView({block: 'start'});
+        }
+      }
     }
     placeMenu(menu);
   }
@@ -598,12 +617,65 @@
     showPicker(trigger);
   }, true);
 
-  /* A click outside every picker closes what is open. */
+  /* A click outside every picker closes what is open. The opening tap
+     itself can retarget outside the picker (the search input is lifted
+     into the menu and the keyboard shifts layout between down and up on
+     Chrome Android), so a click whose press started inside a picker is
+     never treated as an outside click. */
+  var lastPickerDownAt = 0;
+  document.addEventListener('pointerdown', function (event) {
+    if (event.target && event.target.closest &&
+        event.target.closest('.editor__picker')) {
+      lastPickerDownAt = Date.now();
+    }
+  }, true);
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest || target.closest('.editor__picker')) return;
+    if (Date.now() - lastPickerDownAt < 800) return;
     closeMenus(content, false);
   });
+  /* A tap on the popover backdrop retargets to the menu element itself,
+     which reads as "inside the picker" to the closer above — so the sheet
+     stayed open on Chrome Android while the same tap went on to press the
+     form field beneath the backdrop (the tap-through, owner review).
+     Treat a press whose target is the menu element as an outside tap:
+     close the menus and spend the whole tap (no focus, no click through). */
+  var pickerBackdropTapAt = 0;
+  document.addEventListener('pointerdown', function (event) {
+    var target = event.target;
+    if (!target || !target.classList || !target.classList.contains('editor__picker-menu')) return;
+    if (target.hidden) return;
+    pickerBackdropTapAt = Date.now();
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenus(content, false);
+  }, true);
+  document.addEventListener('click', function (event) {
+    if (!pickerBackdropTapAt || Date.now() - pickerBackdropTapAt >= 800) return;
+    pickerBackdropTapAt = 0;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  /* The same spent-tap rule for the form field itself: at phone width the
+     sheet hangs below its field, so a tap on the field lands on the patch
+     of overlay above the sheet — and on Chrome Android it reaches the
+     field (the cursor lands there) while the sheet stays open. That tap
+     must close the sheet and be spent, not activate the field beneath it
+     (owner review). The next tap, with the sheet closed, opens normally. */
+  document.addEventListener('pointerdown', function (event) {
+    if (!mqNarrowPicker.matches) return;
+    var target = event.target;
+    var anchor = target && target.closest && target.closest('[data-menu-anchor]');
+    if (!anchor) return;
+    var picker = anchor.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    if (!menu || menu.hidden) return;
+    pickerBackdropTapAt = Date.now();
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenus(content, false);
+  }, true);
   /* Escape closes an open menu, not the whole dialog. */
   content.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
@@ -679,11 +751,54 @@
       var current = options[active];
       if (current) scrollOptionIntoView(current, list);
     }
+    /* Phone sheet search (owner review): the sheet carries its own
+       editable filter while the form field stays intact holding the
+       last pick. Typing in it runs the same query the form field would;
+       picking writes the choice back to the form field as always. */
+    var sheetSearch = null, sheetFocusOnOpen = false;
+    function ensureSheetSearch() {
+      if (sheetSearch) return sheetSearch;
+      sheetSearch = document.createElement('input');
+      sheetSearch.type = 'search';
+      sheetSearch.className = 'editor__songsearch editor__picker-sheetsearch';
+      sheetSearch.placeholder = input.getAttribute('placeholder') || '';
+      sheetSearch.setAttribute('aria-label', 'Search options');
+      sheetSearch.setAttribute('autocomplete', 'off');
+      sheetSearch.addEventListener('input', function () {
+        window.clearTimeout(sheetSearch.dataset.comboTimer);
+        sheetSearch.dataset.comboTimer = window.setTimeout(function () {
+          config.query(sheetSearch.value.trim(), refresh, showMenu);
+        }, 140);
+      });
+      sheetSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          active = Math.max(0, Math.min(options.length - 1,
+            active + (event.key === 'ArrowDown' ? 1 : -1)));
+          markActive();
+        } else if (event.key === 'Enter' && active >= 0 && options[active]) {
+          event.preventDefault();
+          config.choose(options[active]);
+        } else if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          hideMenu();
+        }
+      });
+      sheetSearch.addEventListener('click', function (event) { event.stopPropagation(); });
+      menu.insertBefore(sheetSearch, menu.firstChild);
+      return sheetSearch;
+    }
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
       if (config.scope) closeMenus(config.scope, true);
+      var sheet = ensureSheetSearch();
       openMenu(menu);
       input.setAttribute('aria-expanded', 'true');
+      if (sheetFocusOnOpen) {
+        sheetFocusOnOpen = false;
+        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+      }
     }
     function hideMenu() {
       closeMenu(menu, false);
@@ -697,8 +812,13 @@
       if (active < 0 && options.length) active = 0;
       markActive();
     }
-    function runQuery() {
-      config.query(input.value.trim(), refresh, showMenu);
+    /* Opening the menu (focus/click/arrow) shows the full list; only
+       actual typing filters by the field text. On edit the field holds
+       the current choice's label, and filtering by it on open left only
+       that one choice visible — changing it meant clearing the text
+       first, which touch users could not reliably do (owner review). */
+    function runQuery(fromTyping) {
+      config.query(fromTyping ? input.value.trim() : '', refresh, showMenu);
     }
 
     input.addEventListener('focus', function () {
@@ -706,19 +826,34 @@
       window.setTimeout(function () {
         if (document.activeElement === input) input.select();
       }, 0);
-      runQuery();
+      /* Only an opening tap hands focus to the sheet search; a tap on the
+         field while the sheet is already open must leave the cursor in
+         the field (owner review: it jumped back immediately). */
+      sheetFocusOnOpen = menu.hidden;
+      if (sheetSearch) sheetSearch.value = '';
+      runQuery(false);
     });
     /* Opening the form leaves this field focused — the dialog takes the first
        control — so the first click produces no focus event and the menu stayed
        shut until the operator typed. Clicking is what they do; open on it too. */
-    input.addEventListener('click', function () { runQuery(); });
+    input.addEventListener('click', function () {
+      sheetFocusOnOpen = menu.hidden;
+      if (sheetSearch) sheetSearch.value = '';
+      runQuery(false);
+    });
     input.addEventListener('input', function () {
+      if (sheetSearch) sheetSearch.value = input.value;
       window.clearTimeout(input.dataset.comboTimer);
-      input.dataset.comboTimer = window.setTimeout(runQuery, 140);
+      input.dataset.comboTimer = window.setTimeout(function () { runQuery(true); }, 140);
     });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        if (menu.hidden) { runQuery(); return; }
+        if (menu.hidden) {
+          sheetFocusOnOpen = true;
+          if (sheetSearch) sheetSearch.value = '';
+          runQuery(false);
+          return;
+        }
         event.preventDefault();
         active = Math.max(0, Math.min(options.length - 1,
           active + (event.key === 'ArrowDown' ? 1 : -1)));
@@ -739,11 +874,149 @@
         hideMenu();
       }
     });
+    /* Touch presses choose on the press itself (owner's phone): some
+       browsers spend the first click after a layer opens on focus and
+       deliver none for it, leaving the tap dead in the open menu. A clean
+       press (down+up on the same option, without scrolling) chooses on
+       pointerup; the click following a delivered tap is then ignored for
+       that press. Mouse and keyboard keep the plain click path. */
+    var pressOption = null, pressX = 0, pressY = 0;
+    var pressFiredOption = null, pressFiredAt = 0;
+    list.addEventListener('pointerdown', function (event) {
+      if (event.pointerType === 'mouse') return;
+      var option = event.target.closest && event.target.closest(config.optionSelector);
+      if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+      event.preventDefault();
+      pressOption = option;
+      pressX = event.clientX;
+      pressY = event.clientY;
+    });
+    list.addEventListener('pointermove', function (event) {
+      if (pressOption && (Math.abs(event.clientX - pressX) > 10 ||
+                          Math.abs(event.clientY - pressY) > 10)) {
+        pressOption = null;
+      }
+    });
+    function chooseOnce(option) {
+      if (option === pressFiredOption && Date.now() - pressFiredAt < 800) return;
+      pressFiredOption = option;
+      pressFiredAt = Date.now();
+      config.choose(option);
+    }
+    function optionAtPoint(x, y) {
+      var atPoint = document.elementFromPoint(x, y);
+      return atPoint && atPoint.closest &&
+        atPoint.closest(config.optionSelector);
+    }
+    list.addEventListener('pointerup', function (event) {
+      if (event.pointerType === 'mouse' || !pressOption) return;
+      var option = pressOption;
+      pressOption = null;
+      if (Math.abs(event.clientX - pressX) > 10 ||
+          Math.abs(event.clientY - pressY) > 10) return;
+      chooseOnce(option);
+    });
+    /* Retargeted releases (owner's phone): the lift can land on the menu
+       surface instead of the option, so the list never sees it. The menu
+       level and the touch pair below trust the option recorded at
+       finger-down (within tap tolerance) rather than re-resolving under
+       the finger — a layout shift (keyboard dismissing) moves the rows
+       between down and up on Chrome Android. */
+    if (menu) {
+      menu.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressOption) return;
+        var option = pressOption;
+        pressOption = null;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        chooseOnce(option);
+      });
+      var touchPress = null;
+      list.addEventListener('touchstart', function (event) {
+        var t = event.changedTouches[0];
+        var option = t && document.elementFromPoint(t.clientX, t.clientY);
+        option = option && option.closest && option.closest(config.optionSelector);
+        if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+        touchPress = {option: option, x: t.clientX, y: t.clientY};
+      }, {passive: true});
+      menu.addEventListener('touchend', function (event) {
+        if (!touchPress) return;
+        var t = event.changedTouches[0];
+        var press = touchPress;
+        touchPress = null;
+        if (!t || Math.abs(t.clientX - press.x) > 10 ||
+            Math.abs(t.clientY - press.y) > 10) return;
+        chooseOnce(press.option);
+      });
+      menu.addEventListener('touchcancel', function () { touchPress = null; });
+    }
+    /* Document-level coordinate capture (owner's Chrome Android): the
+       tap's events can be spent on the popover layer without ever
+       targeting the option or the list. Resolve the pressed option by
+       coordinates in capture phase, where focus-spending cannot hide
+       the press. Self-removes once the form (and menu) is gone. */
+    if (menu) {
+      var docPress = null;
+      function docDown(x, y) {
+        var option = optionAtPoint(x, y);
+        if (!option || option.disabled || option.hidden ||
+            !list.contains(option) || !menu.contains(option)) return false;
+        docPress = {option: option, x: x, y: y};
+        return true;
+      }
+      function docUp(x, y) {
+        if (!docPress) return;
+        var press = docPress;
+        docPress = null;
+        if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
+        chooseOnce(press.option);
+      }
+      function docAlive() {
+        if (menu.isConnected) return true;
+        cleanupDoc();
+        return false;
+      }
+      function onDocPointerDown(event) {
+        if (!docAlive() || event.pointerType === 'mouse' ||
+            menu.hidden || menu.classList.contains('closing')) return;
+        var docOk = docDown(event.clientX, event.clientY);
+        if (docOk) event.preventDefault();
+      }
+      function onDocPointerUp(event) {
+        if (!docAlive() || event.pointerType === 'mouse') return;
+        docUp(event.clientX, event.clientY);
+      }
+      function onDocPointerCancel() { docPress = null; }
+      function onDocTouchStart(event) {
+        if (!docAlive() || menu.hidden || menu.classList.contains('closing')) return;
+        var t = event.changedTouches[0];
+        if (t) docDown(t.clientX, t.clientY);
+      }
+      function onDocTouchEnd(event) {
+        if (!docAlive()) return;
+        var t = event.changedTouches[0];
+        if (t) docUp(t.clientX, t.clientY);
+      }
+      function onDocTouchCancel() { docPress = null; }
+      function cleanupDoc() {
+        document.removeEventListener('pointerdown', onDocPointerDown, true);
+        document.removeEventListener('pointerup', onDocPointerUp, true);
+        document.removeEventListener('pointercancel', onDocPointerCancel, true);
+        document.removeEventListener('touchstart', onDocTouchStart, true);
+        document.removeEventListener('touchend', onDocTouchEnd, true);
+        document.removeEventListener('touchcancel', onDocTouchCancel, true);
+      }
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+      document.addEventListener('pointerup', onDocPointerUp, true);
+      document.addEventListener('pointercancel', onDocPointerCancel, true);
+      document.addEventListener('touchstart', onDocTouchStart, true);
+      document.addEventListener('touchend', onDocTouchEnd, true);
+      document.addEventListener('touchcancel', onDocTouchCancel, true);
+    }
     list.addEventListener('click', function (event) {
       var option = event.target.closest(config.optionSelector);
-      if (option && !option.disabled && !option.hidden && list.contains(option)) {
-        config.choose(option);
-      }
+      if (!option || option.disabled || option.hidden || !list.contains(option)) return;
+      chooseOnce(option);
     });
 
     return { refresh: refresh, show: showMenu, hide: hideMenu };
@@ -794,6 +1067,16 @@
           ? 'No ending verse' : option.textContent.trim();
         list.appendChild(item);
       });
+      /* Range paint (spec 296, US9): between From and a chosen To. */
+      if (control.name === 'verse_end') {
+        var rangeStart = Number(from.value), rangeEnd = Number(control.value);
+        if (rangeStart && rangeEnd && rangeEnd > rangeStart) {
+          [].slice.call(list.querySelectorAll('[data-picker-option]')).forEach(function (item) {
+            var v = Number(item.dataset.value);
+            if (v > rangeStart && v < rangeEnd) item.classList.add('is-range');
+          });
+        }
+      }
       var selected = control.options[control.selectedIndex];
       var placeholder = trigger.dataset.placeholder || 'Choose an option';
       var text = selected
@@ -821,14 +1104,143 @@
       var picker = control.closest('.editor__picker');
       var list = picker && picker.querySelector('[data-picker-options]');
       if (!list) return;
-      list.addEventListener('click', function (event) {
-        var item = event.target.closest('[data-picker-option]');
-        if (!item || !list.contains(item) || control.disabled) return;
-        event.preventDefault();
+      function chooseItem(item) {
         control.value = item.dataset.value;
         renderRangeControl(control);
         closeMenus(scope, false);
         control.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      /* Same press-to-choose as the combos (owner's phone): a clean touch
+         press on a tile chooses even when no click is ever delivered. */
+      var pressItem = null, pressX = 0, pressY = 0;
+      var pressFiredItem = null, pressFiredAt = 0;
+      list.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse') return;
+        var item = event.target.closest && event.target.closest('[data-picker-option]');
+        if (!item || !list.contains(item) || control.disabled) return;
+        event.preventDefault();
+        pressItem = item;
+        pressX = event.clientX;
+        pressY = event.clientY;
+      });
+      list.addEventListener('pointermove', function (event) {
+        if (pressItem && (Math.abs(event.clientX - pressX) > 10 ||
+                          Math.abs(event.clientY - pressY) > 10)) pressItem = null;
+      });
+      function chooseOnce(item) {
+        if (item === pressFiredItem && Date.now() - pressFiredAt < 800) return;
+        pressFiredItem = item;
+        pressFiredAt = Date.now();
+        chooseItem(item);
+      }
+      function itemAtPoint(x, y) {
+        var atPoint = document.elementFromPoint(x, y);
+        return atPoint && atPoint.closest &&
+          atPoint.closest('[data-picker-option]');
+      }
+      list.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'mouse' || !pressItem) return;
+        var item = pressItem;
+        pressItem = null;
+        if (Math.abs(event.clientX - pressX) > 10 ||
+            Math.abs(event.clientY - pressY) > 10) return;
+        chooseOnce(item);
+      });
+      list.addEventListener('pointercancel', function () { pressItem = null; });
+      /* Retargeted-release and touch fallbacks, as in the combos above. */
+      var rangeMenu = picker.querySelector('.editor__picker-menu');
+      if (rangeMenu) {
+        rangeMenu.addEventListener('pointerup', function (event) {
+          if (event.pointerType === 'mouse' || !pressItem) return;
+          var item = pressItem;
+          pressItem = null;
+          if (Math.abs(event.clientX - pressX) > 10 ||
+              Math.abs(event.clientY - pressY) > 10) return;
+          chooseOnce(item);
+        });
+        var touchPress = null;
+        list.addEventListener('touchstart', function (event) {
+          var t = event.changedTouches[0];
+          var item = t && itemAtPoint(t.clientX, t.clientY);
+          if (!item || !list.contains(item) || control.disabled) return;
+          touchPress = {item: item, x: t.clientX, y: t.clientY};
+        }, {passive: true});
+        rangeMenu.addEventListener('touchend', function (event) {
+          if (!touchPress) return;
+          var t = event.changedTouches[0];
+          var press = touchPress;
+          touchPress = null;
+          if (!t || Math.abs(t.clientX - press.x) > 10 ||
+              Math.abs(t.clientY - press.y) > 10) return;
+          chooseOnce(press.item);
+        });
+        rangeMenu.addEventListener('touchcancel', function () { touchPress = null; });
+      }
+      /* Document-level coordinate capture, as in the combos: presses whose
+         events are spent on the popover layer still resolve by point. */
+      if (rangeMenu) {
+        var docPress = null;
+        function rangeDocDown(x, y) {
+          var item = itemAtPoint(x, y);
+          if (!item || !list.contains(item) || !rangeMenu.contains(item) ||
+              control.disabled) return false;
+          docPress = {item: item, x: x, y: y};
+          return true;
+        }
+        function rangeDocUp(x, y) {
+          if (!docPress) return;
+          var press = docPress;
+          docPress = null;
+          if (Math.abs(x - press.x) > 10 || Math.abs(y - press.y) > 10) return;
+          chooseOnce(press.item);
+        }
+        function rangeDocAlive() {
+          if (rangeMenu.isConnected) return true;
+          cleanupRangeDoc();
+          return false;
+        }
+        function onRangeDocPointerDown(event) {
+          if (!rangeDocAlive() || event.pointerType === 'mouse' ||
+              rangeMenu.hidden || rangeMenu.classList.contains('closing')) return;
+          if (rangeDocDown(event.clientX, event.clientY)) event.preventDefault();
+        }
+        function onRangeDocPointerUp(event) {
+          if (!rangeDocAlive() || event.pointerType === 'mouse') return;
+          rangeDocUp(event.clientX, event.clientY);
+        }
+        function onRangeDocPointerCancel() { docPress = null; }
+        function onRangeDocTouchStart(event) {
+          if (!rangeDocAlive() || rangeMenu.hidden ||
+              rangeMenu.classList.contains('closing')) return;
+          var t = event.changedTouches[0];
+          if (t) rangeDocDown(t.clientX, t.clientY);
+        }
+        function onRangeDocTouchEnd(event) {
+          if (!rangeDocAlive()) return;
+          var t = event.changedTouches[0];
+          if (t) rangeDocUp(t.clientX, t.clientY);
+        }
+        function onRangeDocTouchCancel() { docPress = null; }
+        function cleanupRangeDoc() {
+          document.removeEventListener('pointerdown', onRangeDocPointerDown, true);
+          document.removeEventListener('pointerup', onRangeDocPointerUp, true);
+          document.removeEventListener('pointercancel', onRangeDocPointerCancel, true);
+          document.removeEventListener('touchstart', onRangeDocTouchStart, true);
+          document.removeEventListener('touchend', onRangeDocTouchEnd, true);
+          document.removeEventListener('touchcancel', onRangeDocTouchCancel, true);
+        }
+        document.addEventListener('pointerdown', onRangeDocPointerDown, true);
+        document.addEventListener('pointerup', onRangeDocPointerUp, true);
+        document.addEventListener('pointercancel', onRangeDocPointerCancel, true);
+        document.addEventListener('touchstart', onRangeDocTouchStart, true);
+        document.addEventListener('touchend', onRangeDocTouchEnd, true);
+        document.addEventListener('touchcancel', onRangeDocTouchCancel, true);
+      }
+      list.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-picker-option]');
+        if (!item || !list.contains(item) || control.disabled) return;
+        event.preventDefault();
+        chooseOnce(item);
       });
     }
 
@@ -1216,15 +1628,57 @@
       });
       if (options[active]) scrollOptionIntoView(options[active], list);
     }
+    /* Phone sheet search (owner review), as on the book combo: the sheet
+       filters from its own field; the form field keeps the last pick. */
+    var sheetSearch = null, sheetFocusOnOpen = false, wantedQuery = '';
+    function ensureSheetSearch() {
+      if (sheetSearch) return sheetSearch;
+      sheetSearch = document.createElement('input');
+      sheetSearch.type = 'search';
+      sheetSearch.className = 'editor__songsearch editor__picker-sheetsearch';
+      sheetSearch.placeholder = search.getAttribute('placeholder') || '';
+      sheetSearch.setAttribute('aria-label', 'Search options');
+      sheetSearch.setAttribute('autocomplete', 'off');
+      sheetSearch.addEventListener('input', function () {
+        window.clearTimeout(sheetSearch.dataset.timer);
+        sheetSearch.dataset.timer = window.setTimeout(function () {
+          find(sheetSearch.value.trim());
+        }, 140);
+      });
+      sheetSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          active = Math.max(0, Math.min(options.length - 1,
+            active + (event.key === 'ArrowDown' ? 1 : -1)));
+          markActive();
+        } else if (event.key === 'Enter' && active >= 0 && options[active]) {
+          event.preventDefault();
+          choose(options[active]);
+        } else if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          hideMenu();
+        }
+      });
+      sheetSearch.addEventListener('click', function (event) { event.stopPropagation(); });
+      menu.insertBefore(sheetSearch, menu.firstChild);
+      return sheetSearch;
+    }
     function showMenu() {
+      var sheet = ensureSheetSearch();
       openMenu(menu);
       search.setAttribute('aria-expanded', 'true');
+      if (sheetFocusOnOpen) {
+        sheetFocusOnOpen = false;
+        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+      }
     }
     function hideMenu() {
       closeMenu(menu, false);
       search.setAttribute('aria-expanded', 'false');
     }
     function find(query) {
+      wantedQuery = query;
       return fetch((modal.dataset.entrySongsUrl || '/editor/entry/songs/')
                    + '?q=' + encodeURIComponent(query), { credentials: 'same-origin' })
         .then(function (response) {
@@ -1233,7 +1687,7 @@
         })
         .then(function (html) {
           /* A slow answer must not overwrite a newer one. */
-          if (query !== (search.value || '').trim()) return;
+          if (query !== wantedQuery) return;
           list.innerHTML = html;
           options = [].slice.call(list.querySelectorAll('[data-song]'));
           active = options.length ? 0 : -1;
@@ -1304,16 +1758,23 @@
       window.setTimeout(function () {
         if (document.activeElement === search) search.select();
       }, 0);
-      if (!list.innerHTML.trim()) find(search.value.trim());
-      else showMenu();
+      sheetFocusOnOpen = menu.hidden;
+      if (sheetSearch) sheetSearch.value = '';
+      if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
+        find(mqNarrowPicker.matches ? '' : search.value.trim());
+      } else showMenu();
     });
     /* As with the book field, the form can open with the search already focused,
        and then the first click raises no focus event. Click opens the list too. */
     search.addEventListener('click', function () {
-      if (!list.innerHTML.trim()) find(search.value.trim());
-      else showMenu();
+      sheetFocusOnOpen = menu.hidden;
+      if (sheetSearch) sheetSearch.value = '';
+      if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
+        find(mqNarrowPicker.matches ? '' : search.value.trim());
+      } else showMenu();
     });
     search.addEventListener('input', function () {
+      if (sheetSearch) sheetSearch.value = search.value;
       window.clearTimeout(search.dataset.timer);
       search.dataset.timer = window.setTimeout(function () { find(search.value.trim()); }, 140);
     });
@@ -1899,6 +2360,89 @@
                    fill_in: 'Add fill-in', choice: 'Add choice' };
     load(newUrl(opener.dataset.entryOpen, opener.dataset.entryTatib, after),
       titles[opener.dataset.entryOpen] || 'Add entry');
+  });
+
+  /* ---------- phone stage: tap-to-sheet + plus seams (spec 296, US5) ------
+     At ≤720px the floating entry cluster and seam bars are not drawn; tapping
+     an entry body opens the shared sheet with that entry's own actions (the
+     title link keeps its jump), and each seam's ＋ row opens the add sheet
+     listing that seam's kinds. Actions click the existing buttons, so every
+     flow (editor, preview, delete, insertion) is today's. */
+  var mqNarrowStage = window.matchMedia('(max-width: 720px)');
+  /* Each add row carries its kind's own glyph (owner review) — the same
+     paths the stage kind marks and the empty-service tiles draw. */
+  var KIND_ICONS = {
+    text: '<path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/>',
+    song: '<path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/>',
+    scripture: '<path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/>',
+    media: '<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M10.4 9.2v5.6l4.6-2.8z"/>',
+    note: '<path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/>',
+    fill_in: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+    choice: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="3.4"/>'
+  };
+  document.addEventListener('click', function (event) {
+    if (!mqNarrowStage.matches || !window.gkpsSheet) return;
+    var plus = event.target.closest && event.target.closest('[data-entry-plus]');
+    if (plus) {
+      var seam = plus.closest('.entry__add, .entry__start');
+      var kindBtns = seam ? seam.querySelectorAll(
+        '.entry__add-inner .entry__add-btn, .entry__start-inner .entry__add-btn') : [];
+      if (!kindBtns.length) return;
+      var addActions = [].slice.call(kindBtns).map(function (btn) {
+        return {
+          kind: 'add',
+          label: btn.textContent.trim().replace(/^\+/, '').trim(),
+          iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            (KIND_ICONS[btn.dataset.entryOpen] || '<path d="M12 5v14M5 12h14"/>') + '</svg>',
+          run: function () { btn.click(); }
+        };
+      });
+      window.gkpsSheet.open({title: 'Add an entry', actions: addActions, opener: plus});
+      return;
+    }
+    if (event.target.closest && event.target.closest(
+        'a, button, input, select, textarea, [contenteditable="true"]')) return;
+    var item = event.target.closest && event.target.closest('.tatib__item, .tatib__eos');
+    if (!item) return;
+    var acts = item.querySelector(':scope > .entry__acts');
+    if (!acts) return;
+    var ctrlBtns = acts.querySelectorAll('button');
+    if (!ctrlBtns.length) return;
+    var head = item.querySelector('.read__sec, .slot__kind');
+    var entryActions = [].slice.call(ctrlBtns).map(function (btn) {
+      var labEl = btn.querySelector('.entry__ctrl-label');
+      var svg = btn.querySelector('svg');
+      return {
+        kind: 'entry',
+        danger: btn.classList.contains('entry__ctrl--danger'),
+        label: labEl ? labEl.textContent.trim() : (btn.getAttribute('aria-label') || 'Action'),
+        iconSvg: svg ? svg.outerHTML : '',
+        run: function () { btn.click(); }
+      };
+    });
+    /* The title's jump rides along as the sheet's first action (owner
+       review: at phone width the title itself is inert, tapping anywhere
+       on the entry opens this sheet). */
+    var jumpAnchor = item.querySelector('.entry__jump');
+    if (jumpAnchor) {
+      entryActions.unshift({
+        kind: 'jump',
+        label: item.classList.contains('tatib__item--song') ? 'Open song'
+          : item.classList.contains('tatib__item--scripture') ? 'Open passage'
+          : (jumpAnchor.getAttribute('aria-label') || 'Open entry'),
+        iconSvg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
+          'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M3.5 10h12M11 4.5 16.5 10 11 15.5"/></svg>',
+        run: function () { jumpAnchor.click(); }
+      });
+    }
+    var subEl = item.querySelector(':scope > .read__sub');
+    window.gkpsSheet.open({
+      title: head ? head.textContent.trim() : 'Entry',
+      sub: subEl ? subEl.textContent.trim() : '',
+      actions: entryActions, opener: item
+    });
   });
 
   /* ---------- a hovered item reveals its neighbouring add rows (spec 037) ----

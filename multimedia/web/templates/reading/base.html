@@ -11,7 +11,7 @@
       {% if ip_position %}data-ip-lat="{{ ip_position.lat }}" data-ip-lon="{{ ip_position.lon }}"{% endif %}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{% block title %}{{ page_title|default:'Multimedia GKPS Klender' }}{% endblock %}</title>
 
 <!-- Resolve the saved mode before first paint (spec 267). -->
@@ -19,7 +19,7 @@
 
 <link rel="shortcut icon" type="image/png" href="{% static 'assets/gkps.png' %}">
 <link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
-<link rel="stylesheet" href="{% static 'styles/design/components.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'styles/design/components.css' %}?v=37">
 <link rel="stylesheet" href="{% static 'styles/design/generate.css' %}">
 </head>
 <body>
@@ -48,6 +48,15 @@
   <a class="topbar__logo" href="{% url 'web-index' %}" aria-label="GKPS Klender — home">
     <img src="{% static 'assets/gkps.png' %}" alt="" width="30" height="30">
   </a>
+  {% comment %}Reading identity lives here at phone width (spec 296): reading.js
+  fills the name/sub and the translation code button. Use template stays in
+  the stage head (owner review).{% endcomment %}
+  <div class="topbar__id" id="topbarId" hidden>
+    <span class="topbar__name" id="topbarName"></span>
+    <span class="topbar__sub" id="topbarSub"></span>
+  </div>
+  <button type="button" class="rail__btn topbar__codebtn" id="topbarLangBtn" hidden>TB</button>
+  <div class="topbar__actions" id="topbarActions"></div>
 </header>
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
@@ -321,6 +330,9 @@
         <path d="m11.5 5.5-6.5 6.5 6.5 6.5"/>
         <path d="m18 5.5-6.5 6.5 6.5 6.5"/>
       </svg>
+      {% comment %}Visible only at phone width in chapter mode (spec 296 US2);
+      the button's aria-label remains the accessible name in every mode.{% endcomment %}
+      <span class="ch__collapse-label" aria-hidden="true">Back to books</span>
     </button>
   </div>
 
@@ -470,6 +482,14 @@
 <dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" class="editor__save" id="mediaErrorClose">OK</button></dialog>
 <dialog class="media-library__dialog" id="mediaCancelUploadDialog" aria-labelledby="mediaCancelUploadTitle"><h2 id="mediaCancelUploadTitle">Cancel this upload?</h2><p id="mediaCancelUploadCopy">The file is still being uploaded. Closing now will stop the transfer, and the entry will not be saved.</p><div class="media-library__dialog-actions"><button type="button" id="mediaCancelUploadKeep">Keep uploading</button><button type="button" class="editor__save" id="mediaCancelUploadYes">Cancel upload</button></div></dialog>
 {% include 'reading/_preview_modal.html' %}
+{% comment %}The shared phone backdrop sheet (spec 296): one bottom-anchored dialog
+for row actions and add options; reading.js fills it per subject.{% endcomment %}
+<dialog class="sheet" id="actionSheet" aria-labelledby="sheetTitle">
+  <div class="sheet__handle" aria-hidden="true"><span></span></div>
+  <h2 class="sheet__title" id="sheetTitle"></h2>
+  <p class="sheet__sub" id="sheetSub" hidden></p>
+  <div class="sheet__actions" id="sheetActions"></div>
+</dialog>
 <dialog class="media-library__dialog media-transfers__dialog" id="mediaTransfersDialog" aria-label="Transfers"><h2>Transfers</h2><div id="mediaTransfersList" class="media-transfers__list"></div></dialog>
 <div class="edit-toasts" id="editToastHost" popover="manual"
      aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
@@ -481,12 +501,12 @@
 <script src="{% static 'web/enter-delete.js' %}"></script>
 <script src="{% static 'web/enter-primary.js' %}"></script>
 <script src="{% static 'web/scrollbars.js' %}"></script>
-<script src="{% static 'web/reading.js' %}"></script>
+<script src="{% static 'web/reading.js' %}?v=14"></script>
 <script src="{% static 'web/display-session.js' %}"></script>
 <script src="{% static 'web/display.js' %}"></script>
 <script src="{% static 'web/feedback.js' %}"></script>
 <script src="{% static 'web/editors.js' %}?v=6"></script>
-<script src="{% static 'web/date-picker.js' %}"></script>
+<script src="{% static 'web/date-picker.js' %}?v=1"></script>
 <script src="{% static 'web/media-image.js' %}"></script>
 <script src="{% static 'web/media-audio.js' %}"></script>
 <script src="{% static 'web/media-video.js' %}"></script>
@@ -495,14 +515,14 @@
 <script src="{% static 'web/media-size.js' %}"></script>
 <script src="{% static 'web/media-identify.js' %}"></script>
 <script src="{% static 'web/media-entry.js' %}"></script>
-<script src="{% static 'web/entries.js' %}?v=5"></script>
+<script src="{% static 'web/entries.js' %}?v=25"></script>
 <script src="{% static 'web/generate.js' %}?v=5"></script>
 <script src="{% static 'web/age-buckets.js' %}"></script>
-<script src="{% static 'web/media-library.js' %}"></script>
+<script src="{% static 'web/media-library.js' %}?v=5"></script>
 <script src="{% static 'web/media-handoff.js' %}"></script>
 <script src="{% static 'web/reorder.js' %}"></script>
-<script src="{% static 'web/songs_verse.js' %}"></script>
-<script src="{% static 'web/preview.js' %}?v=2"></script>
-<script src="{% static 'web/freshness.js' %}"></script>
+<script src="{% static 'web/songs_verse.js' %}?v=3"></script>
+<script src="{% static 'web/preview.js' %}?v=4"></script>
+<script src="{% static 'web/freshness.js' %}?v=1"></script>
 </body>
 </html>
