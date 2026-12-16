@@ -1,6 +1,6 @@
 ---
 id: ITEM-326
-status: in-progress
+status: in-review
 title: 'Media Library row buttons stay visible after the preview closes'
 type: fix
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-16
 updated: 2026-12-16
 spec: 304-media-row-preview-focus
 branch: fix/304-media-row-preview-focus
-pr:
+pr: 767
 issue: 766
 closed_at:
 closed_reason:
