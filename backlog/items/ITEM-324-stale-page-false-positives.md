@@ -1,6 +1,6 @@
 ---
 id: ITEM-324
-status: in-review
+status: done
 title: 'Prevent false-positive "edited elsewhere" stale-page invalidation'
 type: fix
 priority: P1
@@ -11,8 +11,8 @@ spec: 302-stale-page-false-positives
 branch: fix/302-stale-page-false-positives
 pr: 763
 issue: 762
-closed_at:
-closed_reason:
+closed_at: 2026-12-16
+closed_reason: merged into develop via #763
 bump: patch
 release_version:
 ---
