@@ -635,6 +635,28 @@
     if (Date.now() - lastPickerDownAt < 800) return;
     closeMenus(content, false);
   });
+  /* A tap on the popover backdrop retargets to the menu element itself,
+     which reads as "inside the picker" to the closer above — so the sheet
+     stayed open on Chrome Android while the same tap went on to press the
+     form field beneath the backdrop (the tap-through, owner review).
+     Treat a press whose target is the menu element as an outside tap:
+     close the menus and spend the whole tap (no focus, no click through). */
+  var pickerBackdropTapAt = 0;
+  document.addEventListener('pointerdown', function (event) {
+    var target = event.target;
+    if (!target || !target.classList || !target.classList.contains('editor__picker-menu')) return;
+    if (target.hidden) return;
+    pickerBackdropTapAt = Date.now();
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenus(content, false);
+  }, true);
+  document.addEventListener('click', function (event) {
+    if (!pickerBackdropTapAt || Date.now() - pickerBackdropTapAt >= 800) return;
+    pickerBackdropTapAt = 0;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
   /* Escape closes an open menu, not the whole dialog. */
   content.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;

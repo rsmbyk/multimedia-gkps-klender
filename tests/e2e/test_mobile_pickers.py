@@ -163,6 +163,32 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         expect(self.page.locator(
             '#entry-book-menu .editor__songoption--book', has_text='Kejadian')).to_be_visible()
 
+    def test_backdrop_tap_closes_sheet_without_pressing_the_field(self):
+        # Owner's Chrome Android: tapping the form field while the sheet
+        # is open hits the popover backdrop (target = the menu element).
+        # That tap must close the sheet and be spent — the synthesized
+        # click that follows must not reach the field beneath (which
+        # would refocus/reopen it: the tap-through).
+        self.open_editor('scripture')
+        menu = self.page.locator('#entry-book-menu')
+        expect(menu).to_be_visible()
+        self.page.locator('#entry-book-menu').evaluate(
+            """el => {
+              const o = {bubbles: true, cancelable: true, pointerType: 'touch',
+                         clientX: 100, clientY: 100, pointerId: 9, isPrimary: true,
+                         button: 0, buttons: 1};
+              el.dispatchEvent(new PointerEvent('pointerdown', o));
+              el.dispatchEvent(new PointerEvent('pointerup', {...o, buttons: 0}));
+              document.querySelector('#entry-book-search').dispatchEvent(
+                new PointerEvent('click', {bubbles: true, cancelable: true, button: 0}));
+            }""")
+        self.page.wait_for_timeout(700)
+        expect(menu).to_be_hidden()
+        self.assertNotEqual(
+            self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
+        self.page.wait_for_timeout(400)
+        expect(menu).to_be_hidden()
+
     def test_book_option_press_without_click_still_chooses(self):
         # Owner's phone: tapping a book in the open dropdown neither
         # selected it nor closed the menu — its browser spends the first
