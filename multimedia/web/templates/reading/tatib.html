@@ -68,6 +68,7 @@
   <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Choice</span></button>
   {% endif %}
   </span>
+  <button type="button" class="entry__plus" data-entry-plus aria-label="Add an entry at the start of this Tata Ibadah"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
 </div>
 {% endif %}
 {% for item in items %}
@@ -138,7 +139,9 @@
   <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="fill_in" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Fill-in</span></button>
   <button type="button" class="entry__add-btn entry__add-btn--slot" data-entry-open="choice" data-entry-tatib="{{ service_id }}"><span class="entry__add-label">+ Choice</span></button>
   {% endif %}
-</span></div>
+</span>
+<button type="button" class="entry__plus" data-entry-plus aria-label="Add an entry after this item"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+</div>
 {% endif %}
 {% endfor %}
 {% if editor_enabled and not items and not read_hint %}

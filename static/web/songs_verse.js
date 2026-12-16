@@ -15,6 +15,14 @@
   var queuedArgs = null;
   var writeEpoch = 0;
   var activeReleaseWrite = null;
+  /* Phone verses (spec 296, US4): tap the row to edit, hold to reorder. */
+  var mqCoarse = window.matchMedia('(pointer: coarse)');
+  var holdTimer = null, holdRow = null, holdFired = false, holdX = 0, holdY = 0;
+  function clearHold() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    holdRow = null;
+    holdFired = false;
+  }
 
   function csrf() {
     var match = document.cookie.match(/(^|;\s*)csrftoken=([^;]+)/);
@@ -68,6 +76,16 @@
     document.body.classList.remove('is-arranging');
   }
 
+  /* Real fingers (spec 296 review): once a hold has armed the row drag,
+     the browser must not take the gesture over for scrolling — it fires
+     pointercancel and the drag dies. touch-action is judged at
+     pointerdown, before any hold can be known, so while a drag is live we
+     cancel touchmove instead (registered non-passive at drag start,
+     removed at drag end, so ordinary scrolling is untouched). */
+  function stopScrollTakeover(event) {
+    if (drag) event.preventDefault();
+  }
+
   function startDrag(event, row) {
     if (event.button !== 0) return;
     if (verses().length < 2) return;  /* one verse has nowhere to go (owner) */
@@ -96,6 +114,12 @@
     /* recompute clamped offset after collapse (rect is compact now) */
     drag.offsetY = Math.min(event.clientY - rect.top, rect.height / 2);
     document.body.style.userSelect = 'none';
+    /* A long press may already have started a text selection (Chrome
+       Android starts it while the hold timer runs); arming the drag
+       ends it instead of leaving select mode painted over the gesture. */
+    var sel = window.getSelection && window.getSelection();
+    if (sel) sel.removeAllRanges();
+    document.addEventListener('touchmove', stopScrollTakeover, {passive: false});
     document.body.classList.add('is-arranging');
     pointerY = event.clientY;
     /* Sidebar's 3px dead zone is in pointermove; the first frame is a no-op until then. */
@@ -235,9 +259,11 @@
     if (activeReleaseWrite) activeReleaseWrite();
     inFlight = false;
     queuedArgs = null;
+    clearHold();
   });
 
   function endDrag(event) {
+    document.removeEventListener('touchmove', stopScrollTakeover);
     if (!drag) return;
     var current = drag;
     var moved = drag.moved;
@@ -263,6 +289,9 @@
   }
 
   document.addEventListener('pointermove', function (event) {
+    if (holdTimer && (Math.abs(event.clientX - holdX) > 10 || Math.abs(event.clientY - holdY) > 10)) {
+      clearHold();  /* moved: this is a scroll, not a hold */
+    }
     if (!drag) return;
     pointerY = event.clientY;
     drag.pointerX = event.clientX;
@@ -278,17 +307,45 @@
     queueOnce();
   }, true);
 
-  document.addEventListener('pointerup', endDrag, true);
-  document.addEventListener('pointercancel', function () { if (drag) { endDrag(null); } }, true);
+  document.addEventListener('pointerup', function (event) {
+    if (holdFired && window.gkpsSheet) window.gkpsSheet.suppressClick();
+    clearHold();
+    endDrag(event);
+  }, true);
+  document.addEventListener('pointercancel', function () { clearHold(); if (drag) { endDrag(null); } }, true);
+
+  /* Long-press on a verse is the reorder hold, not the browser's
+     context menu / selection callout (same guard as the row sheets). */
+  document.addEventListener('contextmenu', function (event) {
+    if (mqCoarse.matches && event.target.closest && event.target.closest('.v')) {
+      event.preventDefault();
+    }
+  });
 
   document.addEventListener('pointerdown', function (event) {
     if (event.button !== 0) return;
     var grip = event.target.closest && event.target.closest('.v__grip');
-    if (!grip) return;
-    var row = grip.closest('.v');
-    if (!row) return;
-    /* Grip is hittable at rest (FR-006f) even though painted on hover. */
-    startDrag(event, row);
+    if (grip) {
+      var gripRow = grip.closest('.v');
+      if (!gripRow) return;
+      /* Grip is hittable at rest (FR-006f) even though painted on hover. */
+      startDrag(event, gripRow);
+      return;
+    }
+    /* Phone row hold: arm reorder from the verse itself (spec 296 US4). */
+    if (!mqCoarse.matches) return;
+    var row = event.target.closest && event.target.closest('.v');
+    if (!row || !row.querySelector('.v__acts') || verses().length < 2) return;
+    holdRow = row;
+    holdX = event.clientX; holdY = event.clientY;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      holdFired = true;
+      startDrag({button: 0, clientX: holdX, clientY: holdY,
+                 pointerId: event.pointerId, preventDefault: function () {}},
+                row);
+    }, 500);
   }, true);
 
   /* The same grip, from the keyboard (spec 273, US4): Arrow Up/Down moves the
@@ -323,6 +380,17 @@
       var dialog = document.getElementById('editorModal');
       openEditor(dialog, '/editor/verse/new/?song=' + encodeURIComponent(add.dataset.song), 'New verse');
       return;
+    }
+    /* Phone tap on the verse itself opens the same editor (spec 296 US4). */
+    if (mqCoarse.matches) {
+      var tapRow = event.target.closest && event.target.closest('.v');
+      if (tapRow && tapRow.querySelector('.v__acts')
+          && !event.target.closest('.v__grip, .v__edit')) {
+        openEditor(document.getElementById('editorModal'),
+                   '/editor/verse/' + tapRow.dataset.verse + '/',
+                   'Edit verse ' + (tapRow.dataset.verseNumber || ''));
+        return;
+      }
     }
     var edit = event.target.closest && event.target.closest('[data-verse-edit]');
     if (edit) {
