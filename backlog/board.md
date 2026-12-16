@@ -48,6 +48,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-327](./items/ITEM-327-anchor-every-card.md) | Anchor every card, tie PRs to it, and close on merge | Backfill every card with an anchor issue; require PR refs both ways; close anchors on merge | chore | P2 | S | — | 2026-12-16 |
 
 ## Ready
 

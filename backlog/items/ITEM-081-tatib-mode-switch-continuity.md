@@ -11,6 +11,7 @@ spec: ../../specs/078-tatib-mode-switch-continuity/spec.md
 branch: fix/078-tatib-mode-switch-continuity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/332
 archived_at:
+issue: 850
 archive_reason:
 bump: patch
 release_version: 1.9.4

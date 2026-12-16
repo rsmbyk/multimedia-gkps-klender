@@ -11,6 +11,7 @@ spec: 063
 branch: chore/062-toc-number-centering
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/316
 archived_at:
+issue: 833
 archive_reason:
 bump: patch
 release_version: 1.6.1

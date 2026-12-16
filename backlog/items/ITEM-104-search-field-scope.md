@@ -11,6 +11,7 @@ spec: [104](../../specs/104-search-field-scope/spec.md)
 branch: fix/104-search-field-scope
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/355
 archived_at:
+issue: 873
 archive_reason:
 bump: patch
 release_version: 1.13.5

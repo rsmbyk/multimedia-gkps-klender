@@ -10,7 +10,7 @@ updated: 2026-11-14
 spec: specs/190-sidebar-delete/spec.md
 branch: feat/190-sidebar-delete
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/501
-issue:
+issue: 922
 closed_at: 2026-11-14
 closed_reason: merged into develop (PR #501)
 bump: minor

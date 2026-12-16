@@ -10,7 +10,7 @@ updated: 2026-11-26
 spec:
 branch:
 pr:
-issue:
+issue: 945
 closed_at:
 closed_reason:
 bump:

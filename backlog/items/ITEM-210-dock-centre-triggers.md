@@ -10,7 +10,7 @@ updated: 2026-11-19
 spec: specs/200-dock-centre-triggers/spec.md
 branch: feat/200-dock-centre-triggers
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/535
-issue:
+issue: 923
 closed_at: 2026-11-19
 closed_reason: merged into develop (PR #535)
 bump: minor

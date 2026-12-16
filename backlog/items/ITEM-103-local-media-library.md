@@ -11,6 +11,7 @@ spec: specs/103-local-media-library/spec.md
 branch: feat/103-local-media-library
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
 archived_at:
+issue: 872
 archive_reason:
 bump: minor
 release_version: 1.14.0

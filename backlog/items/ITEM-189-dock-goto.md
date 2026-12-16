@@ -10,7 +10,7 @@ updated: 2026-11-04
 spec: specs/185-dock-goto/spec.md
 branch: feat/185-dock-goto
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/491
-issue:
+issue: 918
 archived_at:
 archive_reason:
 bump: patch

@@ -10,7 +10,7 @@ updated: 2026-10-21
 spec: specs/119-obs-dock/spec.md
 branch: feat/obs-dock
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/367
-issue:
+issue: 888
 closed_at: 2026-10-21
 closed_reason: merged into develop (PR #367)
 bump: minor

@@ -10,7 +10,7 @@ updated: 2026-12-12
 spec: specs/278-chooser-accent-curve
 branch: feat/278-chooser-accent-curve
 pr: #712
-issue: —
+issue: 960
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #712)
 bump: —

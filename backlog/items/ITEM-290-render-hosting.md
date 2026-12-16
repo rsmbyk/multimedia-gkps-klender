@@ -10,7 +10,7 @@ updated: 2026-12-10
 spec: specs/269-render-hosting/spec.md
 branch: feat/269-render-hosting
 pr: 695
-issue:
+issue: 957
 closed_at: 2026-12-10
 closed_reason: merged into develop (PR #695)
 bump: patch

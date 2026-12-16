@@ -11,6 +11,7 @@ spec: ../specs/001-public-songs-reading/spec.md
 branch: feat/001-public-songs-reading
 pr: 257
 archived_at:
+issue: 770
 archive_reason:
 bump: minor
 release_version: 0.6.0

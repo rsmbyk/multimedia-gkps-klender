@@ -10,7 +10,7 @@ updated: 2026-10-30
 spec: specs/167-tata-ibadah-templates/spec.md
 branch: feat/167-tata-ibadah-templates
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/474
-issue:
+issue: 913
 closed_at: 2026-10-30
 closed_reason: merged into develop (PR #474)
 bump: minor

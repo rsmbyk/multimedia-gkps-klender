@@ -10,7 +10,7 @@ updated: 2026-11-21
 spec: specs/210-song-verse-picker/spec.md
 branch: feat/210-song-verse-picker
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/561
-issue:
+issue: 934
 closed_at: 2026-11-21
 closed_reason: merged into develop (PR #561)
 bump: patch

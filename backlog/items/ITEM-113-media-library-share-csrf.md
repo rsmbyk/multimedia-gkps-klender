@@ -10,7 +10,7 @@ updated: 2026-10-18
 spec: specs/113-media-library-share-csrf/spec.md
 branch: fix/113-media-library-share-csrf
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/361
-issue:
+issue: 882
 closed_at: 2026-10-18
 closed_reason: merged into develop (PR #361)
 bump: patch

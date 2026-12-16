@@ -10,7 +10,7 @@ updated: 2026-10-19
 spec: specs/117-pdf-media-display/spec.md
 branch: feat/117-pdf-media-display
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/365
-issue:
+issue: 886
 closed_at: 2026-10-19
 closed_reason: merged into develop (PR #365)
 bump: minor

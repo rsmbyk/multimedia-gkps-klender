@@ -10,7 +10,7 @@ updated: 2026-10-19
 spec: specs/118-powerpoint-media-display/spec.md
 branch: feat/118-powerpoint-media-display
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/366
-issue:
+issue: 887
 closed_at: 2026-10-19
 closed_reason: merged into develop (PR #366)
 bump: minor

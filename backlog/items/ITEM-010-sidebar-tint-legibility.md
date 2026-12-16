@@ -11,6 +11,7 @@ spec: specs/009-sidebar-tint-legibility/spec.md
 branch: feat/009-sidebar-tint-legibility
 pr: 266
 archived_at:
+issue: 779
 archive_reason:
 bump: patch
 release_version: 0.11.2

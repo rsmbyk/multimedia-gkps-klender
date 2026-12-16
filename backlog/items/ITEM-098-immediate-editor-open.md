@@ -11,6 +11,7 @@ spec: [095](../../specs/095-immediate-editor-open/spec.md)
 branch: feat/092-offline-library-sync
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/347
 archived_at:
+issue: 867
 archive_reason:
 bump: patch
 release_version: 1.13.0

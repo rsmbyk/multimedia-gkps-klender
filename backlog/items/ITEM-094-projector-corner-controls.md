@@ -11,6 +11,7 @@ spec: 091
 branch: feat/091-projector-corner
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/346
 archived_at:
+issue: 863
 archive_reason:
 bump: minor
 release_version: 1.12.0

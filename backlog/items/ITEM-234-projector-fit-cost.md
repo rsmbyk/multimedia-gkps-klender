@@ -10,7 +10,7 @@ updated: 2026-11-22
 spec: 219
 branch: fix/219-projector-fit-cost
 pr: 576
-issue:
+issue: 935
 closed_at: 2026-11-22
 closed_reason: merged into develop (PR #576)
 bump: patch

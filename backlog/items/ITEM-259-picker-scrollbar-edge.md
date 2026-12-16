@@ -10,7 +10,7 @@ updated: 2026-11-26
 spec: 244-picker-menu-scrollbar-edge
 branch: fix/244-picker-menu-scrollbar-edge
 pr: 625
-issue:
+issue: 943
 closed_at: 2026-11-26
 closed_reason: merged into develop (PR #625)
 bump: patch

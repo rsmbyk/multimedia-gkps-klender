@@ -11,6 +11,7 @@ spec: 100
 branch: fix/100-sim-translation-abbreviations
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/350
 archived_at:
+issue: 869
 archive_reason:
 bump: patch
 release_version: 1.13.2

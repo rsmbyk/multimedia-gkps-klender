@@ -10,7 +10,7 @@ updated: 2026-11-04
 spec: specs/186-display-session-refresh/spec.md
 branch: fix/186-display-session-refresh
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/492
-issue:
+issue: 919
 archived_at:
 archive_reason:
 bump: patch

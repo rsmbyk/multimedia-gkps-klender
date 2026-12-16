@@ -11,6 +11,7 @@ spec: specs/038-drop-section-break-label/spec.md
 branch: chore/038-drop-section-break-label
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/290
 archived_at:
+issue: 809
 archive_reason:
 bump: patch
 release_version: 1.3.6

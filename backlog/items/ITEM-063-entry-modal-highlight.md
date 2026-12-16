@@ -11,6 +11,7 @@ spec: 061
 branch: fix/058-entry-modal-highlight
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/314
 archived_at:
+issue: 832
 archive_reason:
 bump: patch
 release_version: 1.5.1

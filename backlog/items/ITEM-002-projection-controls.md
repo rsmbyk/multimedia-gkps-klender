@@ -11,6 +11,7 @@ spec:
 branch:
 pr:
 archived_at:
+issue: 771
 archive_reason:
 bump: minor
 release_version:

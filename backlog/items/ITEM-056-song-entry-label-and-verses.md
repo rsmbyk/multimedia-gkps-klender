@@ -11,6 +11,7 @@ spec: specs/054-song-entry-label-and-verses/spec.md
 branch: fix/054-song-entry-label-and-verses
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/307
 archived_at:
+issue: 825
 archive_reason:
 bump: patch
 release_version: 1.3.20

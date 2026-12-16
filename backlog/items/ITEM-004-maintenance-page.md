@@ -11,6 +11,7 @@ spec: ../specs/003-maintenance-page/spec.md
 branch: feat/003-maintenance-page
 pr: 259
 archived_at:
+issue: 773
 archive_reason:
 bump: minor
 release_version: 0.7.0

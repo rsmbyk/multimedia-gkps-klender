@@ -10,7 +10,7 @@ updated: 2026-11-22
 spec: 221-empty-reading-stage
 branch: fix/221-empty-reading-stage
 pr: 585
-issue:
+issue: 936
 closed_at: 2026-11-22
 closed_reason: merged into develop (PR #585)
 bump: patch

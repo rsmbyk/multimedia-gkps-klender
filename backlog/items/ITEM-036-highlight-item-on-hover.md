@@ -11,6 +11,7 @@ spec: specs/034-item-hover-highlight/spec.md
 branch: chore/034-item-hover-highlight
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/286
 archived_at:
+issue: 805
 archive_reason:
 bump: patch
 release_version: 1.3.2

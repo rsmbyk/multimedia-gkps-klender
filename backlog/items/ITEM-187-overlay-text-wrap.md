@@ -10,7 +10,7 @@ updated: 2026-11-02
 spec: specs/183-overlay-text-wrap/spec.md
 branch: fix/183-overlay-text-wrap
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/486
-issue:
+issue: 917
 closed_at: 2026-11-02
 closed_reason: merged into develop (#486)
 bump: patch

@@ -11,6 +11,7 @@ spec: ../../specs/067-consistent-scrollbars/spec.md
 branch: feat/067-consistent-scrollbars
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/321
 archived_at:
+issue: 839
 archive_reason:
 bump: patch
 release_version: 1.6.6

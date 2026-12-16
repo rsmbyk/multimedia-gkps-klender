@@ -10,7 +10,7 @@ updated: 2026-11-28
 spec: specs/259-live-display-transitions/spec.md
 branch: feat/259-live-display-transitions
 pr: 664
-issue:
+issue: 950
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #664)
 bump: patch

@@ -10,7 +10,7 @@ updated: 2026-12-14
 spec: specs/294-custom-error-pages
 branch: feat/294-custom-error-pages
 pr: 747
-issue:
+issue: 964
 closed_at: 2026-12-14
 closed_reason: merged into develop via #747
 bump: minor
