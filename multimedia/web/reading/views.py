@@ -37,6 +37,7 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from multimedia.app_settings import activity as activity_log
+from multimedia.app_settings.auth import get_owner_session
 from multimedia.app_settings.models import ActivityAction, ActivityObjectType
 from multimedia.bible import models as bible_models
 from multimedia.songs import models as song_models
@@ -222,11 +223,27 @@ def _editor_fragment_context(kind, form, pk, target=None):
         referenced = bool(version_guard.referencing_service_count(target))
         ctx['verse_referenced'] = referenced
         ctx['named_service_count'] = version_guard.referencing_service_count(target)
+        # Spec 303: a hymn verse opened by the owner is lyric-only -- the
+        # template hides its delete control (the server refuses it anyway).
+        hymn_song = getattr(target, 'song', None)
+        ctx['lyric_only'] = bool(
+            hymn_song is not None and hymn_song.book.is_hymn_book)
     return ctx
 
 
+def _editor_gate(request, kind, pk):
+    """True when the sidebar editors may serve this request. Spec 303 adds
+    one narrow alternative: a valid /settings/ owner session may open (and
+    save) an existing verse's editor even when editors are login-gated --
+    `build_form` still decides hymn eligibility per target."""
+    if editors.editors_allowed(request):
+        return True
+    return bool(kind == 'verse' and pk
+                and get_owner_session(request) is not None)
+
+
 def editor_form(request, kind, pk=None):
-    if not editors.editors_allowed(request):
+    if not _editor_gate(request, kind, pk):
         return HttpResponseForbidden('Editing is restricted.')
     form, target = editors.build_form(kind, request, pk)
     if form is None:
@@ -251,7 +268,7 @@ def _entry_activity_meta(entry):
 
 
 def editor_save(request, kind, pk=None):
-    if not editors.editors_allowed(request):
+    if not _editor_gate(request, kind, pk):
         return HttpResponseForbidden('Editing is restricted.')
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
@@ -2946,6 +2963,11 @@ class SongDetailView(TemplateView):
         verse_rows = list(song.verse_set.filter(is_deleted=False).order_by('number'))
         verses = [verse.lyric for verse in verse_rows]
         can_edit = (not book.is_hymn_book) and editors.editors_allowed(self.request)
+        # Spec 303: a valid /settings/ owner session in this browser adds a
+        # lyric-only pencil to a hymn song (no grip/Add -- see song.html);
+        # it does not widen ordinary editing, which keeps its own gate.
+        can_edit_hymn_lyrics = (
+            book.is_hymn_book and get_owner_session(self.request) is not None)
         # How many services name a verse of this song (delete refusal line, FR-010).
         named_count = 0
         if not book.is_hymn_book:
@@ -2966,6 +2988,7 @@ class SongDetailView(TemplateView):
             'verse_rows': verse_rows,
             'song': song,
             'can_edit_verses': can_edit,
+            'can_edit_hymn_lyrics': can_edit_hymn_lyrics,
             'named_service_count': named_count,
             'is_hymn_book': book.is_hymn_book,
             'read_kind': 'song',

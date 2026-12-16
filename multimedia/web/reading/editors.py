@@ -9,6 +9,7 @@ enforce as well as the templates.
 from django import forms
 from django.conf import settings
 
+from multimedia.app_settings.auth import get_owner_session
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
 
@@ -145,7 +146,12 @@ def build_form(kind, request, pk=None, data=None):
         if pk:
             verse = get_verse = song_models.Verse.objects.filter(
                 pk=pk, is_deleted=False).select_related('song__book').first()
-            if verse is None or verse.song.book.is_hymn_book:
+            # Spec 303: a hymn verse is editable only as a lyric-only edit
+            # under a valid /settings/ owner session; the create branch
+            # below keeps refusing hymn songs for everyone.
+            if verse is None or (
+                    verse.song.book.is_hymn_book
+                    and get_owner_session(request) is None):
                 return None, None
             return VerseForm(data=data, instance=verse), verse
         song_id = query.get('song')

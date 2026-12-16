@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 
 from multimedia.app_settings import activity as activity_log
+from multimedia.app_settings.auth import get_owner_session
 from multimedia.app_settings.models import ActivityAction, ActivityObjectType
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
@@ -101,14 +102,19 @@ def verse_new(request):
 
 @csrf_protect
 def verse_save(request, pk):
-    bad = _guard(request)
-    if bad is not None:
-        return bad
+    # Spec 303: a valid /settings/ owner session also authorizes this verb,
+    # and only this verb -- for a hymn verse it unlocks the lyric edit and
+    # nothing else; add/delete/reorder keep _ordinary_song below.
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+    owner = get_owner_session(request) is not None
+    if not owner and not editors.editors_allowed(request):
+        return HttpResponseForbidden('Editing is restricted.')
     body = _payload(request)
     verse = get_object_or_404(song_models.Verse.objects.filter(is_deleted=False), pk=pk)
-    song, err = _ordinary_song(request, verse.song_id)
-    if err is not None:
-        return err
+    song = _live_song(verse.song_id)
+    if song.book.is_hymn_book and not owner:
+        return HttpResponseForbidden('Hymn songs are read-only.')
     lyric = (body.get('lyric') or '').strip()
     if not lyric:
         return JsonResponse({'error': 'The lyric cannot be blank.'}, status=400)

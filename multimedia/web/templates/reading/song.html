@@ -30,11 +30,13 @@
   <p class="v" data-verse="{{ v.pk }}" data-verse-number="{{ v.number }}">
     <span class="v__n">{{ v.number }}</span>
     <span class="v__text">{{ v.lyric|linebreaksbr }}</span>
-    {% if can_edit_verses %}
+    {% if can_edit_verses or can_edit_hymn_lyrics %}
     <span class="v__acts">
+      {% if can_edit_verses %}
       <button type="button" class="v__grip" aria-label="Drag to reorder verse {{ v.number }}" title="Drag to reorder" {% if verse_rows|length < 2 %}disabled aria-disabled="true"{% endif %}>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 5.5h.01M13 5.5h.01M7 10h.01M13 10h.01M7 14.5h.01M13 14.5h.01"/></svg>
       </button>
+      {% endif %}
       <button type="button" class="v__edit" aria-label="Edit verse {{ v.number }}" title="Edit verse {{ v.number }}" data-verse-edit="{{ v.pk }}">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5l3 3-8 8H4.5v-3z"/></svg>
       </button>
