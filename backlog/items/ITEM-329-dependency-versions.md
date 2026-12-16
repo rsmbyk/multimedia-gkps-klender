@@ -1,6 +1,6 @@
 ---
 id: ITEM-329
-status: in-progress
+status: in-review
 title: 'Move the app to supported dependency versions'
 type: chore
 priority: P0
@@ -9,7 +9,7 @@ created: 2026-12-16
 updated: 2026-12-16
 spec: 305-dependency-versions
 branch: chore/305-dependency-versions
-pr:
+pr: 969
 issue: 968
 closed_at:
 closed_reason:
