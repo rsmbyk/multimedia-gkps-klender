@@ -1543,6 +1543,8 @@
      swaps the sidebar / list / stage fragments, so the push and wipe
      transitions run instead of a full reload. The links keep their real
      hrefs: without JS (or when a fetch fails) the browser navigates. */
+  var stageRefreshToken = 0;
+  var stageRefreshController = null;
   var navigationGeneration = 0;
   var SEARCH_LAST = 'gkps-search-last-tab';
   var TAB_KEY = 'gkps-search-tab-id';
@@ -1988,6 +1990,11 @@
     drawerNavSuppressed = true;
     if (!opts.historyTraversal) saveSearchSnapshot();
 
+    if (writes && stageRefreshController) {
+      stageRefreshController.abort();
+      stageRefreshController = null;
+      stageRefreshToken++;
+    }
     activeFetches.slice().forEach(function (fetch) {
       if (fetch.done) return;
       /* Cancel by default. Keep the live fetch only when it writes to the
@@ -2051,6 +2058,7 @@
       if (record.cancelled) { finish(false); return; }
       if (window.console && console.error) console.error('in-page navigation failed:', error);
       if (navigator.onLine && !opts.noLocationFallback) {
+        finish(false);
         window.location.href = url;
         return;
       }
@@ -2068,7 +2076,7 @@
       }
     }
     function fromServer() {
-      var init = { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } };
+      var init = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } };
       if (record.controller) init.signal = record.controller.signal;
       return fetch(url, init)
         .then(function (response) {
@@ -2242,11 +2250,7 @@
         var freshSearch = doc.querySelector('#searchQuery');
         searchQuery.value = freshSearch ? freshSearch.value : '';
       }
-      restoreSelectedEdition();
-      bindLangLinks();
-      bindSearchForm();
-      bindFieldClears();
-      bindStageExtras();
+      rebindStageControls();
     } else if (kind === 'rail') {
       /* section switch: the lists move to the target section; the stage keeps
          whatever it shows (mockup: setSection + openPanel) */
@@ -2661,6 +2665,53 @@
     navigate('/', {kind: 'results', replaceUrl: true});
   });
 
+  function rebindStageControls() {
+    restoreSelectedEdition();
+    bindLangLinks();
+    bindSearchForm();
+    bindFieldClears();
+    bindStageExtras();
+  }
+
+  function refreshStageOnly(targetUrl) {
+    if (stageRefreshController) stageRefreshController.abort();
+    stageRefreshController = typeof AbortController === 'function' ? new AbortController() : null;
+    var controller = stageRefreshController;
+    var token = ++stageRefreshToken;
+    var navGen = navigationGeneration;
+    var init = {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'X-Requested-With': 'fetch' }
+    };
+    if (controller) init.signal = controller.signal;
+    return fetch(targetUrl, init).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.text();
+    }).then(function (html) {
+      if (controller && stageRefreshController === controller) stageRefreshController = null;
+      if (token !== stageRefreshToken || navGen !== navigationGeneration) return false;
+      if (activeFetches.some(function (f) { return !f.done && f.writes; })) return false;
+      if (!stageInfo || stageInfo.url !== targetUrl || stageSection() !== 'tatib') return false;
+      var doc = new window.DOMParser().parseFromString(html, 'text/html');
+      var freshStage = doc.querySelector('.stage');
+      if (!freshStage) return false;
+      var quietSnap = snapshotQuietRows();
+      releaseTatibFlash();
+      reconcileChildren(stage, freshStage);
+      refreshStageRefs();
+      if (quietSnap) applyQuietChanges(quietSnap);
+      rebindStageControls();
+      document.dispatchEvent(new CustomEvent('shell:page', {
+        detail: { url: targetUrl, kind: 'refresh', preserveSidebar: true }
+      }));
+      return true;
+    }).catch(function () {
+      if (controller && stageRefreshController === controller) stageRefreshController = null;
+      return false;
+    });
+  }
+
   /* A sidebar editor saved something: re-render the page's regions in place, so
      every list, the panel selection and the reading stage agree again. */
   document.addEventListener('editor:saved', function (event) {
@@ -2675,12 +2726,14 @@
         && (event.detail.record_kind === 0 || event.detail.record_kind === 1)) {
       var bornUrl = '/tatib/' + event.detail.id + '/'
         + (event.detail.record_kind === 1 ? '?mode=template' : '');
-      navigate(bornUrl, {kind: 'service', forceServer: true})
+      var tatibCreateUpdate = navigate(bornUrl, {kind: 'service', forceServer: true})
         .then(function (ok) {
           /* The restored focus belongs to the lists/refresh kinds only; a create opens with
              `service`, so restore it here the same way the refresh path does (spec 025). */
           if (ok) restoreRequestedFocus({focusKind: 'tatib', what: event.detail.id});
+          return ok;
         });
+      event.detail.viewUpdate = tatibCreateUpdate;
       return;
     }
     /* Spec 225: a newly created songbook or song opens as its row would -- the
@@ -2691,7 +2744,7 @@
       var bornHref = event.detail.kind === 'songbook'
         ? '/songs/book/' + event.detail.id + '/'
         : '/songs/' + event.detail.id + '/';
-      navigate(bornHref, {
+      var songCreateUpdate = navigate(bornHref, {
         kind: event.detail.kind === 'songbook' ? 'lists' : 'song',
         forceServer: true
       }).then(function (ok) {
@@ -2700,12 +2753,15 @@
         if (ok) restoreRequestedFocus({
           focusKind: event.detail.kind, what: event.detail.id
         });
+        return ok;
       });
+      event.detail.viewUpdate = songCreateUpdate;
       return;
     }
     /* In-page navigation does not change location. Refresh the section that
        supplied the visible sidebar; if the reader is in another section, keep
-       its stage by swapping only the lists. */
+       its stage by swapping only the lists (and silently refresh an open service/template
+       stage in place after a same-tab song edit so its lyrics and version stay current). */
     var searchResultsOpen = root.dataset.home === 'results';
     var stageMatchesSection = readKind() && stageSection() === activeSection;
     var currentSongbook = activeSection === 'kidung' && root.dataset.ch === 'open'
@@ -2731,6 +2787,15 @@
       forceServer: true,
       noLocationFallback: !!(event.detail && event.detail.noLocationFallback)
     }));
+    var stageRead = document.getElementById('read');
+    var stagePageKind = stageRead && stageRead.dataset.pageKind;
+    if (!searchResultsOpen && !stageMatchesSection
+        && event.detail && event.detail.kind === 'song'
+        && stageSection() === 'tatib' && stageInfo && stageInfo.url
+        && (stagePageKind === 'service' || stagePageKind === 'template' || stagePageKind === 'tatib')) {
+      viewUpdate = Promise.all([viewUpdate, refreshStageOnly(stageInfo.url)])
+        .then(function (results) { return results[0] === true && results[1] === true; });
+    }
     if (event.detail) event.detail.viewUpdate = viewUpdate;
   });
 

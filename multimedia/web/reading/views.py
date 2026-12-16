@@ -145,32 +145,55 @@ def _empty_stage_context(empty):
 
 # ---------- freshness polls (spec 258) ----------
 
+def _freshness_json(payload, status=200):
+    response = JsonResponse(payload, status=status)
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+def _parse_pk(raw):
+    text = '' if raw is None else str(raw).strip()
+    if not (text.isascii() and text.isdigit()):
+        return None
+    value = int(text)
+    _, maximum = connection.ops.integer_field_range('AutoField')
+    if maximum is None:
+        maximum = 2 ** 31 - 1
+    return value if 1 <= value <= maximum else None
+
+
 def freshness_page(request):
-    """The current version of the service or song an open page is showing."""
+    """The current version of the service, template, or song an open page is showing."""
     kind = request.GET.get('kind')
-    pk = request.GET.get('id')
-    if kind == 'service':
-        row = tatib_models.TataIbadah.objects.filter(
-            pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.SERVICE).first()
-    elif kind == 'song':
-        row = song_models.Song.objects.active().filter(pk=pk, book__is_deleted=False).first()
-    else:
-        row = None
+    pk = _parse_pk(request.GET.get('id'))
+    row = None
+    if pk is not None:
+        if kind == 'service':
+            row = tatib_models.TataIbadah.objects.filter(
+                pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.SERVICE).first()
+        elif kind == 'template':
+            row = tatib_models.TataIbadah.objects.filter(
+                pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.TEMPLATE).first()
+        elif kind == 'song':
+            row = song_models.Song.objects.active().filter(pk=pk, book__is_deleted=False).first()
     if row is None:
-        raise Http404('Unknown freshness target.')
-    return JsonResponse({'version': row.version})
+        return _freshness_json({'error': 'Unknown freshness target.'}, status=404)
+    return _freshness_json({'version': row.version})
 
 
 def freshness_songbooks(request):
     rows = song_models.Book.objects.active().order_by('-is_hymn_book', 'name')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 def freshness_songs(request):
-    book = get_object_or_404(song_models.Book.objects.active(), pk=request.GET.get('book'))
+    pk = _parse_pk(request.GET.get('book'))
+    book = song_models.Book.objects.active().filter(pk=pk).first() if pk is not None else None
+    if book is None:
+        return _freshness_json({'error': 'Unknown songbook.'}, status=404)
     rows = song_models.Song.objects.active().filter(book=book).order_by(
         'number', 'sub_number', 'title')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 def freshness_services(request):
@@ -178,7 +201,7 @@ def freshness_services(request):
     kind = (tatib_models.TataIbadahKind.TEMPLATE if mode == 'template'
             else tatib_models.TataIbadahKind.SERVICE)
     rows = tatib_models.TataIbadah.objects.filter(is_active=True, kind=kind).order_by('pk')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 # ---------- sidebar editors (spec 005) ----------
@@ -1445,6 +1468,7 @@ def entry_reorder(request):
         'ok': True,
         'entries': [{'entry': entry.pk, 'order_number': entry.order_number}
                     for entry in order],
+        'version': locked_service.version,
     })
 
 
@@ -3061,6 +3085,9 @@ class TatibView(TemplateView):
             'items': items,
             'has_entries': any(block.get('entry') for block in items),
             'read_kind': 'tatib' if service else '',
+            'read_page_kind': (
+                'template' if service.kind == tatib_models.TataIbadahKind.TEMPLATE else 'service'
+            ) if service else '',
             'read_page_id': service.pk if service else '',
             'read_page_version': service.version if service else '',
             'read_name': service.name if service else '',

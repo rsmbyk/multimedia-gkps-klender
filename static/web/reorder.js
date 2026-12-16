@@ -25,6 +25,8 @@
   var swallowTimer = null;
   var inFlight = false;           /* one write at a time */
   var queued = false;             /* a newer order arrived while a write was in flight */
+  var writeEpoch = 0;
+  var activeReleaseWrite = null;
   var keyboardTimer = null;
 
   /* ---------- the sidebar's rows ------------------------------------------- */
@@ -196,35 +198,69 @@
     applyPaneOrder(saved);
   }
 
+  function dispatchFreshness(name, detail) {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail }));
+  }
+
   function send() {
     var strip = group();
     var payload = body();
     if (!strip || payload == null) return;
+    var epoch = writeEpoch;
+    var serviceId = strip.dataset.reorderFor;
+    var liveReadEl = document.getElementById('read');
+    var pageKind = (liveReadEl && liveReadEl.dataset.pageKind) || 'service';
     var sentOrder = order();
     inFlight = true;
+    var writeOpen = true;
+    function releaseWrite() {
+      if (!writeOpen) return;
+      writeOpen = false;
+      if (activeReleaseWrite === releaseWrite) activeReleaseWrite = null;
+      dispatchFreshness('freshness:write', { pending: false });
+    }
+    activeReleaseWrite = releaseWrite;
+    dispatchFreshness('freshness:write', { pending: true });
     var action = window.gkpsEditFeedback && window.gkpsEditFeedback.beginAction({
       pendingTitle: 'Saving entry order…',
       successTitle: 'Entry order saved',
       failureTitle: 'Could not save entry order',
       failureMessage: 'The previous order has been restored. Try again.'
     });
-    fetch(strip.dataset.reorderEndpoint, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-Requested-With': 'fetch',
-                'X-CSRFToken': csrf()},
-      body: payload,
-    }).then(function (response) {
+    var request;
+    try {
+      request = fetch(strip.dataset.reorderEndpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-Requested-With': 'fetch',
+                  'X-CSRFToken': csrf()},
+        body: payload,
+      });
+    } catch (syncErr) {
+      request = Promise.reject(syncErr);
+    }
+    request.then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     }).then(function (result) {
       if (!result || result.ok !== true) throw new Error('unexpected');
-      if (action) action.success();
+      return result;
+    }).then(function (result) {
+      releaseWrite();
+      if (epoch !== writeEpoch) return;
       inFlight = false;
       settled = sentOrder;
+      if (typeof result.version === 'number' && Number.isFinite(result.version)) {
+        dispatchFreshness('freshness:baseline', {
+          kind: pageKind, id: serviceId, version: result.version
+        });
+      }
+      try { if (action) action.success(); } catch (_) {}
       if (queued) { queued = false; send(); return; }
-      if (window.gkpsDisplay && window.gkpsDisplay.changed) window.gkpsDisplay.changed();
-    }).catch(function () {
+      try { if (window.gkpsDisplay && window.gkpsDisplay.changed) window.gkpsDisplay.changed(); } catch (_) {}
+    }, function () {
+      releaseWrite();
+      if (epoch !== writeEpoch) return;
       inFlight = false;
       queued = false;
       restore(settled);
@@ -473,6 +509,10 @@
 
   /* A swap brings its own rows: the order that mattered went with the old ones. */
   document.addEventListener('shell:page', function () {
+    writeEpoch += 1;
+    if (activeReleaseWrite) activeReleaseWrite();
+    inFlight = false;
+    queued = false;
     if (drag) cancelDrag();
     window.clearTimeout(keyboardTimer);
     keyboardTimer = null;
