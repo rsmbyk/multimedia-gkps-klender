@@ -2789,6 +2789,9 @@ class SearchView(TemplateView):
             'notice': '',
             'books_groups': _books_groups(),
             'result_groups': [],
+            'active_type': 'all',
+            'active_filter_label': 'All',
+            'filter_options': [],
         })
         if not has_param:
             context['page_title'] = 'Multimedia GKPS Klender'
@@ -2798,11 +2801,43 @@ class SearchView(TemplateView):
             # An empty query keeps the landing.
             context['page_title'] = 'Search — Multimedia GKPS Klender'
             return context
+        valid_types = {'all', 'bible', 'songs', 'tatib'}
+        raw_type = request.GET.get('type', 'all').strip().lower()
+        active_type = raw_type if raw_type in valid_types else 'all'
+        label_map = {'all': 'All', **dict(SEARCH_GROUP_LABELS)}
+        active_filter_label = label_map[active_type]
+        corpus_counts = {kind: len(results[kind]) for kind, _ in SEARCH_GROUP_LABELS}
+        total_all = sum(corpus_counts.values())
+        filter_options = [
+            {'kind': 'all', 'label': 'All', 'count': total_all, 'active': active_type == 'all'},
+            *[
+                {
+                    'kind': kind,
+                    'label': label,
+                    'count': corpus_counts[kind],
+                    'active': active_type == kind,
+                }
+                for kind, label in SEARCH_GROUP_LABELS
+            ],
+        ]
+        all_groups = _search_groups(results, _shown_counts(request), request.path)
+        filtered_groups = (
+            all_groups
+            if active_type == 'all'
+            else [g for g in all_groups if g['kind'] == active_type]
+        )
+        notice = results.notice
+        if active_type != 'all' and not filtered_groups and not notice:
+            notice = f'No {active_filter_label} results for “{results.canonical}”.'
+
         context['home_state'] = 'results'
         context['canonical'] = results.canonical
-        context['notice'] = results.notice
+        context['notice'] = notice
         context['page_title'] = f'Results for “{results.canonical}” — Multimedia GKPS Klender'
-        context['result_groups'] = _search_groups(results, _shown_counts(request), request.path)
+        context['result_groups'] = filtered_groups
+        context['active_type'] = active_type
+        context['active_filter_label'] = active_filter_label
+        context['filter_options'] = filter_options
         return context
 
 

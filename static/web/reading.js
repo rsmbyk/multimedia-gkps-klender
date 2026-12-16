@@ -1774,31 +1774,97 @@
           + 'stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/>'
           + '<path d="m15.5 15.5 5 5"/></svg></button></form></div></section>';
       } else {
-        var resultRow = function (title, meta, excerpt) {
-          return '<li><a class="result-row" data-kind="passage" href="#">'
-            + '<span class="result-row__title">' + title + '</span>'
-            + '<span class="result-row__meta">' + meta + '</span>'
-            + (excerpt ? '<span class="result-row__excerpt">' + excerpt + '</span>' : '')
-            + '</a></li>';
+        var phType = (data && data.type) || 'all';
+        var typeLabels = { all: 'All', bible: 'Alkitab', songs: 'Kidung', tatib: 'Tata Ibadah' };
+        var activeLabel = typeLabels[phType] || 'All';
+        var filteredAttr = phType !== 'all' ? 'true' : 'false';
+        var skelRow = function (titleCls, withExcerpt) {
+          return '<li><div class="result-row">'
+            + '<span class="result-row__title"><span class="pv-ph-bar ' + titleCls + '" aria-hidden="true"></span></span>'
+            + '<span class="result-row__meta"><span class="pv-ph-bar pv-ph-bar--sub" aria-hidden="true"></span></span>'
+            + (withExcerpt
+                ? '<span class="result-row__excerpt">'
+                  + '<span class="pv-ph-bar pv-ph-bar--verse" aria-hidden="true"></span>'
+                  + '<span class="pv-ph-bar pv-ph-bar--line" aria-hidden="true"></span>'
+                  + '</span>'
+                : '')
+            + '</div></li>';
         };
-        var barTitle = '<span class="pv-ph-bar pv-ph-bar--title"></span>';
-        var barSub = '<span class="pv-ph-bar pv-ph-bar--sub"></span>';
-        var barVerse = '<span class="pv-ph-bar pv-ph-bar--verse"></span>';
-        ph.innerHTML = '<div class="search-results">'
-          + '<p class="search-results__intro">Results for <b class="pv-ph-query"></b></p>'
-          + '<section class="result-group" data-kind="passage"><div class="result-group__head">'
-          + '<h2 class="result-group__title">Passage</h2>'
-          + '<span class="result-group__count">3 results</span></div><ul class="result-list">'
-          + resultRow('Yohanes 3:16', 'Yohanes · 3',
-                      'Karena demikianlah Allah mengasihi isi dunia…')
-          + resultRow(barTitle, barSub, barVerse) + resultRow(barTitle, barSub, barVerse)
-          + '</ul><a class="result-more" href="#">Show more</a></section>'
-          + '<section class="result-group" data-kind="song"><div class="result-group__head">'
-          + '<h2 class="result-group__title">Song</h2>'
-          + '<span class="result-group__count">2 results</span></div><ul class="result-list">'
-          + resultRow(barTitle, barSub, '') + resultRow(barTitle, barSub, '')
-          + '</ul></section></div>';
-        ph.querySelector('.pv-ph-query').textContent = data.query;
+        var asideOpt = function (k, label) {
+          var pressed = k === phType ? 'true' : 'false';
+          return '<button type="button" class="search-aside__opt" data-corpus-filter="' + k
+            + '" aria-pressed="' + pressed + '" disabled>'
+            + '<span>' + label + '</span>'
+            + '<span class="pv-ph-bar pv-ph-bar--aside-count" aria-hidden="true"></span>'
+            + '</button>';
+        };
+        var groupsHtml = phType === 'all'
+          ? '<section class="result-group"><div class="result-group__head">'
+            + '<h2 class="result-group__title"><span class="pv-ph-bar pv-ph-bar--group-title" aria-hidden="true"></span></h2>'
+            + '<span class="result-group__count"><span class="pv-ph-bar pv-ph-bar--group-count" aria-hidden="true"></span></span>'
+            + '</div><ul class="result-list">'
+            + skelRow('pv-ph-bar--result-title', true)
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-wide', true)
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-mid', true)
+            + '</ul></section>'
+            + '<section class="result-group"><div class="result-group__head">'
+            + '<h2 class="result-group__title"><span class="pv-ph-bar pv-ph-bar--group-title pv-ph-bar--group-title-short" aria-hidden="true"></span></h2>'
+            + '<span class="result-group__count"><span class="pv-ph-bar pv-ph-bar--group-count" aria-hidden="true"></span></span>'
+            + '</div><ul class="result-list">'
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-wide', false)
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-mid', false)
+            + '</ul></section>'
+          : '<section class="result-group"><div class="result-group__head">'
+            + '<h2 class="result-group__title"><span class="pv-ph-bar pv-ph-bar--group-title" aria-hidden="true"></span></h2>'
+            + '<span class="result-group__count"><span class="pv-ph-bar pv-ph-bar--group-count" aria-hidden="true"></span></span>'
+            + '</div><ul class="result-list">'
+            + skelRow('pv-ph-bar--result-title', phType === 'bible')
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-wide', phType === 'bible')
+            + skelRow('pv-ph-bar--result-title pv-ph-bar--w-mid', phType === 'bible')
+            + '</ul></section>';
+
+        ph.innerHTML = '<div class="search-region"><div class="search-layout"><div class="search-main">'
+          + '<section class="search-home" aria-label="Search GKPS Klender">'
+          + '<div class="search-home__inner">'
+          + '<form class="search-home__form" data-placeholder-search role="search" action="/search" method="get">'
+          + '<label class="sr" for="pvSearchQuery">Search Alkitab, Kidung, and Tata Ibadah</label>'
+          + '<input class="search-home__input" id="pvSearchQuery" type="search" name="q"'
+          + ' value="" placeholder="Search Alkitab, Kidung, Tata Ibadah..." autocomplete="off" spellcheck="false">'
+          + '<button class="field-clear" type="button" aria-label="Clear search">'
+          + '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'
+          + '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>'
+          + '<button class="search-home__submit" type="submit" aria-label="Search">'
+          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+          + '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>'
+          + '</form></div></section>'
+          + '<div class="search-results">'
+          + '<div class="search-results__bar">'
+          + '<p class="search-results__intro">Results for “<span class="pv-ph-query"></span>”</p>'
+          + '<button type="button" class="search-filter__trigger" data-filtered="' + filteredAttr + '" disabled>'
+          + '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+          + '<path d="M3 5h14M6 10h8M9 15h2"/></svg>'
+          + '<span>Filter: ' + activeLabel + '</span></button></div>'
+          + groupsHtml
+          + '</div></div>'
+          + '<aside class="search-aside" aria-label="Search controls"><div class="search-aside__card">'
+          + '<h2 class="search-aside__title">Filter by section</h2>'
+          + '<div class="search-aside__list" role="radiogroup" aria-label="Filter results by section">'
+          + asideOpt('all', 'All') + asideOpt('bible', 'Alkitab') + asideOpt('songs', 'Kidung') + asideOpt('tatib', 'Tata Ibadah')
+          + '</div></div></aside></div></div>';
+
+        var phInput = ph.querySelector('.search-home__input');
+        var phClear = ph.querySelector('.field-clear');
+        if (phInput) phInput.value = data.query || '';
+        ph.querySelector('.pv-ph-query').textContent = data.query || '';
+        if (phClear && phInput) {
+          phClear.hidden = !phInput.value;
+          phInput.addEventListener('input', function () { phClear.hidden = !phInput.value; });
+          phClear.addEventListener('click', function () {
+            phInput.value = '';
+            phClear.hidden = true;
+            phInput.focus();
+          });
+        }
       }
       return ph;
     }
@@ -2516,7 +2582,25 @@
       var more = event.target.closest('.result-more');
       if (more && stage.contains(more)) {
         event.preventDefault();
+        more.setAttribute('aria-disabled', 'true');
+        more.classList.add('gkps-pending-item');
         navigate(more.href, { kind: 'more' });
+        return;
+      }
+      var filterTrig = event.target.closest('#searchFilterTrigger');
+      if (filterTrig && stage.contains(filterTrig)) {
+        var sheet = document.getElementById('searchFilterSheet');
+        if (sheet && typeof sheet.showModal === 'function') sheet.showModal();
+        return;
+      }
+      var corpusBtn = event.target.closest('[data-corpus-filter]');
+      if (corpusBtn && stage.contains(corpusBtn) && !corpusBtn.disabled) {
+        var nextType = corpusBtn.dataset.corpusFilter || 'all';
+        var curQ = (searchQuery && searchQuery.value.trim()) || new URLSearchParams(location.search).get('q') || '';
+        if (curQ) {
+          var nextUrl = '/search?q=' + encodeURIComponent(curQ) + (nextType !== 'all' ? '&type=' + encodeURIComponent(nextType) : '');
+          navigate(nextUrl, { kind: 'results' });
+        }
         return;
       }
       var row = event.target.closest('.result-row');
@@ -2529,10 +2613,29 @@
         navigate(row.href, { kind: rowKind, source: row });
       }
     });
+    var filterSheet = document.getElementById('searchFilterSheet');
+    if (filterSheet) {
+      filterSheet.addEventListener('click', function (event) {
+        if (event.target === filterSheet || event.target.closest('#searchFilterSheetClose')) {
+          filterSheet.close();
+          return;
+        }
+        var opt = event.target.closest('[data-corpus-filter]');
+        if (opt && !opt.disabled) {
+          var nextType = opt.dataset.corpusFilter || 'all';
+          var curQ = (searchQuery && searchQuery.value.trim()) || new URLSearchParams(location.search).get('q') || '';
+          filterSheet.close();
+          if (curQ) {
+            var nextUrl = '/search?q=' + encodeURIComponent(curQ) + (nextType !== 'all' ? '&type=' + encodeURIComponent(nextType) : '');
+            navigate(nextUrl, { kind: 'results' });
+          }
+        }
+      });
+    }
     stage.addEventListener('submit', function (event) {
-      var form = event.target.closest('#globalSearch');
+      var form = event.target.closest('#globalSearch, [data-placeholder-search]');
       if (!form || !stage.contains(form)) return;
-      var input = form.querySelector('#searchQuery') || searchQuery;
+      var input = form.querySelector('.search-home__input') || searchQuery;
       var query = input ? input.value.trim() : '';
       if (!query) {
         event.preventDefault();
@@ -2541,8 +2644,12 @@
       }
       input.value = query;
       event.preventDefault();
-      var action = form.getAttribute('action') || '/search/';
-      navigate(action + '?q=' + encodeURIComponent(query), { kind: 'search' });
+      var action = form.getAttribute('action') || '/search';
+      var curType = new URLSearchParams(location.search).get('type')
+        || (document.getElementById('searchResults') && document.getElementById('searchResults').dataset.activeType)
+        || 'all';
+      var qs = '?q=' + encodeURIComponent(query) + (curType && curType !== 'all' ? '&type=' + encodeURIComponent(curType) : '');
+      navigate(action + qs, { kind: 'search' });
     });
   }
   bindStageExtras();
