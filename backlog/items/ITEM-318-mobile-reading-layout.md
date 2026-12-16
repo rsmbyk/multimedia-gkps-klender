@@ -1,15 +1,15 @@
 ---
 id: ITEM-318
-status: in-progress
+status: in-review
 title: 'Mobile reading layout revamp'
 type: feat
 priority: P1
 effort: L
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-16
 spec: 296-mobile-reading-layout
 branch: feat/296-mobile-reading-layout
-pr:
+pr: 761
 issue: 750
 bump: minor
 release_version:
