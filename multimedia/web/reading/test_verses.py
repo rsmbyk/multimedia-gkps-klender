@@ -41,8 +41,12 @@ class VerseVerbTests(TestCase):
     def test_reorder_writes_order(self):
         live = list(self.song.verse_set.filter(is_deleted=False).order_by('number'))
         ordered = [live[2].pk, live[0].pk, live[1].pk]
+        before_version = self.song.version
         response = self._json(reverse('web-verse-reorder'), {'song': self.song.pk, 'ordered_ids': ordered})
         self.assertEqual(response.status_code, 200)
+        self.song.refresh_from_db()
+        self.assertEqual(self.song.version, before_version + 1)
+        self.assertEqual(response.json()['version'], self.song.version)
         self.assertEqual(list(self.song.verse_set.filter(is_deleted=False).order_by('number').values_list('pk', flat=True)), ordered)
         self.assertEqual(self._live_numbers(), [1, 2, 3])
 

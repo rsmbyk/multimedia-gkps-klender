@@ -436,7 +436,7 @@
    {% block search_results %}{% endblock %}
  </section>
 
- <article class="read" id="read" lang="{{ read_lang|default:'id' }}" tabindex="-1" data-page-kind="{{ read_kind }}" data-page-id="{{ read_page_id }}" data-page-version="{{ read_page_version }}"{% if read_hint %} data-kind="empty"{% elif read_kind %} data-kind="{{ read_kind }}"{% endif %}>
+ <article class="read" id="read" lang="{{ read_lang|default:'id' }}" tabindex="-1" data-page-kind="{% if read_page_kind %}{{ read_page_kind }}{% else %}{{ read_kind }}{% endif %}" data-page-id="{{ read_page_id }}" data-page-version="{{ read_page_version }}"{% if read_hint %} data-kind="empty"{% elif read_kind %} data-kind="{{ read_kind }}"{% endif %}>
  {% if not read_hint %}<header class="read__head">
    <div class="read__head-top">
     <p class="read__eyebrow" id="readEyebrow"{% if not read_eyebrow %} hidden{% endif %}>{{ read_eyebrow|default:'' }}</p>
