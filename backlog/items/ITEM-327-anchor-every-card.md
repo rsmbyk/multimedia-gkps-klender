@@ -1,6 +1,6 @@
 ---
 id: ITEM-327
-status: in review
+status: done
 title: 'Anchor every card, tie PRs to it, and close on merge'
 type: chore
 priority: P2
@@ -11,8 +11,8 @@ spec:
 branch: chore/anchor-all
 pr: 965
 issue: 768
-closed_at:
-closed_reason:
+closed_at: 2026-12-16
+closed_reason: merged into develop (PR #965)
 bump: none
 release_version:
 ---
