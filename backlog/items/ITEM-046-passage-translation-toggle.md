@@ -11,6 +11,7 @@ spec: specs/044-passage-translation-toggle/spec.md
 branch: feat/044-passage-translation-toggle
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/296
 archived_at:
+issue: 815
 archive_reason:
 bump: patch
 release_version: 1.3.11

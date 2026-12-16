@@ -11,6 +11,7 @@ spec: [102](../../specs/102-saved-tatib-date-header/spec.md)
 branch: fix/102-saved-tatib-date-header
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/352
 archived_at:
+issue: 871
 archive_reason:
 bump: patch
 release_version: 1.13.4

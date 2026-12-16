@@ -10,7 +10,7 @@ updated: 2026-10-09
 spec: 043-book-picker-filter
 branch:
 pr:
-issue:
+issue: 814
 closed_at: 2026-10-09
 closed_reason: >
   Superseded by Spec 041 / ITEM-043, which implemented TB/SIM search and non-match hiding; its

@@ -10,7 +10,7 @@ updated: 2026-11-20
 spec: specs/208-dock-stuck-corner/spec.md
 branch: fix/208-dock-stuck-corner
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/551
-issue:
+issue: 927
 closed_at: 2026-11-20
 closed_reason: merged into develop (PR #551)
 bump: minor

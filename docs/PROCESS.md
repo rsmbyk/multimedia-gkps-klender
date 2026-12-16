@@ -1,6 +1,6 @@
 # Process
 
-This repository follows the Vex process grammar at vintage **2026-10-26**.
+This repository follows the Vex process grammar at vintage **2026-12-16**.
 
 **Precedence:** repo conventions → Vex version → original.
 
@@ -193,7 +193,7 @@ own conventions and deviations for that part, and is never regenerated.
 | BRD-07 | `In review` while the PR is open, `Done` before the merge — and `Done` is terminal.<br>• A finished card stays in Done forever, which is why that section grows without limit: a card that disappears takes its history with it. |
 | BRD-08 | A card that ended without shipping is archived with a reason and a date, in the board's own archive or table.<br>• `cancelled`, `superseded`, `abandoned` — the record that non-shipped demand still existed. The index is the record of the card; the card is the record of the demand. |
 | BRD-09 | A board word never enters a spec, and a spec word never enters a card's status.<br>• A spec is `Draft` or `Accepted` and never changes after gate 1. |
-| BRD-10 | When the remote is GitHub, every card past `Speccing` carries one anchor issue: created as the card enters `Ready`, backfilled when an agent works with a card that reached those states with `issue:` empty; the number is stored in `issue:`, and PRs say `Refs`, never `Closes`.<br>• The anchor is **not** a second board and not a sync target: title `ITEM-120 — <title>`, a one-line pointer body, one `board:item` label, nothing else. Nothing is ever read back.<br>• **The trigger is the card's state, not the transition** — a card written after the work, a board adopted late or a status set by hand never passed through `Ready`. Backfill is per card and forward-looking. |
+| BRD-10 | When the remote is GitHub, every card in every state (`Backlog`, `Speccing`, `Ready`, `In progress`, `In review`, `Done`) carries one anchor issue: created as the card enters `Ready`, backfilled when an agent works with a card that has `issue:` empty, and backfilled again in a Fold sweep over the whole board; the number is stored in `issue:`, and PRs say `Refs`, never `Closes`.<br>• The anchor is **not** a second board and not a sync target: title `ITEM-120 — <title>`, a one-line pointer body, one `board:item` label, nothing else. Nothing is ever read back.<br>• **The trigger is the card's state, not the transition** — a card written after the work, a board adopted late or a status set by hand never passed through `Ready`. Backfill is per card and exhaustive at Fold: the check covers every card, including history that predates the rule. |
 | BRD-11 | Only the owner closes a card; the agent may propose. |
 
 <!-- repo:begin part=board -->

@@ -11,6 +11,7 @@ spec: specs/108-media-navigation-feedback/spec.md
 branch: feat/105-media-navigation-feedback
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
 archived_at:
+issue: 877
 archive_reason:
 bump: patch
 release_version: 1.14.2

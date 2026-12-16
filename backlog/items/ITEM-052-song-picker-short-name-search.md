@@ -11,6 +11,7 @@ spec: specs/050-song-picker-short-name-search/spec.md
 branch: fix/050-song-picker-short-name-search
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/301
 archived_at:
+issue: 821
 archive_reason:
 bump: patch
 release_version: 1.3.16

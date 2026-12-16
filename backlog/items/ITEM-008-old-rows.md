@@ -9,6 +9,7 @@ spec: specs/007-service-order-editor/spec.md
 branch: feat/007-service-order-editor
 pr: 265
 bump: minor
+issue: 777
 release_version: 0.11.0
 created: 2026-10-04
 updated: 2026-10-06

@@ -10,7 +10,7 @@ updated: 2026-11-19
 spec: specs/206-dock-expanded-tint/spec.md
 branch: feat/206-dock-expanded-tint
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/550
-issue:
+issue: 926
 closed_at: 2026-11-20
 closed_reason: merged into develop (PR #550)
 bump: patch

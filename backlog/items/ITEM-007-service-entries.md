@@ -9,6 +9,7 @@ spec: specs/006-service-entries/spec.md
 branch: feat/006-service-entries
 pr: 263
 bump: minor
+issue: 776
 release_version: 0.10.0
 created: 2026-10-03
 updated: 2026-10-06

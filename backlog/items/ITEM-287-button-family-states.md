@@ -10,7 +10,7 @@ updated: 2026-12-10
 spec: ../specs/266-button-family-states/spec.md
 branch: feat/266-button-family-states
 pr: #693
-issue:
+issue: 954
 closed_at: 2026-12-10
 closed_reason: merged into develop (PR #693)
 bump: minor

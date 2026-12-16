@@ -10,7 +10,7 @@ updated: 2026-11-24
 spec: 238-passage-search-pickers
 branch: feat/238-passage-search-pickers
 pr: 618
-issue:
+issue: 940
 closed_at: 2026-11-24
 closed_reason: merged into develop (PR #618)
 bump: patch

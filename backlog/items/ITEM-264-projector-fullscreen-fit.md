@@ -10,7 +10,7 @@ updated: 2026-11-27
 spec: '247-projector-fullscreen-fit'
 branch: fix/247-projector-fullscreen-fit
 pr: 637
-issue:
+issue: 946
 closed_at: 2026-11-27
 closed_reason: merged into develop (PR #637)
 bump: patch

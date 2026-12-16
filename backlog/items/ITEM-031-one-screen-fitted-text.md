@@ -11,6 +11,7 @@ spec: specs/029-single-screen-text/spec.md
 branch: feat/029-single-screen-text
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/279
 archived_at:
+issue: 800
 archive_reason:
 bump: minor
 release_version: 1.1.0

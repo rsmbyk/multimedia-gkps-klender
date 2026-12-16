@@ -10,7 +10,7 @@ updated: 2026-12-14
 spec: specs/290-escape-closes-focused-sidebar
 branch: feat/290-escape-closes-focused-sidebar
 pr: 740
-issue:
+issue: 962
 closed_at: 2026-12-14
 closed_reason: merged into develop via #740
 bump: patch

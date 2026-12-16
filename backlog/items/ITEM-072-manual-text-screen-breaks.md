@@ -11,6 +11,7 @@ spec: ../../specs/069-manual-text-screen-breaks/spec.md
 branch: feat/069-manual-text-screen-breaks
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/323
 archived_at:
+issue: 841
 archive_reason:
 bump: minor
 release_version: 1.7.0

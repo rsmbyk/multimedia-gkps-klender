@@ -10,7 +10,7 @@ updated: 2026-10-27
 spec: specs/137-reading-text-wrap/spec.md
 branch: feat/137-reading-text-wrap
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/404
-issue:
+issue: 903
 closed_at: 2026-10-27
 closed_reason:
 bump: patch

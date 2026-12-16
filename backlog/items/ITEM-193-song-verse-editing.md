@@ -10,7 +10,7 @@ updated: 2026-11-09
 spec: specs/189-song-verse-editing/spec.md
 branch: feat/189-song-verse-editing
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/499
-issue:
+issue: 921
 closed_at: 2026-11-09
 closed_reason: merged into develop (PR #499)
 bump: minor

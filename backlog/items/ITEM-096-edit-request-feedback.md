@@ -11,6 +11,7 @@ spec: 093
 branch: feat/092-offline-library-sync
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/347
 archived_at:
+issue: 865
 archive_reason:
 bump: minor
 release_version: 1.13.0

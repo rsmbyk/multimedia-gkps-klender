@@ -6,13 +6,17 @@
 
 <The demand behind it: `specs/NNN-slug/spec.md`, and the card `ITEM-XXX`.>
 
+## Refs
+
+- Issues: #412
+- Cards: ITEM-301
+
 ## Evidence
 
 - **Verification**: n test · n inspection · n manual
 - **Convergence**: Converged in n passes · accepted gaps: none
 - **Folded**: `docs/spec/<capability>.md` — R<n> added, R<n> modified
 - **Board**: `ITEM-XXX` → In review
-- **Refs** #412
 
 ## Risk
 

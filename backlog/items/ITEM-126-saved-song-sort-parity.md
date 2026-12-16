@@ -10,7 +10,7 @@ updated: 2026-10-24
 spec: specs/125-saved-song-sort-parity/spec.md
 branch: fix/125-saved-song-sort-parity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/374
-issue:
+issue: 894
 closed_at:
 closed_reason:
 bump: patch

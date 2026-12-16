@@ -10,7 +10,7 @@ updated: 2026-10-30
 spec: specs/164-dock-fluid-width/spec.md
 branch: fix/164-dock-fluid-width
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/464
-issue:
+issue: 911
 closed_at: 2026-10-30
 closed_reason: merged into develop (#464)
 bump: patch

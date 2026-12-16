@@ -10,7 +10,7 @@ updated: 2026-11-02
 spec: specs/037-add-rows-before-after/spec.md
 branch: chore/037-add-rows-before-after
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/289
-issue:
+issue: 808
 closed_at: 2026-10-08
 closed_reason: merged into develop (PR #289)
 bump: patch

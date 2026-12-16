@@ -10,7 +10,7 @@ updated: 2026-10-27
 spec: specs/139-home-search-center/spec.md
 branch: feat/139-home-search-center
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/406
-issue:
+issue: 905
 closed_at: 2026-10-27
 closed_reason: merged into develop (406)
 bump: patch

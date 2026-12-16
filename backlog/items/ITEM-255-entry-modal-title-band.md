@@ -10,7 +10,7 @@ updated: 2026-11-24
 spec: 240-entry-modal-title
 branch: fix/240-entry-modal-title
 pr: 617
-issue:
+issue: 942
 closed_at: 2026-11-24
 closed_reason: merged into develop (PR #617)
 bump: patch

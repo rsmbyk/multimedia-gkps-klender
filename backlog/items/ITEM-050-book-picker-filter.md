@@ -11,6 +11,7 @@ spec: specs/048-book-picker-filter/spec.md
 branch: fix/048-book-picker-filter
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/299
 archived_at:
+issue: 819
 archive_reason:
 bump: patch
 release_version: 1.3.14

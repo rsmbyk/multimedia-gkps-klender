@@ -10,7 +10,7 @@ updated: 2026-11-23
 spec: 225-open-created-songbook-song
 branch: feat/225-open-created-songbook-song
 pr: 592
-issue:
+issue: 937
 closed_at: 2026-11-23
 closed_reason: merged into develop (PR #592)
 bump: patch

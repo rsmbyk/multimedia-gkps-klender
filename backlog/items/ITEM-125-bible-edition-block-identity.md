@@ -10,7 +10,7 @@ updated: 2026-10-24
 spec: specs/124-bible-edition-block-identity/spec.md
 branch: fix/124-bible-edition-block-identity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/373
-issue:
+issue: 893
 closed_at:
 closed_reason:
 bump: patch

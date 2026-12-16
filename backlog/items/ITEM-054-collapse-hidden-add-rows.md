@@ -11,6 +11,7 @@ spec: specs/052-collapse-hidden-add-rows/spec.md
 branch: fix/052-collapse-hidden-add-rows
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/304
 archived_at:
+issue: 823
 archive_reason:
 bump: patch
 release_version: 1.3.18

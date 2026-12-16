@@ -11,6 +11,7 @@ spec: specs/110-roomier-media-entries/spec.md
 branch: fix/108-roomier-media-entries
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
 archived_at:
+issue: 879
 archive_reason:
 bump: patch
 release_version: 1.14.5

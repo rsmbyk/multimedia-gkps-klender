@@ -10,7 +10,7 @@ updated: 2026-12-11
 spec: specs/271-replace-media-entry-file/spec.md
 branch: feat/271-replace-media-entry-file
 pr: 697
-issue:
+issue: 958
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #697)
 bump: minor

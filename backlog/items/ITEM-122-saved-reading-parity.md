@@ -10,7 +10,7 @@ updated: 2026-10-21
 spec: specs/122-saved-reading-parity/spec.md
 branch: fix/122-saved-reading-parity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/370
-issue:
+issue: 890
 closed_at: 2026-10-21
 closed_reason: merged into develop (PR #370)
 bump: patch

@@ -10,7 +10,7 @@ updated: 2026-10-29
 spec: specs/163-media-dialog-file-picker-cancel/spec.md
 branch: fix/163-media-dialog-file-picker-cancel
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/462
-issue:
+issue: 910
 closed_at: 2026-10-29
 closed_reason: merged into develop (PR #462)
 bump: patch

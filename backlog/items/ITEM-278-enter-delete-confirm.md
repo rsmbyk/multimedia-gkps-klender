@@ -9,9 +9,9 @@ created: 2026-11-28
 updated: 2026-11-29
 spec: specs/256-enter-confirms-delete/spec.md
 branch: feat/256-enter-confirms
-issue: 655
 pr: 656
 closed_at: 2026-11-29
+issue: 655
 closed_reason: merged into develop (PR #656)
 bump: patch
 release_version: 1.37.17

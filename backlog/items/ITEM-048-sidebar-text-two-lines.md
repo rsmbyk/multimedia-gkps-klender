@@ -11,6 +11,7 @@ spec: specs/046-sidebar-text-two-lines/spec.md
 branch: chore/046-sidebar-text-two-lines
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/298
 archived_at:
+issue: 817
 archive_reason:
 bump: patch
 release_version: 1.3.13

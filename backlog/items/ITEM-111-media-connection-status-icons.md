@@ -11,6 +11,7 @@ spec: specs/111-media-connection-status-icons/spec.md
 branch: fix/109-media-connection-status-icons
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
 archived_at:
+issue: 880
 archive_reason:
 bump: patch
 release_version: 1.14.6
