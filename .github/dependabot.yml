@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      django-stack:
+        patterns:
+          - "django"
+          - "asgiref"
+          - "djangorestframework"
+          - "django-filter"
+          - "django-guardian"
+          - "drf-dynamic-fields"
+      pypdf:
+        patterns:
+          - "pypdf"
+      other-python:
+        patterns:
+          - "gunicorn"
+          - "sqlparse"
+          - "pygments"
+          - "markdown"
+          - "psycopg2-binary"
+          - "whitenoise"
+          - "python-decouple"
+          - "dj-database-url"
+    open-pull-requests-limit: 3

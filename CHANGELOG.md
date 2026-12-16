@@ -41,6 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Custom error page is centred, and drops its way home at `/`.** The site-wide error card now sits centred in the viewport at every width instead of hugging the left edge on desktop screens, and an error answered for the home page itself no longer offers a Back to home link that would only reload it. (spec 301, ITEM-323)
 - **Single-operator reading pages no longer falsely report external edits.** Freshness polling now tracks the live connected reading stage across in-page navigation, clears stale state on stage swaps while preserving it on list-only swaps, fences overlapping polls and own-save refreshes, synchronizes entry/verse reorder and same-tab Kidung song-edit version baselines, tracks service template pages via `kind=template`, enforces `no-store` on freshness responses and shell fetches, and quietly refreshes pages restored from back/forward cache. (spec 302, ITEM-324)
 
+### Security
+
+- **Runtime dependencies moved to supported releases.** Django 4.0.1 → 5.2.17, asgiref → 3.14.0,
+  djangorestframework → 3.18.3, gunicorn → 27.0.1, sqlparse → 0.6.1, Pygments → 2.21.0,
+  Markdown → 3.11.4 and pypdf → 6.21.4, closing 110 distinct open advisories (5 critical,
+  38 high) and adding a grouped weekly Dependabot policy. No user-visible behaviour changed;
+  the unit suite's remaining failures were proven identical on the previous release. (spec 305, ITEM-329)
+
 ### Changed
 
 - **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)
