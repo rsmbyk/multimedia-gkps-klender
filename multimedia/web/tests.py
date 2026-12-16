@@ -1,11 +1,14 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
 import re
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
+from django.db import OperationalError
 from django.http import Http404
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
@@ -632,6 +635,29 @@ class ErrorPageTests(TestCase):
         self.assertIn('href="/"', content)
         self.assertNotIn('Django tried these URL patterns', content)
 
+    def test_error_on_home_path_omits_back_to_home_link(self):
+        """Spec 301 FR-004: an error answered for `/` itself carries no way
+        home — the link would only reload the page being viewed."""
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.server_error(request)
+        self.assertEqual(response.status_code, 500)
+        content = response.content.decode()
+        self.assertIn('Something went wrong', content)
+        self.assertNotIn('Back to home', content)
+        self.assertNotIn('error__home', content)
+
+    def test_error_off_home_path_keeps_back_to_home_link(self):
+        """Spec 301 FR-004: off-home errors keep the link exactly as spec 294
+        shipped it."""
+        from multimedia.web import errors
+        request = self.factory.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        response = errors.page_not_found(request, exception=Http404())
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Back to home', content)
+        self.assertIn('href="/"', content)
+
     def test_page_not_found_handler_answers_custom_404_for_a_view_raised_404(self):
         from multimedia.web import errors
         request = self.factory.get('/', HTTP_ACCEPT='text/html')
@@ -713,6 +739,273 @@ class ErrorPageTests(TestCase):
                 response = self.client.get('/no-such-page/', HTTP_ACCEPT=accept)
                 self.assertEqual(response.status_code, 404)
                 self.assertEqual(response.json(), {'detail': 'Not found.'})
+
+
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class PublicEndpointTests(TestCase):
+    """Core public operational and discovery endpoints (spec 297, routing R5)."""
+
+    def test_healthz_answers_ok_without_db_queries(self):
+        with self.assertNumQueries(0):
+            response = self.client.get('/healthz')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'].split(';', 1)[0], 'application/json')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {'status': 'ok'})
+
+    @override_settings(MAINTENANCE_MODE=True)
+    def test_healthz_stays_ok_during_maintenance_mode(self):
+        self.assertEqual(self.client.get('/').status_code, 503)
+        response = self.client.get('/healthz')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'status': 'ok'})
+
+    @override_settings(
+        DEBUG=False,
+        ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'],
+    )
+    def test_healthz_accepts_railway_healthcheck_host_when_allowed_hosts_restricted(self):
+        health = self.client.get('/healthz', HTTP_HOST='healthcheck.railway.app')
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json(), {'status': 'ok'})
+        other = self.client.get('/', HTTP_HOST='healthcheck.railway.app')
+        self.assertEqual(other.status_code, 400)
+
+    def test_status_answers_200_with_version_and_db_ok(self):
+        expected_version = (settings.BASE_DIR / 'VERSION').read_text(encoding='utf-8').strip()
+        response = self.client.get('/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'].split(';', 1)[0], 'application/json')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {
+            'status': 'ok',
+            'version': expected_version,
+            'maintenance': False,
+            'checks': {'database': 'ok'},
+        })
+
+    def test_status_answers_503_degraded_without_leaking_when_db_fails(self):
+        expected_version = (settings.BASE_DIR / 'VERSION').read_text(encoding='utf-8').strip()
+        with patch(
+            'multimedia.public_endpoints.connection.cursor',
+            side_effect=OperationalError('secret-dsn-password-xyz@db.internal'),
+        ):
+            response = self.client.get('/status')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {
+            'status': 'degraded',
+            'version': expected_version,
+            'maintenance': False,
+            'checks': {'database': 'error'},
+        })
+        body = response.content.decode()
+        self.assertNotIn('secret-dsn-password-xyz', body)
+        self.assertNotIn('db.internal', body)
+        self.assertNotIn('OperationalError', body)
+
+    @override_settings(MAINTENANCE_MODE=True)
+    def test_status_reflects_maintenance_mode_flag(self):
+        response = self.client.get('/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['maintenance'])
+        self.assertEqual(response.json()['status'], 'ok')
+
+    def test_robots_txt_disallows_all_by_default(self):
+        response = self.client.get('/robots.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+        text = response.content.decode('utf-8')
+        self.assertEqual(text, 'User-agent: *\nDisallow: /\n')
+        self.assertNotIn('Sitemap:', text)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_robots_txt_scopes_public_paths_and_sitemap_when_indexable(self):
+        response = self.client.get(
+            '/robots.txt',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+        lines = response.content.decode('utf-8').splitlines()
+        for expected in (
+            'User-agent: *',
+            'Allow: /',
+            'Allow: /bible/',
+            'Allow: /songs/',
+            'Disallow: /tatib/',
+            'Disallow: /admin/',
+            'Disallow: /api/',
+            'Disallow: /editor/',
+            'Disallow: /obs/',
+            'Disallow: /projector',
+            'Disallow: /media-library/',
+            'Disallow: /freshness/',
+            'Disallow: /archive/',
+            'Disallow: /search',
+            'Sitemap: https://multimedia-gkps-klender.up.railway.app/sitemap.xml',
+        ):
+            self.assertIn(expected, lines)
+
+    def test_sitemap_xml_answers_404_when_not_indexable(self):
+        response = self.client.get('/sitemap.xml')
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_sitemap_xml_lists_active_bible_and_song_urls_only(self):
+        book = bible.Book.objects.create(name='Mat', testament='new', number_of_chapters=2)
+        active_book = songs.Book.objects.create(
+            name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
+        active_song = songs.Song.objects.create(book=active_book, number=1, title='Aktif')
+        deleted_song = songs.Song.objects.create(
+            book=active_book, number=2, title='Terhapus', is_deleted=True)
+        deleted_book = songs.Book.objects.create(
+            name='Buku Terhapus', short_name='BT', is_deleted=True)
+        orphan_song = songs.Song.objects.create(
+            book=deleted_book, number=1, title='Aktif Di Buku Terhapus', is_deleted=False)
+        service = tatib.TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 12, 15))
+
+        response = self.client.get(
+            '/sitemap.xml',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/xml; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+
+        root = ET.fromstring(response.content)
+        ns = {'sm': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        urls = {
+            url_el.findtext('sm:loc', default='', namespaces=ns): url_el.findtext(
+                'sm:lastmod', default=None, namespaces=ns)
+            for url_el in root.findall('sm:url', ns)
+        }
+        origin = 'https://multimedia-gkps-klender.up.railway.app'
+        for expected in (
+            f'{origin}/',
+            f'{origin}/bible/',
+            f'{origin}/bible/{book.id}/',
+            f'{origin}/bible/{book.id}/1/',
+            f'{origin}/bible/{book.id}/2/',
+            f'{origin}/songs/',
+            f'{origin}/songs/book/{active_book.id}/',
+            f'{origin}/songs/{active_song.id}/',
+        ):
+            self.assertIn(expected, urls)
+        song_lastmod = urls[f'{origin}/songs/{active_song.id}/']
+        self.assertIsNotNone(song_lastmod)
+        datetime.fromisoformat(song_lastmod.replace('Z', '+00:00'))
+
+        for excluded in (
+            f'{origin}/songs/{deleted_song.id}/',
+            f'{origin}/songs/book/{deleted_book.id}/',
+            f'{origin}/songs/{orphan_song.id}/',
+            f'{origin}/tatib/',
+            f'{origin}/tatib/{service.id}/',
+        ):
+            self.assertNotIn(excluded, urls)
+
+    def test_favicon_serves_ico_bytes_directly_without_db_queries(self):
+        with self.assertNumQueries(0):
+            response = self.client.get('/favicon.ico')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/x-icon')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=86400')
+        self.assertEqual(response.content[:4], b'\x00\x00\x01\x00')
+        expected = (settings.BASE_DIR / 'static' / 'assets' / 'favicon.ico').read_bytes()
+        self.assertEqual(response.content, expected)
+
+    @override_settings(ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_security_txt_answers_rfc9116_document(self):
+        response = self.client.get(
+            '/.well-known/security.txt',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=86400')
+        lines = response.content.decode('utf-8').splitlines()
+        self.assertEqual(lines, [
+            'Contact: mailto:ronaldsumbayak611@gmail.com',
+            'Contact: https://github.com/rsmbyk/multimedia-gkps-klender/security/advisories/new',
+            'Expires: 2027-12-31T23:59:59.000Z',
+            'Preferred-Languages: id, en',
+            'Canonical: https://multimedia-gkps-klender.up.railway.app/.well-known/security.txt',
+        ])
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_endpoints_reject_non_get_head_methods_with_405(self):
+        routes = (
+            '/healthz',
+            '/status',
+            '/robots.txt',
+            '/sitemap.xml',
+            '/favicon.ico',
+            '/.well-known/security.txt',
+        )
+        for route in routes:
+            for method in ('post', 'put', 'patch', 'delete'):
+                with self.subTest(route=route, method=method):
+                    response = getattr(self.client, method)(route)
+                    self.assertEqual(response.status_code, 405)
+                    allow = {m.strip() for m in response['Allow'].split(',')}
+                    self.assertIn('GET', allow)
+                    self.assertIn('HEAD', allow)
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_endpoints_support_head_with_empty_body(self):
+        routes = (
+            '/healthz',
+            '/status',
+            '/robots.txt',
+            '/sitemap.xml',
+            '/favicon.ico',
+            '/.well-known/security.txt',
+        )
+        for route in routes:
+            with self.subTest(route=route):
+                get_resp = self.client.get(route)
+                head_resp = self.client.head(route)
+                self.assertEqual(head_resp.status_code, 200)
+                self.assertEqual(head_resp.content, b'')
+                self.assertEqual(head_resp['Content-Type'], get_resp['Content-Type'])
+                self.assertEqual(head_resp['Cache-Control'], get_resp['Cache-Control'])
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_trailing_slash_variants_answer_404(self):
+        routes = (
+            '/healthz/',
+            '/status/',
+            '/robots.txt/',
+            '/sitemap.xml/',
+            '/favicon.ico/',
+            '/.well-known/security.txt/',
+        )
+        for route in routes:
+            with self.subTest(route=route):
+                self.assertEqual(self.client.get(route).status_code, 404)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_absolute_urls_honour_forwarded_https_proto(self):
+        kwargs = {
+            'HTTP_HOST': 'multimedia-gkps-klender.up.railway.app',
+            'HTTP_X_FORWARDED_PROTO': 'https',
+        }
+        robots = self.client.get('/robots.txt', **kwargs).content.decode('utf-8')
+        sitemap = self.client.get('/sitemap.xml', **kwargs).content.decode('utf-8')
+        security = self.client.get('/.well-known/security.txt', **kwargs).content.decode('utf-8')
+        self.assertIn('Sitemap: https://multimedia-gkps-klender.up.railway.app/sitemap.xml', robots)
+        self.assertIn('<loc>https://multimedia-gkps-klender.up.railway.app/</loc>', sitemap)
+        self.assertIn(
+            'Canonical: https://multimedia-gkps-klender.up.railway.app/.well-known/security.txt',
+            security,
+        )
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')

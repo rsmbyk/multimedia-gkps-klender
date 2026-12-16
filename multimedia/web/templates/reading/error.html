@@ -17,7 +17,8 @@
             <p class="error__code">{{ error_status|default:404 }}</p>
             <h1 class="maintenance__title error__title">{{ error_title|default:"Page not found" }}</h1>
             <p class="maintenance__lead">{{ error_lead|default:"The address you opened does not exist on this site." }}</p>
-            <a class="error__home" href="/">Back to home</a>
+            {# error_home is False only when the request path is / itself (errors.py); undefined on the CSRF include, which keeps the link #}
+            {% if error_home is not False %}<a class="error__home" href="/">Back to home</a>{% endif %}
         </div>
     </main>
 </body>

@@ -1,8 +1,11 @@
-from django.contrib.auth import get_user_model
-from django.db import IntegrityError, transaction
-from django.test import TestCase
-from django.urls import reverse
+from uuid import uuid4
 
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase
+
+from multimedia.api.songs.serializers import BookSerializer
 from multimedia.bookmarks.models import SongBookmark, SongBookmarkItem
 from multimedia.songs import models
 from multimedia.songs.search import search_songs
@@ -55,6 +58,46 @@ class BookContractTests(TestCase):
             with transaction.atomic():
                 models.Book.objects.create(name='One name')
 
+    def test_book_serializer_excludes_created_at_metadata(self):
+        self.assertIn('created_at', BookSerializer.Meta.exclude)
+        book = models.Book.objects.create(name='API Exclusion Book')
+        data = BookSerializer(book).data
+        self.assertNotIn('created_at', data)
+
+
+class BookCreatedAtMigrationTests(TransactionTestCase):
+    migrate_from = ('songs', '0017_book_version_song_version_verse_version')
+    migrate_to = ('songs', '0018_book_created_at')
+
+    def _restore_leaf_migrations(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_book_created_at_migration_keeps_existing_null_and_timestamps_new_books(self):
+        self.addCleanup(self._restore_leaf_migrations)
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        old_apps = executor.loader.project_state([self.migrate_from]).apps
+        OldBook = old_apps.get_model('songs', 'Book')
+        pre_existing = OldBook.objects.create(
+            name=f'Seeded Book {uuid4().hex[:6]}',
+            short_name='SBK',
+            is_hymn_book=True,
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_to])
+        new_apps = executor.loader.project_state([self.migrate_to]).apps
+        NewBook = new_apps.get_model('songs', 'Book')
+        self.assertIsNone(NewBook.objects.get(pk=pre_existing.pk).created_at)
+
+        fresh = models.Book.objects.create(
+            name=f'New Book {uuid4().hex[:6]}',
+            short_name='NBK',
+            is_hymn_book=True,
+        )
+        self.assertIsNotNone(fresh.created_at)
+
 
 class SoftDeleteTests(TestCase):
     @classmethod
@@ -75,65 +118,32 @@ class SoftDeleteTests(TestCase):
         self.assertEqual(models.Song.objects.filter(pk=self.song.pk).count(), 1)
         self.assertEqual(models.Verse.objects.filter(pk=self.verse.pk).count(), 1)
 
-
-class SoftDeleteAdminTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
+    def test_soft_delete_with_actor_keeps_children_bookmarks_and_service_references(self):
         User = get_user_model()
-        cls.admin = User.objects.create(
-            username='soft-delete-admin', is_staff=True, is_superuser=True)
-        cls.book = models.Book.objects.create(name='Admin songbook')
-        cls.song = models.Song.objects.create(book=cls.book, title='Referenced song')
-        models.Verse.objects.create(song=cls.song, number=1, lyric='A verse')
-        service = TataIbadah.objects.create(name='Admin service')
+        actor = User.objects.create(username='soft-delete-actor', is_staff=True, is_superuser=True)
+        book = models.Book.objects.create(name='Referenced songbook')
+        song = models.Song.objects.create(book=book, title='Referenced song')
+        models.Verse.objects.create(song=song, number=1, lyric='A verse')
+        service = TataIbadah.objects.create(name='Referenced service')
         ServiceEntry.objects.create(
             tatib=service, kind=ServiceEntryKind.SONG, order_number=1,
-            song=cls.song, verses=[1])
-
-    def setUp(self):
-        self.client.force_login(self.admin)
-
-    def test_songbook_admin_delete_soft_deletes_without_removing_children_or_references(self):
-        bookmark = SongBookmark.objects.create(name='Admin saved song')
+            song=song, verses=[1])
+        bookmark = SongBookmark.objects.create(name='Saved song')
         item = SongBookmarkItem.objects.create(
-            bookmark=bookmark, song=self.song, verse='1', order_number=1)
-        delete_url = reverse('admin:songs_book_delete', args=[self.book.pk])
-        confirmation = self.client.get(delete_url)
-        self.assertEqual(confirmation.status_code, 200)
-        self.assertContains(confirmation, 'Are you sure?')
-        response = self.client.post(delete_url, {'post': 'yes'}, follow=True)
-        self.assertEqual(response.status_code, 200)
-        self.book.refresh_from_db()
-        self.assertTrue(self.book.is_deleted)
-        self.assertEqual(self.book.deleted_by_id, self.admin.pk)
-        self.assertIsNotNone(self.book.deleted_at)
-        self.assertTrue(models.Song.objects.filter(pk=self.song.pk).exists())
-        self.assertTrue(item.__class__.objects.filter(pk=item.pk).exists())
-        self.assertTrue(ServiceEntry.objects.filter(song=self.song).exists())
+            bookmark=bookmark, song=song, verse='1', order_number=1)
 
-    def test_single_admin_delete_keeps_references_and_records_actor_and_time(self):
-        delete_url = reverse('admin:songs_song_delete', args=[self.song.pk])
-        confirmation = self.client.get(delete_url)
-        self.assertEqual(confirmation.status_code, 200)
-        self.assertContains(confirmation, 'Are you sure?')
-        response = self.client.post(delete_url, {'post': 'yes'}, follow=True)
-        self.assertEqual(response.status_code, 200)
-        self.song.refresh_from_db()
-        self.assertTrue(self.song.is_deleted)
-        self.assertEqual(self.song.deleted_by_id, self.admin.pk)
-        self.assertIsNotNone(self.song.deleted_at)
-        self.assertTrue(ServiceEntry.objects.filter(song=self.song).exists())
+        book.soft_delete(deleted_by=actor)
+        book.refresh_from_db()
+        self.assertTrue(book.is_deleted)
+        self.assertEqual(book.deleted_by_id, actor.pk)
+        self.assertIsNotNone(book.deleted_at)
+        self.assertTrue(models.Song.objects.filter(pk=song.pk).exists())
+        self.assertTrue(SongBookmarkItem.objects.filter(pk=item.pk).exists())
+        self.assertTrue(ServiceEntry.objects.filter(song=song).exists())
 
-    def test_bulk_admin_delete_keeps_references_and_records_actor_and_time(self):
-        url = reverse('admin:songs_song_changelist')
-        selection = {'action': 'delete_selected', '_selected_action': str(self.song.pk)}
-        confirm = self.client.post(url, selection)
-        self.assertEqual(confirm.status_code, 200)
-        self.assertContains(confirm, 'Are you sure?')
-        response = self.client.post(url, {**selection, 'post': 'yes'}, follow=True)
-        self.assertEqual(response.status_code, 200)
-        self.song.refresh_from_db()
-        self.assertTrue(self.song.is_deleted)
-        self.assertEqual(self.song.deleted_by_id, self.admin.pk)
-        self.assertIsNotNone(self.song.deleted_at)
-        self.assertTrue(ServiceEntry.objects.filter(song=self.song).exists())
+        song.soft_delete(deleted_by=actor)
+        song.refresh_from_db()
+        self.assertTrue(song.is_deleted)
+        self.assertEqual(song.deleted_by_id, actor.pk)
+        self.assertIsNotNone(song.deleted_at)
+        self.assertTrue(ServiceEntry.objects.filter(song=song).exists())

@@ -49,15 +49,10 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
-
-
-
-
 ## Ready
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
 
 ## In review
 
@@ -70,6 +65,11 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-318](./items/ITEM-318-mobile-reading-layout.md) | Mobile reading layout revamp | Phone-width rework walked screen by screen: toolbar carries reading identity, chapter grid, hold/tap backdrop sheets for row actions, tap-to-edit verses, explicit + add rows, two-tap screen-break gaps, modal-fit repairs, and sheet/grid/modal pickers | feat | P1 | L | [296](../specs/296-mobile-reading-layout/spec.md) | develop via [#761](https://github.com/rsmbyk/multimedia-gkps-klender/pull/761) | 2026-12-16 |
+| [ITEM-323](./items/ITEM-323-error-page-centering.md) | Custom error page is not centred on the page | The error card hugs the left edge on desktop widths because the shell's flex row shrink-wraps the standalone maintenance shell; growing it centres every standalone card, and an error on `/` itself drops the useless way-home link | fix | P2 | S | [301](../specs/301-error-page-centering/spec.md) | develop via [#760](https://github.com/rsmbyk/multimedia-gkps-klender/pull/760) | 2026-12-16 |
+| [ITEM-322](./items/ITEM-322-totp-qr-label.md) | Remove settings suffix from TOTP authenticator label | Drop the default `settings` account suffix and redundant `issuer` query parameter from the default `otpauth://` URI so Google Authenticator shows only `Multimedia GKPS Klender` | fix | P2 | S | [300](../specs/300-totp-qr-label/spec.md) | develop via [#758](https://github.com/rsmbyk/multimedia-gkps-klender/pull/758) | 2026-12-16 |
+| [ITEM-321](./items/ITEM-321-totp-qr-format-bits.md) | TOTP setup QR code cannot be scanned by authenticator apps | `_apply_format_bits()` writes the 15-bit format string reversed, drops `(8, size - 8)`, and overwrites the dark module `(size - 8, 8)`, causing Google Authenticator to reject the QR code | fix | P1 | S | [299](../specs/299-totp-qr-format-bits/spec.md) | develop via [#756](https://github.com/rsmbyk/multimedia-gkps-klender/pull/756) | 2026-12-15 |
+| [ITEM-320](./items/ITEM-320-app-settings.md) | Hidden authenticated app settings page | Add a hidden, owner-only authenticated settings page to view and update app configuration values without exposing the route to other visitors | feat | P1 | M | [298](../specs/298-app-settings/spec.md) | develop via [#754](https://github.com/rsmbyk/multimedia-gkps-klender/pull/754) | 2026-12-15 |
+| [ITEM-319](./items/ITEM-319-core-public-endpoints.md) | Core public operational and discovery endpoints | Add `/healthz`, `/status`, `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, and `/.well-known/security.txt` with staging-safe indexing and Railway host support | feat | P1 | S | [297](../specs/297-core-public-endpoints/spec.md) | develop via [#752](https://github.com/rsmbyk/multimedia-gkps-klender/pull/752) | 2026-12-15 |
 | [ITEM-317](./items/ITEM-317-consistent-placeholders.md) | Consistent placeholders across load methods | A view, page or list should show the same placeholder for a destination however it was requested — an in-page refresh, rail/sidebar click, search-result click or list reload; save-triggered updates stay placeholder-free; the same page currently shows different skeletons | fix | P1 | M | [295](../specs/295-consistent-placeholders/spec.md) | develop via [#749](https://github.com/rsmbyk/multimedia-gkps-klender/pull/749) | 2026-12-14 |
 | [ITEM-316](./items/ITEM-316-custom-error-pages.md) | Site-wide custom error pages | Unknown addresses and server failures answer Django's bare pages today; a design-language error page (with JSON kept for machine requests) replaces them | feat | P1 | S | [294](../specs/294-custom-error-pages/spec.md) | develop via [#747](https://github.com/rsmbyk/multimedia-gkps-klender/pull/747) | 2026-12-14 |
 | [ITEM-315](./items/ITEM-315-confirmation-opener-disabled.md) | Confirmation buttons stay enabled while their dialog is open | Copy/Generate openers plus sidebar delete, preview mode switch and Media Library Remove lock while their confirmations are up; failed accepts stay disabled until close/reopen. Verse delete, OBS prompt and legacy Fomantic modals are out of scope | fix | P2 | M | [291](../specs/291-confirmation-opener-disabled/spec.md) | develop via [#745](https://github.com/rsmbyk/multimedia-gkps-klender/pull/745) | 2026-12-14 |

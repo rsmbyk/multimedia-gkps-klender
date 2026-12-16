@@ -42,6 +42,11 @@ def _respond(request, status):
         'error_status': status,
         'error_title': title,
         'error_lead': lead,
+        # A "Back to home" link on the home page itself reloads the page the
+        # visitor is already on — useless there (spec 301). The CSRF refusal
+        # renders through 403_csrf.html without this context; the template
+        # hides the link only on an explicit False, so it keeps the link.
+        'error_home': request.path != '/',
     })
     return HttpResponse(html, status=status)
 

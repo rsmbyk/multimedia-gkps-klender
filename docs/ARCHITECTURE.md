@@ -37,9 +37,11 @@ Django project `multimedia` with apps:
 | `api` | DRF routers/views over the domains + search |
 | `obs` | OBS projection source pages and their static JS |
 | `web` | Server-rendered web management UI |
+| `app_settings` | Hidden owner settings console (`/settings/`), TOTP/QR auth, directory views, and `ActivityLog` capture |
 
-URL roots (`multimedia/urls.py`): `/admin/`, `/api/`, `/obs/`, `/archive/`, and the Django app at
-`/` — public reading at `/songs/…`, editor at `/editor/…`.
+URL roots (`multimedia/urls.py`): `/api/`, `/obs/`, `/archive/`, `/settings/`, and the Django app at
+`/` — public reading at `/songs/…`, editor at `/editor/…`. Django's built-in `/admin/` is disabled
+and answers `404` via `handler404` (`routing/R6`).
 
 The site root `/` serves the empty-search public reading index by default. Setting
 `MAINTENANCE_MODE=true` serves a 503 notice (`reading/maintenance.html`) at `/`; only `/` is gated.
@@ -52,6 +54,27 @@ included), or a crash (500) — answers the custom error page (`multimedia/web/e
 Django's `handler400/403/404/410/500` in `multimedia/urls.py`; spec 294, routing R4): the maintenance
 card at its own copy for browser navigations, a JSON `detail` for machine requests. DEBUG on keeps
 Django's technical pages.
+
+Six core public endpoints (`multimedia/public_endpoints.py`, registered without trailing slashes in
+`multimedia/urls.py`; spec 297, routing R5) provide operational probes and discovery metadata:
+`/healthz` answers zero-query JSON liveness (staying 200 under `MAINTENANCE_MODE` and accepting
+Railway's `Host: healthcheck.railway.app` via `RailwayHealthcheckMiddleware`), `/status` reports
+live `SELECT 1` database readiness and `VERSION`, `/robots.txt` and `/sitemap.xml` are gated by
+`SITE_INDEXABLE` (default `False`; when `True`, exposing only public Bible, songbook, and song
+pages), `/favicon.ico` serves the committed multi-size `static/assets/favicon.ico` directly, and
+`/.well-known/security.txt` serves RFC 9116 contact metadata.
+
+The hidden owner settings console (`multimedia/app_settings/`, spec 298, `app-settings/R1`–`R5`)
+lives unlinked at `/settings/` behind dual-mode owner authentication: 6-digit RFC 6238 TOTP
+(`APP_SETTINGS_TOTP_SECRET`, provisioned via `manage.py generate_settings_totp`, with a pure-Python
+ISO/IEC 18004 SVG QR modal fetched on demand via `POST /settings/security/totp-qr/`) or an active
+Django superuser password fallback, protected by DB-backed rate limiting, step-replay blocking,
+inactivity/credential-bound sessions, and `no-store`/`noindex, nofollow` headers. Authenticated
+sub-pages provide an empty `General` overview, chronological `Bible translations` (`bible.Version`
+with backfilled testament labels), active `Hymn books` directories, `Security` session/TOTP setup,
+and `Activity logs` recording committed HTTP/API creates, edits, and deletes across songbooks, songs,
+song verses, services, service entries, and choice options with in-header multi-select filters and
+bounded 50-row pagination.
 
 Public reading pages use the project's own design language (`static/styles/design/tokens.css`,
 `components.css`); Fomantic UI remains in use by the editor and OBS surfaces until they migrate.

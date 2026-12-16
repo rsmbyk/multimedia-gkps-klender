@@ -12,7 +12,7 @@ branch: feat/296-mobile-reading-layout
 pr: 761
 issue: 750
 bump: minor
-release_version: 1.47.0
+release_version: 1.49.0
 ---
 
 # ITEM-318: Mobile reading layout revamp
