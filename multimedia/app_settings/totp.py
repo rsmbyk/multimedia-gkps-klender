@@ -13,7 +13,7 @@ TOTP_PERIOD = 30
 TOTP_DIGITS = 6
 MIN_SECRET_BYTES = 16
 DEFAULT_ISSUER = 'Multimedia GKPS Klender'
-DEFAULT_ACCOUNT = 'settings'
+DEFAULT_ACCOUNT = ''
 
 _BASE32_RE = re.compile(r'^[A-Z2-7]+$')
 _CODE_RE = re.compile(r'^[0-9]{6}$')
@@ -73,11 +73,21 @@ def build_otpauth_uri(secret, account=DEFAULT_ACCOUNT, issuer=DEFAULT_ISSUER):
     canonical = normalize_secret(secret)
     if canonical is None:
         raise ValueError('Invalid TOTP secret.')
-    label = f'{quote(issuer)}:{quote(account)}'
+    clean_issuer = (issuer or '').strip()
+    clean_account = (account or '').strip()
+    if not clean_issuer and not clean_account:
+        raise ValueError('TOTP URI requires a non-empty issuer or account label.')
+    if clean_issuer and clean_account:
+        encoded_issuer = quote(clean_issuer, safe='')
+        label = f'{encoded_issuer}:{quote(clean_account, safe="")}'
+        issuer_param = f'&issuer={encoded_issuer}'
+    else:
+        label = quote(clean_issuer or clean_account, safe='')
+        issuer_param = ''
     return (
         f'otpauth://totp/{label}'
         f'?secret={canonical}'
-        f'&issuer={quote(issuer)}'
+        f'{issuer_param}'
         f'&algorithm=SHA1'
         f'&digits={TOTP_DIGITS}'
         f'&period={TOTP_PERIOD}'
