@@ -1,6 +1,6 @@
 ---
 id: ITEM-324
-status: in-progress
+status: in-review
 title: 'Prevent false-positive "edited elsewhere" stale-page invalidation'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-16
 updated: 2026-12-16
 spec: 302-stale-page-false-positives
 branch: fix/302-stale-page-false-positives
-pr:
+pr: 763
 issue: 762
 closed_at:
 closed_reason:

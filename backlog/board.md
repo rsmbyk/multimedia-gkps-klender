@@ -48,7 +48,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-324](./items/ITEM-324-stale-page-false-positives.md) | Prevent false-positive "edited elsewhere" stale-page invalidation | Single-operator reading sessions can trigger the stale-page badge due to detached `#read` references across cross-kind navigation, stale flags surviving non-refresh navigation, in-flight poll races across navigation/saves, unreflected reorder version bumps, and stale HTTP/bfcache reads | fix | P1 | M | [302](../specs/302-stale-page-false-positives/spec.md) | 2026-12-16 |
 
 ## Ready
 
@@ -59,7 +58,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
+| [ITEM-324](./items/ITEM-324-stale-page-false-positives.md) | Prevent false-positive "edited elsewhere" stale-page invalidation | Single-operator reading sessions can trigger the stale-page badge due to detached `#read` references across cross-kind navigation, stale flags surviving non-refresh navigation, in-flight poll races across navigation/saves, unreflected reorder version bumps, and stale HTTP/bfcache reads | fix | P1 | M | [302](../specs/302-stale-page-false-positives/spec.md) | [#763](https://github.com/rsmbyk/multimedia-gkps-klender/pull/763) | 2026-12-16 |
 
 ## Done
 
