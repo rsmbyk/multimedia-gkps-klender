@@ -807,7 +807,10 @@
       window.setTimeout(function () {
         if (document.activeElement === input) input.select();
       }, 0);
-      sheetFocusOnOpen = true;
+      /* Only an opening tap hands focus to the sheet search; a tap on the
+         field while the sheet is already open must leave the cursor in
+         the field (owner review: it jumped back immediately). */
+      sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
       runQuery(false);
     });
@@ -815,7 +818,7 @@
        control — so the first click produces no focus event and the menu stayed
        shut until the operator typed. Clicking is what they do; open on it too. */
     input.addEventListener('click', function () {
-      sheetFocusOnOpen = true;
+      sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
       runQuery(false);
     });
@@ -1736,7 +1739,7 @@
       window.setTimeout(function () {
         if (document.activeElement === search) search.select();
       }, 0);
-      sheetFocusOnOpen = true;
+      sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
       if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
         find(mqNarrowPicker.matches ? '' : search.value.trim());
@@ -1745,7 +1748,7 @@
     /* As with the book field, the form can open with the search already focused,
        and then the first click raises no focus event. Click opens the list too. */
     search.addEventListener('click', function () {
-      sheetFocusOnOpen = true;
+      sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
       if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
         find(mqNarrowPicker.matches ? '' : search.value.trim());

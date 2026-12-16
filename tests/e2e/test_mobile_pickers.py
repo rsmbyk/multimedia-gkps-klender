@@ -189,6 +189,32 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         expect(menu).to_be_hidden()
 
+    def test_tap_on_field_with_sheet_open_keeps_cursor_there(self):
+        # Owner device: tapping the form field while the sheet is open
+        # moved the cursor into the field and then immediately back into
+        # the sheet search. The sheet search only takes focus when the
+        # tap opens the sheet; with it already open the cursor stays put.
+        self.open_editor('scripture')
+        menu = self.page.locator('#entry-book-menu')
+        expect(menu).to_be_visible()
+        self.page.locator('#entry-book-search').tap()
+        self.page.wait_for_timeout(700)
+        self.assertEqual(
+            self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
+        expect(menu).to_be_visible()
+        # closing and tapping the field again still hands focus to the
+        # sheet search on open
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(400)
+        expect(menu).to_be_hidden()
+        self.page.locator('#entry-book-search').tap()
+        self.page.wait_for_timeout(700)
+        expect(menu).to_be_visible()
+        self.assertEqual(
+            self.page.evaluate(
+                "() => document.activeElement.className.includes('editor__picker-sheetsearch')"),
+            True)
+
     def test_book_option_press_without_click_still_chooses(self):
         # Owner's phone: tapping a book in the open dropdown neither
         # selected it nor closed the menu — its browser spends the first
