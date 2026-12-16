@@ -422,7 +422,10 @@
 </aside>
 
 <main class="stage">
- <section class="search-home" id="searchHome" aria-labelledby="searchHeading">
+ <div class="search-region">
+  <div class="search-layout" id="searchLayout">
+   <div class="search-main">
+    <section class="search-home" id="searchHome" aria-labelledby="searchHeading">
   <div class="search-home__inner">
    <h1 class="sr" id="searchHeading">Search GKPS Klender</h1>
    <img class="search-home__logo" id="homeLogo" src="{% static 'assets/gkps.png' %}" alt="GKPS Klender" width="96" height="96">
@@ -444,9 +447,15 @@
    </form>
   </div>
  </section>
- <section class="search-results" id="searchResults" aria-label="Search results"{% if home_state != 'results' %} hidden{% endif %}>
-   {% block search_results %}{% endblock %}
- </section>
+    <section class="search-results" id="searchResults" aria-label="Search results" data-active-type="{{ active_type|default:'all' }}"{% if home_state != 'results' %} hidden{% endif %}>
+      {% block search_results %}{% endblock %}
+    </section>
+   </div>
+   <aside class="search-aside" id="searchAside" aria-label="Search controls" data-active-type="{{ active_type|default:'all' }}">
+     {% block search_aside %}{% endblock %}
+   </aside>
+  </div>
+ </div>
 
  <article class="read" id="read" lang="{{ read_lang|default:'id' }}" tabindex="-1" data-page-kind="{% if read_page_kind %}{{ read_page_kind }}{% else %}{{ read_kind }}{% endif %}" data-page-id="{{ read_page_id }}" data-page-version="{{ read_page_version }}"{% if read_hint %} data-kind="empty"{% elif read_kind %} data-kind="{{ read_kind }}"{% endif %}>
  {% if not read_hint %}<header class="read__head">
@@ -481,6 +490,9 @@
 {% include 'reading/_editor_modal.html' %}
 <dialog class="media-error-dialog" id="mediaErrorDialog" aria-labelledby="mediaErrorTitle"><h2 id="mediaErrorTitle">File not supported</h2><p id="mediaErrorMessage"></p><button type="button" class="editor__save" id="mediaErrorClose">OK</button></dialog>
 <dialog class="media-library__dialog" id="mediaCancelUploadDialog" aria-labelledby="mediaCancelUploadTitle"><h2 id="mediaCancelUploadTitle">Cancel this upload?</h2><p id="mediaCancelUploadCopy">The file is still being uploaded. Closing now will stop the transfer, and the entry will not be saved.</p><div class="media-library__dialog-actions"><button type="button" id="mediaCancelUploadKeep">Keep uploading</button><button type="button" class="editor__save" id="mediaCancelUploadYes">Cancel upload</button></div></dialog>
+<dialog class="search-sheet" id="searchFilterSheet" aria-label="Filter search results">
+  {% block search_sheet %}{% endblock %}
+</dialog>
 {% include 'reading/_preview_modal.html' %}
 {% comment %}The shared phone backdrop sheet (spec 296): one bottom-anchored dialog
 for row actions and add options; reading.js fills it per subject.{% endcomment %}

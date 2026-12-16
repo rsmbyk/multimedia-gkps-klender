@@ -8,7 +8,7 @@ inactive or empty services).
 
 from datetime import date
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from multimedia.bible import models as bible
 from multimedia.songs import models as songs
@@ -558,4 +558,57 @@ class QueryRankingTests(TestCase):
     def test_the_canonical_form_is_the_purged_query(self):
         result = search_page('Allah, "Tuhan. Yesus:Kristus" -kasih')
         self.assertEqual(result.canonical, "Allah 'Tuhan Yesus Kristus' -kasih")
+
+
+@override_settings(DEBUG=True)
+class SearchViewCorpusFilterTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        lang = bible.Language.objects.create(name='Indonesia')
+        tb = bible.Version.objects.create(lang=lang, name='Terjemahan Baru', abbreviation='TB')
+        book = bible.Book.objects.create(name='Kej', testament='old', number_of_chapters=50)
+        kej_tb = bible.BookTranslation.objects.create(version=tb, book=book, translation='Kejadian')
+        bible.Verse.objects.create(
+            book_translation=kej_tb, chapter=1, verse=1, text='Kasih itu sabar'
+        )
+
+        kj = songs.Book.objects.create(name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
+        song = songs.Song.objects.create(book=kj, number=1, title='Kasih dari Sorga')
+        songs.Verse.objects.create(song=song, number=1, lyric='Kasih Tuhan kekal')
+
+        svc = tatib.TataIbadah.objects.create(
+            name='Ibadah Kasih', date=date(2026, 12, 20), is_active=True
+        )
+        tatib.TataIbadahItem.objects.create(
+            tatib=svc, item_type=tatib.TataIbadahItemType.TEXT,
+            title='Renungan', text='Liturgis menyambut jemaat dengan kasih.', order_number=1
+        )
+
+    def test_type_bible_filters_groups_but_keeps_all_corpus_counts(self):
+        res = self.client.get('/search?q=kasih&type=bible')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['active_type'], 'bible')
+        self.assertEqual([g['kind'] for g in res.context['result_groups']], ['bible'])
+        counts = {o['kind']: o['count'] for o in res.context['filter_options']}
+        self.assertEqual(counts, {'all': 4, 'bible': 1, 'songs': 1, 'tatib': 2})
+
+    def test_type_songs_and_tatib_filter_to_requested_corpus(self):
+        res_songs = self.client.get('/search?q=kasih&type=songs')
+        self.assertEqual([g['kind'] for g in res_songs.context['result_groups']], ['songs'])
+        res_tatib = self.client.get('/search?q=kasih&type=tatib')
+        self.assertEqual([g['kind'] for g in res_tatib.context['result_groups']], ['tatib'])
+
+    def test_invalid_type_falls_back_to_all(self):
+        res = self.client.get('/search?q=kasih&type=bogus')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['active_type'], 'all')
+        self.assertEqual([g['kind'] for g in res.context['result_groups']], ['bible', 'songs', 'tatib'])
+
+    def test_zero_match_corpus_filter_shows_empty_notice_without_stale_groups(self):
+        res = self.client.get('/search?q=sabar&type=songs')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['active_type'], 'songs')
+        self.assertEqual(res.context['result_groups'], [])
+        self.assertContains(res, 'Kidung')
+
 
