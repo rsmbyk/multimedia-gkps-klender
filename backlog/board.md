@@ -48,7 +48,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-323](./items/ITEM-323-error-page-centering.md) | Custom error page is not centred on the page | The error card hugs the left edge on desktop widths because the shell's flex row shrink-wraps the standalone maintenance shell; growing it centres every standalone card, and an error on `/` itself drops the useless way-home link | fix | P2 | S | [301](../specs/301-error-page-centering/spec.md) | 2026-12-16 |
 
 ## Ready
 
@@ -59,6 +58,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-323](./items/ITEM-323-error-page-centering.md) | Custom error page is not centred on the page | The error card hugs the left edge on desktop widths because the shell's flex row shrink-wraps the standalone maintenance shell; growing it centres every standalone card, and an error on `/` itself drops the useless way-home link | fix | P2 | S | [301](../specs/301-error-page-centering/spec.md) | [#760](https://github.com/rsmbyk/multimedia-gkps-klender/pull/760) | 2026-12-16 |
 
 
 ## Done
