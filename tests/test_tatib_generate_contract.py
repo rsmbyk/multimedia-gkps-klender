@@ -25,6 +25,7 @@ class GenerateContractTests(TestCase):
                                               title='Ada Kuasa', key='c')
         for number in (1, 2, 3):
             songs.Verse.objects.create(song=self.song, number=number, lyric=f'bait {number}')
+        self.verse_ids = [v.pk for v in self.song.verse_set.order_by('number')]
 
         self.template = tatib.TataIbadah.objects.create(name='Skeleton', is_active=True)
         self.slot = tatib.ServiceEntry.objects.create(
@@ -36,7 +37,7 @@ class GenerateContractTests(TestCase):
 
     def settle(self, **overrides):
         payload = {'entry': self.slot.pk, 'kind': tatib.ServiceEntryKind.SONG,
-                   'song': self.song.pk, 'verses': [1, 2]}
+                   'song': self.song.pk, 'verses': self.verse_ids[:2]}
         payload.update(overrides)
         response = self.client.post(reverse('web-entry-validate') + f'?entry={self.slot.pk}',
                                     payload)
@@ -54,7 +55,8 @@ class GenerateContractTests(TestCase):
 
     def test_a_songs_verses_survive_the_round_trip(self):
         settled = self.settle()
-        self.assertEqual(sorted(settled['data']['verses']), ['1', '2'], settled['data'])
+        self.assertEqual(sorted(settled['data']['verses']),
+                         sorted(str(v) for v in self.verse_ids[:2]), settled['data'])
         self.assertIn('Bait 1–2', settled['value']['meta'], settled['value'])
 
         response = self.generate(settled['data'])
@@ -62,15 +64,15 @@ class GenerateContractTests(TestCase):
         service = tatib.TataIbadah.objects.get(pk=response.json()['id'])
         entry = service.service_entries.get(kind=tatib.ServiceEntryKind.SONG)
         self.assertEqual(entry.song_id, self.song.pk)
-        self.assertEqual(entry.verses, [1, 2])
+        self.assertEqual(entry.verses, self.verse_ids[:2])
 
     def test_a_partial_song_settles_as_little_as_one_verse(self):
-        settled = self.settle(verses=[3])
-        self.assertEqual(settled['data']['verses'], ['3'], settled['data'])
+        settled = self.settle(verses=[self.verse_ids[2]])
+        self.assertEqual(settled['data']['verses'], [str(self.verse_ids[2])], settled['data'])
         response = self.generate(settled['data'])
         self.assertEqual(response.status_code, 201, response.content[:400])
         service = tatib.TataIbadah.objects.get(pk=response.json()['id'])
-        self.assertEqual(service.service_entries.get(kind=tatib.ServiceEntryKind.SONG).verses, [3])
+        self.assertEqual(service.service_entries.get(kind=tatib.ServiceEntryKind.SONG).verses, [self.verse_ids[2]])
 
     def test_an_unsettled_slot_still_fails(self):
         response = self.generate({})

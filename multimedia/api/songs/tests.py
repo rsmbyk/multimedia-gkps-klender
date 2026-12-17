@@ -33,11 +33,11 @@ class SongApiSoftDeleteTests(APITestCase):
         self.assertEqual([row['id'] for row in books], [self.active_book.pk])
         self.assertEqual([row['id'] for row in songs], [self.active_song.pk])
         self.assertEqual([row['id'] for row in verses], [self.active_verse.pk])
-        self.assertEqual(set(books[0]), {'id', 'name', 'short_name', 'is_hymn_book'})
+        self.assertEqual(set(books[0]), {'id', 'name', 'short_name', 'is_hymn_book', 'version'})
         self.assertNotIn('lang', books[0])
         self.assertEqual(set(songs[0]), {
             'id', 'number', 'sub_number', 'title', 'is_untitled', 'key', 'modified', 'book'})
-        self.assertEqual(set(verses[0]), {'id', 'song', 'number', 'lyric'})
+        self.assertEqual(set(verses[0]), {'id', 'song', 'number', 'lyric', 'version'})
 
     def test_verse_create_rejects_deleted_song(self):
         response = self.client.post('/api/songs/verses', {

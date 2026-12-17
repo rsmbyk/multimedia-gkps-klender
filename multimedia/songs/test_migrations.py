@@ -7,21 +7,36 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
 from multimedia.bookmarks.models import SongBookmark, SongBookmarkItem
-from multimedia.tatib.models import ServiceEntry, ServiceEntryKind, TataIbadah
+from multimedia.tatib.models import ServiceEntryKind
+
+SONGS_0014 = '0014_book_deleted_at_book_deleted_by_song_deleted_at_and_more'
+SONGS_0015 = '0015_merge_duplicate_books_remove_language'
+TATIB_0013 = '0013_legacy_bookmarks_to_services'
 
 
 class MergeDuplicateSongbooksMigrationTests(TransactionTestCase):
-    migrate_from = ('songs', '0014_book_deleted_at_book_deleted_by_song_deleted_at_and_more')
-    migrate_to = ('songs', '0015_merge_duplicate_books_remove_language')
+    def _target(self, executor, songs, tatib):
+        state = dict(executor.loader.graph.leaf_nodes())
+        state['songs'] = songs
+        state['tatib'] = tatib
+        return list(state.items())
 
     def setUp(self):
+        # Move to the pre-migration state in one plan that pins both apps:
+        # a single-app target makes the executor move tatib back to 0013 (the
+        # user-model dependency of songs 0014) and a reused executor then
+        # keeps the stale graph, so the schema and the models disagree.
         executor = MigrationExecutor(connection)
-        executor.migrate([self.migrate_from])
-        old_apps = executor.loader.project_state([self.migrate_from]).apps
-        Book = old_apps.get_model('songs', 'Book')
-        Language = old_apps.get_model('songs', 'Language')
-        Song = old_apps.get_model('songs', 'Song')
-        Verse = old_apps.get_model('songs', 'Verse')
+        executor.migrate(self._target(executor, SONGS_0014, TATIB_0013))
+        from_apps = executor.loader.project_state(
+            [('songs', SONGS_0014), ('tatib', TATIB_0013)]).apps
+
+        Book = from_apps.get_model('songs', 'Book')
+        Language = from_apps.get_model('songs', 'Language')
+        Song = from_apps.get_model('songs', 'Song')
+        Verse = from_apps.get_model('songs', 'Verse')
+        TataIbadah = from_apps.get_model('tatib', 'TataIbadah')
+        ServiceEntry = from_apps.get_model('tatib', 'ServiceEntry')
 
         self.run_id = uuid4().hex[:8]
         self.merge_name = f'Mergeable {self.run_id}'
@@ -79,8 +94,14 @@ class MergeDuplicateSongbooksMigrationTests(TransactionTestCase):
         self.bookmark_item_id = SongBookmarkItem.objects.create(
             bookmark=bookmark, song_id=moved_collision.pk, verse='1', order_number=1).pk
 
-        MigrationExecutor(connection).migrate([self.migrate_to])
-        self.apps = MigrationExecutor(connection).loader.project_state([self.migrate_to]).apps
+        # The post-migration state: songs 0015, tatib left at 0013 (the
+        # migration does not touch tatib; pinning it avoids the executor
+        # moving it to a schema the current models do not match).
+        executor = MigrationExecutor(connection)
+        executor.migrate(self._target(executor, SONGS_0015, TATIB_0013))
+        self.apps = executor.loader.project_state(
+            [('songs', SONGS_0015), ('tatib', TATIB_0013)]).apps
+        self.ServiceEntry = self.apps.get_model('tatib', 'ServiceEntry')
 
     def tearDown(self):
         executor = MigrationExecutor(connection)
@@ -119,7 +140,7 @@ class MergeDuplicateSongbooksMigrationTests(TransactionTestCase):
         self.assertEqual(verse.song_id, self.song_ids['collision_one'])
         self.assertEqual(verse.lyric, 'Preserved lyric')
         self.assertTrue(verse.is_deleted)
-        self.assertTrue(ServiceEntry.objects.filter(
+        self.assertTrue(self.ServiceEntry.objects.filter(
             pk=self.service_entry_id, song_id=self.song_ids['collision_one']).exists())
         self.assertTrue(SongBookmarkItem.objects.filter(
             pk=self.bookmark_item_id, song_id=self.song_ids['collision_one']).exists())

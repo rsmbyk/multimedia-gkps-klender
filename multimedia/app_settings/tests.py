@@ -408,6 +408,7 @@ class TotpAndQrTests(SimpleTestCase):
     STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
     APP_SETTINGS_TOTP_SECRET=RFC_SECRET,
 )
+@override_settings(ALLOWED_HOSTS=['*'])
 class SettingsAuthTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -635,6 +636,7 @@ class SettingsVisibilityAndAdminRemovalTests(TestCase):
     STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
     APP_SETTINGS_TOTP_SECRET=RFC_SECRET,
 )
+@override_settings(ALLOWED_HOSTS=['*'])
 class SettingsSessionLifecycleTests(TestCase):
     def _sign_in_totp(self, client=None):
         c = client or self.client
@@ -736,6 +738,7 @@ class SettingsSessionLifecycleTests(TestCase):
     STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
     APP_SETTINGS_TOTP_SECRET=RFC_SECRET,
 )
+@override_settings(ALLOWED_HOSTS=['*'])
 class SettingsDirectoryAndSecurityTests(TestCase):
     @classmethod
     def setUpTestData(cls):
