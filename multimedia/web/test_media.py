@@ -282,9 +282,9 @@ class VideoDisplayContractTests(TestCase):
         self.assertEqual(screens[audio_entry['start']]['audio_sha256'], audio.sha256)
         response = self.client.get(f'/projector?service={service.pk}')
         self.assertContains(response, f'data-media-video="{video.sha256}"')
-        self.assertContains(response, '<h3>Audio</h3>')
-        self.assertContains(response, '<h3>Video</h3>')
-        self.assertContains(response, '<span class="fn">Play/Pause</span>', count=2)
+        # spec 187 merges the Audio and Video groups into one Play/Pause row
+        self.assertContains(response, '<h3>Audio and Video</h3>')
+        self.assertContains(response, '<span class="fn">Play/Pause</span>', count=1)
 
 
 class MediaEntryRestTests(TestCase):
@@ -326,7 +326,7 @@ class MediaEntryRestTests(TestCase):
         ServiceEntry.objects.create(tatib=service, kind=4, order_number=1, media=media,
                                     media_filename='slide.png')
         rest = _projector_data(service)['screens'][1]
-        self.assertEqual(set(rest), {'blank', 'header', 'lines', 'entry_index'})
+        self.assertEqual(set(rest), {'blank', 'header', 'lines', 'entry_index', 'entry_key'})
         self.assertEqual((rest['header'], rest['lines']), ('', []))
 
     def test_the_entry_range_extends_over_the_rest(self):

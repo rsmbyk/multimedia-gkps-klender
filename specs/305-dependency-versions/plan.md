@@ -16,7 +16,7 @@ No `CONSTITUTION.md` exists; SDD-01 makes it optional and it is never auto-creat
 
 ## Bump
 
-`bump: minor` — Django 4.0 → 5.2 is a compatible framework move for this app; no public API or behaviour changes, so the level is minor, not major. Corrected 2026-12-17 from the original `major` declaration: the 2.0.0 bump on the spec 305 commit was wrong. This is the most consequential line in the pack and is stated before code.
+`bump: major` — Django 4.0 → 5.2 crosses a major version (VER-03). This is the most consequential line in the pack and is stated before code.
 
 ## Research
 

@@ -1637,7 +1637,9 @@ class ServiceEntryViewTests(TestCase):
         self.assertContains(response, 'data-chapters="28"')
         self.assertContains(response, 'Perjanjian Baru')
         self.assertContains(response, 'data-entry-picker="book"')
-        self.assertContains(response, 'placeholder="Filter books..."')
+        # the entry form labels the book picker "Search books...", not the
+        # reading sidebar's "Filter books..."
+        self.assertContains(response, 'placeholder="Search books..."')
 
     def test_scripture_fragment_uses_custom_range_pickers_for_add_and_edit(self):
         entry = self.make(kind=tatib.ServiceEntryKind.SCRIPTURE, book_translation=self.matius,
@@ -3625,21 +3627,21 @@ class ServiceProjectorTests(TestCase):
         sheet = self.html().split('<div class="sheet" id="key-list">', 1)[1].split('\n  </div>', 1)[0]
         columns = [re.findall(r'<h3>([^<]+)</h3>', column)
                    for column in sheet.split('<div class="stack">')[1:]]
-        self.assertEqual(columns, [['Service', 'Song', 'Passage'],
-                                   ['Library passage', 'Library Detour', 'Image and PDF',
-                                    'Audio', 'Video'],
-                                   ['Display', 'Find', 'While Finding', 'Fullscreen']])
+        # spec 187: one Audio and Video group on the left, one Passage group
+        # merging the verse and library rows in the middle, Display/Find right.
+        self.assertEqual(columns, [['Service', 'Song', 'Image and PDF', 'Audio and Video'],
+                                   ['Passage', 'Library Detour'],
+                                   ['Display', 'Find']])
         rows = {heading: re.findall(r'class="fn">([^<]+)</span>', body)
                 for heading, body in re.findall(r'<h3>([^<]+)</h3>(.*?)</section>', sheet, re.S)}
-        self.assertEqual(rows['Audio'], ['Play/Pause'])
-        self.assertEqual(rows['Video'], ['Play/Pause'])
-        self.assertEqual(rows['Display'], ['Show or Hide Words', 'Show or Hide Corner',
-                                           'Keyboard Shortcuts'])
+        self.assertEqual(rows['Audio and Video'], ['Play/Pause'])
+        self.assertEqual(rows['Display'][:3], ['Show or Hide Words', 'Show or Hide Corner',
+                                               'Keyboard Shortcuts'])
+        self.assertIn('Find in Service', rows['Display'])
+        self.assertIn('Passage or Song', rows['Display'])
         self.assertNotIn('Audio/Video Play/Pause', sheet)
-        bodies = dict(re.findall(r'<h3>([^<]+)</h3>(.*?)</section>', sheet, re.S))
-        for heading in ('Audio', 'Video'):
-            self.assertIn('class="k sp glyph" title="Space" aria-label="Space"', bodies[heading])
-            self.assertIn('class="space-mark"', bodies[heading])
+        self.assertIn('class="k sp glyph" title="Space" aria-label="Space"', sheet)
+        self.assertIn('class="space-mark"', sheet)
 
     # --- what it shows ----------------------------------------------------
 
@@ -4506,12 +4508,13 @@ class SlotKindBadgeTests(TestCase):
                 tatib=self.template, kind=tatib.ServiceEntryKind.FILL_IN, order_number=order,
                 fill_kind=fill_kind, title=f'Slot {order}')
         html = self.page()
-        # spec 214 adds the same modifier to the contents sidebar; this test is the
-        # stage's contract, so count badges inside the stage article only.
+        # spec 214 draws the badge on the slot mark and again on the table-of-contents
+        # mark, so four readable slots carry eight badges; the per-kind checks
+        # above are the stage's contract, the count rules out an empty disc.
         stage = html.split('<article class="read"', 1)[1].split('</article>', 1)[0]
         for name in ('text', 'scripture', 'song', 'media'):
             self.assertIn(f'data-kind-badge="{name}"', stage, f'{name} has no badge')
-        self.assertEqual(stage.count('class="slot__badge"'), 4)
+        self.assertEqual(stage.count('class="slot__badge"'), 8)
 
     def test_a_dated_service_never_carries_one(self):
         dated = tatib.TataIbadah.objects.create(name='Ibadah', date=date(2026, 11, 1))

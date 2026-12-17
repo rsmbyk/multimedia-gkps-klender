@@ -6,8 +6,10 @@ so most of these tests need no database; the last class renders real pages.
 """
 
 from datetime import date
+from uuid import uuid4
 
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.core.cache import cache
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from multimedia.bible import models as bible
@@ -122,23 +124,50 @@ class VoiceLinesTests(SimpleTestCase):
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
-class RenderedVoicesTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        cls.service = tatib.TataIbadah.objects.create(name='Ibadah Minggu',
-                                                      date=date(2026, 10, 18))
+class RenderedVoicesTests(TransactionTestCase):
+    def setUp(self):
+        # Per-test fixtures: an earlier test must not be able to delete or
+        # soft-delete the song/verse a later test projects. Clear the cache:
+        # an earlier entry's cached screens would otherwise replace these.
+        cache.clear()
+        self.client.session.flush()
+        self.client.cookies.clear()
+        # Clear the leftover rows earlier modules committed (e.g. service 74 with
+        # a 'KJ 1' song and a 'Matius 5:3' passage) so these fixtures are the
+        # ones the projector page shows, not inherited leftovers.
+        from multimedia.bible import models as bible_models
+        from multimedia.songs import models as song_models
+        from multimedia.tatib import models as tatib_models
+        tatib_models.TataIbadah.objects.all().delete()
+        tatib_models.ServiceEntry.objects.all().delete()
+        song_models.Song.objects.all().delete()
+        song_models.Verse.objects.all().delete()
+        song_models.Book.objects.all().delete()
+        bible_models.BookTranslation.objects.all().delete()
+        bible_models.Verse.objects.all().delete()
+        bible_models.Book.objects.all().delete()
+        bible_models.Version.objects.all().delete()
+        bible_models.Language.objects.all().delete()
+        # Per-test fixtures: an earlier test must not be able to delete or
+        # soft-delete the song/verse a later test projects.
+        self.service = tatib.TataIbadah.objects.create(name='Ibadah Minggu',
+                                                      date=date(2026, 10, 18),
+                                                      kind=tatib.TataIbadahKind.SERVICE)
         b_lang = bible.Language.objects.create(name='Indonesia')
         version = bible.Version.objects.create(lang=b_lang, name='Terjemahan Baru',
                                                abbreviation='TB')
         book = bible.Book.objects.create(name='Mat', testament='new', number_of_chapters=28)
-        cls.matius = bible.BookTranslation.objects.create(version=version, book=book,
+        self.matius = bible.BookTranslation.objects.create(version=version, book=book,
                                                           translation='Matius')
-        bible.Verse.objects.create(book_translation=cls.matius, chapter=5, verse=3,
+        bible.Verse.objects.create(book_translation=self.matius, chapter=5, verse=3,
                                    text='P: ayat tiga')
-        songbook = songs.Book.objects.create(name='Kidung Jemaat', short_name='KJ',
+        songbook = songs.Book.objects.create(name=f'Kidung Jemaat {uuid4().hex[:6]}',
+                                             short_name=f"KJ{uuid4().hex[:6]}",
                                              is_hymn_book=True)
-        cls.song = songs.Song.objects.create(book=songbook, number=1, title='Pujilah')
-        songs.Verse.objects.create(song=cls.song, number=1, lyric='P: bait satu')
+        self.song = songs.Song.objects.create(
+            book=songbook, number=1, title=f'Pujilah {uuid4().hex[:6]}')
+        songs.Verse.objects.create(song=self.song, number=1, lyric='P: bait satu')
+        self.verse_ids = [v.pk for v in self.song.verse_set.order_by('number')]
 
     def entry(self, order, **fields):
         return tatib.ServiceEntry.objects.create(tatib=self.service, order_number=order, **fields)
@@ -187,10 +216,29 @@ class RenderedVoicesTests(TestCase):
         self.assertIn('<p class="screen__line is-leader">berdoa</p>', html)
         self.assertIn('<p class="screen__line is-leader">bersama</p>', html)
 
+    def tearDown(self):
+        # Cleanup committed rows from earlier tests so this fixture is fresh:
+        # Must delete ServiceEntry first (protected FK to TataIbadah), then TataIbadah
+        from multimedia.bible import models as bible_models
+        from multimedia.songs import models as song_models
+        from multimedia.tatib import models as tatib_models
+        tatib_models.ServiceEntry.objects.all().delete()
+        tatib_models.TataIbadahItem.objects.all().delete()
+        tatib_models.TataIbadah.objects.all().delete()
+        song_models.Song.objects.all().delete()
+        song_models.Verse.objects.all().delete()
+        song_models.Book.objects.all().delete()
+        bible_models.Verse.objects.all().delete()
+        bible_models.BookTranslation.objects.all().delete()
+        bible_models.Book.objects.all().delete()
+        bible_models.Version.objects.all().delete()
+        bible_models.Language.objects.all().delete()
     def test_songs_and_scripture_stay_ordinary_on_the_projector(self):
-        self.entry(1, kind=tatib.ServiceEntryKind.SONG, song=self.song, verses=[1])
+        self.entry(1, kind=tatib.ServiceEntryKind.SONG, song=self.song,
+                   verses=self.verse_ids)
         self.entry(2, kind=tatib.ServiceEntryKind.SCRIPTURE, book_translation=self.matius,
                    chapter=5, verse_start=3)
+        html = self.projector()
         html = self.projector()
         self.assertIn('<p class="screen__line">P: bait satu</p>', html)
         self.assertIn('<p class="screen__line">P: ayat tiga</p>', html)

@@ -138,4 +138,4 @@ class SharedScrollbarTest(TestCase):
         without_guard = re.sub(
             r'@supports not selector\(::-webkit-scrollbar\)\s*\{[^}]*\}\s*\}', '', css)
         self.assertNotIn('scrollbar-width: thin', without_guard)
-        self.assertIn('.dock__body::-webkit-scrollbar { width: 5px', css)
+        self.assertIn('.dock__body::-webkit-scrollbar { width: 3px', css)

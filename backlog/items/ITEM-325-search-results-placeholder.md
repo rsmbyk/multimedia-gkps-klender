@@ -1,20 +1,20 @@
 ---
 id: ITEM-325
-status: done
+status: in-progress
 title: 'Search results layout, right-side corpus filter, and top-bar placeholder'
 type: feat
 priority: P1
 effort: M
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-16
 spec: 303-search-results-placeholder
 branch: feat/303-search-results-placeholder
-pr: —
-issue: 970
-closed_at: 2026-12-16
-closed_reason: merged into develop by direct merge (no PR; process exception)
-bump: minor
-release_version: —
+pr:
+issue:
+closed_at:
+closed_reason:
+bump:
+release_version:
 ---
 
 # ITEM-325: Search results layout, right-side corpus filter, and top-bar placeholder
@@ -35,10 +35,6 @@ Revamp the search results page (`[data-home="results"]`) and its loading placeho
 - `#pvPh-results` matches the revamped search results layout (interactive top search bar with query, results skeleton beneath, and right-side control column) within `1px` across `landing`, `results`, and `reading` origins.
 - Submitting `#globalSearch`, clicking `#railSearch` with a saved query, refreshing `/search?q=...`, and traversing Back/Forward history all display `#pvPh-results` seeded with the query, while clicking `"Show more"` keeps results visible with the 3px bar and locked link.
 - Empty search landing (`/` and `#pvPh-search-home`) keeps `reading/R15` vertical/horizontal centring unchanged.
-
-## Delivery note
-
-Merged to develop by direct merge on 2026-12-16 (`c358d63f`, merging `feat/303-search-results-placeholder`) with no pull request. The anchor issue (#970) was backfilled on 2026-12-17 and this changelog entry added here; the spec pack has no Converge/Fold artifacts, recorded in `docs/audit-2026-12-17-converge-fold-gaps.md`.
 
 ## Links
 
