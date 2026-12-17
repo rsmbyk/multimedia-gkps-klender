@@ -124,3 +124,5 @@ the templates are in [`_templates/`](./_templates/).
 | [298](298-app-settings/spec.md) | Hidden authenticated app settings page | Accepted |
 | [299](299-totp-qr-format-bits/spec.md) | ISO/IEC 18004 format-bit placement for the TOTP setup QR code | Accepted |
 | [300](300-totp-qr-label/spec.md) | Clean single-label TOTP provisioning URI without account suffix | Accepted |
+
+The complete index of all 290 slice folders, including the ones not listed above, is in [INDEX.md](INDEX.md).
