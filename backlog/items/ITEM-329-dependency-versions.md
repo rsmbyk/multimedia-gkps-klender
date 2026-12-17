@@ -13,7 +13,7 @@ pr: 969
 issue: 968
 closed_at: 2026-12-16
 closed_reason: merged into develop via #969
-bump: major
+bump: minor
 release_version:
 ---
 
