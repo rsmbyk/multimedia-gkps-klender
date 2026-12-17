@@ -3,8 +3,9 @@
 Project conventions for humans and coding agents. Prefer these docs over guessing. OpenCode reads
 this file as its project-rules file; it is the vendor loader for the process below.
 
-The process in [`docs/PROCESS.md`](docs/PROCESS.md) is binding. Every agent follows it for every
-change, without being asked.
+The process in [`docs/PROCESS.md`](docs/PROCESS.md) is binding. Every agent follows it for every change, without being asked.
+
+Standing principles live in [`CONSTITUTION.md`](CONSTITUTION.md); read them before any plan.
 
 ## What this repo uses
 
