@@ -1,16 +1,16 @@
 ---
 id: ITEM-330
-status: in-progress
+status: in-review
 title: 'Speed up the Playwright E2E suite'
 type: chore
 priority: P1
 effort: M
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 spec: 306-e2e-suite-speed
 branch: feat/306-e2e-suite-speed
-pr:
-issue:
+pr: 974
+issue: 973
 closed_at:
 closed_reason:
 bump: none
