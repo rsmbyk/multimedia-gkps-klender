@@ -9,7 +9,8 @@ from django.urls import reverse
 from multimedia.songs import models as songs
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -121,7 +122,6 @@ class HymnVerseOwnerEditE2ETests(StaticLiveServerTestCase):
         page = self._page(mobile=True)
         self._open_song(page)
         page.locator('.v[data-verse-number="2"]').tap()
-        page.wait_for_timeout(400)
         expect(page.locator('#editorModal[open]')).to_have_count(0)
 
         self._sign_in_owner(page)

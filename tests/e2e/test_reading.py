@@ -23,7 +23,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -2614,7 +2615,6 @@ class SidebarStateOnItemOpenTests(StaticLiveServerTestCase):
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
 
         page.locator('#chList a.songrow').first.click()
-        page.wait_for_timeout(600)
 
         expect(page.locator('#read')).to_contain_text('Nyanyian 1')
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')

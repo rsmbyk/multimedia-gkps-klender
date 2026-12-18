@@ -7,7 +7,7 @@ an assertion, not a timeout.
 """
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
-from playwright.sync_api import sync_playwright
+from tests.e2e.browser import sync_playwright
 
 from multimedia.bible import models as bible
 

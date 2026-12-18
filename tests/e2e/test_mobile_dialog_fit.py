@@ -17,7 +17,8 @@ from multimedia.tatib import models as tatib
 from multimedia.tatib.models import TataIbadahKind
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -126,7 +127,6 @@ class MobileDialogFitE2ETests(StaticLiveServerTestCase):
             leave = self.page.locator('#editorLeaveDialog[open] [data-leave-accept]')
             if leave.count():
                 leave.click()
-                self.page.wait_for_timeout(300)
         self.page.wait_for_function(
             "() => !document.querySelector('#editorModal')?.open")
 

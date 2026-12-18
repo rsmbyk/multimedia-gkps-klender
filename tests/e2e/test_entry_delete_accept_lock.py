@@ -10,7 +10,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -50,7 +51,6 @@ class EntryDeleteAcceptLockTests(StaticLiveServerTestCase):
             route.abort() if '/editor/entry/' in route.request.url and route.request.method == 'POST'
             else route.continue_()))
         accept.click()
-        page.wait_for_timeout(300)
         expect(accept).to_be_disabled()
         expect(page.locator('#editorModal [data-confirm-delete]')).to_be_visible()
         page.close()
@@ -62,9 +62,7 @@ class EntryDeleteAcceptLockTests(StaticLiveServerTestCase):
             route.abort() if '/editor/entry/' in route.request.url and route.request.method == 'POST'
             else route.continue_()))
         accept.click()
-        page.wait_for_timeout(300)
         expect(accept).to_be_disabled()
         page.locator('#editorModal [data-editor-close]').click()
-        page.wait_for_timeout(250)
         expect(self.open_confirm(page)).to_be_enabled()
         page.close()

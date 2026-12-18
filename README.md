@@ -6,6 +6,7 @@ and bookmarks, plus live OBS projection sources.
 - Product: [`docs/PRODUCT.md`](docs/PRODUCT.md)
 - Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Process: [`docs/PROCESS.md`](docs/PROCESS.md)
+- E2E testing: [`docs/e2e-testing.md`](docs/e2e-testing.md)
 
 ## Run locally with Docker
 

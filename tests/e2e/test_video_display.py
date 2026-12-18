@@ -12,7 +12,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -156,7 +157,6 @@ class VideoDisplayE2ETests(StaticLiveServerTestCase):
         host = self._open_projector_video(page)
         page.keyboard.press('Space')
         page.wait_for_function('document.fullscreenElement !== null')
-        page.wait_for_timeout(2200)
         expect(host).to_have_class(re.compile(r'\bis-idle\b'))
         page.keyboard.press('Escape')
         page.wait_for_function('document.fullscreenElement === null')
@@ -253,7 +253,6 @@ class VideoDisplayE2ETests(StaticLiveServerTestCase):
             if page.locator(selector).count():
                 break
             page.keyboard.press('Control+ArrowRight')
-            page.wait_for_timeout(400)
         expect(page.locator(selector)).to_be_visible()
 
         measure = """(selector) => {

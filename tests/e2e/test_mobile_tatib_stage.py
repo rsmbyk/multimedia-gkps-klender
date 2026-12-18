@@ -11,7 +11,8 @@ from multimedia.tatib import models as tatib
 from multimedia.tatib.models import TataIbadahKind
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -109,7 +110,6 @@ class MobileTatibStageE2ETests(StaticLiveServerTestCase):
           document.getElementById('editorModal').dispatchEvent(
             new MouseEvent('click', {bubbles: true, cancelable: true}));
         }""")
-        self.page.wait_for_timeout(400)
         expect(self.page.locator('#editorModal[open]')).to_be_visible()
 
     def test_section_separator_rules_hidden_on_phone(self):

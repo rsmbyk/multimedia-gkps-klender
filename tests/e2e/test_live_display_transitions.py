@@ -2,7 +2,7 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
-from django.test import override_settings
+from django.test import override_settings, tag
 from django.urls import reverse
 
 from datetime import date
@@ -13,7 +13,7 @@ from multimedia.tatib import models as tatib
 from multimedia.web.reading import versions
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -38,6 +38,7 @@ class Fixtures:
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
@@ -128,6 +129,7 @@ class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
         page.close()
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class ProjectorPlaceTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
@@ -335,6 +337,7 @@ class ProjectorPlaceTests(Fixtures, StaticLiveServerTestCase):
         self.assertEqual(after['key'], f'entry-{second.pk}')
         page.close()
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class DockMirrorsProjectorTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()

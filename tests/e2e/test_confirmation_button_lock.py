@@ -10,7 +10,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -77,17 +78,14 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         opener = self.copy_confirm(page)
         page.fill('[data-copy-name]', 'Model Lain')
         page.keyboard.press('Escape')
-        page.wait_for_timeout(200)
         expect(page.locator('[data-copy-leave]')).to_be_visible()
         expect(opener).to_be_disabled()
         page.locator('[data-copy-leave-stay]').click()
-        page.wait_for_timeout(150)
         expect(page.locator('[data-copy-confirm]')).to_be_visible()
         expect(opener).to_be_disabled()
         page.keyboard.press('Escape')
         page.wait_for_timeout(200)
         page.locator('[data-copy-leave-accept]').click()
-        page.wait_for_timeout(150)
         expect(page.locator('[data-copy-confirm]')).to_be_hidden()
         expect(opener).to_be_enabled()
         page.close()
@@ -96,7 +94,6 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         page = self.open_editor(self.service)
         opener = self.copy_confirm(page)
         page.locator('[data-copy-cancel]').click()
-        page.wait_for_timeout(150)
         expect(opener).to_be_enabled()
         for route in ('escape', 'scrim'):
             self.copy_confirm(page)
@@ -105,7 +102,6 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
                 page.keyboard.press('Escape')
             else:
                 page.mouse.click(20, 20)
-            page.wait_for_timeout(150)
             expect(opener).to_be_enabled()
         page.close()
 
@@ -117,13 +113,11 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         opener = self.copy_confirm(page)
         accept = page.locator('[data-copy-accept]')
         accept.click()
-        page.wait_for_timeout(250)
         expect(accept).to_be_disabled()
         expect(opener).to_be_disabled()
         page.fill('[data-copy-name]', 'Model Lain')
         expect(accept).to_be_disabled()
         page.locator('[data-copy-cancel]').click()
-        page.wait_for_timeout(150)
         expect(opener).to_be_enabled()
         self.copy_confirm(page)
         expect(page.locator('[data-copy-accept]')).to_be_enabled()
@@ -135,7 +129,6 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         self.copy_confirm(page)
         page.evaluate("html => { document.getElementById('editorContent').innerHTML = html; }",
                       original)
-        page.wait_for_timeout(150)
         expect(page.locator('#editorContent [data-copy-open]')).to_be_enabled()
         page.close()
 
@@ -161,7 +154,6 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
             else:
                 box = page.locator('[data-generate-confirm]').bounding_box()
                 page.mouse.click(box['x'] + 8, box['y'] + 8)
-            page.wait_for_timeout(150)
             expect(page.locator('[data-generate-confirm]')).to_be_hidden()
             expect(create).to_be_enabled()
         page.close()
@@ -177,7 +169,6 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         page.wait_for_timeout(200)
         if page.locator('[data-generate-leave]:not([hidden])').count():
             page.locator('[data-generate-leave] [data-leave-accept]').click()
-        page.wait_for_timeout(400)
         expect(page.locator('#generateModal')).to_be_hidden()
         page.locator('[data-generate-open]').click()
         expect(page.locator('#generateModal')).to_be_visible()
@@ -207,12 +198,10 @@ class ConfirmationButtonLockE2ETests(StaticLiveServerTestCase):
         create.evaluate('el => el.click()')
         accept = page.locator('[data-generate-accept]')
         accept.click()
-        page.wait_for_timeout(250)
         expect(page.locator('[data-generate-confirm]')).to_be_visible()
         expect(accept).to_be_disabled()
         expect(create).to_be_disabled()
         page.locator('[data-generate-cancel]').click()
-        page.wait_for_timeout(150)
         expect(create).to_be_enabled()
         create.evaluate('el => el.click()')
         expect(page.locator('[data-generate-accept]')).to_be_enabled()

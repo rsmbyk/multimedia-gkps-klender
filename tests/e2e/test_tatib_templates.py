@@ -17,7 +17,8 @@ from multimedia.bible import models as bible
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -1144,7 +1145,6 @@ class TataIbadahTemplateE2ETests(StaticLiveServerTestCase):
                           'the editable footer keeps its 42px control')
 
         self.page.keyboard.press('Escape')
-        self.page.wait_for_timeout(250)
         expect(self.page.locator('#previewModal')).to_be_hidden()
 
         self.page.locator('.tatib__item--entry', has_text='Doa Lain') \

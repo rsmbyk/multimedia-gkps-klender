@@ -8,7 +8,8 @@ from django.urls import reverse
 from multimedia.songs import models as songs
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -134,7 +135,6 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
     def test_tap_on_hymn_verse_opens_nothing(self):
         self.open_song(self.hymn_song)
         self.page.locator('.v[data-verse-number="1"]').tap()
-        self.page.wait_for_timeout(400)
         expect(self.page.locator('#editorModal[open]')).to_have_count(0)
 
     def test_hold_clears_text_selection_instead_of_entering_it(self):
@@ -168,7 +168,6 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
         self.assertTrue(state['arranging'], state)
         self.assertEqual(state['selection'], '', state)
         self.fire(row, 'pointerup', x, y)
-        self.page.wait_for_timeout(300)
         expect(self.page.locator('#editorModal[open]')).to_have_count(0)
 
     def test_single_verse_hold_does_not_reorder_or_edit(self):
@@ -179,6 +178,5 @@ class MobileVersesE2ETests(StaticLiveServerTestCase):
         self.fire(row, 'pointerdown', x, y)
         self.page.wait_for_timeout(650)
         self.fire(row, 'pointerup', x, y)
-        self.page.wait_for_timeout(300)
         expect(self.page.locator('#editorModal[open]')).to_have_count(0)
         expect(row).to_have_count(1)

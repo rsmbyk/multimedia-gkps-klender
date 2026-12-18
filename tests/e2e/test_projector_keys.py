@@ -15,7 +15,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -125,7 +125,6 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
         context = self._context(900, 900)
         projector = self._projector(context)
         projector.mouse.move(450, 400)                  # wake the cue
-        projector.wait_for_timeout(300)
         projector.wait_for_function(
             "() => getComputedStyle(document.getElementById('corner-cue')).visibility"
             " === 'visible'", timeout=4000)
@@ -145,7 +144,6 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
 
         projector.keyboard.press('k')
         projector.mouse.move(450, 400)
-        projector.wait_for_timeout(300)
         projector.wait_for_function(
             "() => getComputedStyle(document.getElementById('corner-cue')).visibility"
             " === 'visible'", timeout=4000)
