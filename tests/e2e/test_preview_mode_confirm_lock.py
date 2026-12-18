@@ -10,7 +10,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -68,7 +69,6 @@ class PreviewModeLockTests(StaticLiveServerTestCase):
                 page.mouse.click(box['x'] + 5, box['y'] + 5)
             else:
                 page.keyboard.press('Escape')
-            page.wait_for_timeout(200)
             expect(page.locator('[data-mode-confirm]')).to_be_hidden()
             expect(mode).to_be_enabled()
         page.close()
@@ -79,7 +79,6 @@ class PreviewModeLockTests(StaticLiveServerTestCase):
         save_url = modal.locator('.preview__split').get_attribute('data-save-url')
         page.route(self.live_server_url + save_url, lambda route: route.abort())
         modal.locator('[data-confirm-accept]').click()
-        page.wait_for_timeout(300)
         expect(page.locator('[data-mode-confirm]')).to_be_hidden()
         expect(modal.locator('[data-confirm-accept]')).to_be_disabled()
         mode.click()

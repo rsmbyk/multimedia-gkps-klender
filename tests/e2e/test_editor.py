@@ -15,7 +15,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -1147,7 +1148,6 @@ class EditorE2ETests(StaticLiveServerTestCase):
         page.click('#songAdd')
         page.wait_for_selector('dialog[open]')
         self._save(page, title='Lagu Kedua')
-        page.wait_for_timeout(800)
         expect(page.locator('dialog[open]')).to_have_count(0)
         row = page.locator('#chList .songrow').filter(has_text='Lagu Kedua').first
         created_id = (row.get_attribute('href') or '').rstrip('/').split('/')[-1]

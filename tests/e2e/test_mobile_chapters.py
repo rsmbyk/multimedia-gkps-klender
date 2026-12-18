@@ -8,7 +8,8 @@ from django.urls import reverse
 from multimedia.bible import models as bible
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False

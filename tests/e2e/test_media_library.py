@@ -22,7 +22,8 @@ from django.views.decorators.csrf import csrf_exempt
 from multimedia.tatib.models import TataIbadah, MediaIdentity, MediaShare, ServiceEntry, ServiceEntryKind
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:
     HAS_PLAYWRIGHT = False
@@ -1715,6 +1716,7 @@ urlpatterns = [path('__slow_put__/<path:key>/', _slow_put)] + list(_app_urlpatte
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
                    ROOT_URLCONF='tests.e2e.test_media_library')
+@tag('e2e')
 class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
     """Spec 273: the Upload tab works when the companion cannot be reached.
 

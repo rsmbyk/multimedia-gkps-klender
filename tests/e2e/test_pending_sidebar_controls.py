@@ -9,7 +9,8 @@ from datetime import date
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
+from tests.e2e.browser import sync_playwright
 
 from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib

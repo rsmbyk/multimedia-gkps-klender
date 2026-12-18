@@ -8,7 +8,8 @@ from django.test import override_settings, tag
 from django.urls import reverse
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -72,7 +73,6 @@ class MediaRemoveLockTests(StaticLiveServerTestCase):
                 page.mouse.click(box['x'] + 5, box['y'] + 5)
             else:
                 page.keyboard.press('Escape')
-            page.wait_for_timeout(250)
             expect(page.locator('#mediaRemoveDialog')).to_be_hidden()
             expect(opener).to_be_enabled()
         page.close()
@@ -93,7 +93,6 @@ class MediaRemoveLockTests(StaticLiveServerTestCase):
         page.route('http://127.0.0.1:63174/**', fail_delete)
         accept = page.locator('#mediaConfirmRemove')
         accept.click()
-        page.wait_for_timeout(300)
         expect(accept).to_be_disabled()
         expect(opener).to_be_disabled()
         page.locator('#mediaRemoveDialog [data-media-close]').click()

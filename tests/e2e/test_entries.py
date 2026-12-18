@@ -17,7 +17,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright, wait_for_animations
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -105,7 +106,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
     def _reveal(self, page):
         """The controls sit inside their item, so the item is what gets hovered."""
         page.locator('.tatib__item').first.hover()
-        page.wait_for_timeout(250)
+        wait_for_animations(page.locator('.entry__add').first)
 
     # --- the controls wait for a hover ---------------------------------------
 
@@ -400,7 +401,6 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(item).to_be_focused()
         self.assertEqual(item.evaluate('el => getComputedStyle(el).outlineStyle'), 'none')
-        page.wait_for_timeout(300)
         expect(page.locator('.entry__acts').first).to_have_css('opacity', '0')
 
     def test_editing_an_entry_and_deleting_it_after_a_confirmation(self):

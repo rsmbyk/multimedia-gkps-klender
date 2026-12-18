@@ -37,7 +37,7 @@ def wait_for_goto(page):
 
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -466,7 +466,6 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page = self._page(self._projector_url())
         page.keyboard.press('End')                        # the built-in blank after the last entry
         page.keyboard.press('ArrowLeft')                  # the passage, which has a header and a line
-        page.wait_for_timeout(300)
         page.wait_for_function(
             "() => !!document.querySelector('.screen.is-active .screen__line')")
         centred = page.evaluate("""() => {
@@ -2222,7 +2221,6 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         wait_for_goto(page)
         page.keyboard.press('g')
         page.locator('#projectorFindInput').fill('Mat 5')
-        page.wait_for_timeout(800)
         page.wait_for_function(
             "document.querySelector('.projector-find__count').textContent === '1 / 1'")
         before = page.get_attribute('body', 'data-current-screen')

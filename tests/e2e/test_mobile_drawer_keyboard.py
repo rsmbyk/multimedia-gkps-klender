@@ -14,7 +14,8 @@ from django.urls import reverse
 from multimedia.bible import models as bible
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -75,7 +76,6 @@ class MobileDrawerKeyboardE2ETests(StaticLiveServerTestCase):
         # page behind it to click — and no scrim flashing in mid-slide
         expect(self.page.locator('#drawerBackdrop')).to_be_hidden()
         self.page.set_viewport_size({'width': 768, 'height': 900})
-        self.page.wait_for_timeout(400)
         expect(self.page.locator('#drawerBackdrop')).to_be_visible()
 
     def test_entering_phone_width_still_closes_drawers(self):

@@ -131,7 +131,15 @@ stores these file bytes. `docker compose down` preserves the named volume;
   with `manage.py check` and `manage.py makemigrations --check --dry-run`.
 - E2E: **Playwright (Python)**, driven from Django `StaticLiveServerTestCase` under
   `tests/e2e/`; every E2E test class has the Django `e2e` tag. Browser tests run through
-  `python manage.py test` after `playwright install chromium`.
+  `python scripts/run_e2e.py` after `playwright install chromium`; it defaults to all
+  `tests/e2e` tests with `--tag=e2e`, `--parallel` (at most 4 workers), `--keepdb`,
+  `--noinput`, and local SQLite via `DJANGO_DEVELOPMENT_MODE` when `DATABASE_URL` is unset.
+  `--workers N` changes the worker count; focused labels such as
+  `python scripts/run_e2e.py tests.e2e.test_reading -v 2` are passed to `manage.py test`.
+  Each worker keeps one warm driver and Chromium (`tests/e2e/browser.py`) with a fresh
+  browser context per test.
+  Usage, test-writing rules and the state-wait helper are in
+  [`docs/e2e-testing.md`](e2e-testing.md).
 
 ## Hosting
 

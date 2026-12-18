@@ -134,6 +134,10 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+default_*.sqlite3
+default_*.sqlite3-journal
+test_*.sqlite3
+test_*.sqlite3-journal
 
 # Flask stuff:
 instance/

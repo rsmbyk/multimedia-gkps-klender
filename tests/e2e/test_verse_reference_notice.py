@@ -16,7 +16,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -197,6 +197,7 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
             page.close()
 
 
+@tag('e2e')
 class VerseReferenceNoticeFragmentTests(Fixtures, TestCase):
     """HTTP-side guards; no browser, so Django's async guard stays out of the way."""
 
@@ -228,6 +229,7 @@ class VerseReferenceNoticeFragmentTests(Fixtures, TestCase):
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class DeleteConfirmationNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
     """Spec 254 FR-012: the shared note fits the confirmation on one line."""
 

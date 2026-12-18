@@ -12,7 +12,8 @@ from multimedia.tatib import models as tatib
 from multimedia.tatib.models import TataIbadahKind
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -106,7 +107,6 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertGreaterEqual(first.bounding_box()['height'], 44)
         # pick Yohanes: sheet closes and the chapter cascade arms
         self.page.locator('#entry-book-menu .editor__songoption', has_text='Yohanes').tap()
-        self.page.wait_for_timeout(400)
         expect(menu).to_be_hidden()
         self.page.locator('#entry-chapter-trigger').tap()
         self.page.wait_for_selector('#entry-chapter-menu:not([hidden])')
@@ -144,7 +144,6 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         sheet_search = self.page.locator('#entry-book-menu .editor__picker-sheetsearch')
         expect(sheet_search).to_be_visible()
         sheet_search.fill('Yohanes')
-        self.page.wait_for_timeout(400)
         expect(self.page.locator(
             '#entry-book-menu .editor__songoption--book', has_text='Yohanes')).to_be_visible()
         expect(self.page.locator(
@@ -153,7 +152,6 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self.page.locator('#entry-book-search').input_value(), '')
         self.page.locator(
             '#entry-book-menu .editor__songoption--book', has_text='Yohanes').tap()
-        self.page.wait_for_timeout(400)
         expect(self.page.locator('#entry-book-menu')).to_be_hidden()
         self.assertEqual(self.page.locator('#entry-book-search').input_value(), 'Yohanes')
         # reopening clears the sheet search and shows the full list again
@@ -182,11 +180,9 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
               document.querySelector('#entry-book-search').dispatchEvent(
                 new PointerEvent('click', {bubbles: true, cancelable: true, button: 0}));
             }""")
-        self.page.wait_for_timeout(700)
         expect(menu).to_be_hidden()
         self.assertNotEqual(
             self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
-        self.page.wait_for_timeout(400)
         expect(menu).to_be_hidden()
 
     def test_tap_on_field_with_sheet_open_closes_without_pressing_it(self):
@@ -199,12 +195,10 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         menu = self.page.locator('#entry-book-menu')
         expect(menu).to_be_visible()
         self.page.locator('#entry-book-search').tap()
-        self.page.wait_for_timeout(700)
         expect(menu).to_be_hidden()
         self.assertNotEqual(
             self.page.evaluate("() => document.activeElement.id"), 'entry-book-search')
         self.page.locator('#entry-book-search').tap()
-        self.page.wait_for_timeout(700)
         expect(menu).to_be_visible()
         self.assertEqual(
             self.page.evaluate(
@@ -324,7 +318,6 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         # closes it instead — see the overlay-tap test above.)
         self.open_editor('scripture')
         self.page.keyboard.press('Escape')
-        self.page.wait_for_timeout(400)
         expect(self.page.locator('#entry-book-menu')).to_be_hidden()
         self.page.evaluate("""() => {
           const inp = document.getElementById('entry-book-search');
@@ -337,7 +330,6 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
           document.body.dispatchEvent(new MouseEvent(
             'click', {bubbles: true, cancelable: true}));
         }""")
-        self.page.wait_for_timeout(600)
         expect(self.page.locator('#entry-book-menu')).to_be_visible()
 
     def test_edit_book_dropdown_opens_unfiltered(self):

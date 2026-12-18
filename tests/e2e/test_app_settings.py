@@ -12,7 +12,8 @@ from multimedia.app_settings import totp
 from multimedia.app_settings.models import ActivityAction, ActivityLog, ActivityObjectType
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -27,6 +28,7 @@ E2E_TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
     STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
     APP_SETTINGS_TOTP_SECRET=E2E_TOTP_SECRET,
 )
+@tag('e2e')
 class AppSettingsE2ETests(StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
