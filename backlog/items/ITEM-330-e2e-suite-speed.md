@@ -1,6 +1,6 @@
 ---
 id: ITEM-330
-status: in-review
+status: done
 title: 'Speed up the Playwright E2E suite'
 type: chore
 priority: P1
@@ -11,8 +11,8 @@ spec: 306-e2e-suite-speed
 branch: feat/306-e2e-suite-speed
 pr: 974
 issue: 973
-closed_at:
-closed_reason:
+closed_at: 2026-12-18
+closed_reason: merged into develop via #974
 bump: none
 release_version:
 ---
