@@ -123,6 +123,13 @@
         if (!entryIsland || !screenIsland) return null;
         var data = {entries: JSON.parse(entryIsland.textContent) || [],
                     screens: JSON.parse(screenIsland.textContent) || []};
+        /* Seed the re-read's known version from the page just fetched (as the
+           projector seeds its pageVersion): adopting whatever the first poll
+           happens to see would silently swallow a change that lands while
+           the service is opening, leaving the stale list on screen. */
+        if (doc.body && doc.body.dataset.pageVersion) {
+          knownVersions[id] = Number(doc.body.dataset.pageVersion);
+        }
         cache[id] = data;
         return data;
       })

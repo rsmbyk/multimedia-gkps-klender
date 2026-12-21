@@ -144,9 +144,9 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
 
     # -- US1: the page title --------------------------------------------
 
-    TITLE_STATE = """() => {
-      const title = document.querySelector('.read__title');
-      const toggle = document.querySelector('#langTb');
+    TITLE_STATE = """(selectors) => {
+      const title = document.querySelector(selectors.title);
+      const toggle = selectors.toggle ? document.querySelector(selectors.toggle) : null;
       const titleBox = title.getBoundingClientRect();
       const toggleBox = toggle ? toggle.getBoundingClientRect() : null;
       const style = getComputedStyle(title);
@@ -160,25 +160,34 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
       };
     }"""
 
-    def with_and_without_rule(self, state=None):
+    DEFAULT_SELECTORS = {'title': '.read__title', 'toggle': '#langTb'}
+
+    def with_and_without_rule(self, state=None, selectors=None):
         """The same page read twice: as it ships, and with the rule's value restored.
 
         The scrollbar state is pinned for both reads, or a scrollbar leaving would move
         every box by itself and shadow the difference the rule makes.
         """
+        state = state or self.TITLE_STATE
+        selectors = selectors or self.DEFAULT_SELECTORS
         self.page.add_style_tag(content='html { overflow: hidden; }')
-        shipped = self.page.evaluate(state or self.TITLE_STATE)
+        shipped = self.page.evaluate(state, selectors)
         self.page.add_style_tag(content='.read, .search-results, .preview '
                                        '{ overflow-wrap: normal; }')
-        restored = self.page.evaluate(state or self.TITLE_STATE)
+        restored = self.page.evaluate(state, selectors)
         return shipped, restored
 
     def test_a_long_title_wraps_inside_the_pane(self):
         self.open('web-tatib-service', self.service.pk)
-        self.assert_wraps('.read__title', (1440, 1280, 390))
+        # Spec 296 R88 draws the identity in the toolbar at <=720px and hides the
+        # stage title there, so the pane's own title is measured above that width.
+        self.assert_wraps('.read__title', (1440, 1280, 820))
         self.at(1440)
         tall = self.measure('.read__title')
-        self.assertGreater(tall['height'], tall['lineHeight'] * 2,
+        # Two lines, not one: the box is reported in whole pixels (93 against the
+        # 93.312px line pair), so the guard clears the one-line ceiling instead of
+        # asking for a value rounding cannot give.
+        self.assertGreater(tall['height'], tall['lineHeight'] * 1.5,
                            'the 64-character title is one line again')
         # FR-009: the rule is inherited, not declared on the title itself.
         inherited = self.page.evaluate(
@@ -186,13 +195,14 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
         self.assertEqual(inherited, 'break-word')
 
         self.open('web-song', self.song.pk)
-        self.assert_wraps('.read__title', (1440, 1280, 390))
+        self.assert_wraps('.read__title', (1440, 1280, 820))
 
     def test_a_short_title_is_unchanged(self):
         for view, args in (('web-tatib-service', (self.plain_service.pk,)),
                            ('web-song', (self.plain_song.pk,))):
+            self.at(1440)              # the phone block below leaves it narrow
             self.open(view, *args)
-            for width in (1440, 1280, 390):
+            for width in (1440, 1280, 820):
                 self.at(width)
                 self.assertLessEqual(self.measure('.read__title')['spill'], 1, (view, width))
                 shipped, restored = self.with_and_without_rule()
@@ -201,8 +211,31 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
                                   shipped, restored))
                 self.assertEqual(shipped['width'], restored['width'], (view, width))
                 self.page.reload(wait_until='networkidle')
+            # Spec 296 R88: at <=720px the identity moves to the toolbar, so the
+            # phone question is whether the short name fits there (it must, so no
+            # ellipsis) rather than how the stage head lays it out.
+            self.at(390)
+            self.page.reload(wait_until='networkidle')
+            identity = self.page.evaluate("""() => {
+              const name = document.getElementById('topbarName');
+              const head = document.getElementById('readName');
+              const no = document.getElementById('readNo');
+              return {
+                shown: !document.getElementById('topbarId').hidden,
+                text: name.textContent.trim(),
+                head: [head.textContent.trim(), no.textContent.trim()]
+                  .filter(Boolean).join(' '),
+                clipped: name.scrollWidth > name.clientWidth,
+                stageTitle: document.querySelector('.read__title').getClientRects().length,
+              };
+            }""")
+            self.assertTrue(identity['shown'], (view, 390, 'no toolbar identity'))
+            self.assertEqual(identity['text'], identity['head'], (view, 390))
+            self.assertFalse(identity['clipped'], (view, 390, 'the short name ellipsised'))
+            self.assertEqual(identity['stageTitle'], 0, (view, 390))
 
         # A long title with spaces wraps at its spaces, as it always has.
+        self.at(1440)
         self.open('web-tatib-service', self.spaced_service.pk)
         self.at(1440)
         result = self.measure('.read__title')
@@ -219,7 +252,7 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
         the toggle would sit beside a title squeezed into the leftover width.
         """
         self.open('web-bible-chapter', self.translation.book_id, 1)
-        for width in (1440, 1280, 820, 390):
+        for width in (1440, 1280, 820):
             self.at(width)
             shipped, restored = self.with_and_without_rule()
             self.assertTrue(shipped['toggleVisible'], (width, shipped))
@@ -229,6 +262,37 @@ class ReadingTextWrapE2ETests(StaticLiveServerTestCase):
                              restored['toggleY'] < restored['titleBottom'],
                              (width, 'the toggle changed line', shipped, restored))
             self.page.reload(wait_until='networkidle')
+
+        # Spec 296 R88: at <=720px the stage head draws neither the title nor the
+        # segmented switch -- the toolbar carries "book chapter" and a TB/SIM code
+        # button instead -- so the flex-line relationship this case guards has no
+        # stage-head form there. Assert the shipping phone layout instead.
+        self.at(390)
+        self.page.reload(wait_until='networkidle')
+        phone = self.page.evaluate("""() => {
+          const drawn = (selector) => {
+            const el = document.querySelector(selector);
+            return el ? el.getClientRects().length : 0;
+          };
+          const name = document.getElementById('topbarName');
+          const head = document.getElementById('readName');
+          const no = document.getElementById('readNo');
+          return {
+            title: drawn('.read__title'),
+            toggle: drawn('#langTb'),
+            identity: !document.getElementById('topbarId').hidden,
+            name: name.textContent.trim(),
+            head: [head.textContent.trim(), no.textContent.trim()]
+              .filter(Boolean).join(' '),
+            code: document.getElementById('topbarLangBtn').hidden
+              ? null : document.getElementById('topbarLangBtn').textContent.trim(),
+          };
+        }""")
+        self.assertEqual(phone['title'], 0, 'the phone head drew a title')
+        self.assertEqual(phone['toggle'], 0, 'the phone head drew the switch')
+        self.assertTrue(phone['identity'])
+        self.assertEqual(phone['name'], phone['head'])
+        self.assertEqual(phone['code'], 'TB')
 
     # -- US2: the other reading surfaces --------------------------------
 

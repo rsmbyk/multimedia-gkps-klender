@@ -87,7 +87,7 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         route.fulfill(status=200, content_type='text/html', body=self._form())
         expect(page.locator('#editorTitle')).to_have_text('Loaded form')
         expect(page.locator('#editorContent input[name="title"]')).to_be_focused()
-        page.locator('.editor__cancel').click()
+        page.locator('dialog[open] .editor__cancel').click()
         page.wait_for_function("!document.querySelector('#editorModal').open")
 
     def test_sidebar_editor_forms_open_immediately_and_ignore_repeat_activation(self):
@@ -119,7 +119,7 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         routes[0].fulfill(status=200, content_type='text/html', body=self._form())
         expect(page.locator('#editorTitle')).to_have_text('Loaded form')
         expect(page.locator('#editorContent input[name="title"]')).to_be_focused()
-        page.locator('.editor__cancel').click()
+        page.locator('dialog[open] .editor__cancel').click()
         page.wait_for_function("!document.querySelector('#editorModal').open")
 
         # All sidebar Add/Edit controls use the same loading path.
@@ -198,6 +198,12 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         page.set_viewport_size({'width': 320, 'height': 480})
         page.emulate_media(reduced_motion='reduce')
         page.emulate_media(color_scheme='light')
+        # The default mode is daynight since spec 267 (sun position ignores the
+        # colour scheme); pin 'system' so the emulated scheme decides, as this
+        # test's theme-button cycle (system -> dark -> light) assumes.
+        page.evaluate("localStorage.setItem('gkps-theme', 'system')")
+        page.reload()
+        page.wait_for_load_state('networkidle')
         page.wait_for_function("document.documentElement.dataset.theme === 'light'")
         light_arc = page.evaluate("""() => {
           const probe = document.createElement('span');
@@ -220,6 +226,10 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         self.assertNotEqual(light_arc, dark_arc)
         routes = self._hold_editor_requests(page)
         page.evaluate('window.AbortController = undefined')
+        # At phone widths the rail sits behind the toolbar menu (spec 296).
+        drawer_control = page.locator('#drawerControl')
+        if drawer_control.is_visible():
+            drawer_control.click()
         page.locator('.rail__btn[aria-label="Kidung"]').click()
 
         with page.expect_request(lambda request: '/editor/' in request.url):
@@ -229,12 +239,17 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.locator('.editor__loading-title').evaluate(
             'element => getComputedStyle(element).fontSize'), '20px')
         expect(page.locator('.editor__loading-label')).to_have_text('Loading editor…')
-        expect(page.locator('.editor__cancel')).to_be_focused()
+        expect(page.locator('dialog[open] .editor__cancel')).to_be_focused()
         bounds = dialog.bounding_box()
         self.assertLessEqual(bounds['width'], 288)
         self.assertLessEqual(bounds['height'], 440)
+        # Loading padding is 24px with a deliberate 26px right inset (spec 270's
+        # floating-scrollbar clearance); assert the longhands, since the
+        # shorthand serializes asymmetrically.
         self.assertEqual(page.locator('#editorContent').evaluate(
-            'element => getComputedStyle(element).padding'), '24px')
+            'element => getComputedStyle(element).paddingTop'), '24px')
+        self.assertEqual(page.locator('#editorContent').evaluate(
+            'element => getComputedStyle(element).paddingRight'), '26px')
         self.assertEqual(page.locator('.editor__loading-spinner').evaluate(
             'element => [element.getBoundingClientRect().width, element.getBoundingClientRect().height]'),
             [18, 18])
@@ -245,7 +260,7 @@ class ImmediateEditorOpenE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.locator('.editor__loading-spinner').evaluate(
             'element => getComputedStyle(element).animationName'), 'none')
 
-        page.locator('.editor__cancel').click()
+        page.locator('dialog[open] .editor__cancel').click()
         page.wait_for_function("!document.querySelector('#editorModal').open")
         routes[0].fulfill(status=200, content_type='text/html', body=self._form('Canceled form'))
         expect(page.locator('#editorModal[open]')).to_have_count(0)

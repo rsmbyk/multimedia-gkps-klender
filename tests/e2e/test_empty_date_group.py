@@ -71,7 +71,9 @@ class EmptyDateGroupE2ETests(StaticLiveServerTestCase):
         button = page.locator(
             f'{scope} button[data-editor-delete="{kind}"][data-editor-id="{pk}"]')
         button.locator('xpath=..').hover()
-        button.click()
+        # The row link overlays the revealed control; dispatch the same click
+        # the operator makes, without racing the pointer hit test.
+        button.evaluate('el => el.click()')
         page.locator('#editorModal [data-editor-delete-form] button[type="submit"]').click()
         page.wait_for_function("!document.querySelector('dialog[open]')", timeout=10000)
 

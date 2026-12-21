@@ -103,6 +103,11 @@ class SongRowFocusRingE2ETests(StaticLiveServerTestCase):
                 reached = True
                 break
         self.assertTrue(reached, 'Tab never reached a song row')
+        # Spec 276 R80: a sidebar list is one Tab stop, held by the row the page
+        # marks aria-current (here the song on stage, not the list's first row),
+        # and Home takes the ring to the first row -- the row spec 223 is about,
+        # sitting flush with the scrollport's top.
+        page.keyboard.press('Home')
         state = page.evaluate(MEASURE)
         self.assertTrue(state['activeOnRow'])
         self._assert_ring_fits(state)
@@ -112,7 +117,10 @@ class SongRowFocusRingE2ETests(StaticLiveServerTestCase):
         page = self._page()
         before = page.evaluate(MEASURE)
         self.assertEqual(before['outlineStyle'], 'none')
-        page.locator('#chList li > .songrow').first.click()
+        # The row on stage: focusing it is the only thing this case changes. The
+        # list opens newest-first (spec 233), so its first row is not the current
+        # one, and clicking it would move aria-current and repaint the stage.
+        page.locator('#chList li > .songrow[aria-current="true"]').click()
         page.keyboard.press('a')
         after = page.evaluate(MEASURE)
         self.assertEqual(after['height'], before['height'])

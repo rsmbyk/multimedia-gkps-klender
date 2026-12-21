@@ -1104,6 +1104,10 @@
     });
   }
   function applySongOrder() {
+    /* R57 (spec 233): a hymn songbook keeps the server's number order and draws no
+       sort control. With the control hidden the painted order is the page's own, so
+       a refresh must not silently re-sort the list the reader is looking at. */
+    if (!songSortBtn || songSortBtn.hidden) return;
     var rows = songRowEls();
     if (rows.length < 2) return;
     rows.sort(function (x, y) {
@@ -1813,7 +1817,7 @@
             + '</div><ul class="result-list">'
             + skelRow('pv-ph-bar--result-title pv-ph-bar--w-wide', false)
             + skelRow('pv-ph-bar--result-title pv-ph-bar--w-mid', false)
-            + '</ul></section>'
+            + '</ul><a class="result-more" href="#" tabindex="-1" aria-hidden="true">Show more</a></section>'
           : '<section class="result-group"><div class="result-group__head">'
             + '<h2 class="result-group__title"><span class="pv-ph-bar pv-ph-bar--group-title" aria-hidden="true"></span></h2>'
             + '<span class="result-group__count"><span class="pv-ph-bar pv-ph-bar--group-count" aria-hidden="true"></span></span>'
@@ -1821,7 +1825,7 @@
             + skelRow('pv-ph-bar--result-title', phType === 'bible')
             + skelRow('pv-ph-bar--result-title pv-ph-bar--w-wide', phType === 'bible')
             + skelRow('pv-ph-bar--result-title pv-ph-bar--w-mid', phType === 'bible')
-            + '</ul></section>';
+            + '</ul><a class="result-more" href="#" tabindex="-1" aria-hidden="true">Show more</a></section>';
 
         ph.innerHTML = '<div class="search-region"><div class="search-layout"><div class="search-main">'
           + '<section class="search-home" aria-label="Search GKPS Klender">'
@@ -2544,6 +2548,13 @@
       if (kind === 'song' && mqNarrow.matches) closeChapters(false);
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      if (kind === 'service') {
+        /* An item-level Tata Ibadah result opens the service at its anchor
+           (#ti-<anchor>). The contents row is a quicklink that is never selected, so
+           centre it in its list and flash it, the way spec 004's reveal requires. */
+        var itemAnchor = anchorFromUrl(url);
+        if (itemAnchor) revealCurrent(itemAnchor);
+      }
     }
     if (kind === 'result') {
       revealCurrent(anchorFromUrl(url) || stageAnchor());
@@ -3332,7 +3343,8 @@
     var pageNo = noEl ? noEl.textContent.trim() : '';
     var eyebrow = eyebrowEl ? eyebrowEl.textContent.trim() : '';
     var isIdentity = narrow && root.dataset.read === 'on'
-      && (kind === 'bible' || kind === 'song' || kind === 'tatib') && pageName;
+      && (kind === 'bible' || kind === 'song' || kind === 'tatib'
+          || kind === 'service' || kind === 'template') && pageName;
     if (isIdentity) {
       var header = kind === 'bible' ? (pageName + (pageNo ? ' ' + pageNo : '')) : pageName;
       var sub = kind === 'bible' ? '' : eyebrow;

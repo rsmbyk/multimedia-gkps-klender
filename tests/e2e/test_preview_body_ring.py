@@ -82,6 +82,8 @@ class PreviewBodyRingE2ETests(StaticLiveServerTestCase):
 
     def _page(self):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        # spec 267's daynight default follows the clock; these tokens are light.
+        page.add_init_script("localStorage.setItem('gkps-theme', 'light')")
 
         def serve(route):
             route.fulfill(status=200, headers={

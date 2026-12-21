@@ -30,6 +30,10 @@ equality fails while the behaviour is correct (no upward centring: `1832 <= 1873
 
 ## Notes
 
+- **2026-12-19 — spec 307 evidence:** `test_obs_dock_follow` is green after the helper waits for
+  the active runner view and an attached entry row; the whole module passed in the spec 307
+  recheck. Proposed for owner closure at slice review; status left as-is per BRD-11.
+
 - Found while running the push-step dock lane for spec 205; verified red on the base 400 ms code by
   checking out `85319b73:static/web/obs-dock.js` and re-running both tests.
 - The motion-verification reference already records the fix: assert `after <= start` for a "must not

@@ -53,7 +53,7 @@ class MediaAgeBucketE2ETests(StaticLiveServerTestCase):
             ServiceEntry.objects.create(tatib=service, order_number=1, kind=ServiceEntryKind.MEDIA,
                                         media=media, media_filename='used.jpg')
         if self._testMethodName == 'test_the_three_shared_labels_read_the_same_on_all_three_lists':
-            for name, days in (('Ibadah Minggu', 12), ('Ibadah Sektor', 41), ('Natal I', 330)):
+            for name, days in (('Ibadah Minggu', 12), ('Ibadah Sektor', 41), ('Natal I', 400)):
                 TataIbadah.objects.create(name=name, date=date.today() - timedelta(days=days), is_active=True)
         self.playwright = sync_playwright().start()
         try:
@@ -135,7 +135,7 @@ class MediaAgeBucketE2ETests(StaticLiveServerTestCase):
     def test_the_list_draws_three_age_buckets(self):
         page = self.library_page(files=[file_row('today.jpg', **{'hours': 2}),
                                         file_row('forty-one.pdf', family='pdf', days=41),
-                                        file_row('last-year.jpg', days=330)])
+                                        file_row('last-year.jpg', days=400)])
         self.assertEqual(self.list_headings(page),
                          [['Last 30 days', 'last-30-days'],
                           ['Earlier this year', 'earlier-this-year'],
@@ -180,7 +180,7 @@ class MediaAgeBucketE2ETests(StaticLiveServerTestCase):
 
     def test_an_ascending_sort_reverses_the_buckets(self):
         page = self.library_page(files=[file_row('a.jpg', days=1), file_row('b.pdf', family='pdf', days=41),
-                                        file_row('c.jpg', days=330)])
+                                        file_row('c.jpg', days=400)])
         self.choose_sort(page, 'date-asc')
         self.assertEqual([label for label, _ in self.list_headings(page)],
                          ['Older', 'Earlier this year', 'Last 30 days'])
@@ -236,7 +236,7 @@ class MediaAgeBucketE2ETests(StaticLiveServerTestCase):
             transfer_row(2, 'three-days.jpg', days=3),
             transfer_row(3, 'twelve-days.jpg', days=12),
             transfer_row(4, 'forty-five-days.jpg', days=45),
-            transfer_row(5, 'last-year.jpg', days=330)])
+            transfer_row(5, 'last-year.jpg', days=400)])
         self.open_transfers(page)
         self.assertEqual(self.transfer_headings(page),
                          [['Last 24 hours', 'last-24-hours'],
@@ -319,12 +319,12 @@ class MediaAgeBucketE2ETests(StaticLiveServerTestCase):
 
     def test_the_three_shared_labels_read_the_same_on_all_three_lists(self):
         page = self.library_page(files=[file_row('a.jpg', days=2), file_row('b.pdf', family='pdf', days=41),
-                                        file_row('c.jpg', days=330)],
+                                        file_row('c.jpg', days=400)],
                                  transfers=[transfer_row(1, 'a.jpg', **{'hours': 2}),
                                             transfer_row(2, 'b.jpg', days=3),
                                             transfer_row(3, 'c.jpg', days=12),
                                             transfer_row(4, 'd.jpg', days=45),
-                                            transfer_row(5, 'e.jpg', days=330)])
+                                            transfer_row(5, 'e.jpg', days=400)])
         library_labels = [label for label, _ in self.list_headings(page)]
         self.open_transfers(page)
         transfer_labels = [label for label, _ in self.transfer_headings(page)]

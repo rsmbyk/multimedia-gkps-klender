@@ -95,19 +95,51 @@ class EntryPreviewE2ETests(StaticLiveServerTestCase):
         self._playwright.stop()
         super().tearDown()
 
+    def _dismiss_drawer(self, page):
+        # At <=1272px the sidebars are drawers over the stage (spec 138); tests
+        # that shrink the viewport must dismiss them before hovering the stage,
+        # exactly as an operator does. Above that width this is a no-op. The
+        # backdrop click covers a direct load; after a resize crossing the
+        # chapters drawer can cover the stage with no backdrop up, so fall back
+        # to the drawers' own collapse controls.
+        if page.evaluate('window.innerWidth') > 1272:
+            return
+        backdrop = page.locator('#drawerBackdrop')
+        if backdrop.is_visible():
+            width = page.evaluate('window.innerWidth')
+            backdrop.click(position={'x': max(width - 8, 1), 'y': 40})
+            expect(backdrop).to_be_hidden()
+            return
+        chapters = page.locator('#chapters')
+        if chapters.is_visible():
+            page.locator('#chCollapse').click()
+            expect(chapters).to_be_hidden()
+        panel = page.locator('#panel')
+        if panel.is_visible():
+            page.locator('#panelCollapse').click()
+            expect(panel).to_be_hidden()
+
     def _page(self):
-        context = self.browser.new_context(viewport={'width': 1440, 'height': 900})
+        context = self.browser.new_context(viewport={'width': 1440, 'height': 900},
+                                           color_scheme='light')
+        # Pin the light theme: the daynight default (spec 267) resolves by sun
+        # position, which would otherwise make colour assertions clock-dependent.
+        context.add_init_script("localStorage.setItem('gkps-theme', 'light')")
         page = context.new_page()
         page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.tatib.pk]))
         page.wait_for_load_state('networkidle')
         return page
 
     def _open_preview(self, page, index):
+        self._dismiss_drawer(page)
         item = page.locator('.tatib__item').nth(index)
         item.scroll_into_view_if_needed()
         item.hover()
         item.locator('[data-preview-open]').click()
         page.wait_for_selector('#previewModal[open]')
+        # Geometry assertions must not measure the entrance scale animation.
+        page.wait_for_function(
+            "() => document.getAnimations().every(a => a.playState === 'finished')")
 
     def test_the_modal_preview_shows_each_kind_before_saving(self):
         page = self._page()

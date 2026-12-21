@@ -56,7 +56,9 @@ class MediaLibraryPollE2ETests(StaticLiveServerTestCase):
         page.route('**/media-library/cloud/status/**', lambda route: route.fulfill(
             status=200, content_type='application/json', body=json.dumps({'online': {}})))
         page.goto(self.live_server_url + reverse('web-media-library'))
-        page.wait_for_selector('.media-library__file', timeout=15000)
+        page.wait_for_function(
+            "document.getElementById('mediaResultCount').textContent.includes('files shown')",
+            timeout=15000)
         return page
 
     def test_an_unchanged_status_poll_does_not_redraw_the_rows(self):

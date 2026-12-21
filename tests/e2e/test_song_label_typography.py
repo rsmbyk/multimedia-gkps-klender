@@ -35,11 +35,14 @@ class SongLabelTypographyE2ETests(StaticLiveServerTestCase):
             songs.Song.objects.create(book=book, number=10, title='Paturut Ham Bennami ' * 3),
             songs.Song.objects.create(book=book, number=11, title=''),
         ], 1):
-            for number in range(1, 8):
-                songs.Verse.objects.create(song=song, number=number, lyric=f'Bait {number}')
+            verse_ids = [
+                songs.Verse.objects.create(song=song, number=number, lyric=f'Bait {number}').pk
+                for number in range(1, 8)
+            ]
             self.entries.append(tatib.ServiceEntry.objects.create(
                 tatib=self.service, order_number=order, kind=tatib.ServiceEntryKind.SONG,
-                song=song, verses=list(range(1, 8)) if order == 1 else [1, 3]))
+                # Spec 189 FR-008: an entry stores verse IDs, never numbers.
+                song=song, verses=verse_ids if order == 1 else [verse_ids[0], verse_ids[2]]))
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -47,6 +50,9 @@ class SongLabelTypographyE2ETests(StaticLiveServerTestCase):
             self._playwright.stop()
             raise unittest.SkipTest(f'playwright browser unavailable: {error}')
         self.page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        # spec 267's daynight boot follows the clock; the light contrast case needs
+        # a light body behind its translucent hover, not a midnight-dark one.
+        self.page.add_init_script("localStorage.setItem('gkps-theme', 'light')")
         self.page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.pk]))
         self.page.wait_for_load_state('networkidle')
 
@@ -88,6 +94,8 @@ class SongLabelTypographyE2ETests(StaticLiveServerTestCase):
                 else:
                     row.evaluate('el => el.removeAttribute("aria-current")')
                 row.hover()
+                self.page.wait_for_function(
+                    "() => document.getAnimations().every(a => a.playState !== 'running')")
                 contrast = row.locator('.songrow__verses').evaluate(r"""el => {
                     const rgb = s => s.match(/[\d.]+/g).map(Number);
                     const fg = rgb(getComputedStyle(el).color);

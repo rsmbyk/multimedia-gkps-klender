@@ -167,7 +167,10 @@ class TargetedReadingUpdatesE2ETests(StaticLiveServerTestCase):
                    lambda route: route.fulfill(status=500, body='failed'))
         dialog.locator('[data-confirm-delete]').click()
         expect(dialog).to_be_visible()
-        expect(dialog.locator('[data-confirm-delete]')).to_be_enabled(timeout=3000)
+        # Spec 291 FR-003: a failed delete leaves the confirmation open but the
+        # accept stays disabled until the dialog is closed/reopened (no double
+        # submit / no same-opening retry). The view is unchanged and failure is shown.
+        expect(dialog.locator('[data-confirm-delete]')).to_be_disabled(timeout=3000)
         expect(dialog.locator('[data-editor-close]')).to_be_enabled()
         expect(page.locator('[data-entry-pk="%s"]' % self.first.pk)).to_be_visible()
         expect(page.locator('.edit-toast[data-state="failure"]')).to_be_visible()

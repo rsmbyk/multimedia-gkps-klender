@@ -200,7 +200,7 @@ class VideoDisplayE2ETests(StaticLiveServerTestCase):
         expect(video).to_have_js_property('paused', False)
         page.evaluate("""() => {
           const channel = new BroadcastChannel('gkps-service-display');
-          channel.postMessage({type: 'stop'});
+          channel.postMessage({type: 'hide'});
           channel.close();
         }""")
         expect(page.locator('body')).to_have_attribute('data-showing', 'false')

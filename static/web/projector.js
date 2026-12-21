@@ -56,6 +56,7 @@
   var KEY = 'gkps-display';
   var pageVersion = Number(body.dataset.pageVersion || 0);
   var refreshPending = false;
+  var pollPending = false;
 
   var channel = null;
   try { channel = new BroadcastChannel(channelName); } catch (e) { channel = null; }
@@ -1216,14 +1217,19 @@
     if (body.classList.contains('empty-stage')) return;
     cursorTimer = window.setTimeout(function () { body.classList.add('cursor-hidden'); }, 2000);
   }
-  function revealControls() {
+  function armIdle() {
     window.clearTimeout(controlsTimer);
-    if (body.classList.contains('corner-hidden')) return;
+    controlsTimer = window.setTimeout(function () {
+      if (body.classList.contains('keys-open') || body.classList.contains('entry-list-open') ||
+          body.classList.contains('keys-closing') || body.classList.contains('entry-list-closing') ||
+          body.classList.contains('find-open') || body.classList.contains('find-closing')) { armIdle(); return; }
+      body.classList.add('controls-idle');
+    }, 30000);
+  }
+  function revealControls() {
+    if (body.classList.contains('corner-hidden')) { window.clearTimeout(controlsTimer); return; }
     body.classList.remove('controls-idle');
-    if (body.classList.contains('keys-open') || body.classList.contains('entry-list-open') ||
-        body.classList.contains('keys-closing') || body.classList.contains('entry-list-closing') ||
-        body.classList.contains('find-open') || body.classList.contains('find-closing')) return;
-    controlsTimer = window.setTimeout(function () { body.classList.add('controls-idle'); }, 30000);
+    armIdle();                       /* callback self-guards while a popup is open */
   }
   ['pointermove', 'pointerdown', 'click'].forEach(function (name) {
     document.addEventListener(name, revealCursor, {passive: true});
@@ -1697,6 +1703,11 @@
       if (!made) return;
       detour = made;
       renderDetour();
+    }, function () {
+      /* A failed fetch must not stick: appliedGoto would make every later
+         storage notice take the already-applied branch and never retry,
+         leaving the detour unpainted until reload. */
+      if (sameGoto(appliedGoto, goto)) appliedGoto = null;
     });
   }
 
@@ -2092,7 +2103,8 @@
   /* Spec 259: a change made in another tab or another computer is noticed by the
      version poll; the same-browser `update` message covers the immediate case. */
   function pollFreshness() {
-    if (!service || refreshPending) return;
+    if (!service || refreshPending || pollPending) return;
+    pollPending = true;
     fetch('/freshness/page/?kind=service&id=' + encodeURIComponent(service),
           {credentials: 'same-origin', cache: 'no-store'})
       .then(function (response) { return response.ok ? response.json() : null; })
@@ -2102,7 +2114,8 @@
           refreshWithData();
         }
       })
-      .catch(function () { /* keep showing what we have; the next poll retries */ });
+      .catch(function () { /* keep showing what we have; the next poll retries */ })
+      .finally(function () { pollPending = false; });
   }
   setInterval(pollFreshness, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
 

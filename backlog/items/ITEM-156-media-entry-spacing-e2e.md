@@ -28,6 +28,11 @@ develop, so the spacing tests of specs 142–143 are unproven rather than broken
 
 ## Notes
 
+- **2026-12-19 — spec 307 evidence:** the spacing assertion now matches the shipped phone
+  layout (spec 296 US5: actions hidden at ≤720px, explicit seam rows);
+  `tests.e2e.test_media_library` ran 66/66 OK. Proposed for owner closure at slice review;
+  status left as-is per BRD-11.
+
 - Found while running the media library E2E module for slice 147 (spec 147 does not touch entry
   spacing; its Converge records this as an observation, not a gap).
 - 19.7–20px is the add-row slot shipped by spec 143, not the 12px gap the test still expects — likely

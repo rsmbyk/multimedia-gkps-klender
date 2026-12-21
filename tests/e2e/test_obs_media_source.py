@@ -168,9 +168,25 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             raise unittest.SkipTest(f'playwright browser unavailable: {error}')
 
     def tearDown(self):
+        # A route callback still in flight when a context closes can break the
+        # next test's new_context with TargetClosedError.
+        for context in self.browser.contexts:
+            for page in context.pages:
+                try:
+                    page.unroute_all(behavior='ignoreErrors')
+                except Exception:
+                    pass
         self.browser.close()
         self._playwright.stop()
         super().tearDown()
+
+    def _close_context(self, context):
+        for page in context.pages:
+            try:
+                page.unroute_all(behavior='ignoreErrors')
+            except Exception:
+                pass
+        context.close()
 
     # ---------- helpers -----------------------------------------------------
 
@@ -285,7 +301,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self.assertEqual(focusables, 0)
         images = source.locator('#mediaStage .media-host img').count()
         self.assertEqual(images, 0)
-        context.close()
+        self._close_context(context)
 
     def test_media_source_holds_held_entry_across_a_song_entry(self):
         context, dock, source = self._open_pair()
@@ -298,14 +314,14 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._wait_painted(source, '#mediaStage .media-host img')
         self.assertEqual(
             source.evaluate("() => document.querySelector('#mediaStage .media-host img').src"), held_src)
-        context.close()
+        self._close_context(context)
 
     def test_media_source_paints_nothing_when_bytes_are_missing_locally(self):
         context, dock, source = self._open_pair(missing=('a' * 64,))
         self._project(dock, self.IMAGE)
         source.wait_for_timeout(900)
         self.assertEqual(source.locator('#mediaStage .media-host img:visible').count(), 0)
-        context.close()
+        self._close_context(context)
 
     def test_deck_has_no_fit_toggle_or_pad_row(self):
         context, dock, source = self._open_pair()
@@ -313,7 +329,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._wait_painted(source, '#mediaStage canvas')
         self.assertFalse(dock.locator('#fitChip').is_visible())
         self.assertFalse(dock.locator('#mediaPadRow').evaluate("el => el.classList.contains('is-open')"))
-        context.close()
+        self._close_context(context)
 
     def test_page_strip_jumps_pages_and_remembers_per_entry(self):
         context, dock, source = self._open_pair()
@@ -329,7 +345,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_function(
             "() => { const c = document.querySelector('#mediaPages .bait[data-page=\"2\"]');"
             " return c && c.getAttribute('aria-pressed') === 'true'; }")
-        context.close()
+        self._close_context(context)
 
     # ---------- US2: video ---------------------------------------------------
 
@@ -365,7 +381,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self.assertTrue(source.evaluate(
             "() => document.querySelector('#mediaStage video').paused"))
         self.assertGreater(self._info(source)['position_s'], 0.4)
-        context.close()
+        self._close_context(context)
 
     def test_returning_to_a_video_entry_stays_paused_until_play(self):
         context, dock, source = self._open_pair()
@@ -384,7 +400,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.playing === true; }")
-        context.close()
+        self._close_context(context)
 
     def test_scene_entry_restarts_held_video_from_beginning(self):
         context, dock, source = self._open_pair()
@@ -396,7 +412,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.playing === true && i.position_s < 0.6; }")
-        context.close()
+        self._close_context(context)
 
     def test_play_after_scene_exit_stop_plays_again(self):
         """Regression (live report): a repeated play press after a scene-exit
@@ -414,7 +430,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.playing === true; }")
-        context.close()
+        self._close_context(context)
 
     def test_unmuted_play_blocked_stays_paused_not_muted_autoplay(self):
         """Chrome tabs without activation in the source document reject
@@ -435,7 +451,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self.assertFalse(info['playing'])
         self.assertTrue(source.evaluate(
             "() => document.querySelector('#mediaStage video').paused"))
-        context.close()
+        self._close_context(context)
 
     def test_guard_prompts_when_stepping_to_video_rest_row(self):
         """Stepping within the video entry to its trailing rest row leaves the
@@ -457,7 +473,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " return i && i.playing === false; }")
         source.wait_for_function(
             "() => document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
-        context.close()
+        self._close_context(context)
 
     def test_video_seek_slider_seeks_and_tracks_position(self):
         context, dock, source = self._open_pair()
@@ -502,7 +518,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => document.getElementById('mediaPadRow').getBoundingClientRect().height >= 100")
         dpad_row_h = dock.locator('#mediaPadRow').bounding_box()['height']
         self.assertGreater(dpad_row_h, video_row_h + 40)   # 112px row vs 38px seek row
-        context.close()
+        self._close_context(context)
 
     def test_video_transport_play_pause_stop_semantics(self):
         context, dock, source = self._open_pair()
@@ -515,7 +531,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.playing === false && i.position_s < 0.05; }")
-        context.close()
+        self._close_context(context)
 
     # ---------- US3: fit, pan, strip, live update ----------------------------
 
@@ -542,7 +558,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_selector('#keysheet:not([hidden])')
         self.assertIn('Fit Media', dock.locator('#keysheet').inner_text())
         dock.keyboard.press('Escape')
-        context.close()
+        self._close_context(context)
 
     def test_pad_row_appears_only_on_overflow_and_pan_stops_dead_on_release(self):
         context, dock, source = self._open_pair()
@@ -570,7 +586,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_timeout(350)
         pan2 = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v]
         self.assertEqual(panA, pan2)   # stop dead on release
-        context.close()
+        self._close_context(context)
 
     def test_pan_clamps_to_overflow_and_recenters_on_fit_change(self):
         context, dock, source = self._open_pair()
@@ -638,7 +654,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.wait_for_timeout(400)
         mem = [v['pan'] for v in self._memory(source)['entries'].values() if 'pan' in v][0]
         self.assertEqual(mem, {'x': 0, 'y': 0})
-        context.close()
+        self._close_context(context)
 
     def test_overflow_recomputed_on_resize(self):
         context, dock, source = self._open_pair()
@@ -653,7 +669,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "([before]) => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && Math.abs(i.overflow.y - before) > 50; }", arg=[before])
-        context.close()
+        self._close_context(context)
 
     def test_page_strip_centres_current_page_like_bait_strip(self):
         context, dock, source = self._open_pair()
@@ -675,7 +691,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             timeout=5000)
         self.assertGreater(dock.evaluate(
             "() => document.getElementById('mediaPageChips').scrollLeft"), 0)
-        context.close()
+        self._close_context(context)
 
     def test_transport_contextual_slot_by_entry_kind(self):
         context, dock, source = self._open_pair()
@@ -692,7 +708,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._project(dock, self.PDF)
         self._wait_painted(source, '#mediaStage canvas')
         self.assertTrue(dock.locator('#mediaPages').is_visible())
-        context.close()
+        self._close_context(context)
 
     def test_replaced_file_takes_over_on_held_source_without_refresh(self):
         context, dock, source = self._open_pair()
@@ -712,7 +728,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const img = document.querySelector('#mediaStage .media-host img');"
             " return img && img.naturalWidth === 300; }")
-        context.close()
+        self._close_context(context)
 
     def _placeholder(self, source):
         return source.evaluate(
@@ -748,7 +764,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._wait_painted(source, '#mediaStage .media-host img')
         source.wait_for_function(
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
-        context.close()
+        self._close_context(context)
 
     def test_placeholder_does_not_remorph_on_poll_cycles(self):
         """The 10 s re-read must not restart the placeholder fade: once shown
@@ -767,7 +783,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             " }).observe(el, {attributes: true, attributeFilter: ['class']}); }")
         source.wait_for_timeout(1600)      # >5 poll cycles at the test interval
         self.assertEqual(source.evaluate("() => window.__phFlips"), 0)
-        context.close()
+        self._close_context(context)
 
     def test_loading_placeholder_while_bytes_in_flight_then_paints(self):
         context, dock, source = self._open_pair(hold=(self.pdf_sha,))
@@ -780,7 +796,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._wait_painted(source, '#mediaStage canvas')
         source.wait_for_function(
             "() => !document.getElementById('mediaPlaceholder').classList.contains('is-shown')")
-        context.close()
+        self._close_context(context)
 
     def test_rest_row_clicked_during_pdf_load_still_shows_placeholder(self):
         """Race: the operator moves to the entry's rest row while its first
@@ -799,7 +815,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const p = document.getElementById('mediaPlaceholder');"
             " return p.classList.contains('is-shown') && p.dataset.kind === 'empty'; }")
-        context.close()
+        self._close_context(context)
 
     def test_error_placeholder_shows_failure_message(self):
         context, dock, source = self._open_pair(missing=('a' * 64,))
@@ -808,7 +824,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
             "() => { const p = document.getElementById('mediaPlaceholder');"
             " return p.classList.contains('is-shown') && p.dataset.kind === 'error'; }")
         self.assertIn('unavailable', self._placeholder(source)['msg'].lower())
-        context.close()
+        self._close_context(context)
 
     def test_arrows_move_pdf_pages_and_cross_at_boundary(self):
         context, dock, source = self._open_pair()
@@ -835,7 +851,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.wait_for_function(
             "() => { const i = JSON.parse(localStorage.getItem('gkps-media-info') || 'null');"
             " return i && i.page === 3 && !document.getElementById('mediaPlaceholder').classList.contains('is-shown'); }")
-        context.close()
+        self._close_context(context)
 
     def test_space_toggles_video_and_eye_disabled_on_media(self):
         context, dock, source = self._open_pair()
@@ -856,7 +872,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         self._project(dock, self.TEXT)
         dock.wait_for_function(
             "() => document.getElementById('blankBtn').disabled === false")
-        context.close()
+        self._close_context(context)
 
     def test_transport_resets_at_rest_rows_for_every_entry_kind(self):
         """At a rest row the transport's contextual slot is neutral — no fit
@@ -932,7 +948,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         dock.locator('#nextBtn').click()   # verse 2: chip still there
         dock.locator('#nextBtn').click()   # trailing rest
         wait_neutral()
-        context.close()
+        self._close_context(context)
 
     def test_keysheet_media_group_lists_fit_and_play_pause(self):
         context, dock, source = self._open_pair()
@@ -948,7 +964,7 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         service = [g for g in groups if g['head'] == 'Service'][0]
         self.assertNotIn('Fit Media', service['text'])
         dock.keyboard.press('Escape')
-        context.close()
+        self._close_context(context)
 
     def test_dock_reconcile_downloads_missing_bytes_and_marks_ready(self):
         context = self.browser.new_context(viewport={'width': 1280, 'height': 900})
@@ -1008,4 +1024,4 @@ class ObsMediaSourceE2ETests(StaticLiveServerTestCase):
         source.goto(self.live_server_url + '/obs/source/media')
         self._project(dock, self.IMAGE)
         self._wait_painted(source, '#mediaStage .media-host img')
-        context.close()
+        self._close_context(context)

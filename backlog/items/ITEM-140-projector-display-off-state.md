@@ -29,6 +29,11 @@ the slice that fixes this has to decide which, from the running page.
 
 ## Notes
 
+- **2026-12-19 — spec 307 evidence:** display-off/on state is covered in the projector and
+  shared-state modules; `tests.e2e.test_projector` ran 82/82 OK serial and
+  `tests.e2e.test_goto_shared_state` 19/19 OK. Proposed for owner closure at slice review; status
+  left as-is per BRD-11.
+
 - Reproduced on `develop` `ffa5c340`: identical two failures, same assertion, so it is not a slice's
   regression.
 - Failing tests: `tests/e2e/test_audio_display.py::AudioDisplayE2ETests::test_untitled_preview_and_projector_idle_display_off`

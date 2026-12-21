@@ -28,6 +28,11 @@ the fixture text differs from what the Simalungun seed now holds.
 
 ## Notes
 
+- **2026-12-19 — spec 307 evidence:** `test_bible_edition_preference_returns_after_unavailable_chapter`
+  is green after the search helper targets `#searchQuery` instead of the duplicated label;
+  `tests.e2e.test_reading` ran 102/102 OK. Proposed for owner closure at slice review; status left
+  as-is per BRD-11.
+
 - Reproduced on `develop` `ffa5c340`: same failure, same missing text, so it is not a slice's regression.
 - Failing test: `tests/e2e/test_reading.py::ReadingE2ETests::test_bible_edition_preference_returns_after_unavailable_chapter`.
 - The distinguishing question for the slice: read the page after the preference flips, and print which

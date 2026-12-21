@@ -191,7 +191,7 @@ class TatibHoverE2ETests(StaticLiveServerTestCase):
         item.hover()
         item.locator('[data-entry-edit]').click()
         page.locator('#id_title').fill('Updated')
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         expect(page.locator('#editorModal')).not_to_be_visible()
         expect(item).to_contain_text('Updated')
         self._expect_idle(page, item)
@@ -204,13 +204,14 @@ class TatibHoverE2ETests(StaticLiveServerTestCase):
         self._expect_idle(page, item)
 
     def test_touch_controls_remain_visible_after_dismissal(self):
+        # Touch layout above the phone breakpoint: spec 296 R91 removes the
+        # floating entry controls at <=720px (tap opens the backdrop sheet),
+        # while the touch-reveal rule stays in force at wider touch widths.
         context = self.browser.new_context(
-            viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+            viewport={'width': 1280, 'height': 800}, is_mobile=True, has_touch=True)
         page = context.new_page()
         page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.tatib.pk]))
         item = page.locator('.tatib__item').first
-        page.locator('#panelCollapse').tap()
-        page.locator('#chCollapse').tap()
         item.locator('[data-preview-open]').tap()
         expect(page.locator('#previewModal')).to_be_visible()
         page.touchscreen.tap(5, 5)
@@ -333,7 +334,7 @@ class TatibHoverE2ETests(StaticLiveServerTestCase):
         edit.focus()
         edit.press('Enter')
         page.locator('#id_title').fill('Keyboard update')
-        page.locator('.editor__save').press('Enter')
+        page.locator('#editorContent form .editor__save').press('Enter')
         expect(page.locator('#editorModal')).not_to_be_visible()
         expect(item).to_contain_text('Keyboard update')
         expect(item.locator('.entry__acts')).to_have_css('opacity', '1')

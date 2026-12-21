@@ -112,10 +112,11 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
 
     def test_the_add_controls_wait_for_a_hover(self):
         page = self._page(reverse('web-tatib-service', args=[self.full.pk]))
-        controls = page.locator('.entry__add').first
+        # Opacity lives on the bar inside the row (spec 036), not on the row.
+        controls = page.locator('.entry__add-inner').first
         self.assertEqual(controls.evaluate('el => getComputedStyle(el).opacity'), '0')
         self._reveal(page)
-        expect(page.locator('.entry__add').first).to_have_css('opacity', '1')
+        expect(page.locator('.entry__add-inner').first).to_have_css('opacity', '1')
         self.assertEqual(page.locator('[data-entry-after]').count(), 1)
 
     def test_legacy_item_controls_stay_revealed_between_item_and_button_row(self):
@@ -150,7 +151,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.locator('[data-entry-edit]').first.click()
         page.wait_for_selector('dialog[open]')
         page.fill('[name=text]', 'Saved on the service')
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(page.locator('#readName')).to_have_text('Ibadah Sore')
         expect(page.locator('.tatib__item--entry .tatib__tx')).to_contain_text('Saved on the service')
@@ -165,7 +166,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.wait_for_selector('dialog[open]')
         page.fill('[name=text]', 'Middle')
         with page.expect_response(lambda response: '/editor/entry/new/save/' in response.url) as saving:
-            page.click('.editor__save')
+            page.click('#editorContent form .editor__save')
         self.assertEqual(saving.value.status, 200, saving.value.text()[:600])
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(page.locator('#readName')).to_have_text('Ordered service')
@@ -188,8 +189,8 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.locator('.entry__empty-btn', has_text='Add Passage').first.click()
         page.wait_for_selector('dialog[open]')
         expect(page.locator('#editorTitle')).to_have_text('New passage')
-        book_trigger = page.locator('[data-entry-picker="book"] [data-picker-trigger]')
-        book_box = book_trigger.bounding_box()
+        # The book field is a search combo (spec 238): the input is the trigger.
+        book_box = page.locator('#entry-book-search').bounding_box()
         assert book_box is not None
         for name in ('chapter', 'verse_start', 'verse_end'):
             picker = page.locator(f'[data-entry-picker="{name}"]')
@@ -199,11 +200,10 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
             assert box is not None
             self.assertAlmostEqual(box['height'], book_box['height'], delta=1)
 
-        page.get_by_role('button', name='Book').click()
-        page.locator('[data-entry-picker="book"] input[placeholder="Filter books..."]').fill('Matius')
+        page.locator('#entry-book-search').fill('Matius')
         book_options = page.locator('[data-entry-picker="book"] [data-picker-options]')
         expect(book_options).to_contain_text('Perjanjian Baru')
-        page.locator('[data-entry-picker="book"] [data-picker-options] button', has_text='Matius').first.click()
+        page.locator('[data-entry-picker="book"] [data-book]', has_text='Matius').first.click()
         expect(page.locator('[name=chapter]')).to_have_value('1')
         chapter_picker = page.locator('[data-entry-picker="chapter"]')
         chapter_picker.locator('[data-picker-trigger]').click()
@@ -226,7 +226,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         end_picker = page.locator('[data-entry-picker="verse_end"]')
         end_picker.locator('[data-picker-trigger]').click()
         end_picker.locator('[data-picker-option][data-value="4"]').click()
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         page.wait_for_selector('.tatib__item--entry')
 
@@ -250,7 +250,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         end_picker = page.locator('[data-entry-picker="verse_end"]')
         end_picker.locator('[data-picker-trigger]').click()
         end_picker.locator('[data-picker-option][data-value="5"]').click()
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         self._close_browser()                       # the ORM runs outside Playwright's loop
         saved = tatib.ServiceEntry.objects.get(tatib=self.service)
@@ -276,7 +276,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         expect(page.locator('[data-verse-tiles]')).to_be_visible()
         page.locator('#entry-verses .editor__verse-tile').nth(1).click()
         expect(page.locator('[data-verses-summary]')).to_have_text('Bait 1–2')
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
 
         self._close_browser()
@@ -303,7 +303,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         expect(page.locator('[data-verse-tiles]')).to_have_css('opacity', '0.45')
         self.assertEqual(
             page.evaluate("[...document.querySelectorAll('#entry-verses input')].filter(i => i.checked).length"), 1)
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
 
         self._close_browser()
@@ -318,8 +318,9 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         # no song: the whole section is gone, as before
         self.assertAlmostEqual(panel.bounding_box()['height'], 0, delta=1)
         page.fill('#entry-song-search', 'kosong')
-        page.wait_for_selector('#entry-song-options [data-song]')
-        page.locator('#entry-song-options [data-song]').first.click()
+        empty_song = page.locator('#entry-song-options [data-song]', has_text='Kosong')
+        expect(empty_song).to_be_visible()
+        empty_song.click()
         page.wait_for_function("document.querySelector('[data-verse-panel]').dataset.empty === 'true'")
         page.wait_for_function("document.querySelector('[data-verse-panel]').dataset.settled === 'true'")
         # the section is named and holds only the summary line
@@ -335,8 +336,9 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.locator('#entry-verses input[type=checkbox]').count(), 0)
         # swapping to a song with verses brings the full picker back with no stale mark
         page.fill('#entry-song-search', 'kuasa')
-        page.wait_for_selector('#entry-song-options [data-song]')
-        page.locator('#entry-song-options [data-song]').first.click()
+        verse_song = page.locator('#entry-song-options [data-song]', has_text='Ada Kuasa')
+        expect(verse_song).to_be_visible()
+        verse_song.click()
         page.wait_for_function("!document.querySelector('[data-verse-panel]').dataset.empty")
         expect(page.locator('#entry-verses')).to_be_visible()
         expect(page.locator('#entry-verses input[type=checkbox]')).to_have_count(3)
@@ -352,15 +354,20 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         # nothing picked yet: the whole section is collapsed
         self.assertAlmostEqual(panel.bounding_box()['height'], 0, delta=1)
         page.fill('#entry-song-search', 'kosong')
-        page.wait_for_selector('#entry-song-options [data-song]')
-        page.locator('#entry-song-options [data-song]').first.click()
+        empty_song = page.locator('#entry-song-options [data-song]', has_text='Kosong')
+        expect(empty_song).to_be_visible()
+        empty_song.click()
         # a song with no verses keeps the section named, with only its summary line
         expect(page.locator('[data-verses-summary]')).to_have_text('This song has no verses')
         page.wait_for_function("document.querySelector('[data-verse-panel]').dataset.settled === 'true'")
         self.assertGreater(panel.bounding_box()['height'], 25)
         self.assertEqual(page.locator('#entry-verses input[type=checkbox]').count(), 0)
-        # saving anyway names the song, not the missing checks
-        page.click('.editor__save')
+        # spec 286 FR-286-03: Save follows the ticked set, and this song has no
+        # verses to tick, so the Save control stays disabled.
+        expect(page.locator('#editorContent form .editor__save')).to_be_disabled()
+        # forced past the gate, the server refusal still names the song (spec 162)
+        page.locator('#editorContent form').evaluate(
+            "form => form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}))")
         error = page.locator('dialog[open] .editor__error')
         error.first.wait_for()
         expect(error.first).to_have_text('This song has no verses: pick another song.')
@@ -370,23 +377,23 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
     def test_text_save_requires_content_and_does_not_resize(self):
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         page.locator('.entry__empty-btn', has_text='Add Text').click()
-        expect(page.locator('.editor__save')).to_be_disabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_disabled()
         expect(page.locator('[name=text]')).to_have_css('resize', 'none')
         page.fill('[name=text]', '   ')
-        expect(page.locator('.editor__save')).to_be_disabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_disabled()
         page.fill('[name=text]', 'Pembukaan')
-        expect(page.locator('.editor__save')).to_be_enabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_enabled()
 
     def test_single_screen_save_follows_the_text_content(self):
         """The Text Save guard works when Single-screen is chosen on Create."""
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         page.locator('.entry__empty-btn', has_text='Add Text').click()
         page.locator('[data-create-mode="single_screen"]').click()
-        expect(page.locator('.editor__save')).to_be_disabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_disabled()
         page.fill('[name=text]', 'Doa pembuka')
-        expect(page.locator('.editor__save')).to_be_enabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_enabled()
         page.fill('[name=text]', '')
-        expect(page.locator('.editor__save')).to_be_disabled()
+        expect(page.locator('#editorContent form .editor__save')).to_be_disabled()
 
     # --- editing and deleting -------------------------------------------------
 
@@ -411,7 +418,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.wait_for_selector('dialog[open]')
         expect(page.locator('#editorTitle')).to_have_text('Edit text')
         page.fill('[name=text]', 'baru')
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         page.wait_for_selector('.tatib__item--entry')
         expect(page.locator('.tatib__tx').first).to_contain_text('baru')
@@ -429,13 +436,21 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
             assert found is not None, selector
             return found
 
-        cancel_box, delete_box = box('.editor__cancel'), box('[data-confirm-delete]')
+        # The dialog's entrance scale runs for a few hundred ms; geometry reads
+        # wait for it so the two buttons measure at their settled size.
+        wait_for_animations(page.locator('dialog[open]'))
+        cancel_box, delete_box = box('dialog[open] .editor__cancel'), box('[data-confirm-delete]')
         self.assertEqual(round(cancel_box['height']), round(delete_box['height']))
         self.assertGreaterEqual(delete_box['x'], cancel_box['x'] + cancel_box['width'])
-        self.assertEqual(
-            page.locator('.editor__cancel').evaluate('el => getComputedStyle(el).font'),
-            page.locator('[data-confirm-delete]').evaluate('el => getComputedStyle(el).font'))
-        page.click('.editor__cancel')
+        # One size means the same height and the same type size/weight. The
+        # serialized family stack differs only because spec 266's shared Cancel
+        # rule names --font-sans (which starts with the same ui-sans-serif, system-ui).
+        def type_of(selector):
+            return page.locator(selector).evaluate(
+                "el => { const cs = getComputedStyle(el);"
+                " return [cs.fontSize, cs.fontWeight, cs.lineHeight]; }")
+        self.assertEqual(type_of('dialog[open] .editor__cancel'), type_of('[data-confirm-delete]'))
+        page.click('dialog[open] .editor__cancel')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         page.mouse.move(1400, 850)
         expect(saved_item).to_be_focused()
@@ -462,7 +477,8 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         # same centred row of tiles the server would have painted
         empty = page.locator('.entry__empty')
         expect(empty).to_be_visible()
-        self.assertEqual(empty.locator('.entry__empty-btn').count(), 4)
+        # Dated service: the five entry kinds (Note included, spec 287).
+        self.assertEqual(empty.locator('.entry__empty-btn').count(), 5)
         rebuilt = empty.locator('.entry__empty-btn').evaluate_all(
             '(buttons) => buttons.map(button => { const r = button.getBoundingClientRect();'
             ' return [r.x, r.y, r.width, r.height]; })')
@@ -479,7 +495,10 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
     def test_an_empty_service_invites_the_first_item(self):
         page = self._page(reverse('web-tatib-service', args=[self.empty.pk]))
         expect(page.locator('.entry__empty-title')).to_contain_text('empty')
-        for label in ('Add Passage', 'Add Song', 'Add Text', 'Add Media'):
+        # self.empty has no date, so it is a template: five entry kinds plus the
+        # two slot kinds (specs 167/287).
+        for label in ('Add Passage', 'Add Song', 'Add Text', 'Add Media', 'Add Note',
+                      'Add Fill-in', 'Add Choice'):
             expect(page.locator('.entry__empty-btn', has_text=label)).to_have_count(1)
         # the Break kind is retired (spec 131): the tile is gone, not disabled
         expect(page.locator('.entry__empty-btn', has_text='Add Break')).to_have_count(0)
@@ -488,7 +507,7 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         page.wait_for_selector('dialog[open]')
         expect(page.locator('#editorTitle')).to_have_text('New text')
         page.fill('[name=text]', 'Pembukaan')
-        page.click('.editor__save')
+        page.click('#editorContent form .editor__save')
         page.wait_for_function("!document.querySelector('dialog[open]')")
         created = page.locator('.tatib__item--entry').first
         expect(created).to_be_focused(timeout=5000)
@@ -503,10 +522,20 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         boxes = page.locator('.entry__empty-btn').evaluate_all(
             '(buttons) => buttons.map(button => { const r = button.getBoundingClientRect();'
             ' return [r.x, r.y, r.width, r.height]; })')
-        self.assertEqual(len(boxes), 4)
-        self.assertEqual(len({round(box[1], 1) for box in boxes}), 1, 'one row')
-        self.assertEqual([round(box[0]) for box in boxes],
-                         sorted(round(box[0]) for box in boxes), 'left to right')
+        self.assertEqual(len(boxes), 7)   # template: 5 entry kinds + 2 slot kinds
+        # A template's two slot tiles wrap into a second centred row under the
+        # five kind tiles (components.css .entry__empty-actions, 300px max).
+        first_row, second_row = boxes[:5], boxes[5:]
+        self.assertEqual(len({round(box[1], 1) for box in first_row}), 1, 'five kinds in row one')
+        self.assertEqual(len({round(box[1], 1) for box in second_row}), 1, 'two slots in row two')
+        self.assertGreater(second_row[0][1], first_row[0][1], 'row two sits below row one')
+        self.assertEqual([round(box[0]) for box in first_row],
+                         sorted(round(box[0]) for box in first_row), 'row one left to right')
+        self.assertEqual([round(box[0]) for box in second_row],
+                         sorted(round(box[0]) for box in second_row), 'row two left to right')
+        first_mid = (first_row[0][0] + first_row[-1][0] + first_row[-1][2]) / 2
+        second_mid = (second_row[0][0] + second_row[-1][0] + second_row[-1][2]) / 2
+        self.assertAlmostEqual(first_mid, second_mid, delta=1, msg='row two centres under row one')
         for box in boxes:
             self.assertLessEqual(abs(box[2] - box[3]), 1, 'square')
             self.assertGreaterEqual(min(box[2], box[3]), 44, 'still a hit target')
@@ -514,7 +543,8 @@ class EntryModalE2ETests(StaticLiveServerTestCase):
         # the glyph is the whole face of the button: the label survives as the
         # accessible name and the tooltip, not as visible text
         buttons = page.locator('.entry__empty-btn')
-        for index, label in enumerate(('Add Passage', 'Add Song', 'Add Text', 'Add Media')):
+        for index, label in enumerate(('Add Text', 'Add Song', 'Add Passage', 'Add Media',
+                                       'Add Note', 'Add Fill-in', 'Add Choice')):
             button = buttons.nth(index)
             self.assertEqual(button.get_attribute('title'), label)
             self.assertEqual(button.locator('svg').count(), 1)

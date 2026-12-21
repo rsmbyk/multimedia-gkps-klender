@@ -31,6 +31,10 @@ one test, same 62 retries, same error — so it predates that slice.
 
 ## What is known, and what is not
 
+- **2026-12-19 — spec 307 evidence:** the touch-control case moved to a >720px touch viewport,
+  where spec 296 R91 still draws the entry controls; `tests.e2e.test_tatib_hover` ran 14/14 OK.
+  Proposed for owner closure at slice review; status left as-is per BRD-11.
+
 - Known: the error is a `tap` that never becomes actionable, in the one test that uses a phone context
   (`viewport 390×844`, `is_mobile`, `has_touch`). The test taps `#panelCollapse`, `#chCollapse`, then
   the first entry's `[data-preview-open]`, then dismisses the modal with `page.touchscreen.tap(5, 5)`.

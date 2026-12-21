@@ -16,6 +16,11 @@
   var feedback = window.gkpsEditFeedback;
   if (feedback) feedback.guardDialog(modal);
   var trigger = null;
+  /* A create has no opener to restore to: the shell's refresh focuses the new
+     row, but the dialog's delayed close would hand focus back to the add button
+     (the browser's native dialog restore). Record the born record so the close
+     listener can re-assert its row, as entries.js does for a created entry. */
+  var createdRecord = null;
   var pendingFormLoad = null;
   var focusTools = window.gkpsFocus || {
     restoreQuietly: function (target) {
@@ -262,9 +267,10 @@
   modal.addEventListener('close', function () {
     invalidateFormLoad();
     /* A sidebar row's delete opener stays disabled while its confirmation is
-       up; the dialog's close is the one signal every dismissal shares. */
+       up; the dialog's close is the one signal every dismissal shares. The
+       trigger is NOT nulled here: the focus-restore listener below (registered
+       later, same event) still needs it, and owns nulling it after restoring. */
     if (trigger && trigger.isConnected) trigger.disabled = false;
-    trigger = null;
   });
   /* A 400 re-renders the form; re-apply the sidebar required-field gate to the fresh one. */
   document.addEventListener('editor:rendered', function () { wireSidebarRequired(content); });
@@ -413,6 +419,9 @@
            create with `created`, which is the authoritative signal. */
         if (data.created !== false) {
           trigger = null;
+          if (data.kind === 'songbook' || data.kind === 'song' || data.kind === 'tatib') {
+            createdRecord = {kind: data.kind, id: data.id};
+          }
         }
         var slotEntry = form.dataset && form.dataset.slotEntry;
         if (slotEntry) data.slotEntry = slotEntry;
@@ -591,15 +600,16 @@
       }
     }).catch(function (error) {
       announce('');
-      form.dataset.deleteFailed = '1';
       if (action) action.failure(error.userMessage
         || (error.message === 'unexpected'
           ? 'The server returned an unexpected response.'
           : 'It was not deleted. Try again.'));
     }).finally(function () {
       if (release) release();
-      if (form.dataset.deleteFailed === '1') {
-        var accept = form.querySelector('[data-enter-delete]');
+      // Spec 291 FR-003: a failed delete leaves the confirmation open but the
+      // accept stays disabled until the dialog is closed/reopened.
+      if (modal.open) {
+        var accept = modal.querySelector('[data-confirm-delete],[data-enter-delete]');
         if (accept) accept.disabled = true;
       }
     });
@@ -659,6 +669,20 @@
     document.dispatchEvent(new CustomEvent('date-picker:cleanup'));
     content.innerHTML = '';
     announce('');
+    var born = createdRecord;
+    createdRecord = null;
+    if (born) {
+      /* Specs 209/225/234 and R46: a created record's row takes the quiet focus
+         the shell's refresh asked for. If the refresh has not painted the row
+         yet, its own restore will focus it later; nothing to re-assert here. */
+      var bornOpener = document.querySelector(
+        '[data-editor-open="' + born.kind + '"][data-editor-id="' + born.id + '"]');
+      var bornRow = bornOpener && bornOpener.closest('li');
+      var bornLink = bornRow && bornRow.querySelector('a.book, a.songrow');
+      if (bornLink && document.contains(bornLink)) {
+        focusTools.restoreQuietly(bornLink);
+      }
+    }
     if (trigger && document.contains(trigger)) {
       var focusTarget = trigger;
       if (trigger.classList.contains('row-edit')

@@ -62,7 +62,7 @@
   <div class="preview__rows">
   {% for line in preview.lines %}
     {% if line.present %}<p class="preview__line preview__row{% if line.voice %} is-{{ line.voice }}{% endif %}">{% if line.mark %}<span class="tatib__sp">{{ line.mark }}</span> {% endif %}{{ line.text }}</p>{% else %}<div class="preview__blank-line" aria-label="Blank line"></div>{% endif %}
-    {% if line.can_break_after %}{% if not preview_readonly or preview.default_screen_mode != 'single_screen' or preview.single_screen_paragraphs %}<button type="button" class="preview__gap" data-break-after="{{ line.index }}" data-multi-boundary="{% if line.multi_boundary %}true{% else %}false{% endif %}" aria-label="Add screen break after line {{ line.index }}"{% if preview_readonly %} style="pointer-events: none"{% endif %}><span data-break-label>Add break</span></button>{% endif %}{% endif %}
+    {% if line.can_break_after %}{% if not preview_readonly or preview.default_screen_mode != 'single_screen' or preview.single_screen_paragraphs %}<button type="button" class="preview__gap" data-break-after="{{ line.index }}" data-multi-boundary="{% if line.multi_boundary %}true{% else %}false{% endif %}" aria-label="Add screen break after line {{ line.index }}"{% if preview_readonly or not editor_enabled %} style="pointer-events: none"{% endif %}><span data-break-label>Add break</span></button>{% endif %}{% endif %}
   {% endfor %}
   </div>
 </div>

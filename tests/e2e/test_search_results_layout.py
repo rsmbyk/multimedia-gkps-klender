@@ -6,11 +6,31 @@ import re
 from django.test import override_settings
 from playwright.sync_api import expect
 
+from multimedia.bible import models as bible
+from multimedia.songs import models as songs
+from multimedia.tatib import models as tatib
+from datetime import date
 from tests.e2e.conftest import E2ECase
 
 
 @override_settings(DEBUG=True)
 class TestSearchResultsLayoutAndFilter(E2ECase):
+    def setUp(self):
+        super().setUp()
+        # Seed search results for "kasih" so corpus filter buttons are enabled.
+        lang = bible.Language.objects.create(name='Indonesia')
+        ver = bible.Version.objects.create(lang=lang, name='Terjemahan Baru', abbreviation='TB')
+        book = bible.Book.objects.create(name='Yoh', testament='new', number_of_chapters=21)
+        bt = bible.BookTranslation.objects.create(version=ver, book=book, translation='Yohanes')
+        for v in range(1, 4):
+            bible.Verse.objects.create(book_translation=bt, chapter=3, verse=v,
+                                       text=f'Karena Allah kasih dunia {v}')
+        sb = songs.Book.objects.create(name='KJ', short_name='KJ', is_hymn_book=True)
+        song = songs.Song.objects.create(book=sb, number=1, title='Kasih Setia')
+        songs.Verse.objects.create(song=song, number=1, lyric='Kasih setia Tuhan')
+        s = tatib.TataIbadah.objects.create(name='Ibadah Kasih', date=date(2026,1,1), is_active=True)
+        tatib.ServiceEntry.objects.create(tatib=s, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            title='Kasih', text='Kasih karunia')
     def test_desktop_two_region_layout_and_sticky_scroll(self):
         self.page.set_viewport_size({'width': 1440, 'height': 900})
         self.page.goto(f'{self.live_server_url}/search?q=kasih')

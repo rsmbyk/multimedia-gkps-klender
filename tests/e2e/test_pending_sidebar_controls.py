@@ -5,7 +5,8 @@ can be sampled reliably while the pointer moves.
 The assertions read what the operator sees: painted controls and painted row
 content, on service, songbook and song rows.
 """
-from datetime import date
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
@@ -33,8 +34,11 @@ def hold_fetch(page, ms=3000):
 class PendingSidebarControlsTests(StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
+        # Django's test runner sets the process TZ to UTC; the panel's "today"
+        # uses Asia/Jakarta. Use the same clock so the marker exists at midnight.
+        jakarta_today = datetime.now(timezone.utc).astimezone(ZoneInfo('Asia/Jakarta')).date()
         self.service = tatib.TataIbadah.objects.create(
-            name='Pending service', date=date.today(), is_active=True)
+            name='Pending service', date=jakarta_today, is_active=True)
         tatib.TataIbadahItem.objects.create(
             tatib=self.service, item_type=0, title='Opening', text='Body', order_number=1)
         self.book = songs.Book.objects.create(name='Plain book', short_name='PB')

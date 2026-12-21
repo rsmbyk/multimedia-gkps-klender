@@ -33,6 +33,11 @@ slice's doing and predate it:
 
 ## Notes
 
+- **2026-12-19 — spec 307 evidence:** `test_text_wrap` 9/9 and `test_entries` 16/16 are green
+  after the wrap and add-control expectations were measured against the shipped spec; the whole
+  per-module sweep is recorded in spec 307's `converge.md`. Proposed for owner closure at slice
+  review; status left as-is per BRD-11.
+
 - The two `test_text_wrap` failures look like assertions calibrated against an older type scale or
   pane width: the first is off by a third of a pixel (`93` against `93.312`) and its message still
   says "one line again" while the title is on two.

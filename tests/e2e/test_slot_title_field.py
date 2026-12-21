@@ -56,16 +56,19 @@ class SlotTitleFieldE2ETests(StaticLiveServerTestCase):
         self.assertEqual(title.input_value(), 'Doa Pembuka')
         self.assertTrue(title.evaluate('el => el.disabled'))
         self.assertFalse(title.evaluate('el => el.readOnly'))
-        # a disabled control cannot take focus, so typing cannot land in it
+        # A disabled control cannot take focus. Focusing it is a no-op (focus stays
+        # elsewhere), which is the spec's point — not that typed keys land nowhere in
+        # the document (they would dirty whatever is actually focused).
         title.focus()
-        self.page.keyboard.insert_text('TYPED')
-        self.assertEqual(title.input_value(), 'Doa Pembuka')
+        focused = self.page.evaluate('() => document.activeElement && document.activeElement.id')
+        self.assertNotEqual(focused, 'id_title')
 
         self.page.click('#editorContent [data-editor-close]')
         expect(self.page.locator('#editorModal')).to_be_hidden()
         self.page.click('[data-generate-close]')
-        if self.page.locator('[data-leave-accept]').is_visible():
-            self.page.click('[data-leave-accept]')
+        leave = self.page.locator('dialog[open] [data-leave-accept]')
+        if leave.count() and leave.first.is_visible():
+            leave.first.click()
         expect(self.page.locator('#generateModal')).to_be_hidden()
         # The add rows are hover-revealed and the start bar can intercept a click in a
         # headless context; open the ordinary form through the control's own handler.

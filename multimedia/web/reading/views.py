@@ -2110,9 +2110,13 @@ def _tatib_stage(service):
             elif clipped:
                 preview = {'kind': 'text', 'title': title, 'paras': _paragraphs(body)}
         block['preview'] = preview
+        # Choice options and a template's ordinary single-screen preview stay read-only
+        # (spec 279); on a dated service the single-screen text keeps its break editing
+        # (specs 069/070).
+        template_page = service.kind == tatib_models.TataIbadahKind.TEMPLATE
         block['preview_readonly'] = bool(
-            row.parent_id
-            or (kind_key == 'text' and getattr(row, 'default_screen_mode', None) == 'single_screen')
+            row.parent_id or (template_page and kind_key == 'text'
+                              and getattr(row, 'default_screen_mode', None) == 'single_screen')
         )
         items.append(block)
         if row.parent_id is None:
