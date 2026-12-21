@@ -1,16 +1,16 @@
 ---
 id: ITEM-331
-status: in-progress
+status: in-review
 title: 'Fix the red test suite: unit-lane shape and E2E known-reds'
 type: fix
 priority: P1
 effort: L
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-21
 spec: 307-red-suite-cleanup
 branch: fix/307-red-suite-cleanup
-pr:
-issue:
+pr: 976
+issue: 975
 closed_at:
 closed_reason:
 bump: none
