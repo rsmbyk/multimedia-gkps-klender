@@ -63,6 +63,10 @@ class MediaFilterPillHoverE2ETests(StaticLiveServerTestCase):
     def open_library(self, scheme='light'):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900},
                                      color_scheme=scheme, device_scale_factor=1)
+        # Spec 267's daynight default follows the sun, so a bare color_scheme does not
+        # choose the palette; pin the stored mode to the scheme under test.
+        page.add_init_script(
+            "try{localStorage.setItem('gkps-theme','%s');}catch(e){}" % scheme)
         page.goto(self.live_server_url + reverse('web-media-library'))
         page.wait_for_load_state('networkidle')
         page.mouse.move(1400, 850)

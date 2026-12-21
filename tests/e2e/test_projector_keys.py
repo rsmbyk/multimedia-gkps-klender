@@ -263,9 +263,10 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
                   standard: getComputedStyle(el).scrollbarWidth};
         }""")
         self.assertEqual(bar['width'], '3px', 'the sheet paints the platform scrollbar')
+        # Spec 270 rev. 16 resting dark thumb: #2A2721 (1.25:1 on canvas).
         self.assertIn(bar['thumb'],
-                      ('rgb(58, 55, 47)', 'color(srgb 0.227451 0.215686 0.184314)'),
-                      'the thumb is not the app token (spec 270 resting dark)')
+                      ('rgb(42, 39, 33)', 'color(srgb 0.164706 0.152941 0.129412)'),
+                      'the thumb is not the app token (spec 270 rev. 16 resting dark)')
         self.assertEqual(bar['standard'], 'auto',
                          'the standard property must stay gated off in Blink')
         context.close()

@@ -374,7 +374,11 @@ class MobilePickersE2ETests(StaticLiveServerTestCase):
         # filtering happens in the sheet's own search field
         sheet_search = self.page.locator('#entry-song-menu .editor__picker-sheetsearch')
         expect(sheet_search).to_be_visible()
-        sheet_search.fill('sihol')
+        # Drive the sheet's own input handler directly: the field's entrance
+        # animation keeps Playwright's actionability check from settling under load.
+        sheet_search.evaluate(
+            """(el, value) => { el.value = value;
+               el.dispatchEvent(new Event('input', {bubbles: true})); }""", 'sihol')
         option = self.page.locator('#entry-song-menu .editor__songoption', has_text='Sihol')
         expect(option).to_be_visible()
         option.tap()

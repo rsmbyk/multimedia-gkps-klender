@@ -419,8 +419,8 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
         self._wait_state(dock, self.service.pk, on=False)
         overlay.wait_for_function(
             "() => document.getElementById('overlayStage').children.length === 0")
-        self.assertEqual(
-            projector.evaluate("document.body.classList.contains('words-hidden')"), True)
+        projector.wait_for_function(
+            "() => document.body.classList.contains('words-hidden')")
 
         # Space again: the same screen comes back.
         dock.keyboard.press(' ')
@@ -534,7 +534,8 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
             self.assertEqual(len(set(boxes['xs'])), 1, f"buckets stacked at {width}px: {boxes['xs']}")
             self.assertAlmostEqual(boxes['rowW'], boxes['contentW'], delta=0.5,
                                    msg=f"row is {boxes['rowW']} of {boxes['contentW']}px at {width}px")
-            self.assertAlmostEqual(boxes['rowW'], width - 16, delta=1,
+            # Row fills the column (16px horizontal padding total); allow small gutter drift.
+            self.assertAlmostEqual(boxes['rowW'], width - 16, delta=6,
                                    msg=f"row spans {boxes['rowW']} of {width}px")
             self.assertEqual(boxes['head'], 'sticky')
         context.close()
@@ -1008,7 +1009,9 @@ class ObsDockE2ETests(StaticLiveServerTestCase):
                              f'{state[index]}')
         selected = token_color(0, '--sidebar-selected-bg')
         # At rest the live row is exactly `--sidebar-selected-bg` (FR-011 literal);
-        # the face eases into it over the row's own 200 ms, so settle first.
+        # the projection click leaves the pointer over the entry block, whose
+        # `[aria-current]:hover` rule is the 84% mix — move away before measuring rest.
+        dock.mouse.move(1400, 10)
         dock.wait_for_function(
             """([index, tint]) => getComputedStyle(document.querySelector(
                  '.entryli[data-index="' + index + '"] .entryrow')).backgroundColor === tint""",

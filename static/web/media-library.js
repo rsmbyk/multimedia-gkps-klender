@@ -7,7 +7,7 @@
   page.dataset.mediaInitialized = 'true';
   var endpoint = 'http://127.0.0.1:63174/v1';
   var familyNames = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
-  var files = [], uses = null, protectedFiles = new Set(), cloud = {}, jobs = [], token = '', retention = '30', connected = false, refusal = '';
+  var files = [], uses = null, protectedFiles = new Set(), cloud = {}, jobs = [], token = '', retention = '30', connected = false, refusal = '', loaded = false;
   var types = new Set(), unusedOnly = false, sort = 'date-desc', pendingRemove = null,
       pendingRemoveButton = null;
   function lockRemoveButton(file) {
@@ -365,6 +365,9 @@
             var buttons = actButtons(live), at = buttons.indexOf(active);
             focusRestores.push({sha: item.sha, button: at, isRow: active === live});
           }
+          /* A changed row can be the cursor the next insertion was going to use;
+             dropping it here detaches that node and insertBefore then throws. */
+          if (cursor === live) cursor = live.nextSibling;
           live.remove();
         } else if (!firstPaint && !reducedMotion()) {
           item.node.classList.add('freshness-row-enter');
@@ -373,6 +376,7 @@
         desiredBuckets[item.bucket] = true;
         if (liveHeadsByBucket[item.bucket]) placed = liveHeadsByBucket[item.bucket];
       }
+      if (cursor && cursor.parentNode !== list) cursor = null;
       if (placed !== cursor) list.insertBefore(placed, cursor);
       cursor = placed.nextSibling;
     });
@@ -620,7 +624,7 @@
       }).catch(function () { next.uses = null; next.protected = new Set(); });
     }).catch(function (error) { next.files = []; next.uses = null; next.status = null; next.ready = false; next.reason = error && error.message || ''; }).then(function () {
       files = next.files; uses = next.uses; protectedFiles = next.protected;
-      setStatus(next.status, next.reason); render();
+      setStatus(next.status, next.reason); render(); loaded = true;
       return next.ready;
     });
   }
@@ -642,7 +646,7 @@
         && JSON.stringify(nextJobs) === JSON.stringify(jobs)
         && JSON.stringify(nextFiles) === JSON.stringify(files)) return;
     cloud = nextCloud; jobs = nextJobs; files = nextFiles;
-    if (connected) render();
+    if (connected && loaded) render();
   });
   }
   document.addEventListener('shell:page', init);

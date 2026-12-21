@@ -42,6 +42,7 @@ class Fixtures:
         self.song_entry.verses = [self.titled_verse.pk]
         self.song_entry.save(update_fields=['verses'])
         self.template = tatib.TataIbadah.objects.create(name='Template Ibadah')
+        tatib.TataIbadah.objects.filter(pk=self.template.pk).update(version=5)
         tatib.ServiceEntry.objects.create(
             tatib=self.template, kind=tatib.ServiceEntryKind.TEXT, order_number=1,
             title='Slot Template', text='Isi template')
@@ -303,7 +304,7 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         page.wait_for_selector('#editorModal[open]')
         page.locator('#editorModal input[name="name"]').fill('Ibadah Editor Saved')
         page.locator('#editorModal button[type="submit"]').click()
-        page.wait_for_selector('#editorModal:not([open])')
+        page.wait_for_function("() => { const m = document.getElementById('editorModal'); return m && !m.open; }")
         page.wait_for_function(
             "() => document.getElementById('readName') && document.getElementById('readName').textContent.includes('Ibadah Editor Saved')",
             timeout=5000)
@@ -385,7 +386,7 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         page.wait_for_selector('#editorModal[open]')
         page.locator('#editorModal input[name="title"]').fill('Lagu Judul Revised')
         page.locator('#editorModal button[type="submit"]').click()
-        page.wait_for_selector('#editorModal:not([open])')
+        page.wait_for_function("() => { const m = document.getElementById('editorModal'); return m && !m.open; }")
         page.wait_for_function(
             "() => document.getElementById('readBody') && document.getElementById('readBody').textContent.includes('Lagu Judul Revised')",
             timeout=5000)

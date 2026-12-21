@@ -689,8 +689,13 @@
     if (!live || !live.open) return;
     /* A dialog above this one owns Escape: the entry editor (or a preview) opened on
        top of the generate modal is the topmost modal, so this one must not swallow
-       the key. */
-    if (document.querySelectorAll('dialog[open]').length > 1) return;
+       the key. A dialog mid-close animation is still `open` but no longer owns Escape
+       (ITEM-294: Escape after a slot save landed during the editor's close animation). */
+    var openDialogs = [].slice.call(document.querySelectorAll('dialog[open]'));
+    var otherOpen = openDialogs.filter(function (d) {
+      return d !== live && !d.classList.contains('closing');
+    });
+    if (otherOpen.length > 0) return;
     event.preventDefault();
     onEscape();
   }, true);

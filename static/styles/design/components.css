@@ -743,18 +743,18 @@ dialog[open],
 /* The header row carries the inset and the one divider. The title's own padding and
    border were moved here: the large selector (0,3,0) outranks `.editor__head .editor__title`
    (0,2,0), so leaving them on the title drew a second rule 37.5px above this one. */
-.editor:has([data-editor-size="large"]) .editor__head { padding: 20px 26px 0; }
+.editor:has([data-editor-size="large"]) .editor__head { padding: 20px 26px 14px; }
 .editor:has([data-editor-size="large"]) .editor__title { margin: 0; padding: 0; border: 0; font-size: 21px; }
 /* The entry form puts its title straight in the content, with no header row.
    Its large frame still needs the inset and the one rule on the title itself. */
 .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title {
-  margin: 0 0 14px; padding: 20px 26px 0;
+  padding: 20px 26px; border-bottom: 1px solid var(--divider);
 }
 .editor:has([data-editor-size="large"]) .editor__form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .editor:has([data-editor-size="large"]) .editor__form > .editor__field,
 .editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly,
-.editor:has([data-editor-size="large"]) .editor__form > .editor__screen-mode-wrap { margin: 0 26px 14px; }
-.editor:has([data-editor-size="large"]) .editor__actions { margin: 0 26px 20px; border: 0; padding: 0; }
+.editor:has([data-editor-size="large"]) .editor__form > .editor__screen-mode-wrap { margin: 14px 26px 0; }
+.editor:has([data-editor-size="large"]) .editor__actions { margin: 14px 26px 20px; border: 0; padding: 0; }
 /* the one field that takes the leftover height: the text box is the modal's subject,
    so it grows instead of leaving the tall frame with a fixed six-row hole in it */
 .editor:has([data-editor-size="large"]) [data-editor-grow] { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -1043,7 +1043,7 @@ dialog[open],
    preview, which the product sheet never received (spec 195). */
 .editor__head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 0 0 14px; padding: 0 0 0;
+  margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--divider);
 }
 .editor__head .editor__title { margin: 0; padding: 0; border: 0; }
 .editor__copy-btn {
@@ -1054,16 +1054,10 @@ dialog[open],
 .editor__copy-btn:hover { border-color: var(--focus); background: var(--icon-hover-bg); }
 .editor__copy-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .editor__title {
-  margin: 0 0 14px; padding: 0 34px 14px 0;
+  margin: 0 0 16px; padding: 0 34px 14px 0;
   font-size: 18px; font-weight: 640; letter-spacing: -.01em;
+  border-bottom: 1px solid var(--divider);
 }
-/* A title that stands alone as the modal's header (the entry, fill-in/choice and
-   old-item forms -- none of them wraps the title in .editor__head) would otherwise
-   stack its own 14px bottom padding on the 14px margin below it. Keep the 14px
-   margin and drop the duplicate padding so the gap below the header is 14 (16 with
-   the title's line descent), matching the dialogs whose title sits in .editor__head.
-   The large editor keeps its own head geometry above. */
-.editor:not(:has([data-editor-size="large"])) .editor__title { padding-bottom: 0; }
 .editor__loading-title {
   margin: 0 0 8px; padding: 0; border: 0;
   font-size: 20px; line-height: 1.25;
@@ -1281,10 +1275,10 @@ dialog[open],
 .editor__actions:has(.editor__preview) .editor__cancel { order: 1; margin-left: auto; }
 .editor__actions:has(.editor__preview) .editor__save { order: 2; }
 /* The verse delete is unavailable, not a half-lit danger button (spec 232):
-   neutral tokens, faded like every other disabled control so it cannot be
-   mistaken at a glance for the solid ghost beside it. */
+   neutral tokens at full opacity — distinct from the danger button, and
+   readable as "not available" by the note, not by fading. */
 .editor__delete:disabled {
-  opacity: .5; background: var(--rail-bg); border-color: var(--divider); color: var(--head-ink);
+  opacity: 1; background: var(--rail-bg); border-color: var(--divider); color: var(--head-ink);
 }
 
 /* A hint rides inside a label without shouting: "(optional)", "all verses". */
@@ -2219,6 +2213,8 @@ dialog[open],
 .songrow__reference { font-size: 12px; font-weight: 600; margin-right: 8px; }
 .songrow__title { font-size: 14px; font-weight: 400; }
 .songrow__verses { display: block; font-size: 12px; font-weight: 400; line-height: 17px; color: var(--head-ink); }
+/* The 12px meta line must still clear AA over the hover wash (4.5:1). */
+:root:not([data-theme="dark"]) .songrow__verses { color: color-mix(in srgb, var(--head-ink) 80%, var(--ink)); }
 /* Keep the smaller metadata legible against the selected row tint. */
 .songrow[aria-current="true"] .songrow__verses,
 :root[data-theme="dark"] .songrow__verses { color: var(--ink); }
@@ -2957,21 +2953,23 @@ kbd {
 }
 .preview__gap.is-set::before { border-color: var(--divider); }
 .preview__split.is-custom .preview__gap.is-set::before { border-color: var(--head-ink); }
-.preview__gap:not(.is-set):hover::before,
-.preview__gap:not(.is-set):focus-visible::before,
-.preview__gap:not(.is-set).is-armed::before {
+.preview__split[data-can-edit="true"] .preview__gap:not(.is-set):hover::before,
+.preview__split[data-can-edit="true"] .preview__gap:not(.is-set):focus-visible::before,
+.preview__split[data-can-edit="true"] .preview__gap:not(.is-set).is-armed::before {
   border-top: 0; height: 2px;
   background: radial-gradient(circle, var(--active-bg) 1px, transparent 1.2px) left center / 6px 2px repeat-x;
 }
-.preview__split .preview__gap.is-set:hover::before,
-.preview__split .preview__gap.is-set:focus-visible::before,
-.preview__split .preview__gap.is-set.is-armed::before {
+.preview__split[data-can-edit="true"] .preview__gap.is-set:hover::before,
+.preview__split[data-can-edit="true"] .preview__gap.is-set:focus-visible::before,
+.preview__split[data-can-edit="true"] .preview__gap.is-set.is-armed::before {
   border-color: var(--danger); border-style: solid;
 }
-.preview__gap.is-set:hover, .preview__gap.is-set:focus-visible,
-.preview__gap.is-set.is-armed { color: var(--danger); }
-.preview__gap:hover span, .preview__gap:focus-visible span,
-.preview__gap.is-armed span {
+.preview__split[data-can-edit="true"] .preview__gap.is-set:hover,
+.preview__split[data-can-edit="true"] .preview__gap.is-set:focus-visible,
+.preview__split[data-can-edit="true"] .preview__gap.is-set.is-armed { color: var(--danger); }
+.preview__split[data-can-edit="true"] .preview__gap:hover span,
+.preview__split[data-can-edit="true"] .preview__gap:focus-visible span,
+.preview__split[data-can-edit="true"] .preview__gap.is-armed span {
   opacity: 1; background: var(--canvas);
 }
 .preview__gap:disabled { cursor: default; }
@@ -4427,7 +4425,9 @@ li.gkps-pending-row [data-editor-delete] {
   .read__project [data-generate-open] { width: 100%; justify-content: center; min-height: 48px; }
   :root[data-topbar] .read__title,
   :root[data-topbar] .read__eyebrow,
-  :root[data-topbar] .read__lang { display: none; }
+  /* Hide the stage language control (moved to the topbar by spec 296), but
+     keep the editor modal's passage-translation toggle usable on mobile. */
+  :root[data-topbar] .read__lang:not(.editor__translation-toggle) { display: none; }
   :root[data-topbar] .read__head { margin-bottom: 10px; }
   #serviceMediaButton { display: none; }
   :root .stage {
@@ -4439,11 +4439,15 @@ li.gkps-pending-row [data-editor-delete] {
      is the reading inset only — the old topbar+18px clearance would double
      the toolbar height as dead space above the first content. */
   :root .stage { --stage-pad-top: 18px; }
-  /* The scroller starts below the toolbar, so the landing section loses the
-     toolbar height twice from the old document-flow formula (spec 296 US1,
-     guarding R15's centre). */
+  /* The stage starts below the toolbar, so the section's box is the window
+     minus one toolbar height (spec 296 US1/R88, guarding R15's centre). */
   [data-home="landing"] .search-home {
-    min-height: calc(100dvh - (2 * var(--topbar-h)) - var(--stage-pad-top) - var(--stage-pad-bottom));
+    min-height: calc(100dvh - var(--topbar-h) - var(--stage-pad-top) - var(--stage-pad-bottom));
+  }
+  /* The stage starts one toolbar height down, so the half-difference
+     correction also accounts for that offset to land on the window middle. */
+  [data-home="landing"] .search-home__inner {
+    margin-top: calc(var(--stage-pad-bottom) - var(--stage-pad-top) - var(--topbar-h));
   }
 }
 
@@ -4552,6 +4556,13 @@ li.gkps-pending-row [data-editor-delete] {
   .editor:has([data-editor-size="large"]) .editor__head { padding-bottom: 6px; }
   .editor:has([data-editor-size="large"]):not(:has(.editor__head)) .editor__title {
     padding-bottom: 0; margin-bottom: 6px;
+  }
+  /* The desktop large-form margin-top collapses the 6px rule-to-field gap to
+     nothing extra: spec 296 keeps the first field 6px under the header rule. */
+  .editor:has([data-editor-size="large"]) .editor__form > .editor__field,
+  .editor:has([data-editor-size="large"]) .editor__form > .media-entry__readonly,
+  .editor:has([data-editor-size="large"]) .editor__form > .editor__screen-mode-wrap {
+    margin-top: 0;
   }
   .preview__body { padding-top: 14px; }
 }

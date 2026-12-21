@@ -380,7 +380,7 @@ class AudioDisplayE2ETests(StaticLiveServerTestCase):
         expect(projector.locator('.screen.is-active .screen__audio-play')).to_have_attribute('data-playing', 'true')
         projector.evaluate("""() => {
           const channel = new BroadcastChannel('gkps-service-display');
-          channel.postMessage({type: 'stop'});
+          channel.postMessage({type: 'hide'});
           channel.close();
         }""")
         expect(projector.locator('body')).to_have_attribute('data-showing', 'false')

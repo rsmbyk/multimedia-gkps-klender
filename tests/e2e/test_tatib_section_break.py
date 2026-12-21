@@ -79,16 +79,16 @@ class SectionBreakE2ETests(StaticLiveServerTestCase):
         self.assertIn('doa syafaat', legacy_break.inner_text().lower())     # the legacy note stays
 
     def test_the_divider_takes_the_same_box_as_the_entries(self):
-        # Spec 055, amended by 068: the divider shares the entry box -- 56px,
-        # no margins -- with
-        # its rule at the centre, instead of the old 16px-margined hairline.
+        # Spec 143 (SC-006, UI/UX): the divider shares the entry box -- 56px high,
+        # with its rule centred -- and carries 8px of air above and below it, so
+        # the seam rhythm matches the entries (spec 055/068 set the box itself).
         page = self._page()
         page.mouse.move(1400, 850)
         for index in range(page.locator('.tatib__eos').count()):
             divider = page.locator('.tatib__eos').nth(index)
             self.assertEqual(divider.evaluate(
                 'el => [getComputedStyle(el).marginTop, getComputedStyle(el).marginBottom]'),
-                ['0px', '0px'], index)
+                ['8px', '8px'], index)
             self.assertEqual(divider.evaluate('el => getComputedStyle(el).minHeight'), '56px', index)
             self.assertAlmostEqual(divider.bounding_box()['height'], 56, delta=0.6, msg=index)
 
@@ -103,6 +103,8 @@ class SectionBreakE2ETests(StaticLiveServerTestCase):
 
     def test_the_add_row_offers_no_break(self):
         # Spec 131 retired the kind: the divider still reads, but nothing offers a new one.
+        # The kinds themselves are reading/R35's order plus spec 287's Note after Media
+        # (the phone sheet in spec 296 R91 lists the same five).
         page = self._page()
         page.locator('.tatib__eos').first.hover()
         page.wait_for_timeout(400)
@@ -110,7 +112,7 @@ class SectionBreakE2ETests(StaticLiveServerTestCase):
         row = page.locator('.entry__add').first
         self.assertEqual(row.locator('.entry__add-btn').evaluate_all(
             '(buttons) => buttons.map((button) => button.textContent.trim())'),
-            ['+ Passage', '+ Song', '+ Text', '+ Media'])
+            ['+ Text', '+ Song', '+ Passage', '+ Media', '+ Note'])
 
     def test_a_break_deletes_from_its_divider(self):
         page = self._page()

@@ -82,7 +82,7 @@ class SidebarSaveFreshnessE2ETests(StaticLiveServerTestCase):
     def _save(self, page, **fields):
         for name, value in fields.items():
             page.locator(f'#editorContent [name="{name}"]').fill(value)
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         expect(page.locator('dialog[open]')).to_have_count(0, timeout=10000)
 
     def _time_origin(self, page):

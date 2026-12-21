@@ -108,24 +108,27 @@ class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
                    "  return realFetch(url, options);"
                    "};")
         page = self._page(self._projector_url(), offline)
-        page.wait_for_timeout(400)
+        page.wait_for_function("window.__displayPolls > 1", timeout=15000)
         self.assertGreater(page.evaluate('window.__displayPolls'), 1)
         self.assertEqual(page.locator('#projectorScreens section[data-screen]').count(), 2)
         self.assertEqual(page.locator('#projectorScreens section[data-screen].is-active').count(), 1)
         page.close()
 
     def test_only_one_refresh_is_in_flight(self):
-        counted = ("window.__displayPolls = 0;"
+        counted = ("window.__displayPolls = 0; window.__inFlight = 0; window.__maxInFlight = 0;"
                    "const realFetch = window.fetch.bind(window);"
                    "window.fetch = function (url, options) {"
-                   "  if (String(url).includes('/freshness/page/')) window.__displayPolls += 1;"
-                   "  return realFetch(url, options);"
+                   "  if (!String(url).includes('/freshness/page/')) return realFetch(url, options);"
+                   "  window.__displayPolls += 1; window.__inFlight += 1;"
+                   "  window.__maxInFlight = Math.max(window.__maxInFlight, window.__inFlight);"
+                   "  return realFetch(url, options).finally(function () {"
+                   "    window.__inFlight -= 1; });"
                    "};")
         page = self._page(self._projector_url(), counted)
-        page.wait_for_timeout(450)
-        polls = page.evaluate('window.__displayPolls')
-        self.assertGreater(polls, 1)
-        self.assertLess(polls, 8)
+        page.wait_for_function("window.__displayPolls >= 3", timeout=15000)
+        counts = page.evaluate("[window.__displayPolls, window.__maxInFlight]")
+        self.assertGreater(counts[0], 1)
+        self.assertEqual(counts[1], 1, 'more than one freshness refresh was in flight')
         page.close()
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')

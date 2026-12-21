@@ -65,18 +65,23 @@
     scripture: '<path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/>',
     song: '<path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/>',
     text: '<path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/>',
-    media: '<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M10.4 9.2v5.6l4.6-2.8z"/>'
+    media: '<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M10.4 9.2v5.6l4.6-2.8z"/>',
+    note: '<path d="M5 3.5h10.5L19 7v13.5H5z"/><path d="M15.3 3.5V7H19"/><path d="M8.2 11h7.6M8.2 14.8h5.2"/>',
+    fill_in: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+    choice: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="3.4"/>'
   };
   var EMPTY_ADD_LABELS = {
     scripture: 'Add Passage', song: 'Add Song', text: 'Add Text',
-    media: 'Add Media'
+    media: 'Add Media', note: 'Add Note', fill_in: 'Add Fill-in',
+    choice: 'Add Choice'
   };
 
   function emptyAddButton(kind, serviceId) {
     var label = EMPTY_ADD_LABELS[kind];
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = 'entry__empty-btn';
+    button.className = 'entry__empty-btn'
+      + (kind === 'fill_in' || kind === 'choice' ? ' entry__empty-btn--slot' : '');
     button.dataset.entryOpen = kind;
     if (serviceId) button.dataset.entryTatib = serviceId;
     button.title = label;
@@ -142,7 +147,14 @@
         hint.textContent = 'Add the first item to start preparing the service.';
         var actions = document.createElement('div');
         actions.className = 'entry__empty-actions';
-        ['scripture', 'song', 'text', 'media'].forEach(function (kind) {
+        /* Same tile set the server paints (tatib.html): the five entry kinds,
+           plus the two slot kinds on a template (read_page_kind). */
+        var tileKinds = ['text', 'song', 'scripture', 'media', 'note'];
+        var readEl = document.getElementById('read');
+        if (readEl && readEl.dataset.pageKind === 'template') {
+          tileKinds.push('fill_in', 'choice');
+        }
+        tileKinds.forEach(function (kind) {
           actions.appendChild(emptyAddButton(kind, serviceId));
         });
         empty.appendChild(title);
@@ -204,6 +216,30 @@
 
   modal.addEventListener('close', function () {
     releaseOrigin();
+    /* A saved create has no opener left to restore: the refresh replaced the tile
+       or seam and focused the new row, and the browser's native dialog-close
+       focus restoration can land back on body (or a removed control) after that.
+       Re-assert the created row when the refresh has already painted it; if it
+       has not, the shell's own restore will focus it when the swap lands. */
+    if (savedCreate) {
+      var born = savedCreate;
+      savedCreate = null;
+      var row = born.kind === 'old-item'
+        ? document.querySelector('[data-old-item-pk="' + born.id + '"]')
+        : document.querySelector('[data-entry-pk="' + born.id + '"]');
+      if (row && document.contains(row)) {
+        if (born.keyboard) {
+          var ctrl = row.querySelector('.entry__ctrl:not([disabled])') || row;
+          ctrl.classList.remove('focus-restore-quiet');
+          ctrl.focus({preventScroll: true});
+        } else {
+          focusTools.restoreQuietly(row);
+        }
+      }
+      keyboardOpened = false;
+      trigger = null;
+      return;
+    }
     var target = keyboardOpened ? trigger : focusTargetFor(trigger);
     if (target && document.contains(target)) {
       if (keyboardOpened) {
@@ -217,12 +253,30 @@
     trigger = null;
   });
 
+  var savedCreate = null;
   /* Capture before the shell handles the save: close fires asynchronously, and
      the refresh replaces the opener. Carry only entry keyboard intent (spec 058). */
   document.addEventListener('editor:saved', function (event) {
-    if (keyboardOpened && trigger && event.detail
-        && (event.detail.kind === 'entry' || event.detail.kind === 'old-item')) {
-      event.detail.entryKeyboardFocus = true;
+    var detail = event && event.detail;
+    if (keyboardOpened && trigger && detail
+        && (detail.kind === 'entry' || detail.kind === 'old-item')) {
+      detail.entryKeyboardFocus = true;
+    }
+    /* entry_save/old_item_save omit `created`; the opener's own attribute says
+       whether this form was an add or an edit. A create's opener is consumed by
+       the refresh, so record the born row for the close listener; an edit keeps
+       its opener and restores it through focusTargetFor(). */
+    var created = !!detail && (detail.created === true
+      || !!(trigger && (trigger.hasAttribute('data-entry-open')
+                        || trigger.hasAttribute('data-add-option'))));
+    if (created) {
+      savedCreate = {
+        kind: detail.kind,
+        id: detail.focusId || detail.id,
+        keyboard: keyboardOpened
+      };
+      trigger = null;
+      keyboardOpened = false;
     }
   }, true);
 
@@ -469,6 +523,12 @@
     var triggers = [].slice.call(scope.querySelectorAll('[data-picker-trigger], [data-menu-anchor]'));
     var finish = function () {
       triggers.forEach(function (trigger) {
+        /* The delayed reset must not clear a picker that reopened in the
+           meantime (Tab-through lands on the next trigger within 190 ms):
+           only collapse triggers whose own menu is now closed. */
+        var picker = trigger.closest('.editor__picker');
+        var own = picker && picker.querySelector('.editor__picker-menu');
+        if (own && !own.hidden) return;
         trigger.setAttribute('aria-expanded', 'false');
       });
     };
@@ -544,8 +604,10 @@
              control. Landing on the trigger is the focusin opener's job: it
              fires when the browser moves focus there, so this handler must
              not reopen a list the operator just closed (otherwise the first
-             Tab after closing re-opens the same dropdown). */
-          if (!menu.hidden) closeMenus(scope);
+             Tab after closing re-opens the same dropdown). Close immediately
+             so the menu's filter is out of the tab order before the browser
+             computes the next stop. */
+          if (!menu.hidden) closeMenus(scope, true);
           return;
         }
         if (event.key === 'Escape' && !menu.hidden) {
@@ -559,7 +621,7 @@
 
   /* Open a picker's menu and leave the ring on its trigger. The list is built
      with its current choice active, the way a click leaves it. */
-  function showPicker(trigger) {
+  function showPicker(trigger, keepFocus) {
     var picker = trigger.closest('.editor__picker');
     var menu = picker && picker.querySelector('.editor__picker-menu');
     if (!trigger || trigger.disabled || !menu) return false;
@@ -574,6 +636,18 @@
         return option.getAttribute('aria-selected') === 'true';
       });
       setActiveOption(list, chosen >= 0 ? chosen : 0);
+    }
+    /* Keep the ring on the trigger (spec 273 US5). Opening a popover can
+       move focus to its first focusable control; the Tab-open path relies
+       on focus staying on the trigger, while click/enter paths refocus
+       the filter themselves after calling showPicker(). */
+    if (keepFocus) {
+      trigger.focus({preventScroll: true});
+      setTimeout(function () {
+        if (menu && !menu.hidden && menu.contains(document.activeElement)) {
+          trigger.focus({preventScroll: true});
+        }
+      }, 0);
     }
     return true;
   }
@@ -610,29 +684,34 @@
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Tab') lastTabAt = Date.now();
   }, true);
+
   document.addEventListener('focusin', function (event) {
     var trigger = event.target.closest && event.target.closest('[data-picker-trigger]');
     if (!trigger || trigger.disabled) return;
     if (Date.now() - lastTabAt > 1200) return;
-    showPicker(trigger);
+    var picker = trigger.closest('.editor__picker');
+    var menu = picker && picker.querySelector('.editor__picker-menu');
+    if (menu && !menu.hidden) return;  /* keepFocus retry re-focused trigger */
+    showPicker(trigger, true);
   }, true);
 
   /* A click outside every picker closes what is open. The opening tap
      itself can retarget outside the picker (the search input is lifted
      into the menu and the keyboard shifts layout between down and up on
      Chrome Android), so a click whose press started inside a picker is
-     never treated as an outside click. */
+     never treated as an outside click. A *later* outside press must still
+     close (spec 296 mobile sheet, but desktop unchanged per FR-017). */
+  var lastPickerDownInside = false;
   var lastPickerDownAt = 0;
   document.addEventListener('pointerdown', function (event) {
-    if (event.target && event.target.closest &&
-        event.target.closest('.editor__picker')) {
-      lastPickerDownAt = Date.now();
-    }
+    lastPickerDownInside = !!(event.target && event.target.closest &&
+        event.target.closest('.editor__picker'));
+    if (lastPickerDownInside) lastPickerDownAt = Date.now();
   }, true);
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest || target.closest('.editor__picker')) return;
-    if (Date.now() - lastPickerDownAt < 800) return;
+    if (lastPickerDownInside && Date.now() - lastPickerDownAt < 800) return;
     closeMenus(content, false);
   });
   /* A tap on the popover backdrop retargets to the menu element itself,
@@ -792,12 +871,21 @@
     function showMenu() {
       /* One menu at a time in a modal, including the button pickers. */
       if (config.scope) closeMenus(config.scope, true);
-      var sheet = ensureSheetSearch();
-      openMenu(menu);
-      input.setAttribute('aria-expanded', 'true');
-      if (sheetFocusOnOpen) {
+      if (mqNarrowPicker.matches) {
+        /* Spec 296 (US9): on a phone the sheet carries its own pinned search; the
+           form field stays intact. Above 720px the original picker is unchanged
+           (FR-017), so no extra search field is injected into the menu. */
+        var sheet = ensureSheetSearch();
+        openMenu(menu);
+        input.setAttribute('aria-expanded', 'true');
+        if (sheetFocusOnOpen) {
+          sheetFocusOnOpen = false;
+          sheet.focus({preventScroll: true});
+        }
+      } else {
         sheetFocusOnOpen = false;
-        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+        openMenu(menu);
+        input.setAttribute('aria-expanded', 'true');
       }
     }
     function hideMenu() {
@@ -1665,21 +1753,37 @@
       return sheetSearch;
     }
     function showMenu() {
-      var sheet = ensureSheetSearch();
-      openMenu(menu);
-      search.setAttribute('aria-expanded', 'true');
-      if (sheetFocusOnOpen) {
+      if (mqNarrowPicker.matches) {
+        /* Spec 296 (US9): phone sheet owns the search; desktop keeps the original
+           form-field search only (FR-017 "Above 720px all pickers SHALL be unchanged"). */
+        var sheet = ensureSheetSearch();
+        openMenu(menu);
+        search.setAttribute('aria-expanded', 'true');
+        if (sheetFocusOnOpen) {
+          sheetFocusOnOpen = false;
+          sheet.focus({preventScroll: true});
+        }
+      } else {
         sheetFocusOnOpen = false;
-        if (mqNarrowPicker.matches) sheet.focus({preventScroll: true});
+        openMenu(menu);
+        search.setAttribute('aria-expanded', 'true');
       }
     }
     function hideMenu() {
       closeMenu(menu, false);
       search.setAttribute('aria-expanded', 'false');
     }
+    var findInFlight = null;
     function find(query) {
+      /* One click on the field raises focus AND click (below), and both open
+         the list: the second call for the same query would fetch again and
+         toast a second identical failure. The pair lands within a tick of
+         each other, so a same-query call inside a short window is the same
+         gesture, settled or not; a deliberate retry a moment later reloads. */
+      if (findInFlight && findInFlight.query === query
+          && Date.now() - findInFlight.at < 1000) return findInFlight.promise;
       wantedQuery = query;
-      return fetch((modal.dataset.entrySongsUrl || '/editor/entry/songs/')
+      var promise = fetch((modal.dataset.entrySongsUrl || '/editor/entry/songs/')
                    + '?q=' + encodeURIComponent(query), { credentials: 'same-origin' })
         .then(function (response) {
           if (!response.ok) throw new Error('request-failed');
@@ -1697,6 +1801,8 @@
           if (feedback) feedback.showFailure('Could not load songs',
             'Song options could not be loaded. Try again.');
         });
+      findInFlight = { query: query, promise: promise, at: Date.now() };
+      return promise;
     }
     function currentVerseIds() {
       return [].slice.call(box.querySelectorAll('input[type=checkbox]:checked'))

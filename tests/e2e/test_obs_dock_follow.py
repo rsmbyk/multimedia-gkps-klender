@@ -64,7 +64,8 @@ class ObsDockFollowE2ETests(StaticLiveServerTestCase):
 
     def _open_service(self, page, name='Ibadah Panjang'):
         page.locator(f'.servicerow[data-name="{name}"]').first.click()
-        page.wait_for_selector('.entryrow')
+        page.wait_for_selector('#viewRun.is-active')
+        page.locator('#entryList .entryrow').first.wait_for(state='attached')
 
     def _place(self, page, entry=30, on=True):
         """Project one entry's first screen through the app's own display module."""
@@ -315,17 +316,29 @@ class ObsDockFollowE2ETests(StaticLiveServerTestCase):
         self._open_service(page)
         self._place(page)
         self._scroll_away(page)
+        # The glide eases against the rAF timestamp. Real rAF is starved under a
+        # loaded browser (3-5 frames in 700 ms), which cannot show the curve at all;
+        # queue the callbacks and hand them synthetic 10 ms timestamps instead.
         out = page.evaluate(
-            """() => new Promise((done) => {
-                 const b = document.querySelector('#runBody'); const out = [];
-                 const t0 = performance.now();
+            """() => {
+                 const b = document.querySelector('#runBody');
+                 const queue = [];
+                 const realRaf = window.requestAnimationFrame;
+                 const realCancel = window.cancelAnimationFrame;
+                 window.requestAnimationFrame = cb => { queue.push(cb); return queue.length; };
+                 window.cancelAnimationFrame = () => {};
                  document.querySelector('#centreBtn').click();
-                 (function tick() {
-                   out.push([Math.round(performance.now() - t0), Math.round(b.scrollTop)]);
-                   if (performance.now() - t0 < 700) requestAnimationFrame(tick);
-                   else done(out);
-                 })();
-               })""")
+                 const out = [];
+                 let now = 1000;
+                 for (let i = 0; i < 40 && queue.length; i++) {
+                   queue.shift()(now);
+                   out.push([now, Math.round(b.scrollTop)]);
+                   now += 10;
+                 }
+                 window.requestAnimationFrame = realRaf;
+                 window.cancelAnimationFrame = realCancel;
+                 return out;
+               }""")
         steps = [abs(out[i][1] - out[i - 1][1]) for i in range(1, len(out))
                  if out[i][1] != out[i - 1][1]]
         self.assertGreater(len(steps), 10, out)
@@ -340,17 +353,28 @@ class ObsDockFollowE2ETests(StaticLiveServerTestCase):
         self._open_service(page)
         self._place(page)
         self._scroll_away(page)
+        # Same synthetic 10 ms rAF cadence as the easing case: a starved real frame
+        # stream cannot prove a 200 ms pace either, and it varies with machine load.
         out = page.evaluate(
-            """() => new Promise((done) => {
-                 const b = document.querySelector('#runBody'); const out = [];
-                 const t0 = performance.now();
+            """() => {
+                 const b = document.querySelector('#runBody');
+                 const queue = [];
+                 const realRaf = window.requestAnimationFrame;
+                 const realCancel = window.cancelAnimationFrame;
+                 window.requestAnimationFrame = cb => { queue.push(cb); return queue.length; };
+                 window.cancelAnimationFrame = () => {};
                  document.querySelector('#centreBtn').click();
-                 (function tick() {
-                   out.push([Math.round(performance.now() - t0), Math.round(b.scrollTop)]);
-                   if (performance.now() - t0 < 700) requestAnimationFrame(tick);
-                   else done(out);
-                 })();
-               })""")
+                 const out = [];
+                 let now = 1000;
+                 for (let i = 0; i < 40 && queue.length; i++) {
+                   queue.shift()(now);
+                   out.push([now, Math.round(b.scrollTop)]);
+                   now += 10;
+                 }
+                 window.requestAnimationFrame = realRaf;
+                 window.cancelAnimationFrame = realCancel;
+                 return out;
+               }""")
         # Spec 205: every re-centre shares one 200 ms pace. Measure the move from the
         # first to the last frame that CHANGES scroll — comparing against frame 0 would
         # keep the flat settle tail and report the whole window. Develop's 400 ms glide

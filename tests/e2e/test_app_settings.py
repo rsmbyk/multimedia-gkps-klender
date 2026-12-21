@@ -136,7 +136,7 @@ class AppSettingsE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#activityPageInfoBottom')).to_contain_text('of 55 logs (Page 1 of 2)')
 
         page.locator('#activityNextBtnTop').click()
-        page.wait_for_url('**page=2**')
+        page.wait_for_function("() => location.search.includes('page=2')")
         expect(page.locator('#activityPageInfoTop')).to_contain_text('Showing 51')
         expect(page.locator('#activityTableBody tr')).to_have_count(5)
 

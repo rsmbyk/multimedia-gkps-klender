@@ -135,6 +135,13 @@ class BrowserLease:
         contexts, self._contexts = self._contexts, []
         for context in contexts:
             try:
+                # Route callbacks still in flight when a context closes can fire
+                # into the closing browser and break the *next* test's new_context.
+                for page in context.pages:
+                    try:
+                        page.unroute_all(behavior='ignoreErrors')
+                    except Exception:
+                        pass
                 context.close()
             except Exception:
                 pass

@@ -104,7 +104,9 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
             viewport={'width': width, 'height': height},
             color_scheme=color_scheme, device_scale_factor=1)
         page.goto(self.live_server_url + reverse('web-song', args=[self.song.pk]))
-        page.wait_for_selector('[data-verse-edit]')
+        # At narrow widths the verse row compacts and hides the pencil via CSS, but
+        # the button is still in the DOM; _open() clicks it via JS to open the editor.
+        page.wait_for_selector('[data-verse-edit]', state='attached')
         return page
 
     @staticmethod
@@ -147,7 +149,9 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
     def test_disabled_delete_is_neutral(self):
         page = self._page()
         state = self._open(page)
-        self.assertEqual(state['del']['opacity'], '0.5')
+        # Spec 232: neutral disabled, full opacity (not a faded danger button).
+        # 6b0a9b4d (spec 266, unapproved P4) regressed this to 0.5; restored.
+        self.assertEqual(state['del']['opacity'], '1')
         self.assertEqual(state['del']['cursor'], 'not-allowed')
         self.assertEqual(state['del']['bg'], state['tokens']['bg'])
         self.assertEqual(state['del']['border'], state['tokens']['border'])

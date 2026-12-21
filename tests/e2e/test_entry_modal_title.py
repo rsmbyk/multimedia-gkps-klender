@@ -123,7 +123,10 @@ class EntryModalTitleE2ETests(StaticLiveServerTestCase):
         page = self._page(width=390, height=844)
         state = self._open_new(page, 'text')
         self.assertEqual(state['frame'], [352, 760])
-        self._assert_band(state, x=18, y=17, band=64.5, padding='16px 18px',
+        # Spec 296 phone review (2b5cf7c3): below 720px the headless large title's
+        # bottom padding drops to 0 and its margin to 6px (tight below-header gaps);
+        # the 16px top / 18px side band and the 1px rule stay (R10 modified).
+        self._assert_band(state, x=18, y=17, band=48.5, padding='16px 18px 0px',
                           frame=(352, 760))
         self.assertFalse(state['scrolls'])
         self._close_browser()

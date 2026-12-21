@@ -106,6 +106,7 @@ class HymnVerseOwnerEditE2ETests(StaticLiveServerTestCase):
 
         page.locator('#editorModal textarea').fill('Bait satu yang diperbaiki')
         page.locator('#editorModal .editor__save').click()
+        page.wait_for_function("!document.getElementById('editorModal').open")
         page.wait_for_load_state('networkidle')
         expect(page.locator('.v[data-verse-number="1"]')).to_contain_text(
             'Bait satu yang diperbaiki')

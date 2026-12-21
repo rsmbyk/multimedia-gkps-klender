@@ -84,6 +84,8 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
     def _page(self, service=None):
         context = self.browser.new_context(viewport={'width': 1440, 'height': 900})
         page = context.new_page()
+        page.add_init_script(
+            "localStorage.setItem('gkps-theme','light'); localStorage.removeItem('gkps-theme-week')")
         page.goto(self.live_server_url + reverse(
             'web-tatib-service', args=[(service or self.tatib).pk]))
         page.wait_for_load_state('networkidle')

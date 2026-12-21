@@ -265,8 +265,10 @@ class StageKeyboardE2ETests(StaticLiveServerTestCase):
         expect(page.locator('.media-library__file')).to_have_count(1)
         stage = self.stage_only(page)
         names = [stop['name'] for stop in stage]
-        self.assertEqual(names[:5], ['Transfers', 'Media Library settings', 'Local media status',
-                                     'Images', 'Sort files: Upload date, newest'],
+        # Spec 294 added "Add from link" as the first media-library action.
+        self.assertEqual(names[:6], ['Add from link', 'Transfers', 'Media Library settings',
+                                     'Local media status', 'Images',
+                                     'Sort files: Upload date, newest'],
                          ('the Media Library stage reads as groups', stage))
         # spec 282: the file list itself is one stop, on the row, before its Share button
         row_stops = [stop for stop in stage

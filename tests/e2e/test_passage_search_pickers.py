@@ -253,12 +253,15 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         page = self._page()
         self._open(page)
         self._choose_book(page)
-        open_menus = (".editor__picker-menu:not([hidden])")
 
         def assert_one(expected_id):
-            expect(page.locator(open_menus)).to_have_count(1)
-            self.assertEqual(
-                page.locator(open_menus).first.get_attribute('id'), expected_id)
+            # Read count and id in one atomic wait: the menu can close between
+            # a count assertion and a later locator read on a loaded page.
+            page.wait_for_function(
+                """id => { const menus = [...document.querySelectorAll(
+                  '.editor__picker-menu:not([hidden])')];
+                  return menus.length === 1 && menus[0].id === id; }""",
+                arg=expected_id)
 
         page.locator('#entry-book-search').focus()
         assert_one('entry-book-menu')
