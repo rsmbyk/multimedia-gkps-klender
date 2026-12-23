@@ -50,7 +50,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
-| [ITEM-332](./items/ITEM-332-drag-cancel-escape-right-button.md) | Escape or right-click cancels a reorder drag | While a service entry or song verse is grabbed, Escape or the right button puts it back where it was and posts nothing | feat | P2 | S | [308](../specs/308-drag-cancel-escape-right-button/spec.md) | 2026-12-23 |
 
 ## Ready
 
@@ -62,6 +61,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-329](./items/ITEM-329-dependency-versions.md) | Move the app to supported dependency versions | Django 4.0.1 and six other 2021–23 pins carry 110 distinct advisories; move them to fixed versions, add grouped weekly Dependabot updates | chore | P0 | L | [305](../specs/305-dependency-versions/spec.md) | [#969](https://github.com/rsmbyk/multimedia-gkps-klender/pull/969) | 2026-12-16 |
+| [ITEM-332](./items/ITEM-332-drag-cancel-escape-right-button.md) | Escape or right-click cancels a reorder drag | While a service entry or song verse is grabbed, Escape or the right button puts it back where it was and posts nothing | feat | P2 | S | [308](../specs/308-drag-cancel-escape-right-button/spec.md) | [#978](https://github.com/rsmbyk/multimedia-gkps-klender/pull/978) | 2026-12-23 |
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |

@@ -1,6 +1,6 @@
 ---
 id: ITEM-332
-status: in-progress
+status: in-review
 title: 'Escape or right-click cancels a reorder drag'
 type: feat
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-23
 updated: 2026-12-23
 spec: 308-drag-cancel-escape-right-button
 branch: feat/308-drag-cancel-escape-right-button
-pr:
+pr: 978
 issue: 977
 closed_at:
 closed_reason:
