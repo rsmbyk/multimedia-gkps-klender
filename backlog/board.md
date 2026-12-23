@@ -49,6 +49,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-334](./items/ITEM-334-passage-picker-wait.md) | Passage picker one-menu test times out in the runner lane | The one-menu test's rAF-polled wait never observes the menu behind other tests in the run_e2e lane; polling by evaluate sees it within 500 ms | fix | P1 | S | [309](../specs/309-passage-picker-wait/spec.md) | 2026-12-23 |
 
 ## Ready
 

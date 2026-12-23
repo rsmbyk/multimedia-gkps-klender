@@ -3,6 +3,7 @@
 A separate module from test_entry_pickers.py: that suite has a backdrop race on
 unmodified develop (ITEM-174), and this slice's pins must not inherit it.
 """
+import time
 import unittest
 from datetime import date
 
@@ -257,11 +258,20 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         def assert_one(expected_id):
             # Read count and id in one atomic wait: the menu can close between
             # a count assertion and a later locator read on a loaded page.
-            page.wait_for_function(
-                """id => { const menus = [...document.querySelectorAll(
-                  '.editor__picker-menu:not([hidden])')];
-                  return menus.length === 1 && menus[0].id === id; }""",
-                arg=expected_id)
+            # Poll by evaluate, not wait_for_function: the default rAF polling
+            # does not reliably fire for these pages behind other tests in the
+            # run_e2e lane, where this wait timed out at 30 s while the menu
+            # was already correct (spec 309, ITEM-334).
+            deadline = time.monotonic() + 10
+            while True:
+                menus = page.evaluate(
+                    """() => [...document.querySelectorAll(
+                      '.editor__picker-menu:not([hidden])')].map(m => m.id)""")
+                if menus == [expected_id]:
+                    return
+                if time.monotonic() >= deadline:
+                    self.fail(f'picker menus {menus} != [{expected_id!r}]')
+                page.wait_for_timeout(100)
 
         page.locator('#entry-book-search').focus()
         assert_one('entry-book-menu')
