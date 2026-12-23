@@ -1,6 +1,6 @@
 ---
 id: ITEM-334
-status: in-review
+status: done
 title: 'Passage picker one-menu test times out in the runner lane'
 type: fix
 priority: P1
@@ -11,8 +11,8 @@ spec: 309-passage-picker-wait
 branch: fix/309-passage-picker-wait
 pr: 981
 issue: 980
-closed_at:
-closed_reason:
+closed_at: 2026-12-23
+closed_reason: merged into develop via #981
 bump: none
 release_version:
 ---
