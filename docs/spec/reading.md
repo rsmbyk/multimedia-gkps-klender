@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-16
-**slices**: `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-23
+**slices**: `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -1454,7 +1454,10 @@ pointer-only drag: grabbing a grip collapses verses to 44px one-line rows for th
 rides the pointer one to one (service sidebar shape) while the real row stays as a tinted placeholder,
 others slide one slot per crossing with no rebound, numbers renumber as rows cross, and the drop writes
 at once with no Save and no confirmation. The slot is read from the current cursor height against the
-grab-frozen midpoints of the other verses, not from the origin slot.
+grab-frozen midpoints of the other verses, not from the origin slot. Escape or a right-button press
+while a verse is grabbed cancels the gesture: the ghost goes, the verses return to their grab-time
+order with their full lines and the add row restored and numbers repainted 1…n, and nothing is posted.
+A drag the browser abandons (`pointercancel`) restores the same way and posts nothing (spec 308).
 
 #### Scenario: adding a verse
 - WHEN the reader presses `Add verse` and saves a lyric on an ordinary song
@@ -1488,6 +1491,10 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 #### Scenario: service survives reorder
 - WHEN a song is reordered
 - THEN a service entry naming its verses still projects the same lyrics, labelled by their current numbers
+
+#### Scenario: a cancelled verse drag
+- WHEN a verse is dragged past another and Escape is pressed, the right mouse button is pressed, or the drag is abandoned (`pointercancel`)
+- THEN the verses show their pre-drag order and full lines, the numbers read 1…n, and no reorder is posted (spec 308)
 
 #### Scenario: single verse has nowhere to go
 - WHEN a song has one verse and the row is hovered
@@ -2134,7 +2141,10 @@ drop a section, duplicate one, or leave the stage holding an order the sidebar d
 Legacy rows, a break's divider and a choice's options SHALL keep their existing places and
 relative order; only the entries named by the gesture move among their existing slots. A drag
 that is cancelled or abandoned SHALL restore the pre-drag order on both surfaces and SHALL post
-nothing, and the next gesture SHALL read the current pane rather than a stale cache. If the server
+nothing, and the next gesture SHALL read the current pane rather than a stale cache. Escape or a
+right-button press during the grab SHALL cancel it the same way, consuming the key and the press
+(no context menu, no sidebar close behind the drag), and the later release of either button SHALL
+NOT drop the order or follow the row's link (spec 308). If the server
 refuses the write, both lists SHALL return to the last order it confirmed. (spec 241)
 
 #### Scenario: a drop after an edit
@@ -2146,7 +2156,7 @@ refuses the write, both lists SHALL return to the last order it confirmed. (spec
 - THEN the stage holds every entry once, in the order the sidebar shows
 
 #### Scenario: a cancelled gesture
-- WHEN a drag is released outside a drop, or Escape cancels it
+- WHEN a drag is released outside a drop, or Escape or the right mouse button cancels it
 - THEN both lists show the pre-drag order and no write is posted
 
 ### R61 — Rail and sidebar fetches show where they are working
