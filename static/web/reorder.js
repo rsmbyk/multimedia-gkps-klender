@@ -346,11 +346,22 @@
     drag.ghost.style.top = (event.clientY - drag.offsetY) + 'px';
   }
 
+  /* The click that follows a finished drag belongs to the gesture, not to the
+     row under the pointer: swallow it so a drop never follows its quicklink,
+     and a cancel (spec 308) never jumps to the entry the operator put back. */
+  function armSwallow() {
+    swallow = true;
+    window.clearTimeout(swallowTimer);
+    swallowTimer = window.setTimeout(function () { swallow = false; }, 0);
+  }
+
   function cancelDrag() {
     if (!drag) return;
     var current = drag;
     drag = null;  /* moving a captured node can fire pointercancel again during place() */
     clearGhost(current);
+    /* Even an unmoved grab: the release that follows a cancel does nothing. */
+    armSwallow();
     if (current.moved && list() === current.row.parentNode) {
       var before = snapshot();
       place(current.order);
@@ -439,9 +450,7 @@
       }
       /* A drag that ended on a row would otherwise fire its link: the row jumps to the entry,
          and a reorder that jumps the page is not what anyone asked for. */
-      swallow = true;
-      window.clearTimeout(swallowTimer);
-      swallowTimer = window.setTimeout(function () { swallow = false; }, 0);
+      armSwallow();
       renumber();
       morph(before);
       /* The gesture is over before the pane is rewritten: moving a pane node can
@@ -462,6 +471,13 @@
      stopped seeing the later moves of a gesture -- measured with a capture-phase trace that saw
      every one of them -- which is why a row kept landing a step short of where it was released. */
   document.addEventListener('pointerdown', function (event) {
+    /* Spec 308: a right-button press while a row is grabbed is "never mind" --
+       put the row back and post nothing. The menu is consumed with it. */
+    if (drag && event.button === 2) {
+      event.preventDefault();
+      cancelDrag();
+      return;
+    }
     if (event.button !== 0) return;
     var grip = event.target.closest('[data-move-grip]');
     var row = event.target.closest('#chList li[data-move-row]');
@@ -480,8 +496,19 @@
     }
   }, true);
   document.addEventListener('pointermove', moveDrag, true);
-  document.addEventListener('pointerup', endDrag, true);
+  document.addEventListener('pointerup', function (event) {
+    /* Releasing the right button is never a drop (spec 308). */
+    if (drag && event.button === 2) { cancelDrag(); return; }
+    endDrag(event);
+  }, true);
   document.addEventListener('pointercancel', cancelDrag, true);
+  /* Browsers that raise the context menu before the right press reaches the
+     pointer handlers: the menu still belongs to the cancel, not the drag. */
+  document.addEventListener('contextmenu', function (event) {
+    if (!drag) return;
+    event.preventDefault();
+    cancelDrag();
+  }, true);
   window.addEventListener('blur', cancelDrag, true);
   /* A drag that ended on a link must not fire it as well. Capture phase, so this beats the
      shell's own click handling -- which would otherwise navigate mid-reorder. */
@@ -491,6 +518,17 @@
     window.clearTimeout(swallowTimer);
     event.preventDefault();
     event.stopPropagation();
+  }, true);
+
+  /* Escape while a row is grabbed cancels the gesture (spec 308) and is
+     consumed: it must not also close the sidebar (R20/R14) behind the drag.
+     With no grab in hand this listener does nothing and Escape keeps its
+     existing owners. */
+  document.addEventListener('keydown', function (event) {
+    if (!drag || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelDrag();
   }, true);
 
   /* The grip is a button: a keyboard can take hold of it and move the row with the arrow

@@ -76,6 +76,34 @@
     document.body.classList.remove('is-arranging');
   }
 
+  /* Abandon the gesture (spec 308): ghost gone, verses back in the order the
+     grab found them, compact collapse undone, nothing posted -- the mirror of
+     reorder.js's cancelDrag(). Verses are re-placed only into their own slots,
+     so the add row and any other pane furniture keep their places. */
+  function cancelDrag() {
+    document.removeEventListener('touchmove', stopScrollTakeover);
+    if (!drag) return;
+    var current = drag;
+    drag = null;
+    clearGhost(current);
+    document.body.style.userSelect = '';
+    var b = body();
+    if (b) b.classList.remove('is-dragging');
+    if (b && current.order && current.order.length
+        && current.order[0].parentNode === b) {
+      var slotSet = new Set(verses());
+      var cursor = 0;
+      var children = [].slice.call(b.children).map(function (item) {
+        return slotSet.has(item) ? current.order[cursor++] : item;
+      });
+      children.forEach(function (item, index) {
+        if (b.children[index] !== item) b.insertBefore(item, b.children[index] || null);
+      });
+    }
+    setCompact(false);
+    paintNumbers();
+  }
+
   /* Real fingers (spec 296 review): once a hold has armed the row drag,
      the browser must not take the gesture over for scrolling — it fires
      pointercancel and the drag dies. touch-action is judged at
@@ -104,7 +132,7 @@
       mids.push({el: other, middle: r.top + r.height / 2});
     });
     drag = {
-      row: row, mids: mids, startY: event.clientY, y: event.clientY,
+      row: row, mids: mids, order: verses(), startY: event.clientY, y: event.clientY,
       pointerX: event.clientX, moved: false, ghost: null,
       from: verses().indexOf(row) + 1,
       offsetX: event.clientX - rect.left,
@@ -308,21 +336,37 @@
   }, true);
 
   document.addEventListener('pointerup', function (event) {
+    /* Releasing the right button is never a drop (spec 308). */
+    if (drag && event.button === 2) { cancelDrag(); return; }
     if (holdFired && window.gkpsSheet) window.gkpsSheet.suppressClick();
     clearHold();
     endDrag(event);
   }, true);
-  document.addEventListener('pointercancel', function () { clearHold(); if (drag) { endDrag(null); } }, true);
+  /* An abandoned drag restores instead of writing the partial order (spec 308,
+     the rule the service entries already play by). */
+  document.addEventListener('pointercancel', function () { clearHold(); if (drag) { cancelDrag(); } }, true);
 
   /* Long-press on a verse is the reorder hold, not the browser's
-     context menu / selection callout (same guard as the row sheets). */
+     context menu / selection callout (same guard as the row sheets). While a
+     verse is grabbed the right button cancels (spec 308), menu included. */
   document.addEventListener('contextmenu', function (event) {
+    if (drag) {
+      event.preventDefault();
+      cancelDrag();
+      return;
+    }
     if (mqCoarse.matches && event.target.closest && event.target.closest('.v')) {
       event.preventDefault();
     }
   });
 
   document.addEventListener('pointerdown', function (event) {
+    /* Spec 308: a right-button press while a verse is grabbed cancels it. */
+    if (drag && event.button === 2) {
+      event.preventDefault();
+      cancelDrag();
+      return;
+    }
     if (event.button !== 0) return;
     var grip = event.target.closest && event.target.closest('.v__grip');
     if (grip) {
@@ -346,6 +390,15 @@
                  pointerId: event.pointerId, preventDefault: function () {}},
                 row);
     }, 500);
+  }, true);
+
+  /* Escape while a verse is grabbed cancels the gesture and is consumed
+     (spec 308); with no grab in hand it keeps its existing owners. */
+  document.addEventListener('keydown', function (event) {
+    if (!drag || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelDrag();
   }, true);
 
   /* The same grip, from the keyboard (spec 273, US4): Arrow Up/Down moves the
