@@ -1,6 +1,6 @@
 ---
 id: ITEM-335
-status: in_progress
+status: in-review
 title: 'Undo and redo on the open service and song reading stage'
 type: feat
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-24
 updated: 2026-12-24
 spec: 310-reading-stage-undo-redo
 branch: feat/310-reading-stage-undo-redo
-pr:
+pr: 985
 issue: 983
 closed_at:
 closed_reason:
