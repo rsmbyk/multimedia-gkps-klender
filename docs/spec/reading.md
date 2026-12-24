@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-24
-**slices**: `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -609,6 +609,8 @@ top of the stage and never recentres on a resize, and a reading page keeps its c
 #### Scenario: a reading page
 - WHEN a saved reading page is opened
 - THEN no search section is painted, and the reading column occupies the stage exactly as before
+
+**Modified by spec 303-search-results (2026-12-25)**: a search-results page's two-region layout keeps the compact bar at the top of the stage with the results list and the right-side corpus filter panel drawn beside it, and the filter panel is part of the results page, not the landing — so the results list offsets are measured against the compact bar, and the landing (R15) is untouched by the filter.
 
 ### R16 — A service on air offers the way back to its projector window
 
@@ -2196,6 +2198,8 @@ service name, and a passage row uses the chapter/passage anatomy with the refere
 into book and chapter. A refresh that writes the stage SHALL use the same anatomy and seed as
 the click that opened the destination. (spec 295)
 
+**Modified by spec 303-search-results (2026-12-25)**: a search-result row's placeholder uses the two-region anatomy seeded by that row, and applying the corpus filter to an open set re-renders the filter effect on the placeholder (and the bar) without a full page load; the placeholder for the filter panel itself is the panel's chips plus skeleton.
+
 #### Scenario: an in-place refresh
 - WHEN an open chapter, song or service page is refreshed in place
 - THEN the placeholder is that page's own anatomy and seed, not a generic Bible skeleton
@@ -2232,6 +2236,8 @@ the click that opened the destination. (spec 295)
 - THEN the stage shows no placeholder, bar or `aria-busy` at any point, the item is not locked, and
   the fresh page reconciles in place
 
+**Modified by spec 303-search-results (2026-12-25)**: a change to the corpus filter on an open search-results set retargets the stage bar and placeholder as any other destination change, and the filter state survives Back/Forward so a retarget never loses the corpus; the retarget path follows R61's supersede rule, not a full page load.
+
 ### R62 — Search and Media Library rail tiles fetch in place with visible pending state
 
 Activating the Search or Media Library rail tile SHALL fetch its destination in place through the
@@ -2264,6 +2270,8 @@ references resolve, then render once with the skeletons replaced and the count s
 no spinner or loading line in the empty slot is shown while the skeletons are up. While a destination placeholder is shown, the previous stage content — search home,
 search results or reading article — SHALL be hidden rather than left visible below a shorter
 skeleton. (spec 245)
+
+**Modified by spec 303-search-results (2026-12-25)**: the search-results placeholder shows the two-region layout — compact bar, results list, and the right-side Bible/Songs/Services filter panel with its chips — and starts at the same content offsets as the real two-region page; the filter panel's own skeleton is shown while the corpus resolves, and the loading result count reads the filtered total.
 
 #### Scenario: a slow Search click with a saved result set
 - WHEN the Search rail tile is clicked while its last results are restored
@@ -3245,3 +3253,27 @@ exists to replay against; ITEM-336). (spec 310)
 #### Scenario: failed undo keeps its place
 - WHEN the record an undo would rewrite was deleted or changed elsewhere since
 - THEN the write is refused, the stage keeps its state, the pointer does not move, and the failure is reported
+
+
+### R97 — The corpus filter is a first-class filter surface, separate from the list
+
+The search-results page's right-side panel (Bible, Songs, Services) SHALL be a first-class filter
+surface, not a styling of the result list. Its selection SHALL be persisted in the URL (query
+parameters), survive reload and Back/Forward, and be reflected in the result count and the list.
+On ≤720px it SHALL collapse to a Filter sheet (R87) opened from the compact bar, naming the active
+corpus. The filter SHALL be combinable with the search text and the date range, with a visible
+clear-all, and SHALL NOT reorder or paginate the list beyond the page's own paging (R62). A filter
+change SHALL retarget the stage placeholder and bar (R61) rather than full-page reload, and SHALL
+NOT change the endpoint, schema, permission or navigation-destination behaviour. (spec 303-search-results-placeholder; reconciled from the spec's R96, which is the undo/redo requirement of spec 310)
+
+#### Scenario: filter persists across reload and Back/Forward
+- WHEN a corpus filter is applied and the page is reloaded or navigated Back
+- THEN the same corpus, result count and list are restored, and the URL carries the filter
+
+#### Scenario: filter on narrow screens
+- WHEN the page is at ≤720px with a corpus applied
+- THEN the panel is a Filter sheet opened from the compact bar, naming the active corpus, and the list is unchanged
+
+#### Scenario: filter retargets in place
+- WHEN the corpus is changed on an open search-results set
+- THEN the bar and placeholder retarget (R61) and the list re-filters without a full page load

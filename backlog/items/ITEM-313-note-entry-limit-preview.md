@@ -14,7 +14,7 @@ issue: 963
 closed_at: 2026-12-14
 closed_reason: merged into develop via #742
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-313: Note entry text limit, note modal preview removal, untruncated reading stage

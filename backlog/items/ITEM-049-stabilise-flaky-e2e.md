@@ -14,7 +14,7 @@ archived_at:
 issue: 818
 archive_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-049: Stabilise the flaky E2E tests

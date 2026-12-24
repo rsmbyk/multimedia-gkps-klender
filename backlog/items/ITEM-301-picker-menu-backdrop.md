@@ -14,7 +14,7 @@ issue: #710
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #711)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-301: Picker menus inside the entry modal get the modal's backdrop

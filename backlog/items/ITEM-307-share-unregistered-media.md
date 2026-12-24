@@ -14,7 +14,7 @@ issue: 728
 closed_at: 2026-12-13
 closed_reason: merged into develop (PR #730)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-307: Share online fails for local files the server has never registered

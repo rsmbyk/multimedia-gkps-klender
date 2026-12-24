@@ -14,7 +14,7 @@ archived_at:
 issue: 780
 archive_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-011: Fast PR feedback and repository CI

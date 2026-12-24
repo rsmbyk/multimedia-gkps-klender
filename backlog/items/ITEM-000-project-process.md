@@ -14,7 +14,7 @@ issue: 769
 closed_at:
 closed_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-000: Adopt the project process

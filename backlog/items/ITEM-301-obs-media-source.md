@@ -14,7 +14,7 @@ issue: #716
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #717)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-301: Show service media in the OBS media scenes

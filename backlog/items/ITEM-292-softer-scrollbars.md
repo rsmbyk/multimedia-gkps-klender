@@ -14,7 +14,7 @@ issue: 699
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #698)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-292: Softer scrollbars: 3px, dim at rest, no content jump

@@ -14,7 +14,7 @@ issue: 729
 closed_at: 2026-12-13
 closed_reason: merged into develop (PR #733)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-307: Add a media file to the Media Library from a link

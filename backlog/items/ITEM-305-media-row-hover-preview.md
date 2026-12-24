@@ -14,7 +14,7 @@ issue: 724
 closed_at: 2026-12-13
 closed_reason: merged into develop (PR #725)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-305: Media Library file rows: fix the action buttons, reveal them on hover, click a row to preview

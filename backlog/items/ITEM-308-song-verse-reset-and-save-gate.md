@@ -14,7 +14,7 @@ issue: 731
 closed_at: 2026-12-13
 closed_reason: merged into develop (PR #732)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-308: Re-picking the same song resets verses; new song Save stays disabled after verse 1 auto-selects

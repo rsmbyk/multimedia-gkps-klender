@@ -14,7 +14,7 @@ issue: #714
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #715)
 bump: patch
-release_version: —
+release_version: 1.52.0
 ---
 
 # ITEM-303: A text option previewed from the Generate chooser is read-only

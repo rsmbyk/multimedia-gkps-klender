@@ -14,7 +14,7 @@ issue: 768
 closed_at: 2026-12-16
 closed_reason: merged into develop (PR #965)
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-327: Anchor every card, tie PRs to it, and close on merge

@@ -14,7 +14,7 @@ issue: 910
 closed_at: 2026-10-29
 closed_reason: merged into develop (PR #462)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-176: Closing the file picker closes the New media dialog

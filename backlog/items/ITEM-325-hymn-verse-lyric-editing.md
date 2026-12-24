@@ -14,7 +14,7 @@ issue: 765
 closed_at: 2026-12-16
 closed_reason: merged into develop via #764
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-325: Edit hymn-book verse lyrics when signed in to settings

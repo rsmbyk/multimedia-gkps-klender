@@ -14,7 +14,7 @@ issue: 691
 closed_at: 2026-12-06
 closed_reason: merged into develop (PR #692)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-289: Reduce the rail tooltip hover delay to 150 ms

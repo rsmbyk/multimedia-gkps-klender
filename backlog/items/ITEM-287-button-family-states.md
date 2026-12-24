@@ -14,7 +14,7 @@ issue: 954
 closed_at: 2026-12-10
 closed_reason: merged into develop (PR #693)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-287: UI consistency revamp — sequential preview approvals

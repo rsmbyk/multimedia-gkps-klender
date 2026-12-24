@@ -14,7 +14,7 @@ issue: 973
 closed_at: 2026-12-18
 closed_reason: merged into develop via #974
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-330: Speed up the Playwright E2E suite

@@ -14,7 +14,7 @@ issue: 741
 closed_at: 2026-12-14
 closed_reason: merged into develop via #745
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-315: Confirmation buttons stay enabled while their dialog is open

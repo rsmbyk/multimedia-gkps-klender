@@ -14,7 +14,7 @@ issue: 895
 closed_at:
 closed_reason:
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-127: Cite a song page's songbook by its short name

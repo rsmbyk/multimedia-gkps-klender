@@ -14,7 +14,7 @@ issue: 736
 closed_at: 2026-12-13
 closed_reason: merged into develop via #737
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-310: Note entry heading icon overlaps its text on the reading page

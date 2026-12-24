@@ -14,7 +14,7 @@ issue: 679
 closed_at: 2026-11-30
 closed_reason: merged into develop (PR #680)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-285: Projector corner cue has no pointer path to passage or song search

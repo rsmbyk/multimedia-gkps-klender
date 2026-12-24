@@ -1,23 +1,23 @@
 ---
-id: ITEM-325
-status: in-progress
+id: ITEM-338
+status: done
 title: 'Search results layout, right-side corpus filter, and top-bar placeholder'
 type: feat
 priority: P1
 effort: M
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-25
 spec: 303-search-results-placeholder
 branch: feat/303-search-results-placeholder
-pr:
+pr: c358d63f
 issue:
-closed_at:
-closed_reason:
-bump:
-release_version:
+closed_at: 2026-12-25
+closed_reason: merged into develop via c358d63f (spec 303-search-results-placeholder)
+bump: minor
+release_version: 1.52.0
 ---
 
-# ITEM-325: Search results layout, right-side corpus filter, and top-bar placeholder
+# ITEM-338: Search results layout, right-side corpus filter, and top-bar placeholder
 
 ## Summary
 

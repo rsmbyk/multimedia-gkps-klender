@@ -14,7 +14,7 @@ issue: 903
 closed_at: 2026-10-27
 closed_reason:
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-147: A long title runs past the reading pane instead of wrapping

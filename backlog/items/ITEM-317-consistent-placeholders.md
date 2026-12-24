@@ -14,7 +14,7 @@ issue: #748
 closed_at: 2026-12-14
 closed_reason: merged into develop (PR #749)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-317: Consistent placeholders across load methods

@@ -1,5 +1,5 @@
 ---
-id: ITEM-304
+id: ITEM-339
 status: done
 title: 'Editing a settled fill-in reopens its form filled with its settled values'
 type: fix
@@ -14,7 +14,7 @@ issue: 718
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #719)
 bump: patch
-release_version: —
+release_version: 1.52.0
 ---
 
 # ITEM-304: Editing a settled fill-in reopens its form filled with its settled values

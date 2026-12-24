@@ -14,7 +14,7 @@ issue: 891
 closed_at:
 closed_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-123: Declare the project process and conventions

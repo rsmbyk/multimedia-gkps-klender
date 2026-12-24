@@ -14,7 +14,7 @@ issue: #721
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #720)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-304: Projector media screens show a loading indicator instead of blank

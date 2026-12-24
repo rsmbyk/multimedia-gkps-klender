@@ -14,7 +14,7 @@ issue: 762
 closed_at: 2026-12-16
 closed_reason: merged into develop via #763
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-324: Prevent false-positive "edited elsewhere" stale-page invalidation

@@ -14,7 +14,7 @@ issue: 960
 closed_at: 2026-12-12
 closed_reason: merged into develop (PR #712)
 bump: —
-release_version: —
+release_version: 1.52.0
 ---
 
 # ITEM-302: The Generate chooser chosen-option accent curves with the row

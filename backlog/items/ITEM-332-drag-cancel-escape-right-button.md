@@ -14,7 +14,7 @@ issue: 977
 closed_at: 2026-12-23
 closed_reason: merged into develop via #978
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-332: Escape or right-click cancels a reorder drag

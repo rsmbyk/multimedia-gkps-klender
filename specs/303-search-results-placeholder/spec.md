@@ -5,7 +5,7 @@
 **Created**: 2026-12-16
 **Status**: Approved
 **Input**: Owner requests — (1) "can you revamp the search result placeholder to display the search bar/field at the top with the search query and the placeholder below it. you know, just like google search"; (2) revised at Gate 1 (2026-12-16): "can you shift the search bar and the result a bit to the left, make one part of some-ish to be the right side control where for starter i want it to be able to filter to only show result from either bible, songs, or services. and center the search bar and search result on the rest part of the page"
-**Demand**: ITEM-325
+**Demand**: ITEM-338
 **Capability**: `reading/R62` (modified), `reading/R86` (modified), `reading/R15` (preserved / extended for horizontal two-region results layout)
 
 ## Scope

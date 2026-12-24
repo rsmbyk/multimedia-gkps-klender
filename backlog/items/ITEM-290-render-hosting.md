@@ -14,7 +14,7 @@ issue: 957
 closed_at: 2026-12-10
 closed_reason: merged into develop (PR #695)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-290: Move production and staging from Cloud Run to Render Free
