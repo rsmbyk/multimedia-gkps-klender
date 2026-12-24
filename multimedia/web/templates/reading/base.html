@@ -463,6 +463,12 @@
     <p class="read__eyebrow" id="readEyebrow"{% if not read_eyebrow %} hidden{% endif %}>{{ read_eyebrow|default:'' }}</p>
     {% block read_actions %}{% endblock %}
    </div>
+   {% comment %}Floating undo/redo for this page's own edits (spec 310): hidden at
+   rest, morphed in/out by history.js, hidden while the freshness badge shows.{% endcomment %}
+   <div class="reading-history" id="readingHistory" role="group" aria-label="Edit history" hidden>
+     <button type="button" id="histUndo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+     <button type="button" id="histRedo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5 5 0 0 0 0 10h3"/></svg><span>Redo</span></button>
+   </div>
    <div class="read__row">
     <h1 class="read__title"><span id="readName">{{ read_name|default:'' }}</span> <span class="read__no" id="readNo">{{ read_no|default:'' }}</span></h1>
     {% if read_show_lang %}
@@ -535,6 +541,7 @@ for row actions and add options; reading.js fills it per subject.{% endcomment %
 <script src="{% static 'web/reorder.js' %}?v=1"></script>
 <script src="{% static 'web/songs_verse.js' %}?v=4"></script>
 <script src="{% static 'web/preview.js' %}?v=4"></script>
+<script src="{% static 'web/history.js' %}?v=1"></script>
 <script src="{% static 'web/freshness.js' %}?v=2"></script>
 </body>
 </html>

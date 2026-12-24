@@ -225,7 +225,7 @@
     document.dispatchEvent(new CustomEvent(name, { detail: detail }));
   }
 
-  function sendPersist(orderedIds, songPk) {
+  function sendPersist(orderedIds, songPk, beforeOrder) {
     var epoch = writeEpoch;
     inFlight = true;
     var writeOpen = true;
@@ -259,10 +259,17 @@
           kind: 'song', id: songPk, version: data.version
         });
       }
+      /* Spec 310: report the settled verse write (one entry per POST). */
+      if (beforeOrder && beforeOrder.join(',') !== orderedIds.join(',')) {
+        document.dispatchEvent(new CustomEvent('history:record', { detail: {
+          source: 'reorder', targetKind: 'verse', songId: songPk,
+          before: beforeOrder, after: orderedIds,
+        } }));
+      }
       if (queuedArgs) {
         var next = queuedArgs;
         queuedArgs = null;
-        return sendPersist(next.orderedIds, next.songPk);
+        return sendPersist(next.orderedIds, next.songPk, next.beforeOrder);
       }
       return data;
     }, function (err) {
@@ -274,12 +281,12 @@
     });
   }
 
-  function persist(orderedIds, songPk) {
+  function persist(orderedIds, songPk, beforeOrder) {
     if (inFlight) {
-      queuedArgs = { orderedIds: orderedIds, songPk: songPk };
+      queuedArgs = { orderedIds: orderedIds, songPk: songPk, beforeOrder: beforeOrder };
       return Promise.resolve(null);
     }
-    return sendPersist(orderedIds, songPk);
+    return sendPersist(orderedIds, songPk, beforeOrder);
   }
 
   document.addEventListener('shell:page', function () {
@@ -308,7 +315,10 @@
       var rowEl = current.row;
       var songEl = document.querySelector('[data-add-verse]');
       var songPk = songEl ? Number(songEl.dataset.song) : null;
-      if (songPk && orderedIds.length) persist(orderedIds, songPk).catch(function () { location.reload(); });
+      if (songPk && orderedIds.length) {
+        persist(orderedIds, songPk, current.order.map(function (r) { return Number(r.dataset.verse); }))
+          .catch(function () { location.reload(); });
+      }
       setTimeout(function () { setCompact(false); paintNumbers(); }, 170);
     } else {
       setCompact(false);
@@ -414,6 +424,7 @@
     var to = at + (event.key === 'ArrowUp' ? -1 : 1);
     if (at < 0 || to < 0 || to >= list.length) return;
     event.preventDefault();
+    var beforeIds = list.map(function (item) { return Number(item.dataset.verse); });
     if (to < at) row.parentNode.insertBefore(row, list[to]);
     else row.parentNode.insertBefore(row, list[to].nextElementSibling);
     paintNumbers();
@@ -421,7 +432,7 @@
     var songPk = songEl ? Number(songEl.dataset.song) : null;
     var orderedIds = verses().map(function (item) { return Number(item.dataset.verse); });
     if (songPk && orderedIds.length) {
-      persist(orderedIds, songPk).catch(function () { location.reload(); });
+      persist(orderedIds, songPk, beforeIds).catch(function () { location.reload(); });
     }
     grip.focus();
   }, true);
@@ -466,6 +477,10 @@
         if (t) t.textContent = title;
         var field = content.querySelector('textarea');
         if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
+        /* Spec 310: the stored lyric as opened — later typing must not rewrite it. */
+        var initialLyric = field ? field.value : '';
+        var readEl = document.getElementById('read');
+        var pageSongId = readEl ? Number(readEl.dataset.pageId) : null;
         /* Delete: one confirmation naming verse + song, then delete + reload. */
         content.addEventListener('click', function confirmWire(event) {
           var del = event.target.closest && event.target.closest('[data-verse-delete]');
@@ -480,7 +495,20 @@
             content.querySelector('[data-confirm-delete]').addEventListener('click', function () {
               fetch('/editor/verse/' + del.dataset.verseRow + '/delete/', {method: 'POST', credentials: 'same-origin',
                 headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch'}})
-                .then(function (r) { if (!r.ok) throw new Error('delete failed'); location.reload(); })
+                .then(function (r) { if (!r.ok) throw new Error('delete failed'); return r.json().catch(function () { return {}; }); })
+                .then(function () {
+                  /* Spec 310: in-place refresh instead of a reload, so the
+                     history survives (research D3). */
+                  var order = verses().map(function (r) { return Number(r.dataset.verse); });
+                  var pk = Number(del.dataset.verseRow);
+                  document.dispatchEvent(new CustomEvent('history:record', { detail: {
+                    source: 'verse-delete', targetId: pk, songId: pageSongId,
+                    lyricBefore: initialLyric, order: order, index: order.indexOf(pk),
+                  } }));
+                  dialog.close();
+                  content.innerHTML = '';
+                  document.dispatchEvent(new CustomEvent('editor:saved', { detail: { kind: 'verse', id: pageSongId } }));
+                })
                 .catch(function () { location.reload(); });
             });
           }
@@ -497,7 +525,19 @@
           fetch(endpoint, {method: 'POST', credentials: 'same-origin',
             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch'},
             body: JSON.stringify(body)})
-            .then(function (r) { if (!r.ok) throw new Error('save failed'); location.reload(); })
+            .then(function (r) { if (!r.ok) throw new Error('save failed'); return r.json(); })
+            .then(function (data) {
+              /* Spec 310: record, then refresh in place — no reload (D3). */
+              var songId = isNew ? Number(url.match(/song=(\d+)/)[1]) : pageSongId;
+              var targetId = isNew ? data.verse : Number((url.match(/verse\/(\d+)\//) || [])[1]);
+              document.dispatchEvent(new CustomEvent('history:record', { detail: {
+                source: 'verse', op: isNew ? 'create' : 'edit', targetId: targetId,
+                songId: songId, lyricBefore: isNew ? null : initialLyric, lyricAfter: lyric,
+              } }));
+              dialog.close();
+              content.innerHTML = '';
+              document.dispatchEvent(new CustomEvent('editor:saved', { detail: { kind: 'verse', id: songId } }));
+            })
             .catch(function () { location.reload(); });
         });
       });

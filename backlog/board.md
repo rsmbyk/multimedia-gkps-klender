@@ -38,6 +38,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-262](./items/ITEM-262-hymn-song-order-e2e-red.md) | Hymn song-order E2E expects a different row order | Rendered order puts Legacy first and 12A/12B before 10; identical on develop | fix | P2 | S | — | 2026-11-26 |
 | [ITEM-301](./items/ITEM-301-picker-menu-backdrop.md) | Picker menus inside the entry modal get the modal's backdrop | The book filter and chapter/verse pickers are transparent popovers; they now paint half the modal's scrim (`--backdrop` at 50%) with the same 190ms animation, so the menu reads as a layer above the sheet, lighter than the modal | fix | P2 | S | [277](../specs/277-picker-menu-backdrop/spec.md) | develop via [#711](https://github.com/rsmbyk/multimedia-gkps-klender/pull/711) | 2026-12-11 |
 | [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | 2026-12-12 |
+| [ITEM-336](./items/ITEM-336-legacy-row-delete-undo.md) | Undo a deleted legacy Tata Ibadah row | Deleting a legacy TataIbadahItem row is not undoable: there is no create endpoint to replay a recreation against (spec 310 Converge gap G1) | feat | P2 | S | — | 2026-12-24 |
 
 ## Speccing
 
@@ -50,6 +51,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-335](./items/ITEM-335-reading-stage-undo-redo.md) | Undo and redo on the open service and song reading stage | Floating top-centre Undo/Redo for the open page's own edits; hidden at rest, hidden under the freshness badge, history dies on page change or tab close | feat | P2 | L | [310](../specs/310-reading-stage-undo-redo/spec.md) | 2026-12-24 |
 
 ## Ready
 

@@ -89,6 +89,49 @@
      a validation re-render keeps the user's edits flagged instead of resetting
      them. */
   var cleanSnapshot = null;
+  /* Spec 310: the opened form's submitted-shape fields, kept so a successful
+     save can report its before-values to history.js. Guard fields are
+     stripped here and refreshed fresh at replay time. */
+  var historyInitial = null;
+  var historyLoadUrl = null;
+
+  function pairsFromFormData(fd) {
+    var pairs = [];
+    if (!fd || !fd.forEach) return pairs;
+    fd.forEach(function (value, name) {
+      if (name === 'expected_version' || name === 'expected_parent_version') return;
+      if (typeof File !== 'undefined' && value instanceof File && value.size === 0) return;
+      pairs.push([name, value]);
+    });
+    return pairs;
+  }
+  function pairsFromForm(form) {
+    if (!form || typeof FormData === 'undefined') return [];
+    var pairs = [];
+    try { pairs = pairsFromFormData(new FormData(form)); } catch (error) { return []; }
+    /* Disabled kind inputs (media) are absent from FormData but needed to
+       replay a create (spec 310). */
+    var kindEl = form.querySelector && form.querySelector('[name="kind"]');
+    if (kindEl && kindEl.value && !pairs.some(function (p) { return p[0] === 'kind'; })) {
+      pairs.push(['kind', kindEl.value]);
+    }
+    return pairs;
+  }
+  function historyDeleteUrl(data) {
+    if (!data || data.id == null) return null;
+    try {
+      if (data.kind === 'entry' && modal.dataset.entryDeleteUrl) {
+        return modal.dataset.entryDeleteUrl.replace('/0/', '/' + data.id + '/');
+      }
+      if (data.kind === 'old-item' && modal.dataset.oldItemDeleteUrl) {
+        return modal.dataset.oldItemDeleteUrl.replace('/0/', '/' + data.id + '/');
+      }
+      if (modal.dataset.editorDeleteUrl) {
+        return modal.dataset.editorDeleteUrl.replace('KIND', data.kind).replace('/0/', '/' + data.id + '/');
+      }
+    } catch (error) { /* the record simply carries no delete URL */ }
+    return null;
+  }
 
   function editableForm() {
     var form = modal.querySelector('form.editor__form');
@@ -242,6 +285,8 @@
       try {
         request.onLoad(html);
         cleanSnapshot = formSnapshot(editableForm());
+        historyInitial = pairsFromForm(editableForm());
+        historyLoadUrl = options.url || null;
         wireSidebarRequired(content);
       } catch (error) {
         if (modal.open) modal.close();
@@ -425,6 +470,15 @@
         }
         var slotEntry = form.dataset && form.dataset.slotEntry;
         if (slotEntry) data.slotEntry = slotEntry;
+        /* Spec 310: report the successful save (slot validations are not
+           saves and stay unreported). history.js decides recordability. */
+        if (!slotEntry) {
+          document.dispatchEvent(new CustomEvent('history:record', { detail: {
+            source: 'form', initial: historyInitial, submitted: pairsFromForm(form),
+            saveUrl: form.action, getUrl: historyLoadUrl, response: data,
+            deleteUrl: historyDeleteUrl(data),
+          } }));
+        }
         close();
         document.dispatchEvent(new CustomEvent('editor:saved', { detail: data }));
         if (action) action.success();

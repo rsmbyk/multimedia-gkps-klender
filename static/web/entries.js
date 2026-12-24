@@ -2315,7 +2315,91 @@
 
   /* ---------- the delete confirmation --------------------------------------- */
 
+  /* Spec 310: before a delete lands, snapshot the entry's edit form and its
+     stage seam so history.js can recreate it on undo. Best-effort: any
+     failure just leaves the delete unrecorded. Legacy rows have no create
+     endpoint, so their deletes stay unrecorded (edits still record). */
+  function historyPairsFromParsedForm(doc) {
+    var form = doc.querySelector('form');
+    if (!form) return [];
+    var pairs = [];
+    try {
+      new FormData(form).forEach(function (value, name) {
+        if (name === 'expected_version' || name === 'expected_parent_version') return;
+        if (typeof File !== 'undefined' && value instanceof File && value.size === 0) return;
+        pairs.push([name, value]);
+      });
+    } catch (error) { /* detached-form capture is best-effort */ }
+    /* The media form's kind input is disabled, so FormData omits it — but a
+       create replay needs it (entry_save 404s without a kind). */
+    var kindEl = form.querySelector('[name="kind"]');
+    if (kindEl && kindEl.value && !pairs.some(function (p) { return p[0] === 'kind'; })) {
+      pairs.push(['kind', kindEl.value]);
+    }
+    return pairs;
+  }
+  function historySeamFor(id) {
+    var readBody = document.getElementById('readBody');
+    var el = document.querySelector('[data-entry-pk="' + id + '"]');
+    if (!readBody || !el) return 'start';
+    var node = el;
+    while (node && node.parentNode !== readBody) node = node.parentNode;
+    if (!node) return 'start';
+    var prev = node.previousElementSibling;
+    while (prev) {
+      if (prev.dataset && prev.dataset.entryPk) return 'e' + prev.dataset.entryPk;
+      if (prev.dataset && prev.dataset.oldItemPk) return 'l' + prev.dataset.oldItemPk;
+      prev = prev.previousElementSibling;
+    }
+    return 'start';
+  }
+  function captureDeleteForHistory(id, oldItem) {
+    if (oldItem) return Promise.resolve(null);
+    var read = document.getElementById('read');
+    var tatibId = read ? read.dataset.pageId : '';
+    var createUrl = (modal.dataset.entrySaveNewUrl || '/editor/entry/new/save/')
+      + (tatibId ? '?tatib=' + encodeURIComponent(tatibId) : '');
+    var editFormUrl = editUrl(id);
+    function fieldsFor(pk) {
+      return fetch(editUrl(pk), { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error('history capture failed');
+          return response.text();
+        })
+        .then(function (html) {
+          return historyPairsFromParsedForm(new DOMParser().parseFromString(html, 'text/html'));
+        });
+    }
+    var el = document.querySelector('[data-entry-pk="' + id + '"]');
+    var optionEls = el ? [].slice.call(el.querySelectorAll('[data-option-of="' + id + '"]')) : [];
+    var chain = fieldsFor(id).then(function (fields) {
+      if (!optionEls.length) return { fields: fields, members: null };
+      var seq = Promise.resolve([{ targetId: id, fields: fields }]);
+      optionEls.forEach(function (opt) {
+        seq = seq.then(function (acc) {
+          return fieldsFor(opt.dataset.entryPk).then(function (f) {
+            acc.push({ targetId: Number(opt.dataset.entryPk), fields: f });
+            return acc;
+          });
+        });
+      });
+      return seq.then(function (members) { return { fields: fields, members: members }; });
+    });
+    return chain.then(function (cap) {
+      return {
+        op: 'delete', label: 'delete entry', targetKind: 'entry', targetId: id,
+        saveUrl: createUrl, getUrl: editFormUrl,
+        deleteUrl: (modal.dataset.entryDeleteUrl || '/editor/entry/0/delete/').replace('/0/', '/' + id + '/'),
+        before: cap.fields, seam: historySeamFor(id), members: cap.members,
+      };
+    }).catch(function () { return null; });
+  }
+
   function confirmDelete(id, oldItem) {
+    var historyCapture = Promise.resolve(null);
+    try { historyCapture = captureDeleteForHistory(id, oldItem); } catch (error) { /* best-effort (spec 310) */ }
+    var capturedForHistory = null;
+    historyCapture.then(function (cap) { capturedForHistory = cap; });
     announce('');
     content.innerHTML =
       '<div class="editor__confirm editor__confirm--entry">'
@@ -2347,9 +2431,11 @@
       announce('');
       var release = feedback ? feedback.setDialogBusy(modal) : null;
       deleteButton.disabled = true;
-      fetch(pattern.replace('/0/', '/' + id + '/'), {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'X-Requested-With': 'fetch', 'X-CSRFToken': csrf() }
+      Promise.resolve(historyCapture).then(function () {
+        return fetch(pattern.replace('/0/', '/' + id + '/'), {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'fetch', 'X-CSRFToken': csrf() }
+        });
       }).then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         var focus = targetAfterDelete(id, oldItem);
@@ -2364,6 +2450,9 @@
           }
         });
         document.dispatchEvent(savedEvent);
+        if (capturedForHistory) {
+          document.dispatchEvent(new CustomEvent('history:record', { detail: capturedForHistory }));
+        }
         return Promise.resolve(savedEvent.detail.viewUpdate).catch(function () { return false; })
           .then(function (updated) { return {focus: focus, updated: updated === true}; });
       }).then(function (result) {
