@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-24
+
 ### Added
 
 - **Undo and redo on the open reading stage.** The open service or song page keeps a per-page history of your own successful edits — entry and verse create, edit, delete, reorder, template slots, choice groups, media entries, screen-break changes, hymn lyric edits and sidebar edits of the open record — and shows a floating top-centre Undo/Redo pair whenever the page holds history; the unavailable direction is disabled, the pair hides while the freshness badge shows, and the history dies on any page change, reload or tab close. Undo/redo replay through the same editor endpoints with fresh version guards and refresh the stage in place; a failed write leaves the stage and pointer unchanged and reports the failure. (spec 310, ITEM-335)
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Errors answer a proper page, site-wide.** A wrong address, a refused request or a server error now shows a friendly page in the site's own design — the status, a plain heading, and a way back home — instead of Django's bare page, while machine requests (the API, the reading shell's fetches) keep their JSON answers and development keeps Django's technical pages. (spec 294, ITEM-316)
 - **Core public endpoints for probes, search engines, icon, and security.** The site now serves `/healthz` (zero-query liveness, Railway host-safe), `/status` (database readiness and version), staging-safe `/robots.txt` and dynamic `/sitemap.xml` covering public Bible, songbook, and song reading pages, a direct multi-size `/favicon.ico`, and an RFC 9116 `/.well-known/security.txt`. (spec 297, ITEM-319)
 - **Hidden owner settings console, content directories, and activity logs.** Added the unlinked, dual-authenticated `/settings/` owner console (6-digit TOTP with on-demand QR setup modal plus superuser password fallback, replacing the disabled `/admin/` route), read-only `Bible translations` and `Hymn books` directory tables (with backfilled testament labels and `Asia/Jakarta` timestamps), and chronological `Activity logs` tracking creates, edits, and deletes across songbooks, songs, song verses, services, service entries, and choice options with synchronized pagination and in-header multi-select filters. (spec 298, ITEM-320)
+- **Search results get a two-region layout with a corpus filter.** The search page and its pending placeholder now sit in a left main region beside a right-hand Bible/Songs/Tata Ibadah filter with match counts; the filter survives reload and Back/Forward in the URL, collapses to a Filter sheet on narrow screens, and the placeholder mirrors the settled layout within 1px. (spec 303, ITEM-325)
 
 ### Fixed
 
@@ -50,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Markdown → 3.11.4 and pypdf → 6.21.4, closing 110 distinct open advisories (5 critical,
   38 high) and adding a grouped weekly Dependabot policy. No user-visible behaviour changed;
   the unit suite's remaining failures were proven identical on the previous release. (spec 305, ITEM-329)
+- **The remaining dependency advisories are closed.** Django 5.2.17 → 5.2.20 and pypdf 6.21.4 → 7.2.0 clear the 16 advisories the weekly audit still reported (15 Django, 1 pypdf); the unit suite stays green at 791 tests.
 
 ### Changed
 
