@@ -45,6 +45,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='tataibadah',
-            constraint=models.CheckConstraint(check=models.Q(models.Q(('date__isnull', False), ('kind', 0)), models.Q(('date__isnull', True), ('kind', 1)), _connector='OR'), name='tatib_kind_matches_date'),
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('date__isnull', False), ('kind', 0)), models.Q(('date__isnull', True), ('kind', 1)), _connector='OR'), name='tatib_kind_matches_date'),
         ),
     ]

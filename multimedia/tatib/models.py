@@ -27,7 +27,7 @@ class TataIbadah(models.Model):
     class Meta:
         ordering = ('-date', '-created_at')
         constraints = [models.CheckConstraint(
-            check=(models.Q(kind=TataIbadahKind.SERVICE, date__isnull=False)
+            condition=(models.Q(kind=TataIbadahKind.SERVICE, date__isnull=False)
                    | models.Q(kind=TataIbadahKind.TEMPLATE, date__isnull=True)),
             name='tatib_kind_matches_date')]
 
@@ -128,7 +128,7 @@ class MediaShare(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(
-            check=models.Q(status__in=['pending', 'available']),
+            condition=models.Q(status__in=['pending', 'available']),
             name='media_share_valid_status')]
 
 
