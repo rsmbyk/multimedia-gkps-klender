@@ -460,6 +460,11 @@
     if (saving || !split) return;
     saving = true;
     var activeSplit = split;
+    /* Spec 310: the arrangement being replaced, for undo. */
+    var beforeBreaks = breaks === null ? null : breaks.slice();
+    var beforeMode = defaultMode;
+    var historyAnchor = origin && origin.dataset ? origin.dataset.anchor : null;
+    var pkMatch = /entry\/(\d+)\/screen-breaks/.exec(activeSplit.dataset.saveUrl || '');
     var action = feedback && feedback.beginAction({
       pendingTitle: 'Saving screen breaks…',
       successTitle: 'Screen breaks saved',
@@ -499,6 +504,14 @@
         drawBreaks();
       }
       if (action) action.success();
+      document.dispatchEvent(new CustomEvent('history:record', { detail: {
+        source: 'screen-breaks',
+        targetId: pkMatch ? Number(pkMatch[1]) : null,
+        anchor: historyAnchor,
+        saveUrl: activeSplit.dataset.saveUrl,
+        before: { breaks: beforeBreaks, default_screen_mode: beforeMode },
+        after: { breaks: next, default_screen_mode: data.default_screen_mode },
+      } }));
       document.dispatchEvent(new CustomEvent('editor:saved', {detail: {kind: 'entry'}}));
     }).catch(function (failure) {
       modal.dataset.modeFailed = '1';

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Spec 310 preview — reading-stage undo/redo cluster</title>
+<!--
+  Static preview (SDD-06): the real tokens.css / components.css and the real
+  .read__head markup from reading/base.html + tatib.html, with this slice's
+  proposed .reading-history rules in the <style> block below (the numbers the
+  spec freezes). State buttons at the foot drive the specimen only.
+-->
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  body { margin: 0; padding: 32px clamp(16px, 5vw, 64px) 120px; background: var(--canvas); color: var(--ink); font: 400 15px/1.5 var(--font-sans); }
+  .specimen-note { max-width: 880px; margin: 0 auto 16px; color: var(--muted-foreground, var(--ink)); font-size: 13px; }
+  .specimen { position: relative; max-width: 880px; margin: 0 auto; }
+  .specimen.phone { max-width: 390px; }
+  .frame-label { font: 600 11px/1 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; opacity: .78; margin: 28px 0 8px; }
+
+  /* --- proposed by spec 310 (frozen in spec.md UI/UX) --- */
+  .read__head { position: relative; }
+  .reading-history {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 25;
+    display: flex; align-items: center; gap: 4px; height: 34px; padding: 3px;
+    border: 1px solid var(--divider); border-radius: 10px; background: var(--canvas);
+    box-shadow: 0 6px 24px rgba(0,0,0,.16);
+    transform-origin: 50% 50%;
+    animation: hist-in 220ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes hist-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(-4px) scaleX(.72); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0) scaleX(1); }
+  }
+  .reading-history.is-hiding { animation: hist-out 180ms cubic-bezier(.4,0,1,1) both; }
+  .reading-history.is-hiding-fast { animation-duration: 120ms; }
+  @keyframes hist-out {
+    from { opacity: 1; transform: translateX(-50%) translateY(0) scaleX(1); }
+    to { opacity: 0; transform: translateX(-50%) translateY(-4px) scaleX(.72); }
+  }
+  .reading-history[hidden] { display: none; }
+  .reading-history button {
+    height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    border: 0; border-radius: 8px; background: none; color: var(--head-ink); cursor: pointer; padding: 0 10px;
+    font: 600 12px/1 var(--font-sans);
+    transition: background-color 120ms var(--ease), color 120ms var(--ease), transform 120ms cubic-bezier(.2,.8,.2,1);
+  }
+  .reading-history button svg { width: 15px; height: 15px; flex: none; display: block; }
+  .reading-history button:hover:not(:disabled) { color: var(--ink); background: var(--icon-hover-bg); }
+  .reading-history button:active:not(:disabled) { color: var(--active-ink); background: var(--active-bg); transform: scale(.94); }
+  .reading-history button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .reading-history button:disabled { opacity: .45; cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) { .reading-history, .reading-history.is-hiding { animation: none; } }
+
+  .controls { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: var(--canvas); border-top: 1px solid var(--divider); }
+  .controls button { height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--divider); background: none; color: var(--head-ink); font: 600 13px/1 var(--font-sans); cursor: pointer; }
+  .controls button[aria-pressed="true"] { background: var(--active-bg); color: var(--active-ink); border-color: var(--active-bg); }
+</style>
+</head>
+<body>
+<p class="specimen-note">Specimen of the reading-stage header (real classes, real
+tokens). The proposed cluster's own rules are the <code>.reading-history</code>
+block above; the state buttons below only drive this page.</p>
+
+<div class="freshness-badge" id="freshnessBadge" role="status" hidden style="position:absolute">
+  <span>This page was edited elsewhere.</span>
+</div>
+
+<p class="frame-label">Service page — 880px stage</p>
+<div class="specimen" id="stageWide">
+  <header class="read__head">
+    <div class="read__head-top">
+      <p class="read__eyebrow">Sunday, 6 December 2026</p>
+      <div class="read__project">
+        <button type="button" class="read__project-btn" aria-label="Project" title="Project">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.4" y="5.2" width="8.6" height="9" rx="1.6"/><circle cx="6.7" cy="9.7" r="1.7"/><path d="M12.4 7.6l4.4-2.1M12.4 9.7h5M12.4 11.8l4.4 2.1"/></svg>
+          <span>Project</span>
+        </button>
+      </div>
+    </div>
+    <div class="read__row">
+      <h1 class="read__title"><span>Tata Ibadah Minggu II Advent</span></h1>
+    </div>
+    <div class="reading-history" id="historyWide" role="group" aria-label="Edit history" hidden>
+      <button type="button" id="undoWide" aria-label="Undo edit entry" title="Undo edit entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+      <button type="button" id="redoWide" aria-label="Redo edit entry" title="Redo edit entry" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5 5 0 0 0 0 10h3"/></svg><span>Redo</span></button>
+    </div>
+  </header>
+</div>
+
+<p class="frame-label">Song page — 390px stage (phone width)</p>
+<div class="specimen phone" id="stagePhone">
+  <header class="read__head">
+    <div class="read__head-top">
+      <p class="read__eyebrow">PKJ 4</p>
+      <div class="read__project">
+        <button type="button" class="read__project-btn" aria-label="Project" title="Project">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.4" y="5.2" width="8.6" height="9" rx="1.6"/><circle cx="6.7" cy="9.7" r="1.7"/><path d="M12.4 7.6l4.4-2.1M12.4 9.7h5M12.4 11.8l4.4 2.1"/></svg>
+          <span>Project</span>
+        </button>
+      </div>
+    </div>
+    <div class="read__row">
+      <h1 class="read__title"><span>Jesus, Joy of Our Desiring</span></h1>
+    </div>
+    <div class="reading-history" id="historyPhone" role="group" aria-label="Edit history" hidden>
+      <button type="button" id="undoPhone" aria-label="Undo edit verse" title="Undo edit verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+      <button type="button" id="redoPhone" aria-label="Redo edit verse" title="Redo edit verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5 5 0 0 0 0 10h3"/></svg><span>Redo</span></button>
+    </div>
+  </header>
+</div>
+
+<div class="controls" role="group" aria-label="Preview states">
+  <button type="button" data-state="rest" aria-pressed="true">At rest — hidden</button>
+  <button type="button" data-state="undo" aria-pressed="false">After an edit — undo only</button>
+  <button type="button" data-state="both" aria-pressed="false">Undone once — both</button>
+  <button type="button" data-state="fresh" aria-pressed="false">Freshness badge showing</button>
+  <button type="button" id="themeToggle" aria-pressed="false">Dark mode</button>
+</div>
+
+<script>
+  var clusterW = document.getElementById('historyWide'), clusterP = document.getElementById('historyPhone');
+  var badge = document.getElementById('freshnessBadge');
+  var hideTimers = {};
+  function morphShow(c) {
+    clearTimeout(hideTimers[c.id]);
+    c.classList.remove('is-hiding', 'is-hiding-fast');
+    c.hidden = false;
+    c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+  }
+  function morphHide(c, fast) {
+    clearTimeout(hideTimers[c.id]);
+    if (c.hidden) return;
+    c.classList.add('is-hiding');
+    c.classList.toggle('is-hiding-fast', !!fast);
+    hideTimers[c.id] = setTimeout(function () {
+      c.hidden = true; c.classList.remove('is-hiding', 'is-hiding-fast');
+    }, fast ? 120 : 180);
+  }
+  function setState(state) {
+    var showBadge = state === 'fresh';
+    badge.hidden = !showBadge;
+    badge.style.left = '50%';
+    var showCluster = !(state === 'rest' || showBadge);
+    if (showCluster) { morphShow(clusterW); morphShow(clusterP); }
+    else { morphHide(clusterW, showBadge); morphHide(clusterP, showBadge); }
+    document.getElementById('undoWide').disabled = false;
+    document.getElementById('redoWide').disabled = state !== 'both';
+    document.getElementById('undoPhone').disabled = false;
+    document.getElementById('redoPhone').disabled = state !== 'both';
+    document.querySelectorAll('.controls button[data-state]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.state === state));
+    });
+    document.querySelector('.specimen-note').textContent =
+      'State: ' + state + ' — cluster hidden=' + clusterW.hidden + ', freshness badge hidden=' + badge.hidden + '.';
+  }
+  document.querySelectorAll('.controls button[data-state]').forEach(function (b) {
+    b.addEventListener('click', function () { setState(b.dataset.state); });
+  });
+  document.getElementById('themeToggle').addEventListener('click', function (e) {
+    var dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    e.currentTarget.setAttribute('aria-pressed', String(dark));
+    e.currentTarget.textContent = dark ? 'Light mode' : 'Dark mode';
+  });
+</script>
+</body>
+</html>

@@ -211,6 +211,7 @@
     var liveReadEl = document.getElementById('read');
     var pageKind = (liveReadEl && liveReadEl.dataset.pageKind) || 'service';
     var sentOrder = order();
+    var beforeOrder = settled.slice();
     inFlight = true;
     var writeOpen = true;
     function releaseWrite() {
@@ -250,6 +251,13 @@
       if (epoch !== writeEpoch) return;
       inFlight = false;
       settled = sentOrder;
+      /* Spec 310: report the settled write (one entry per confirmed POST). */
+      if (beforeOrder.join(',') !== sentOrder.join(',')) {
+        document.dispatchEvent(new CustomEvent('history:record', { detail: {
+          source: 'reorder', targetKind: 'entry', tatibId: Number(serviceId),
+          before: beforeOrder, after: sentOrder,
+        } }));
+      }
       if (typeof result.version === 'number' && Number.isFinite(result.version)) {
         dispatchFreshness('freshness:baseline', {
           kind: pageKind, id: serviceId, version: result.version
