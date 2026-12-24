@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name='mediashare',
             constraint=models.CheckConstraint(
-                check=models.Q(status__in=['pending', 'available']),
+                condition=models.Q(status__in=['pending', 'available']),
                 name='media_share_valid_status'),
         ),
     ]
