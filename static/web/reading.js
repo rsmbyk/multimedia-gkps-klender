@@ -313,6 +313,39 @@
   }
 
   /* ---------- spec 290: in-place change cues for a quiet refresh ---------- */
+  /* Spec 311: client-only state and order bookkeeping are not row content. The
+     live DOM carries focus/tab stops, navigation markers, earlier cue classes,
+     inline motion styles and filter state that the fresh server markup lacks;
+     the server also renumbers a song row's order index and a contents row's
+     position. Strip those before comparing, so only a row's own displayed
+     content marks it as changed. */
+  var QUIET_IGNORED_ATTRS = ['tabindex', 'style', 'data-nav-group', 'data-list-nav',
+    'aria-describedby', 'data-tip-open', 'aria-current'];
+  var QUIET_IGNORED_CLASSES = ['row-flash', 'tatib__flash', 'freshness-row-enter',
+    'row-exit', 'focus-restore-quiet', 'is-modal-origin', 'is-hidden',
+    'is-dragging', 'is-grabbing'];
+  function quietRowSignature(rowEl, el) {
+    var clone = rowEl.cloneNode(true);
+    var contents = !!(el && el.hasAttribute && el.hasAttribute('data-txt'));
+    var nodes = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+    nodes.forEach(function (node) {
+      QUIET_IGNORED_ATTRS.forEach(function (name) { node.removeAttribute(name); });
+      if (node.hasAttribute('data-o')) node.removeAttribute('data-o');
+      if (contents && node.hasAttribute('data-num')) node.removeAttribute('data-num');
+      if (node.classList && node.classList.length) {
+        QUIET_IGNORED_CLASSES.forEach(function (name) { node.classList.remove(name); });
+        if (!node.classList.length) node.removeAttribute('class');
+      }
+    });
+    /* A contents row's number is its position in the service order; an add, delete
+       or reorder renumbers it without changing the row's own content. A song row's
+       number is content, so it stays in the signature. */
+    if (contents) {
+      var cell = clone.querySelector('.songrow__c');
+      if (cell) cell.textContent = '';
+    }
+    return clone.outerHTML;
+  }
   function quietRecords(roots) {
     var records = [];
     roots.forEach(function (spec) {
@@ -323,7 +356,7 @@
         var rowEl = el.closest('li') || el;
         var rect = rowEl.getBoundingClientRect();
         records.push({
-          key: key, el: el, rowEl: rowEl, html: rowEl.outerHTML,
+          key: key, el: el, rowEl: rowEl, sig: quietRowSignature(rowEl, el),
           top: rect.height
             ? rect.top + (spec.scroller ? spec.scroller.scrollTop : window.scrollY)
             : null
@@ -375,9 +408,12 @@
       var old = queue && queue.length ? queue.shift() : null;
       if (!old) {
         if (!reduce) record.rowEl.classList.add('freshness-row-enter');
+        /* Spec 311: an added row also flashes with its surface cue; under
+           reduced motion the enter is skipped and the flash colour remains. */
+        record.el.classList.add(flashClass);
         return;
       }
-      if (old.html !== record.html) record.el.classList.add(flashClass);
+      if (old.sig !== record.sig) record.el.classList.add(flashClass);
       if (!reduce && old.top !== null && record.top !== null) {
         var delta = old.top - record.top;
         if (Math.abs(delta) > 1) flipQuietRow(record.rowEl, delta);
