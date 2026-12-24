@@ -1,6 +1,6 @@
 ---
 id: ITEM-337
-status: in progress
+status: in review
 title: 'Remove obsolete Render CI now that Railway auto-deploys'
 type: chore
 priority: P2
@@ -10,7 +10,7 @@ updated: 2026-12-25
 spec:
 branch: chore/remove-render-ci
 pr:
-issue:
+issue: 991
 closed_at:
 closed_reason:
 bump: none
