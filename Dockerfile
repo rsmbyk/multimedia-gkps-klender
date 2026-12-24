@@ -52,4 +52,4 @@ EXPOSE 8000
 EXPOSE 63174
 
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/gkps-entrypoint.sh"]
-CMD ["gunicorn", "multimedia.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+CMD ["/bin/sh", "-c", "exec gunicorn multimedia.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2"]
