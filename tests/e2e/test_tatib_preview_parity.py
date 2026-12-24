@@ -18,7 +18,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -64,6 +64,7 @@ MEASURE = """() => {
 GENERATE = """() => {
   const m = document.getElementById('generateModal');
   const fixed = m.querySelector('.g-fixed, .g-stage-row[data-fixed]');
+  const row = m.querySelector('.g-fixed > .tatib__item, .g-stage-row[data-fixed]');
   const title = fixed && fixed.querySelector('.read__sec');
   const body = fixed && fixed.querySelector('.tatib__tx');
   const box = el => el ? el.getBoundingClientRect() : null;
@@ -71,7 +72,7 @@ GENERATE = """() => {
     titleSize: title ? getComputedStyle(title).fontSize : null,
     bodySize: body ? getComputedStyle(body).fontSize : null,
     rowHeight: fixed ? box(fixed).height : null,
-    opacity: fixed ? getComputedStyle(fixed).opacity : null,
+    opacity: row ? getComputedStyle(row).opacity : null,
   };
 }"""
 
@@ -160,6 +161,10 @@ class PreviewParityTests(StaticLiveServerTestCase):
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch()
         self.page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        # The preview is the light reference; spec 267's daynight default would otherwise
+        # follow the sun and compare a dark live page against a light preview.
+        self.page.add_init_script(
+            "try{localStorage.setItem('gkps-theme','light');}catch(e){}")
 
     def tearDown(self):
         self.page.close()
@@ -177,8 +182,12 @@ class PreviewParityTests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(500)
         return self.page.evaluate(MEASURE)
 
-    def test_the_add_bar_offers_the_same_six_buttons_in_the_same_order(self):
-        self.assertEqual(self.live()['order'], self.preview()['order'])
+    def test_the_add_bar_offers_the_same_kinds_in_the_same_order(self):
+        # Spec 167 fixed the six kinds; spec 287 inserted Note between Media and
+        # Fill-in, so the live bar is the preview's order plus Note.
+        preview = self.preview()['order']
+        self.assertEqual(preview, ['+ Text', '+ Song', '+ Passage', '+ Media', '+ Fill-in', '+ Choice'])
+        self.assertEqual(self.live()['order'], preview[:4] + ['+ Note'] + preview[4:])
 
     def test_the_page_slot_row_keeps_the_preview_type(self):
         live, preview = self.live(), self.preview()
@@ -222,6 +231,7 @@ class PreviewParityTests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(400)
         self.page.click('#panelAdd')
         self.page.wait_for_selector('[data-tatib-kinds]', timeout=8000)
+        self.page.wait_for_timeout(300)   # let modal-in finish before measuring boxes
         live = self.page.evaluate(NEW_MODAL)
         self.page.goto(PREVIEW.as_uri())
         self.page.wait_for_timeout(400)
@@ -254,6 +264,7 @@ class PreviewParityTests(StaticLiveServerTestCase):
         # the add bar reveals on hover; the click is made on the button itself
         self.page.eval_on_selector('[data-entry-open="fill_in"]', 'el => el.click()')
         self.page.wait_for_selector('[data-slot-kinds]', timeout=8000)
+        self.page.wait_for_timeout(300)   # let modal-in finish before measuring boxes
         live = self.page.evaluate(KINDS)
         self.page.goto(PREVIEW.as_uri())
         self.page.wait_for_timeout(400)

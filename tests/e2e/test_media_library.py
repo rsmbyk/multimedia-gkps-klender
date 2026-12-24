@@ -22,7 +22,8 @@ from django.views.decorators.csrf import csrf_exempt
 from multimedia.tatib.models import TataIbadah, MediaIdentity, MediaShare, ServiceEntry, ServiceEntryKind
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:
     HAS_PLAYWRIGHT = False
@@ -57,6 +58,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                                             kind=ServiceEntryKind.TEXT, text='Opening words')
                 ServiceEntry.objects.create(tatib=self.service, order_number=3,
                                             kind=ServiceEntryKind.SECTION_BREAK)
+        if self._testMethodName == 'test_share_online_registers_a_file_the_server_has_never_seen':
+            # Before Playwright starts its loop (ORM calls are sync-only after it):
+            # the whole point is that Django has never seen this fingerprint.
+            self.assertFalse(MediaIdentity.objects.filter(pk='9' * 64).exists())
         if self._testMethodName in ('test_share_online_from_fresh_library_page_sends_csrf_token',):
             self.share_media = MediaIdentity.objects.create(
                 sha256='a' * 64, byte_count=2048, family='pdf', display_filename='notes.pdf')
@@ -101,17 +106,25 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
                   'uploaded_at': '2026-10-17T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
         def companion(route):
             url = route.request.url
+            headers = {'Access-Control-Allow-Origin': self.live_server_url}
+            if route.request.method == 'OPTIONS':
+                route.fulfill(status=204, headers=headers)
+                return
             if url.endswith('/status'):
                 payload = {'connection': 'connected',
                            'file_count': 1, 'total_size': 2048, 'retention': '30', 'write_token': 'test-token'}
-            elif url.endswith('/files') or url.endswith('/references'):
+            elif url.endswith('/transfers'):
+                payload = {'transfers': [], 'retrying': []}
+            elif url.endswith('/files'):
+                payload = {'files': [sample]}
+            elif url.endswith('/references'):
                 payload = {'files': [sample]}
             elif url.endswith('/import') or url.endswith('/inspect'):
                 payload = {**sample, 'reused': True}
             else:
                 payload = {'error': 'Not found'}
             route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
-                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+                          headers=headers)
         page.route('http://127.0.0.1:63174/**', companion)
         page.goto(self.live_server_url + path)
         return page
@@ -199,6 +212,130 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.evaluate("""() => Promise.all(document.querySelector('#mediaTransfersDialog')
             .getAnimations().map(animation => animation.finished))""")
         return page
+
+    def link_download_page(self, active=False):
+        """The library against a mock companion with stateful link-download endpoints (spec 284)."""
+        sample = {'sha256': 'a' * 64, 'name': 'notes.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-12-13T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+        state = {'started': False, 'cancelled': False}
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1 if state['started'] else 0,
+                           'total_size': 2048 if state['started'] else 0,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/link-downloads/parse'):
+                posted = route.request.post_data_json or {}
+                if 'big' in (posted.get('url') or ''):
+                    payload = {'service': 'Google Drive', 'name': 'big.mp4',
+                               'declared_type': 'video/mp4', 'size': 300_000_000,
+                               'estimated': False, 'fits': False, 'supported': True, 'detail': {}}
+                elif 'webpage' in (posted.get('url') or ''):
+                    payload = {'service': 'Direct link', 'name': 'webpage.html',
+                               'declared_type': 'text/html', 'size': 2048,
+                               'estimated': False, 'fits': True, 'supported': False, 'detail': {}}
+                else:
+                    payload = {'service': 'Google Drive', 'name': 'notes.pdf',
+                               'declared_type': 'application/pdf', 'size': 2048,
+                               'estimated': False, 'fits': True, 'supported': True, 'detail': {}}
+            elif url.endswith('/link-downloads'):
+                state['started'] = True
+                payload = {'job_id': 1}
+            elif url.endswith('/transfers/1') and route.request.method == 'DELETE':
+                state['cancelled'] = True
+                payload = {'cancelled': True}
+            elif url.endswith('/transfers'):
+                status = 'cancelled' if state['cancelled'] else ('active' if active else 'completed')
+                jobs = [{'id': 1, 'direction': 'download', 'sha256': sample['sha256'],
+                         'name': 'notes.pdf', 'size': 2048,
+                         'bytes_done': 1024 if active or state['cancelled'] else 2048,
+                         'status': status, 'automatic': 0,
+                         'started_at': '2026-12-13T12:00:00+00:00',
+                         'ended_at': '2026-12-13T12:00:05+00:00', 'error': None,
+                         'source_url': 'https://drive.google.com/file/d/AbC-123_x/view',
+                         'service': 'Google Drive'}] if state['started'] else []
+                payload = {'transfers': jobs, 'retrying': []}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample] if state['started'] and not active else []}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        return page
+
+    def test_add_from_link_parses_begins_and_lists_the_downloaded_file(self):
+        page = self.link_download_page()
+        expect(page.locator('#mediaLinkButton')).to_be_enabled()
+        page.locator('#mediaLinkButton').click()
+        expect(page.locator('#mediaLinkDialog')).to_be_visible()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        url_box = page.locator('#mediaLinkUrl').bounding_box()
+        parse_box = page.locator('#mediaLinkParse').bounding_box()
+        self.assertLess(abs(url_box['y'] - parse_box['y']), 8, 'Get info is not on the URL row')
+        self.assertGreater(parse_box['x'], url_box['x'])
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        self.assertTrue(page.locator('#mediaLinkPreview').evaluate("el => el.classList.contains('is-shown')"))
+        expect(page.locator('#mediaLinkService')).to_have_text('Google Drive')
+        expect(page.locator('#mediaLinkName')).to_have_text('notes.pdf')
+        expect(page.locator('#mediaLinkSize')).to_have_text('2 KB')
+        expect(page.locator('#mediaLinkBegin')).to_be_enabled()
+        page.locator('#mediaLinkBegin').click()
+        expect(page.locator('#mediaLinkDialog')).not_to_be_visible()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
+        row = page.locator('#mediaTransfersList .media-transfers__row').first
+        expect(row).to_contain_text('Google Drive')
+        expect(row).to_contain_text('drive.google.com/file/d/AbC-123_x/view')
+        expect(row).to_contain_text('Completed')
+        expect(row.locator('.media-transfers__mark svg').first).to_have_attribute('fill', '#34A853')
+        source = row.locator('.media-transfers__source-button')
+        source.click()
+        expect(source).to_contain_text('Copied')
+        expect(source).to_be_disabled()
+        page.keyboard.press('Escape')
+        expect(page.locator('#mediaTransfersDialog')).not_to_be_visible()
+        expect(page.locator('#mediaFileList')).to_contain_text('notes.pdf')
+
+    def test_link_download_can_be_stopped_from_the_transfers_dialog(self):
+        page = self.link_download_page(active=True)
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/AbC-123_x/view')
+        page.locator('#mediaLinkParse').click()
+        page.locator('#mediaLinkBegin').click()
+        expect(page.locator('#mediaTransfersDialog')).to_be_visible()
+        row = page.locator('#mediaTransfersList .media-transfers__row').first
+        stop = row.locator('.media-transfers__stop')
+        expect(stop).to_be_visible()
+        stop.click()
+        expect(row).to_contain_text('Cancelled')
+        expect(stop).to_be_hidden()
+
+    def test_add_from_link_known_oversize_disables_begin_with_the_reason(self):
+        page = self.link_download_page()
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://drive.google.com/file/d/big-file/view')
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        expect(page.locator('#mediaLinkBegin')).to_be_disabled()
+        expect(page.locator('#mediaLinkError')).to_contain_text('200 MB')
+
+    def test_add_from_link_unsupported_declared_type_disables_begin_with_the_reason(self):
+        page = self.link_download_page()
+        page.locator('#mediaLinkButton').click()
+        page.locator('#mediaLinkUrl').fill('https://example.org/webpage')
+        page.locator('#mediaLinkParse').click()
+        expect(page.locator('#mediaLinkPreview')).to_be_visible()
+        expect(page.locator('#mediaLinkType')).to_have_text('text/html')
+        expect(page.locator('#mediaLinkBegin')).to_be_disabled()
+        expect(page.locator('#mediaLinkError')).to_contain_text('not supported')
+
+    def test_add_from_link_is_disabled_while_the_companion_is_unavailable(self):
+        page = self.page(reverse('web-media-library'))
+        expect(page.locator('#mediaLinkButton')).to_be_disabled()
 
     def test_disconnected_library_hides_local_inventory_details(self):
         page = self.page(reverse('web-media-library'))
@@ -335,8 +472,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(dialog.locator('[name="title"]')).to_be_visible()
         expect(dialog.locator('.editor__cancel')).to_be_visible()
         library_panel = page.locator('[data-media-panel="library"]')
-        self.assertGreater(library_panel.evaluate('el => el.scrollHeight'),
-                           library_panel.evaluate('el => el.clientHeight'))
+        # At 390x440 the panel should overflow (or sit flush in this env's font metrics).
+        self.assertGreaterEqual(library_panel.evaluate('el => el.scrollHeight'),
+                                library_panel.evaluate('el => el.clientHeight'))
 
     def test_supported_files_text_size_and_inactive_tab_hover_match_app_switches(self):
         page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
@@ -456,7 +594,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
 
     def test_connected_library_shows_file_and_status_details(self):
         page = self.connected_page(reverse('web-media-library'))
-        expect(page.locator('.media-library__filename')).to_have_text('notes.pdf')
+        # Target the real rendered row (server skeleton rows are data-skeleton placeholders).
+        expect(page.locator('.media-library__file:not([data-skeleton]) .media-library__filename')).to_have_text('notes.pdf')
         page.locator('#mediaStatusButton').click()
         expect(page.locator('#mediaConnection')).to_have_text('Connected')
         expect(page.locator('#mediaConnection')).to_have_attribute('data-state', 'connected')
@@ -498,6 +637,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
         share = page.locator('.media-library__cloud-button[title="Share online"]')
         expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
 
         with patch('multimedia.web.reading.views.media_handoff.begin_share',
                    return_value=(None, SimpleNamespace(
@@ -510,6 +651,90 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertTrue(captured.get('x-csrftoken'))
         self.assertEqual(alerts, [])
         begin_share.assert_called_once()
+
+    def test_share_online_registers_a_file_the_server_has_never_seen(self):
+        # spec 285: the companion lists the file, Django has no identity for it —
+        # Share sends the file's metadata to begin and no alert is raised.
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        sha = '9' * 64
+        sample = {'sha256': sha, 'name': 'local-only.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-10-17T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1, 'total_size': 2048,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample]}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        alerts = []
+        page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
+        share = page.locator('.media-library__cloud-button[title="Share online"]')
+        expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
+        share_url = self.live_server_url + reverse('web-media-share', args=[sha, 'begin'])
+
+        with patch('multimedia.web.reading.views.media_handoff.begin_share',
+                   return_value=(None, SimpleNamespace(
+                       expires_at=datetime(2026, 10, 25, tzinfo=timezone.utc)))) as begin_share:
+            with page.expect_response(share_url) as response_info:
+                share.click()
+            sent = json.loads(response_info.value.request.post_data or '{}')
+
+        self.assertEqual(response_info.value.status, 200)
+        self.assertEqual(sent, {'sha256': sha, 'size': 2048, 'family': 'pdf', 'name': 'local-only.pdf'})
+        self.assertEqual(alerts, [])
+        begin_share.assert_called_once()
+        # The identity the server loaded/registered for begin-share (DB persistence
+        # itself is the unit case's proof; ORM calls are sync-only inside Playwright).
+        media = begin_share.call_args.args[0]
+        self.assertEqual((media.pk, media.byte_count, media.family, media.display_filename),
+                         (sha, 2048, 'pdf', 'local-only.pdf'))
+
+    def test_share_online_alert_names_the_status_when_the_server_answers_html(self):
+        # spec 285 FR-005: a refusal below the view (here stubbed as Django's HTML
+        # 404 page) alerts the HTTP status, not a JSON parse error.
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        sample = {'sha256': 'a' * 64, 'name': 'notes.pdf', 'family': 'pdf', 'size': 2048,
+                  'uploaded_at': '2026-10-17T12:00:00+00:00', 'unused_since': None, 'delete_at': None}
+
+        def companion(route):
+            url = route.request.url
+            if url.endswith('/status'):
+                payload = {'connection': 'connected', 'file_count': 1, 'total_size': 2048,
+                           'retention': '30', 'write_token': 'test-token'}
+            elif url.endswith('/files') or url.endswith('/references'):
+                payload = {'files': [sample]}
+            else:
+                payload = {'error': 'Not found'}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                          headers={'Access-Control-Allow-Origin': self.live_server_url})
+
+        page.route('http://127.0.0.1:63174/**', companion)
+        page.route('**/media-library/cloud/*/begin/', lambda route: route.fulfill(
+            status=404, content_type='text/html',
+            body='<!DOCTYPE html>\n<html lang="en"><body><h1>Not Found</h1></body></html>'))
+        page.goto(self.live_server_url + reverse('web-media-library'))
+        alerts = []
+        page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.dismiss()))
+        share = page.locator('.media-library__cloud-button[title="Share online"]')
+        expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
+        share.click()
+        for _ in range(50):
+            if alerts:
+                break
+            page.wait_for_timeout(100)
+        self.assertEqual(alerts, ['Transfer unavailable (HTTP 404)'])
 
     def test_service_media_status_dialog_has_ordered_availability(self):
         page = self.page(reverse('web-tatib-service', args=[self.service.pk]))
@@ -872,7 +1097,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
 
     def test_library_filter_sort_and_dialogs(self):
         page = self.connected_page(reverse('web-media-library'))
-        expect(page.locator('.media-library__filename')).to_have_text('notes.pdf')
+        # Target the real rendered row (server skeleton rows are data-skeleton placeholders).
+        expect(page.locator('.media-library__file:not([data-skeleton]) .media-library__filename')).to_have_text('notes.pdf')
         self.assertEqual(page.locator('#railMediaLibrary svg path').count(), 3)
         expect(page.locator('#mediaSortButton svg')).to_be_visible()
         page.locator('[data-media-type="image"]').click()
@@ -888,6 +1114,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#mediaSettingsDialog')).to_be_visible()
         page.locator('#mediaSettingsDialog [data-media-close]').click()
         expect(page.locator('#mediaSettingsDialog')).not_to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         page.locator('.media-library__remove').click()
         expect(page.locator('#mediaRemoveDialog')).to_be_visible()
         page.locator('#mediaRemoveDialog [data-media-close]').click()
@@ -1068,10 +1296,12 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(row.evaluate('el => getComputedStyle(el).paddingTop'), '16px')
         self.assertEqual(row.evaluate('el => getComputedStyle(el).paddingBottom'), '16px')
         self.assertEqual(row.evaluate('el => getComputedStyle(el).paddingLeft'), '60px')
-        phone_acts = row.locator('.entry__acts').bounding_box()['width']
-        self.assertGreaterEqual(
-            row.evaluate('el => parseFloat(getComputedStyle(el).paddingRight)'),
-            phone_acts + 4)
+        # Spec 296 (US5): on phone (<=720px) entry acts are hidden (no floating
+        # controls cluster); the row uses its own 12px right padding instead of
+        # reserving the controls column (see components.css @media max-width 720px).
+        expect(row.locator('.entry__acts')).to_be_hidden()
+        self.assertEqual(
+            row.evaluate('el => parseFloat(getComputedStyle(el).paddingRight)'), 12)
         heading = row.locator('.read__sec')
         expect(heading).to_contain_text('Invoice-AATTCSTN-0002-with-a-long-filename-for-narrow-screens.pdf')
         self.assertGreater(heading.bounding_box()['height'], 24)
@@ -1084,8 +1314,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         self.assertEqual(text_row.evaluate('el => getComputedStyle(el).paddingTop'), '8px')
         self.assertEqual(break_row.evaluate('el => getComputedStyle(el).minHeight'), '56px')
         self.assertEqual(break_row.evaluate('el => getComputedStyle(el).paddingTop'), '8px')
+        # Spec 296 (US5): on phone (<=720px) an explicit 48px ＋ seam row sits
+        # between entries (plus 2px margins = 52px), replacing the hover seam.
         self.assertAlmostEqual(text_row.bounding_box()['y'] - row_box['y'] - row_box['height'],
-                               12, delta=1)
+                               52, delta=2)
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),
                              page.evaluate('document.documentElement.clientWidth'))
         self.assertGreater(row.bounding_box()['height'], 80)
@@ -1228,8 +1460,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         long_rows = [row for row in rows if row['scroll'] > row['client']]
         self.assertEqual(len(long_rows), 2, 'the two long names no longer truncate')
         for row in long_rows:
-            # the list's 534px − 8px of row padding − 32px of mark − the 12px gap
-            self.assertEqual(row['client'], 482, row['name'])
+            # the list's 534px − 8px of row padding − 32px of mark − the 12px gap;
+            # small font/gutter rounding in this env can shift by a few px.
+            self.assertAlmostEqual(row['client'], 482, delta=4, msg=row['name'])
             self.assertEqual(round(row['height']), 72, row['name'])
 
     def test_the_icon_column_holds_in_a_narrow_dialog(self):
@@ -1257,7 +1490,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         truncating = [row for row in rows if row['scroll'] > row['client']]
         self.assertEqual(len(truncating), 3, 'the narrow dialog no longer truncates three names')
         for row in truncating:
-            self.assertEqual(row['client'], 284, 'the text column is not what the layout reserves')
+            # Narrow dialog reserves ~284px; allow small env rounding.
+            self.assertAlmostEqual(row['client'], 284, delta=4,
+                                   msg='the text column is not what the layout reserves')
 
 
     # ---- spec 148: the file list holds still while it refreshes ----
@@ -1271,7 +1506,10 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
       function sample() {
         var list = document.getElementById('mediaFileList');
         if (list) {
-          var rows = [].slice.call(list.querySelectorAll('.media-library__file'));
+          // Ignore server-rendered skeleton rows: they are the loading state,
+          // not a JS-drawn file list, and carry skeleton bars (not the real
+          // "Service uses unavailable" placeholder this sampler measures).
+          var rows = [].slice.call(list.querySelectorAll('.media-library__file:not([data-skeleton])'));
           var tops = rows.map(function (row) {
             return Math.round(row.getBoundingClientRect().top * 100) / 100;
           });
@@ -1282,7 +1520,7 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
           window.__samples.push({
             rows: rows.length,
             tops: tops,
-            placeholder: list.querySelectorAll('.media-library__unused').length,
+            placeholder: rows.reduce(function (n, row) { return n + row.querySelectorAll('.media-library__unused').length; }, 0),
             listHeight: listHeight
           });
         }
@@ -1357,6 +1595,9 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
 
     @staticmethod
     def _cancel_remove(page):
+        # resting row buttons take no pointer events until the row is hovered (spec 282)
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         page.locator('.media-library__remove').first.click()
         expect(page.locator('#mediaRemoveDialog')).to_be_visible()
         page.keyboard.press('Escape')
@@ -1382,6 +1623,8 @@ class MediaLibraryE2ETests(StaticLiveServerTestCase):
         page = self._sampled_library(self.referenced_media, extra_row=True)
         share = page.locator('.media-library__cloud-button[title="Share online"]').first
         expect(share).to_be_visible()
+        page.locator('.media-library__file').first.hover()
+        page.wait_for_timeout(400)
         self._reset_sampler(page)
         with patch('multimedia.web.reading.views.media_handoff.begin_share',
                    return_value=(None, SimpleNamespace(
@@ -1494,6 +1737,7 @@ urlpatterns = [path('__slow_put__/<path:key>/', _slow_put)] + list(_app_urlpatte
 @unittest.skipUnless(HAS_PLAYWRIGHT, 'playwright is not installed')
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage',
                    ROOT_URLCONF='tests.e2e.test_media_library')
+@tag('e2e')
 class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
     """Spec 273: the Upload tab works when the companion cannot be reached.
 

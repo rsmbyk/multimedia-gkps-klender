@@ -15,7 +15,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -125,7 +125,6 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
         context = self._context(900, 900)
         projector = self._projector(context)
         projector.mouse.move(450, 400)                  # wake the cue
-        projector.wait_for_timeout(300)
         projector.wait_for_function(
             "() => getComputedStyle(document.getElementById('corner-cue')).visibility"
             " === 'visible'", timeout=4000)
@@ -145,7 +144,6 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
 
         projector.keyboard.press('k')
         projector.mouse.move(450, 400)
-        projector.wait_for_timeout(300)
         projector.wait_for_function(
             "() => getComputedStyle(document.getElementById('corner-cue')).visibility"
             " === 'visible'", timeout=4000)
@@ -265,9 +263,10 @@ class ProjectorKeyboardE2ETests(StaticLiveServerTestCase):
                   standard: getComputedStyle(el).scrollbarWidth};
         }""")
         self.assertEqual(bar['width'], '3px', 'the sheet paints the platform scrollbar')
+        # Spec 270 rev. 16 resting dark thumb: #2A2721 (1.25:1 on canvas).
         self.assertIn(bar['thumb'],
-                      ('rgb(58, 55, 47)', 'color(srgb 0.227451 0.215686 0.184314)'),
-                      'the thumb is not the app token (spec 270 resting dark)')
+                      ('rgb(42, 39, 33)', 'color(srgb 0.164706 0.152941 0.129412)'),
+                      'the thumb is not the app token (spec 270 rev. 16 resting dark)')
         self.assertEqual(bar['standard'], 'auto',
                          'the standard property must stay gated off in Blink')
         context.close()

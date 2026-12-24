@@ -10,7 +10,7 @@ updated: 2026-10-08
 spec: 021-hide-projection-lock-note
 branch:
 pr:
-issue:
+issue: 792
 closed_at: 2026-10-08
 closed_reason: Superseded by accepted Spec 026 / ITEM-028, which removes the projection lock entirely.
 bump: patch

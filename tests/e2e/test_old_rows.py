@@ -10,7 +10,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -83,7 +84,7 @@ class LegacyRowE2ETests(StaticLiveServerTestCase):
         page.fill('[name=text]', 'KJ 152')
         with page.expect_response(lambda response: response.url.endswith(
                 reverse('web-old-item-save', args=[self.first.pk])) and response.request.method == 'POST') as saving:
-            page.locator('.editor__save').click()
+            page.locator('#editorContent form .editor__save').click()
         self.assertEqual(saving.value.status, 200, saving.value.text()[:500])
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(page.locator('#readName')).to_have_text('Legacy service')
@@ -149,7 +150,7 @@ class LegacyRowE2ETests(StaticLiveServerTestCase):
         page.fill('[name=title]', 'Inserted')
         page.fill('[name=text]', 'Between the rows')
         with page.expect_response(lambda response: '/editor/entry/new/save/' in response.url) as saving:
-            page.locator('.editor__save').click()
+            page.locator('#editorContent form .editor__save').click()
         self.assertEqual(saving.value.status, 200, saving.value.text()[:500])
         page.wait_for_function("!document.querySelector('dialog[open]')")
         inserted_pk = saving.value.json()['id']

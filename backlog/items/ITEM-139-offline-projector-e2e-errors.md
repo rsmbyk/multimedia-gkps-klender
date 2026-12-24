@@ -10,7 +10,7 @@ updated: 2026-10-25
 spec:
 branch:
 pr:
-issue:
+issue: 899
 closed_at:
 closed_reason:
 bump:
@@ -28,6 +28,11 @@ is never reached. The behaviour under test — a saved service still projecting 
 therefore unproven by the suite that exists for it.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** the offline-library retirement path is exercised by
+  `tests.e2e.test_projector`, which ran 82/82 OK serial after the Go To and fixture fixes;
+  no `ERR_INTERNET_DISCONNECTED` remained. Proposed for owner closure at slice review; status
+  left as-is per BRD-11.
 
 - Reproduced on `develop` `ffa5c340` under the same environment, same command, same database: identical
   three errors, so it is not any one slice's regression.

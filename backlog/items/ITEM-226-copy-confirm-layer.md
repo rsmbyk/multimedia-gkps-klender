@@ -10,7 +10,7 @@ updated: 2026-11-21
 spec: 212
 branch: fix/212-copy-confirm-layer
 pr: 560
-issue:
+issue: 933
 closed_at: 2026-11-21
 closed_reason: merged into develop (PR #560)
 bump: patch

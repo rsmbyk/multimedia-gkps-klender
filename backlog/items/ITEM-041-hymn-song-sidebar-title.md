@@ -11,6 +11,7 @@ spec: specs/039-hymn-song-sidebar-title/spec.md
 branch: chore/039-hymn-song-sidebar-title
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/291
 archived_at:
+issue: 810
 archive_reason:
 bump: patch
 release_version: 1.3.7

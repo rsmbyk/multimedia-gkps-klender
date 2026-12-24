@@ -13,11 +13,7 @@
     return library;
   }
   function aborted() { return new DOMException('PDF request cancelled', 'AbortError'); }
-  async function loadFrom(path, sha, signal) {
-    if (!/^[a-f0-9]{64}$/.test(sha)) throw new Error('Invalid PDF identity');
-    var response = await fetch(path + sha, {mode: 'cors', cache: 'no-store', signal: signal});
-    if (!response.ok) throw new Error('PDF unavailable on this computer');
-    var bytes = new Uint8Array(await response.arrayBuffer());
+  async function loadFromBytes(bytes, signal) {
     if (signal && signal.aborted) throw aborted();
     if (bytes.length < 5 || String.fromCharCode.apply(null, bytes.slice(0, 5)) !== '%PDF-') {
       throw new Error('Unsupported PDF bytes');
@@ -35,9 +31,22 @@
       throw error;
     }
   }
+  async function loadFrom(path, sha, signal) {
+    if (!/^[a-f0-9]{64}$/.test(sha)) throw new Error('Invalid PDF identity');
+    var response = await fetch(path + sha, {mode: 'cors', cache: 'no-store', signal: signal});
+    if (!response.ok) throw new Error('PDF unavailable on this computer');
+    return loadFromBytes(new Uint8Array(await response.arrayBuffer()), signal);
+  }
   function load(sha, signal) { return loadFrom(base, sha, signal); }
   function loadSlides(sha, signal) {
     return loadFrom('http://127.0.0.1:63174/v1/slides/', sha, signal);
+  }
+  /* A file chosen in a modal has no library identity yet, so it is read from the
+     browser's own object URL rather than the companion. */
+  async function loadBytes(source, signal) {
+    var response = await fetch(source, {mode: 'cors', cache: 'no-store', signal: signal});
+    if (!response.ok) throw new Error('PDF unavailable on this computer');
+    return loadFromBytes(new Uint8Array(await response.arrayBuffer()), signal);
   }
   async function paint(document, number, canvas, availableWidth, availableHeight, signal, options) {
     if (signal && signal.aborted) throw aborted();
@@ -71,5 +80,5 @@
       page.cleanup();
     }
   }
-  window.GKPSMediaPDF = {load: load, loadSlides: loadSlides, paint: paint};
+  window.GKPSMediaPDF = {load: load, loadSlides: loadSlides, loadBytes: loadBytes, paint: paint};
 })();

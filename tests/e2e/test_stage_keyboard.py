@@ -1,9 +1,11 @@
 """A stage group is one Tab stop, walked with the arrows (spec 273, US4).
 
 The stage's clusters — a Bible's TB/SIM toggle, a service's four add tiles, an
-entry's Preview/Edit/Delete, the Media Library's pills, a file row's buttons —
-were one stop per button, so a three-entry service cost 27 presses. Each cluster
-now answers Tab once and the arrows move inside it.
+entry's Preview/Edit/Delete, the Media Library's pills — were one stop per button,
+so a three-entry service cost 27 presses. Each cluster now answers Tab once and
+the arrows move inside it. The Media Library's file list is its own shape since
+spec 282: the list is one stop on the focused row, arrows move between rows, and
+Tab enters that row's buttons.
 
 The song page is the exception the owner asked for: its grip and edit alternate,
 one stop each, and the grip reorders the verse with Arrow Up/Down the way a
@@ -26,7 +28,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -262,9 +265,17 @@ class StageKeyboardE2ETests(StaticLiveServerTestCase):
         expect(page.locator('.media-library__file')).to_have_count(1)
         stage = self.stage_only(page)
         names = [stop['name'] for stop in stage]
-        self.assertEqual(names, ['Transfers', 'Media Library settings', 'Local media status',
-                                 'Images', 'Sort files: Upload date, newest', 'Share notes.pdf online'],
+        # Spec 294 added "Add from link" as the first media-library action.
+        self.assertEqual(names[:6], ['Add from link', 'Transfers', 'Media Library settings',
+                                     'Local media status', 'Images',
+                                     'Sort files: Upload date, newest'],
                          ('the Media Library stage reads as groups', stage))
+        # spec 282: the file list itself is one stop, on the row, before its Share button
+        row_stops = [stop for stop in stage
+                     if (stop['cls'].split() or [''])[0] == 'media-library__file']
+        self.assertEqual(len(row_stops), 1, ('the file row is not the list stop', stage))
+        self.assertEqual(names[stage.index(row_stops[0]) + 1], 'Share notes.pdf online',
+                         ('Tab from the row does not reach its buttons', stage))
         pills = page.evaluate(GROUP, '.media-library__chips')
         self.assertEqual(pills['stops'], 1, ('the pills are not one stop', pills))
         self.assertEqual(pills['count'], 6, ('the pills are not six', pills))

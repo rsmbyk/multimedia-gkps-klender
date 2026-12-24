@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projector media loading — slice 280 preview</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/projector.css">
+<style>
+  body.projector { height: auto; overflow: visible; }
+  .pv-bar { display: flex; align-items: center; gap: 12px; padding: 20px 32px 4px; font-size: 14px; }
+  .pv-bar button { font: inherit; padding: 6px 12px; border: 1px solid #4a463f; border-radius: 5px; background: #2a2722; color: var(--on); cursor: pointer; }
+  .pv-bar button[aria-pressed="true"] { color: var(--ink); border-color: var(--quiet); }
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; padding: 20px 32px 40px; }
+  .pv-panel { margin: 0; }
+  .pv-panel figcaption { font-size: 14px; font-weight: 600; color: var(--on); padding-bottom: 8px; }
+  .pv-panel figcaption small { display: block; font-weight: 400; color: var(--quiet); padding-top: 2px; }
+  .pv-stage { height: 300px; border: 1px solid #3a372f; border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .pv-stage .projector__screen { height: 100%; }
+  .pv-reduced .screen__media-loading { animation: none; }
+</style>
+</head>
+<body class="projector">
+<div class="pv-bar">
+  <span>Slice 280 specimen — real projector screens markup and stylesheet, ring rules appended in <code>assets/projector.css</code>.</span>
+  <button type="button" id="pvReduced" aria-pressed="false">Reduced-motion specimen</button>
+</div>
+<div class="pv-grid">
+
+  <figure class="pv-panel">
+    <figcaption>1 · Image loading<small>Ring centred in the image box; picture and glyph hidden.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__image-box" data-media-image="x" aria-busy="true"><img class="screen__image" alt="" hidden><svg class="screen__image-missing" viewBox="0 0 48 48" aria-hidden="true" hidden><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9M12 5l24 38"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media"></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>2 · PDF / slides loading<small>Same ring in the PDF box, through document load and each page paint.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__pdf-box" data-media-pdf="x" aria-busy="true"><canvas class="screen__pdf-page" hidden></canvas><svg class="screen__pdf-missing" viewBox="0 0 48 48" aria-hidden="true" hidden><path d="M11 4h17l9 9v27H11a3 3 0 0 1-3-3V7a3 3 0 0 1-3-3zM28 4v9h9M15 23h15M12 6l27 36"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media"></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>3 · Audio loading<small>Ring in place of the hidden player until the recording is ready.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__audio-box" data-media-audio="x" aria-busy="true"><div class="screen__audio-player" hidden><span class="screen__audio-play" data-audio-play aria-label="Play audio"></span><div class="screen__audio-seek" data-audio-seek><span class="screen__audio-fill"></span></div><div class="screen__audio-times"><span data-audio-elapsed>0:00</span> / <span data-audio-total>0:00</span></div></div><svg class="screen__image-missing" viewBox="0 0 48 48" aria-hidden="true" hidden><rect x="7" y="9" width="34" height="29" rx="3"/><path d="m12 5 24 38M19 18v13m0-13 12-3v13m-12 3c-6 0-6 7 0 7s6-7 0-7m12-3c-6 0-6 7 0 7s6-7 0-7"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media"></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>4 · Video loading<small>Ring centred where the play button sits; the button is hidden (box preserved) until ready.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__video-box is-loading" data-media-video="x" aria-busy="true"><video class="screen__video" playsinline preload="metadata" hidden></video><span class="screen__video-play" data-video-play aria-label="Play video"></span><div class="screen__video-controls" data-video-controls><div class="screen__video-seek" data-video-seek><span class="screen__video-fill"></span></div><span class="screen__video-time"><span data-video-elapsed>0:00</span> / <span data-video-total>0:00</span></span></div><svg class="screen__video-missing" viewBox="0 0 48 48" aria-hidden="true" hidden><rect x="7" y="9" width="34" height="29" rx="3"/><path d="m20 17 12 7-12 7zM12 5l24 38"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media"></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>5 · Missing file<small>The existing glyph alone — no ring once the load has failed.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__image-box" data-media-image="x"><img class="screen__image" alt="" hidden><svg class="screen__image-missing" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9M12 5l24 38"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media" hidden></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+  <figure class="pv-panel">
+    <figcaption>6 · Image ready<small>The fitted picture replaces the ring; no ring remains.</small></figcaption>
+    <div class="pv-stage"><div class="projector__screen"><div class="projector__screens">
+      <section class="screen is-active" data-screen="0">
+        <div class="screen__image-box" data-media-image="x"><img class="screen__image" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Crect width='600' height='300' fill='%232f6f5e'/%3E%3C/svg%3E"><svg class="screen__image-missing" viewBox="0 0 48 48" aria-hidden="true" hidden><rect x="7" y="9" width="34" height="29" rx="3"/><circle cx="17" cy="19" r="2.5"/><path d="m10 34 9-9 6 6 5-5 9 9M12 5l24 38"/></svg><span class="screen__media-loading" role="status" aria-label="Loading media" hidden></span></div>
+      </section>
+    </div></div></div>
+  </figure>
+
+</div>
+<script>
+  var toggle = document.getElementById('pvReduced');
+  toggle.addEventListener('click', function () {
+    var on = document.documentElement.classList.toggle('pv-reduced');
+    toggle.setAttribute('aria-pressed', String(on));
+  });
+</script>
+</body>
+</html>

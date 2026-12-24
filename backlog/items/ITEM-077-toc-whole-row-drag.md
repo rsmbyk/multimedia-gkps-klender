@@ -11,6 +11,7 @@ spec: ../../specs/074-toc-whole-row-drag/spec.md
 branch: feat/074-toc-whole-row-drag
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/328
 archived_at:
+issue: 846
 archive_reason:
 bump: minor
 release_version: 1.9.0

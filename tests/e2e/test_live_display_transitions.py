@@ -2,7 +2,7 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
-from django.test import override_settings
+from django.test import override_settings, tag
 from django.urls import reverse
 
 from datetime import date
@@ -13,7 +13,7 @@ from multimedia.tatib import models as tatib
 from multimedia.web.reading import versions
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -38,6 +38,7 @@ class Fixtures:
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
@@ -107,27 +108,31 @@ class ProjectorDetectsServiceChangeTests(Fixtures, StaticLiveServerTestCase):
                    "  return realFetch(url, options);"
                    "};")
         page = self._page(self._projector_url(), offline)
-        page.wait_for_timeout(400)
+        page.wait_for_function("window.__displayPolls > 1", timeout=15000)
         self.assertGreater(page.evaluate('window.__displayPolls'), 1)
         self.assertEqual(page.locator('#projectorScreens section[data-screen]').count(), 2)
         self.assertEqual(page.locator('#projectorScreens section[data-screen].is-active').count(), 1)
         page.close()
 
     def test_only_one_refresh_is_in_flight(self):
-        counted = ("window.__displayPolls = 0;"
+        counted = ("window.__displayPolls = 0; window.__inFlight = 0; window.__maxInFlight = 0;"
                    "const realFetch = window.fetch.bind(window);"
                    "window.fetch = function (url, options) {"
-                   "  if (String(url).includes('/freshness/page/')) window.__displayPolls += 1;"
-                   "  return realFetch(url, options);"
+                   "  if (!String(url).includes('/freshness/page/')) return realFetch(url, options);"
+                   "  window.__displayPolls += 1; window.__inFlight += 1;"
+                   "  window.__maxInFlight = Math.max(window.__maxInFlight, window.__inFlight);"
+                   "  return realFetch(url, options).finally(function () {"
+                   "    window.__inFlight -= 1; });"
                    "};")
         page = self._page(self._projector_url(), counted)
-        page.wait_for_timeout(450)
-        polls = page.evaluate('window.__displayPolls')
-        self.assertGreater(polls, 1)
-        self.assertLess(polls, 8)
+        page.wait_for_function("window.__displayPolls >= 3", timeout=15000)
+        counts = page.evaluate("[window.__displayPolls, window.__maxInFlight]")
+        self.assertGreater(counts[0], 1)
+        self.assertEqual(counts[1], 1, 'more than one freshness refresh was in flight')
         page.close()
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class ProjectorPlaceTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()
@@ -335,6 +340,7 @@ class ProjectorPlaceTests(Fixtures, StaticLiveServerTestCase):
         self.assertEqual(after['key'], f'entry-{second.pk}')
         page.close()
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class DockMirrorsProjectorTests(Fixtures, StaticLiveServerTestCase):
     def setUp(self):
         super().setUp()

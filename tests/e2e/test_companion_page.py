@@ -14,7 +14,9 @@ import time
 import unittest
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
+from tests.e2e.browser import sync_playwright
+from django.test import tag
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,6 +27,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
+@tag('e2e')
 class CompanionPageE2ETests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -10,7 +10,7 @@ updated: 2026-10-25
 spec:
 branch:
 pr:
-issue:
+issue: 898
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,11 @@ spec 129 made a list that is both empty and filtered show the *empty* copy (`No 
 was not updated when that rule landed, so the suite has one red browser test.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** `test_reading.test_the_panel_shows_its_empty_view_when_no_songbook_exists`
+  now asserts spec 129's empty-list copy (`No songbooks yet.`) and the filter-empty copy separately;
+  `tests.e2e.test_reading` ran 102/102 OK. Proposed for owner closure at slice review; status left
+  as-is per BRD-11.
 
 - Found while running the browser suites for spec 132; the failure reproduces on `develop` untouched, and
   it is the only red browser test in that file.

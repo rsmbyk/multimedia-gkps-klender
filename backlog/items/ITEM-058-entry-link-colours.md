@@ -11,6 +11,7 @@ spec: specs/056-entry-link-colours/spec.md
 branch: fix/056-entry-link-colours
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/308
 archived_at:
+issue: 827
 archive_reason:
 bump: patch
 release_version: 1.3.21

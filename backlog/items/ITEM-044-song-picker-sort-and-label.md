@@ -11,6 +11,7 @@ spec: specs/042-song-picker-sort-and-label/spec.md
 branch: chore/042-song-picker-sort-and-label
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/294
 archived_at:
+issue: 813
 archive_reason:
 bump: patch
 release_version: 1.3.10

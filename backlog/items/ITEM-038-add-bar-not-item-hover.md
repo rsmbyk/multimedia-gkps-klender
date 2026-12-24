@@ -11,6 +11,7 @@ spec: specs/036-add-bar-outside-item-hover/spec.md
 branch: chore/036-add-bar-outside-item-hover
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/288
 archived_at:
+issue: 807
 archive_reason:
 bump: patch
 release_version: 1.3.4

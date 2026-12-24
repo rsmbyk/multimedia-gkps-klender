@@ -10,7 +10,7 @@ updated: 2026-12-06
 spec: 267-daynight-theme
 branch: feat/267-daynight-theme
 pr: 687
-issue:
+issue: 955
 closed_at: 2026-12-06
 closed_reason: merged
 bump: minor

@@ -12,7 +12,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -81,7 +82,7 @@ class SidebarSaveFreshnessE2ETests(StaticLiveServerTestCase):
     def _save(self, page, **fields):
         for name, value in fields.items():
             page.locator(f'#editorContent [name="{name}"]').fill(value)
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         expect(page.locator('dialog[open]')).to_have_count(0, timeout=10000)
 
     def _time_origin(self, page):

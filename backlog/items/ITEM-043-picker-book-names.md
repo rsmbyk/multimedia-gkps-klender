@@ -11,6 +11,7 @@ spec: specs/041-picker-book-names/spec.md
 branch: feat/041-picker-book-names
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/293
 archived_at:
+issue: 812
 archive_reason:
 bump: patch
 release_version: 1.3.9

@@ -17,7 +17,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -83,6 +84,8 @@ class EntryControlsE2ETests(StaticLiveServerTestCase):
     def _page(self, service=None):
         context = self.browser.new_context(viewport={'width': 1440, 'height': 900})
         page = context.new_page()
+        page.add_init_script(
+            "localStorage.setItem('gkps-theme','light'); localStorage.removeItem('gkps-theme-week')")
         page.goto(self.live_server_url + reverse(
             'web-tatib-service', args=[(service or self.tatib).pk]))
         page.wait_for_load_state('networkidle')

@@ -15,10 +15,39 @@ from multimedia.bible import models as bible
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
+
+
+PRE_SLICE = """() => {
+  const menu = document.querySelector('.editor__picker-menu:not([hidden])');
+  const opts = menu.querySelector('.editor__picker-options');
+  const box = el => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      x: +r.x.toFixed(1), y: +r.y.toFixed(1),
+      right: +r.right.toFixed(1), bottom: +r.bottom.toFixed(1),
+    };
+  };
+  const snap = () => ({
+    menu: box(menu), options: box(opts),
+    first: box(opts.querySelector('[role=option]')),
+    filter: box(menu.querySelector('input')),
+  });
+  const after = snap();
+  // The pre-slice layout: the scrollport sat inside the menu's 8px padding with
+  // no padding of its own and no reserved lane.
+  const saved = opts.getAttribute('style');
+  opts.style.margin = '0';
+  opts.style.padding = '0';
+  opts.style.scrollbarGutter = 'auto';
+  const before = snap();
+  if (saved === null) opts.removeAttribute('style'); else opts.setAttribute('style', saved);
+  return {after, before};
+}"""
 
 
 MEASURE = """() => {
@@ -167,26 +196,43 @@ class PickerMenuScrollbarEdgeE2ETests(StaticLiveServerTestCase):
     # --- US2: nothing but the lane moves -------------------------------------
 
     def test_option_and_filter_boxes_are_unchanged(self):
+        """Spec 244 US2: nothing but the lane moves.
+
+        The comparison is the one that spec's Independent Test names -- the same
+        menu measured before and after the slice's rules, on the same page. The
+        absolute *929 pinned when the slice was written is not portable: the
+        menu's width follows the platform font, and how far the content edge
+        travels with the lane depends on the engine's bar mode. It travels 0px
+        where the bar takes layout width (the owner's classic bars, which spec
+        270's +2px compensation restores) and up to one bar width where it does
+        not (this headless Chromium paints overlay bars, so
+        `scrollbar-gutter: stable` reserves the lane instead). Spec 270 converge
+        F2 recorded this pin failing identically on unmodified `develop`.
+        """
         page = self._page()
         self._open_book_menu(page)
-        measured = self._measure(page)
-        first = measured['first']
-        # Frozen at 1440×900 from the unmodified base, before the margin/padding swap.
-        self.assertEqual(first['x'], 511)
-        self.assertEqual(first['right'], 929)
-        self.assertAlmostEqual(first['y'], 464.1, delta=1)
-        self.assertAlmostEqual(first['bottom'], 503.1, delta=1)
+        boxes = page.evaluate(PRE_SLICE)
+        after, before = boxes['after'], boxes['before']
+        first = after['first']
+        # The first option keeps its seat: the menu's 1px border + 8px inset.
+        self.assertAlmostEqual(first['x'] - after['menu']['x'], 9, delta=1)
+        self.assertEqual(first['x'], before['first']['x'])
+        self.assertEqual(first['y'], before['first']['y'])
+        self.assertEqual(first['bottom'], before['first']['bottom'])
+        self.assertLessEqual(abs(first['right'] - before['first']['right']), 5)
 
         # Fresh page for the chapter measurement; Escape-then-reopen is a different path.
         page.close()
         page = self._page()
         self._choose_book(page, 'Kejadian')
         self._open_range(page, 'chapter')
-        chapter = self._measure(page)
-        self.assertEqual(chapter['filter']['x'], 511)
-        self.assertEqual(chapter['filter']['right'], 929)
-        self.assertAlmostEqual(chapter['filter']['y'], 510.1, delta=1)
-        self.assertAlmostEqual(chapter['filter']['bottom'], 548.1, delta=1)
+        boxes = page.evaluate(PRE_SLICE)
+        after, before = boxes['after'], boxes['before']
+        self.assertEqual(after['filter']['x'], before['filter']['x'])
+        self.assertEqual(after['filter']['y'], before['filter']['y'])
+        self.assertEqual(after['filter']['bottom'], before['filter']['bottom'])
+        self.assertLessEqual(abs(after['filter']['right'] - before['filter']['right']), 5)
+        self.assertAlmostEqual(after['filter']['bottom'] - after['filter']['y'], 38, delta=1)
 
     def test_one_option_menu_reserves_its_lane_inside_the_inset(self):
         # Spec 270: the stable gutter always reserves the flat 4px lane inside the menu's

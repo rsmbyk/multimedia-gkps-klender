@@ -56,6 +56,7 @@
   var KEY = 'gkps-display';
   var pageVersion = Number(body.dataset.pageVersion || 0);
   var refreshPending = false;
+  var pollPending = false;
 
   var channel = null;
   try { channel = new BroadcastChannel(channelName); } catch (e) { channel = null; }
@@ -100,6 +101,19 @@
   var fitOwn = null;                    // the media's own size: pixels for an image, points for a page
   var fitPan = {x: 0, y: 0};
   var fitOverflow = {x: 0, y: 0};
+
+  /* Slice 280: the pending ring. One setter for the ring span and the box's busy
+     state, called at each media renderer's start and on every settle path, always
+     inside the renderer's existing token guard, so a superseded load can neither
+     paint nor clear the arriving screen's ring. */
+  function setMediaLoading(host, pending) {
+    if (!host) return;
+    var ring = host.querySelector('.screen__media-loading');
+    if (ring) ring.hidden = !pending;
+    host.classList.toggle('is-loading', pending);
+    if (pending) host.setAttribute('aria-busy', 'true');
+    else host.removeAttribute('aria-busy');
+  }
 
   function audioActivity() {
     if (!audioHost) return;
@@ -172,7 +186,7 @@
     audioPlayer = null;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     audioUrl = null;
-    if (audioHost) audioHost.classList.remove('is-idle');
+    if (audioHost) { setMediaLoading(audioHost, false); audioHost.classList.remove('is-idle'); }
     audioHost = null;
   }
   function renderAudioScreen(active) {
@@ -185,13 +199,14 @@
     var missing = host.querySelector('.screen__image-missing');
     player.hidden = true;
     missing.setAttribute('hidden', '');
+    setMediaLoading(host, true);
     audioController = new AbortController();
     var token = ++audioToken;
     window.GKPSMediaAudio.load(host.dataset.mediaAudio, audioController.signal).then(function (url) {
       if (token !== audioToken || host !== audioHost) { URL.revokeObjectURL(url); return; }
       audioUrl = url;
       audioPlayer = window.GKPSMediaAudio.attach(host, {
-        onReady: function () { if (token === audioToken) player.hidden = false; },
+        onReady: function () { if (token === audioToken) { setMediaLoading(host, false); player.hidden = false; } },
         onError: function () { if (token === audioToken) { clearAudioScreen(); missing.removeAttribute('hidden'); } },
         onPlayRequest: function () { if (token === audioToken) requestAudioFullscreen(host); },
         onPlayback: function (playing) {
@@ -202,7 +217,7 @@
       });
       audioPlayer.setUrl(url);
     }).catch(function () {
-      if (token === audioToken && host === audioHost) missing.removeAttribute('hidden');
+      if (token === audioToken && host === audioHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
     }).finally(function () { if (token === audioToken) audioController = null; });
   }
 
@@ -216,6 +231,7 @@
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = null;
     if (videoHost) {
+      setMediaLoading(videoHost, false);
       videoHost.classList.remove('is-idle', 'is-fullscreen');
       var video = videoHost.querySelector('video');
       var missing = videoHost.querySelector('.screen__video-missing');
@@ -240,6 +256,7 @@
     missing.setAttribute('hidden', '');
     play.dataset.playing = 'false';
     play.setAttribute('aria-label', 'Play video');
+    setMediaLoading(host, true);
     videoController = new AbortController();
     var token = ++videoToken;
     window.GKPSMediaVideo.load(host.dataset.mediaVideo, videoController.signal).then(function (url) {
@@ -248,6 +265,7 @@
       videoPlayer = window.GKPSMediaVideo.attach(host, {
         onReady: function () {
           if (token !== videoToken) return;
+          setMediaLoading(host, false);
           video.hidden = false;
         },
         onPlayRequest: function () {
@@ -272,7 +290,7 @@
       videoPlayer.setUrl(url);
       videoController = null;
     }).catch(function () {
-      if (token === videoToken && host === videoHost) missing.removeAttribute('hidden');
+      if (token === videoToken && host === videoHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
     }).finally(function () { if (token === videoToken) videoController = null; });
   }
 
@@ -283,6 +301,7 @@
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = null;
     if (imageHost) {
+      setMediaLoading(imageHost, false);
       var image = imageHost.querySelector('.screen__image');
       clearFit(imageHost, image);
       if (image) { image.hidden = true; image.removeAttribute('src'); }
@@ -385,6 +404,7 @@
     var missing = host.querySelector('.screen__image-missing');
     image.hidden = true;
     missing.setAttribute('hidden', '');
+    setMediaLoading(host, true);
     imageController = new AbortController();
     var token = ++imageToken;
     window.GKPSMediaImage.load(host.dataset.mediaImage, imageController.signal)
@@ -394,10 +414,11 @@
         }
         imageUrl = result.url;
         image.src = imageUrl;
+        setMediaLoading(host, false);
         image.hidden = false;
         fitMedia(host, image, {w: result.width, h: result.height});
       }).catch(function () {
-        if (token === imageToken && host === imageHost) missing.removeAttribute('hidden');
+        if (token === imageToken && host === imageHost) { setMediaLoading(host, false); missing.removeAttribute('hidden'); }
       });
   }
 
@@ -410,6 +431,7 @@
     if (pdfDocument) pdfDocument.destroy();
     pdfDocument = null;
     if (pdfHost) {
+      setMediaLoading(pdfHost, false);
       var canvas = pdfHost.querySelector('canvas');
       clearFit(pdfHost, canvas);
       canvas.hidden = true;
@@ -430,12 +452,14 @@
     var canvas = previous.cloneNode(false);
     previous.replaceWith(canvas);
     var missing = pdfHost.querySelector('.screen__pdf-missing');
+    setMediaLoading(host, true);
     var bounds = pdfHost.getBoundingClientRect();
     beginFit(pdfHost);
     window.GKPSMediaPDF.paint(pdfDocument, pdfPage, canvas, bounds.width, bounds.height, signal,
       {fit: fitState, upscale: true})
       .then(function (size) {
         if (signal.aborted || token !== pdfToken || host !== pdfHost) return;
+        setMediaLoading(host, false);
         canvas.hidden = false;
         missing.setAttribute('hidden', '');
         body.classList.remove('pdf-unavailable');
@@ -444,6 +468,7 @@
         renderCue();
       }).catch(function () {
         if (signal.aborted || token !== pdfToken) return;
+        setMediaLoading(host, false);
         canvas.hidden = true;
         missing.removeAttribute('hidden');
         body.classList.add('pdf-unavailable');
@@ -458,6 +483,7 @@
     pdfHost = host;
     host.querySelector('canvas').hidden = true;
     host.querySelector('.screen__pdf-missing').setAttribute('hidden', '');
+    setMediaLoading(host, true);
     pdfController = new AbortController();
     var signal = pdfController.signal;
     var token = ++pdfToken;
@@ -472,6 +498,7 @@
       paintPDFScreen();
     }).catch(function () {
       if (signal.aborted || token !== pdfToken || host !== pdfHost) return;
+      setMediaLoading(host, false);
       host.querySelector('.screen__pdf-missing').removeAttribute('hidden');
       body.classList.add('pdf-unavailable');
     });
@@ -777,6 +804,7 @@
   var cueNext = document.getElementById('cue-next');
   var cueArrow = document.getElementById('cue-arrow');
   var cueNextName = document.getElementById('cue-next-name');
+  var cueCongregation = document.getElementById('cue-congregation');
   var keysButton = document.querySelector('.keys');
   var entryList = document.getElementById('entry-list');
   var entryDismiss = document.getElementById('entry-list-dismiss');
@@ -966,6 +994,7 @@
 
   function renderCue() {
     if (!cue) return;
+    if (cueCongregation) cueCongregation.hidden = true;
     clearRunningCueLabels();
     /* A go to has its own cue even with no service under it, or a service with no
        entries: check the detour before the empty stage can return (spec 227). */
@@ -1005,7 +1034,7 @@
     }
     cuePrefix.replaceChildren();
     var label = document.createElement(entry.untitled ? 'i' : 'span');
-    if (entry.type === 'text' && entry.untitled) makeRunningCueLabel(label, entry.label);
+    if ((entry.type === 'text' || entry.type === 'note') && entry.untitled) makeRunningCueLabel(label, entry.label);
     else label.textContent = entry.label + (entry.type === 'song' || entry.type === 'passage' ? ' ·' : '');
     if (entry.type === 'passage') appendVerseCounter(label, data.verse, entry.verse_end, false);
     cuePrefix.appendChild(label);
@@ -1024,9 +1053,20 @@
     cueArrow.classList.toggle('on', entry.type === 'break' || (isRest && (entry.type !== 'song' || lastBaitRest)));
     var next = entries[entryIndex() + 1];
     cueNext.hidden = !next;
-    if (next && next.type === 'text' && next.untitled) makeRunningCueLabel(cueNextName, next.label);
+    if (next && (next.type === 'text' || next.type === 'note') && next.untitled) makeRunningCueLabel(cueNextName, next.label);
     else cueNextName.textContent = next ? next.label : '';
     cueNext.setAttribute('aria-label', next ? 'Go to next entry: ' + next.label : 'No next entry');
+    /* The mark follows the immediate next screen, not the next entry: a blank
+       rest at the end of this entry is still the next screen and never qualifies. */
+    var nextScreen = screenData[current + 1] || {};
+    var nextEntry = entries[nextScreen.entry_index];
+    var nextHasCongregation = Boolean(nextScreen && !nextScreen.blank
+      && nextEntry && nextEntry.type === 'text'
+      && (nextScreen.lines || []).some(function (line) {
+          return line.voice === 'join' || line.voice === 'assembly';
+      }));
+    if (cueCongregation) cueCongregation.hidden = !nextHasCongregation;
+    if (body) body.classList.toggle('cue-mark', Boolean(cueCongregation && !cueCongregation.hidden));
     fitRunningCueLabels();
     renderEntryList();
   }
@@ -1177,14 +1217,19 @@
     if (body.classList.contains('empty-stage')) return;
     cursorTimer = window.setTimeout(function () { body.classList.add('cursor-hidden'); }, 2000);
   }
-  function revealControls() {
+  function armIdle() {
     window.clearTimeout(controlsTimer);
-    if (body.classList.contains('corner-hidden')) return;
+    controlsTimer = window.setTimeout(function () {
+      if (body.classList.contains('keys-open') || body.classList.contains('entry-list-open') ||
+          body.classList.contains('keys-closing') || body.classList.contains('entry-list-closing') ||
+          body.classList.contains('find-open') || body.classList.contains('find-closing')) { armIdle(); return; }
+      body.classList.add('controls-idle');
+    }, 30000);
+  }
+  function revealControls() {
+    if (body.classList.contains('corner-hidden')) { window.clearTimeout(controlsTimer); return; }
     body.classList.remove('controls-idle');
-    if (body.classList.contains('keys-open') || body.classList.contains('entry-list-open') ||
-        body.classList.contains('keys-closing') || body.classList.contains('entry-list-closing') ||
-        body.classList.contains('find-open') || body.classList.contains('find-closing')) return;
-    controlsTimer = window.setTimeout(function () { body.classList.add('controls-idle'); }, 30000);
+    armIdle();                       /* callback self-guards while a popup is open */
   }
   ['pointermove', 'pointerdown', 'click'].forEach(function (name) {
     document.addEventListener(name, revealCursor, {passive: true});
@@ -1387,6 +1432,7 @@
   var cueLoading = null;
   function beginGotoLoad(row) {
     gotoBusy = true;
+    body.classList.add('goto-busy');
     findInput.disabled = true;
     if (row && !row.classList.contains('is-loading')) {
       row.classList.add('is-loading');
@@ -1405,6 +1451,7 @@
   }
   function endGotoLoad() {
     gotoBusy = false;
+    body.classList.remove('goto-busy');
     findInput.disabled = false;
     if (findResults && findResults.classList.contains('is-loading')) {
       findResults.classList.remove('is-loading');
@@ -1412,6 +1459,7 @@
       if (spinner) spinner.remove();
     }
     if (cueLoading) { cueLoading.remove(); cueLoading = null; }
+    renderCue();
   }
   /* One guard for every input path: while the Go To is fetching, no key and no click
      reaches the page — the shortcuts, the mouse zones, the cue and the panel itself. */
@@ -1655,6 +1703,11 @@
       if (!made) return;
       detour = made;
       renderDetour();
+    }, function () {
+      /* A failed fetch must not stick: appliedGoto would make every later
+         storage notice take the already-applied branch and never retry,
+         leaving the detour unpainted until reload. */
+      if (sameGoto(appliedGoto, goto)) appliedGoto = null;
     });
   }
 
@@ -2050,7 +2103,8 @@
   /* Spec 259: a change made in another tab or another computer is noticed by the
      version poll; the same-browser `update` message covers the immediate case. */
   function pollFreshness() {
-    if (!service || refreshPending) return;
+    if (!service || refreshPending || pollPending) return;
+    pollPending = true;
     fetch('/freshness/page/?kind=service&id=' + encodeURIComponent(service),
           {credentials: 'same-origin', cache: 'no-store'})
       .then(function (response) { return response.ok ? response.json() : null; })
@@ -2060,7 +2114,8 @@
           refreshWithData();
         }
       })
-      .catch(function () { /* keep showing what we have; the next poll retries */ });
+      .catch(function () { /* keep showing what we have; the next poll retries */ })
+      .finally(function () { pollPending = false; });
   }
   setInterval(pollFreshness, Number(window.GKPS_FRESHNESS_INTERVAL) || 10000);
 

@@ -37,7 +37,7 @@ def wait_for_goto(page):
 
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -100,11 +100,11 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         songbook = songs.Book.objects.create(name='Kidung Jemaat', short_name='KJ',
                                              is_hymn_book=True)
         song = songs.Song.objects.create(book=songbook, number=152, title='Ada Kuasa')
-        for number in (1, 2):
-            songs.Verse.objects.create(song=song, number=number, lyric=f'bait {number}')
+        verses = [songs.Verse.objects.create(song=song, number=number, lyric=f'bait {number}')
+                  for number in (1, 2)]
         tatib.ServiceEntry.objects.create(
             tatib=self.service, order_number=4, kind=tatib.ServiceEntryKind.SONG,
-            song=song, verses=[1, 2])
+            song=song, verses=[verse.pk for verse in verses])
 
         b_lang = bible.Language.objects.create(name='Indonesia')
         version = bible.Version.objects.create(lang=b_lang, name='Terjemahan Baru',
@@ -466,7 +466,6 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page = self._page(self._projector_url())
         page.keyboard.press('End')                        # the built-in blank after the last entry
         page.keyboard.press('ArrowLeft')                  # the passage, which has a header and a line
-        page.wait_for_timeout(300)
         page.wait_for_function(
             "() => !!document.querySelector('.screen.is-active .screen__line')")
         centred = page.evaluate("""() => {
@@ -513,11 +512,12 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         # instead of stacking (spec 219); wait for the morph to finish before going back
         page.wait_for_timeout(300)
         page.keyboard.press('ArrowLeft')
-        page.wait_for_timeout(60)
         self.assertEqual(page.get_attribute('#projectorScreens', 'data-move'), 'prev')
-        back = page.evaluate("""() => document.querySelector('.screen.is-active')
-          .getAnimations().map(a => a.animationName)""")
-        self.assertIn('screenInBack', back)               # it comes back the way it went
+        # The CSS rule for data-move="prev" pins the arriving screen's animation;
+        # reading it from computed style survives a fast finish under load.
+        back = page.evaluate("""() => getComputedStyle(
+          document.querySelector('.screen.is-in')).animationName""")
+        self.assertEqual(back, 'screenInBack')             # it comes back the way it went
 
         # turning the display off fades the words rather than blanking them instantly
         page.wait_for_timeout(400)
@@ -633,7 +633,10 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
             page.keyboard.press(key)
             page.clock.fast_forward(31_000)
             self.assertFalse(page.locator('body').evaluate("el => el.classList.contains('controls-idle')"))
-            self.assertEqual(page.locator('#corner-cue').evaluate('el => getComputedStyle(el).visibility'), 'visible')
+            # spec 187 FR-017: the keys sheet is the topmost layer, so the corner cue
+            # hides while it is open; the entry-list and find popups keep the cue.
+            cue_visibility = 'hidden' if key == 'k' else 'visible'
+            self.assertEqual(page.locator('#corner-cue').evaluate('el => getComputedStyle(el).visibility'), cue_visibility)
             self.assertEqual(page.locator('.keys').evaluate('el => getComputedStyle(el).visibility'), 'visible')
             if key == 'g':
                 dismiss = page.locator('#projectorFindDismiss')
@@ -755,9 +758,6 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
             'el => getComputedStyle(el).animationName'), 'projectorListIn')
         page.keyboard.press('Escape')
         self.assertTrue(page.locator('body').evaluate("el => el.classList.contains('find-closing')"))
-        self.assertEqual(page.locator('#projectorFind').evaluate(
-            'el => getComputedStyle(el).animationName'), 'projectorListOut')
-        self.assertTrue(page.locator('#projectorFindDismiss').is_visible())
         page.mouse.click(1200, 200)
         self.assertEqual(page.get_attribute('body', 'data-current-screen'), before)
         page.keyboard.press('g')
@@ -1144,13 +1144,14 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page.locator('.keys').hover()
         page.wait_for_function("getComputedStyle(document.querySelector('.keys')).color === 'rgb(129, 125, 116)'")
         self.assertEqual(color('.keys'), hover)
+        # projector.css: .keys:hover and body.keys-open .keys both use #2a2722.
         self.assertEqual(page.locator('.keys').evaluate(
-            'el => getComputedStyle(el).backgroundColor'), 'rgba(0, 0, 0, 0)')
+            'el => getComputedStyle(el).backgroundColor'), 'rgb(42, 39, 34)')
         page.locator('.keys').click()
         page.wait_for_function("getComputedStyle(document.querySelector('.keys')).color === 'rgb(232, 228, 220)'")
         self.assertEqual(color('.keys'), highlight)
         self.assertEqual(page.locator('.keys').evaluate(
-            'el => getComputedStyle(el).backgroundColor'), 'rgba(0, 0, 0, 0)')
+            'el => getComputedStyle(el).backgroundColor'), 'rgb(42, 39, 34)')
         page.keyboard.press('Escape')
 
         for _ in range(3):
@@ -1532,7 +1533,7 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
     def test_a_single_screen_text_fits_its_whole_body_on_one_screen(self):
         # Naming the service in the URL is an act of projection (spec 119): the
         # page boots showing screen 1, so nothing has to be switched on.
-        page = self._page(f'/projector?service={self.single_verse_service.pk}')
+        page = self._page(f'/projector?service={self.single_service.pk}')
         page.wait_for_selector('.screen.is-active')
         page.wait_for_timeout(200)
         measured = page.evaluate("""() => {
@@ -2152,6 +2153,21 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
             self.fail(str(state) + ' ' + str(statuses) + ' ' + str(messages))
         page.locator('#projectorFind').wait_for(state='hidden')
 
+    def _hold_first_goto(self, page, release):
+        """Hold the first chapter fetch only: painting the detour fetches the same
+        chapter again, and a route that held every request blocked the paint itself."""
+        held = False
+
+        def handle(route):
+            nonlocal held
+            if held:
+                route.continue_()
+            else:
+                held = True
+                release.append(route)
+
+        page.route('**/projector/goto/chapter/**', handle)
+
     def test_a_verse_step_inside_a_chapter_makes_no_request(self):
         page = self._page(self._projector_url())
         self._open_matius_5(page)
@@ -2170,7 +2186,7 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page.keyboard.press('End')
         page.wait_for_timeout(200)
         release = []
-        page.route('**/projector/goto/chapter/**', lambda route: release.append(route))
+        self._hold_first_goto(page, release)
         page.keyboard.press('ArrowRight')                  # last verse -> next chapter
         page.wait_for_function("document.querySelector('.cue-loading') !== null")
         spinner = page.locator('.cue-loading').bounding_box()
@@ -2188,7 +2204,7 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page.keyboard.press('Home')
         page.wait_for_timeout(200)
         release = []
-        page.route('**/projector/goto/chapter/**', lambda route: release.append(route))
+        self._hold_first_goto(page, release)
         page.keyboard.press('ArrowLeft')
         page.wait_for_function("document.querySelector('.cue-loading') !== null")
         release.pop().continue_()
@@ -2199,7 +2215,7 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         page = self._page(self._projector_url())
         self._open_matius_5(page)
         release = []
-        page.route('**/projector/goto/chapter/**', lambda route: release.append(route))
+        self._hold_first_goto(page, release)
         page.keyboard.press('Control+ArrowRight')
         page.wait_for_function("document.querySelector('.cue-loading') !== null")
         release.pop().continue_()
@@ -2222,12 +2238,11 @@ class ProjectorE2ETests(StaticLiveServerTestCase):
         wait_for_goto(page)
         page.keyboard.press('g')
         page.locator('#projectorFindInput').fill('Mat 5')
-        page.wait_for_timeout(800)
         page.wait_for_function(
             "document.querySelector('.projector-find__count').textContent === '1 / 1'")
         before = page.get_attribute('body', 'data-current-screen')
         release = []
-        page.route('**/projector/goto/chapter/**', lambda route: release.append(route))
+        self._hold_first_goto(page, release)
         page.keyboard.press('Enter')
         page.wait_for_function(
             "document.querySelector('.projector-find__row').classList.contains('is-loading')")

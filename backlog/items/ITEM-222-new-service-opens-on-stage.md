@@ -10,7 +10,7 @@ updated: 2026-11-21
 spec: specs/209-open-created-service/spec.md
 branch: feat/209-open-created-service
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/554
-issue:
+issue: 930
 closed_at: 2026-11-21
 closed_reason: merged into develop (PR #554)
 bump: patch

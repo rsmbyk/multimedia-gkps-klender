@@ -16,7 +16,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -86,9 +86,17 @@ class SongModalScrollbarE2ETests(StaticLiveServerTestCase):
         page.evaluate("document.documentElement.dataset.theme = 'dark'")
         return page
 
+    def _wait_modal_settled(self, page):
+        # The editor opens with `modal-in` (190ms, scale .97→1). Measuring mid-animation
+        # yields a scaled-down box (spec 227 expects the settled 480px dialog).
+        page.wait_for_function(
+            "() => document.getAnimations().every(a => a.playState !== 'running')",
+            timeout=5000)
+
     def _open_new_song(self, page):
         page.locator('.entry__add-btn[data-entry-open="song"]').first.dispatch_event('click')
         page.wait_for_selector('#editorModal[open] .editor__form[data-entry-mode="new"]')
+        self._wait_modal_settled(page)
 
     def _open_edit_song(self, page, empty=False):
         row = page.locator('.tatib__item--song').filter(
@@ -100,6 +108,7 @@ class SongModalScrollbarE2ETests(StaticLiveServerTestCase):
             page.wait_for_selector('#editorModal [data-verse-panel][data-empty="true"]')
         else:
             page.wait_for_selector('#editorModal [data-verse-panel][data-settled="true"]')
+        self._wait_modal_settled(page)
 
     def _open_large_text_form(self, page):
         # A song with enough verse tiles makes the form taller than the dialog cap, so

@@ -32,20 +32,28 @@ DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = config('DJANGO_ALLOWED_HOSTS', default='*', cast=Csv())
 
-# Cloud Run terminates TLS before the request reaches gunicorn. Trust the header it
-# sets so request.is_secure() agrees with the HTTPS Origin a browser sends; without
-# this every write is rejected by the CSRF origin check.
+# The platform terminates TLS before gunicorn (Cloud Run when this was set, Railway
+# now). Trust the header it sets so request.is_secure() agrees with the HTTPS Origin
+# a browser sends; without this every write is rejected by the CSRF origin check.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Maintenance mode: the site root serves a notice (HTTP 503). Toggle with the
 # MAINTENANCE_MODE env var.
 MAINTENANCE_MODE = config('MAINTENANCE_MODE', default=False, cast=bool)
 
+# Search-engine indexing posture (spec 297). Defaults to False so staging and
+# local checkouts never invite crawling; production enables it explicitly.
+SITE_INDEXABLE = config('SITE_INDEXABLE', default=False, cast=bool)
+
 # Sidebar editors (spec 005). The owner's decision is that anyone may write to the
 # corpus from the reading sidebars, so this defaults to False. Setting it True
 # restricts the controls *and* the write endpoints to signed-in staff, without any
 # change to the UI code.
 SIDEBAR_EDITORS_REQUIRE_LOGIN = config('SIDEBAR_EDITORS_REQUIRE_LOGIN', default=False, cast=bool)
+
+# Hidden /settings/ owner authenticator secret (spec 298). Strictly env-only
+# (never persisted to DB); generated via `manage.py generate_settings_totp`.
+APP_SETTINGS_TOTP_SECRET = config('APP_SETTINGS_TOTP_SECRET', default='')
 
 
 # Application definition
@@ -66,9 +74,11 @@ INSTALLED_APPS = [
     'multimedia.bookmarks',
     'multimedia.obs',
     'multimedia.web',
+    'multimedia.app_settings',
 ]
 
 MIDDLEWARE = [
+    'multimedia.public_endpoints.RailwayHealthcheckMiddleware',
     'django.middleware.security.SecurityMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',

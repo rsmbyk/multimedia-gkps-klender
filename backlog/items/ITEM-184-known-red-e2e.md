@@ -10,7 +10,7 @@ updated: 2026-10-30
 spec:
 branch:
 pr:
-issue:
+issue: 915
 closed_at:
 closed_reason:
 bump:
@@ -32,6 +32,11 @@ slice's doing and predate it:
 | `tests.e2e.test_entries.EntryModalE2ETests.test_the_add_controls_wait_for_a_hover` | `'1' != '0'` — the controls are visible without a hover |
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** `test_text_wrap` 9/9 and `test_entries` 16/16 are green
+  after the wrap and add-control expectations were measured against the shipped spec; the whole
+  per-module sweep is recorded in spec 307's `converge.md`. Proposed for owner closure at slice
+  review; status left as-is per BRD-11.
 
 - The two `test_text_wrap` failures look like assertions calibrated against an older type scale or
   pane width: the first is off by a third of a pixel (`93` against `93.312`) and its message still

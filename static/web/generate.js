@@ -21,6 +21,21 @@
   var editorContent = document.getElementById('editorContent');
   var opener = null;
 
+  /* The footer's Create opens the confirmation, so it stays disabled while
+     the confirmation is up; every dismissal goes through hideConfirm(). The
+     accept is enabled again at each opening, never on a failed request. */
+  function showConfirm() {
+    if (!confirmLayer) return;
+    confirmLayer.hidden = false;
+    if (createButton) createButton.disabled = true;
+    var accept = modal.querySelector('[data-generate-accept]');
+    if (accept) accept.disabled = false;
+  }
+  function hideConfirm() {
+    if (confirmLayer) confirmLayer.hidden = true;
+    if (createButton) createButton.disabled = false;
+  }
+
   function bindModal() {
     if (modal.dataset.genBound) return;
     modal.dataset.genBound = 'true';
@@ -40,7 +55,7 @@
       if (event.target.closest('[data-generate-close]')) attemptClose();
       if (event.target.closest('[data-generate-back]')) { setStep(1); save(); }
       if (event.target.closest('[data-generate-next]') && !nextButton.disabled) { setStep(2); save(); }
-      if (event.target.closest('[data-generate-cancel]')) confirmLayer.hidden = true;
+      if (event.target.closest('[data-generate-cancel]')) hideConfirm();
       if (event.target.closest('[data-leave-stay]') && leaveLayer) leaveLayer.hidden = true;
       if (event.target.closest('[data-leave-accept]') && leaveLayer) {
         leaveLayer.hidden = true;
@@ -72,10 +87,10 @@
       }
       summary.textContent = name + ' · ' + new Date(day + 'T00:00:00')
         .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-      confirmLayer.hidden = false;
+      showConfirm();
     });
   modal.addEventListener('click', function (event) {
-    if (event.target === confirmLayer) { confirmLayer.hidden = true; return; }
+    if (event.target === confirmLayer) { hideConfirm(); return; }
     if (leaveLayer && event.target === leaveLayer) { leaveLayer.hidden = true; return; }
     if (openChooser && event.target === openChooser) { hideChooser(); return; }
 
@@ -439,6 +454,7 @@
   function reset(state) {
     rows = Array.prototype.slice.call(modal.querySelectorAll('.g-row--slot'));
     settled = {};
+    hideConfirm();
     if (state) {
       Object.keys(state.settled).forEach(function (id) {
         if (rows.some(function (row) { return slotOf(row) === id; })) {
@@ -486,7 +502,7 @@
 
   function close() {
     hideChooser();
-    confirmLayer.hidden = true;
+    hideConfirm();
     if (leaveLayer) leaveLayer.hidden = true;
     function restoreFocus() {
       if (opener && document.contains(opener)) opener.focus();
@@ -510,19 +526,25 @@
      and Discard clears the record before closing. */
   function attemptClose() {
     hideChooser();
-    if (confirmLayer) confirmLayer.hidden = true;
+    hideConfirm();
     if (dirty() && leaveLayer) { leaveLayer.hidden = false; return; }
     close();
   }
 
   /* ---------- a slot's kind form: fetched, validated, never saved ------------------ */
+  /* Edit reopens the form with the values the slot was settled with: settled[]
+     holds the validate echo (and a restored draft holds the same), so the row's
+     own choice is what the form opens filled with. A slot never settled has no
+     state here and opens blank. */
   function openKindForm(row) {
     if (!window.gkpsEntry || !window.gkpsEntry.openSlotForm) return;
     var validate = (editorModal.dataset.entryValidateUrl || '/editor/entry/validate/');
     pendingSlot = slotOf(row);
+    var state = settled[slotOf(row)];
     window.gkpsEntry.openSlotForm(row.dataset.slotKind,
                                   modal.dataset.generateTatib || '',
-                                  slotOf(row), validate);
+                                  slotOf(row), validate,
+                                  state ? state.data : null);
   }
 
   document.addEventListener('editor:saved', function (event) {
@@ -667,8 +689,13 @@
     if (!live || !live.open) return;
     /* A dialog above this one owns Escape: the entry editor (or a preview) opened on
        top of the generate modal is the topmost modal, so this one must not swallow
-       the key. */
-    if (document.querySelectorAll('dialog[open]').length > 1) return;
+       the key. A dialog mid-close animation is still `open` but no longer owns Escape
+       (ITEM-294: Escape after a slot save landed during the editor's close animation). */
+    var openDialogs = [].slice.call(document.querySelectorAll('dialog[open]'));
+    var otherOpen = openDialogs.filter(function (d) {
+      return d !== live && !d.classList.contains('closing');
+    });
+    if (otherOpen.length > 0) return;
     event.preventDefault();
     onEscape();
   }, true);
@@ -678,7 +705,7 @@
      the backdrop so every route is the same. */
   function onEscape() {
     if (openChooser) { hideChooser(); return; }
-    if (!confirmLayer.hidden) { confirmLayer.hidden = true; return; }
+    if (!confirmLayer.hidden) { hideConfirm(); return; }
     if (leaveLayer && !leaveLayer.hidden) { leaveLayer.hidden = true; return; }
     attemptClose();
   }
@@ -701,17 +728,16 @@
     }).then(function (response) {
       return response.json().then(function (data) { return { ok: response.ok, data: data }; });
     }).then(function (result) {
-      button.disabled = false;
       if (!result.ok) {
         status.textContent = (result.data && result.data.error) || 'The service could not be created.';
-        confirmLayer.hidden = true;
+        hideConfirm();
         return;
       }
       clearSaved();
       window.location.href = result.data.url;
     }).catch(function () {
-      button.disabled = false;
       status.textContent = 'The service could not be created.';
+      /* The accept stays disabled until this confirmation is opened again. */
     });
   }
 

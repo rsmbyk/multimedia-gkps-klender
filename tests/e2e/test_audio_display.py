@@ -12,7 +12,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -329,7 +330,6 @@ class AudioDisplayE2ETests(StaticLiveServerTestCase):
         self.assertEqual(control.evaluate('(el) => getComputedStyle(el, "::before").borderLeftWidth'), '12px')
         control.click()
         expect(control).to_have_attribute('data-playing', 'true')
-        page.wait_for_timeout(3700)
         expect(box).to_have_class('screen__audio-box is-idle')
         expect(control).to_have_css('opacity', '0')
         self.assertEqual(control.evaluate('(el) => getComputedStyle(el).pointerEvents'), 'none')
@@ -373,7 +373,6 @@ class AudioDisplayE2ETests(StaticLiveServerTestCase):
         self.assertNotIn('recording.wav', projector.locator('.screen.is-active').inner_text())
         projector.keyboard.press('Space')
         expect(projector.locator('.screen.is-active .screen__audio-play')).to_have_attribute('data-playing', 'true')
-        projector.wait_for_timeout(3700)
         expect(projector.locator('.screen.is-active .screen__audio-box')).to_have_class('screen__audio-box is-idle')
         projector.keyboard.press('Space')
         expect(projector.locator('.screen.is-active .screen__audio-box')).not_to_have_class('screen__audio-box is-idle')
@@ -381,7 +380,7 @@ class AudioDisplayE2ETests(StaticLiveServerTestCase):
         expect(projector.locator('.screen.is-active .screen__audio-play')).to_have_attribute('data-playing', 'true')
         projector.evaluate("""() => {
           const channel = new BroadcastChannel('gkps-service-display');
-          channel.postMessage({type: 'stop'});
+          channel.postMessage({type: 'hide'});
           channel.close();
         }""")
         expect(projector.locator('body')).to_have_attribute('data-showing', 'false')

@@ -15,7 +15,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright, wait_for_animations
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -59,8 +60,13 @@ class EditorE2ETests(StaticLiveServerTestCase):
             self._playwright.stop()
             self._playwright = None
 
-    def _page(self, url):
-        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+    def _page(self, url, width=1440, height=900):
+        context = self.browser.new_context(viewport={'width': width, 'height': height},
+                                           color_scheme='light')
+        # Pin the light theme: the daynight default (spec 267) resolves by sun
+        # position, which would otherwise make colour assertions clock-dependent.
+        context.add_init_script("localStorage.setItem('gkps-theme', 'light')")
+        page = context.new_page()
         page.goto(self.live_server_url + url)
         page.wait_for_load_state('networkidle')
         return page
@@ -334,7 +340,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
         self.assertEqual(rails, [], 'a rail label was left up')
         self._close_browser()
 
-    def test_tatib_date_picker_selects_clears_and_supports_keyboard(self):
+    def test_tatib_date_picker_selects_and_supports_keyboard(self):
         page = self._page(reverse('web-tatib'))
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
@@ -378,14 +384,17 @@ class EditorE2ETests(StaticLiveServerTestCase):
         page.keyboard.press('Escape')
         expect(calendar).to_be_hidden()
         expect(trigger).to_be_focused()
-        date_picker.locator('[data-date-picker-clear]').click()
-        expect(date_value).to_have_value('')
+        # Spec 167 R34: a Normal service always carries a date, so the modal
+        # offers no control that empties it.
+        expect(date_picker.locator('[data-date-picker-clear]')).to_have_count(0)
+        expect(date_value).to_have_value(target.isoformat())
 
     def test_new_tatib_date_picker_defaults_to_the_upcoming_sunday_popover(self):
         page = self._page(reverse('web-tatib'))
         page.clock.install(time=datetime(2026, 10, 7, 12, tzinfo=timezone.utc))
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
+        wait_for_animations(page.locator('dialog[open]'))
 
         date_value = page.locator('[name="date"]')
         trigger = page.locator('[data-date-picker-trigger]')
@@ -412,13 +421,18 @@ class EditorE2ETests(StaticLiveServerTestCase):
     def test_date_picker_cells_are_square_across_widths_and_month_lengths(self):
         for width, height in ((1440, 900), (390, 844), (320, 500), (1440, 360)):
             with self.subTest(viewport=(width, height)):
-                page = self._page(reverse('web-index'))
-                page.set_viewport_size({'width': width, 'height': height})
-                page.reload(wait_until='networkidle')
+                # At phone widths the rail sits behind the toolbar menu (spec 296);
+                # direct-loading the Tata Ibadah list reaches the same New modal.
+                page = self._page(reverse('web-tatib'), width=width, height=height)
                 page.clock.install(time=datetime(2027, 2, 7, 12, tzinfo=timezone.utc))
-                page.click('.rail__btn[aria-label="Tata Ibadah"]')
+                if width <= 720:
+                    # A phone boots into the page, not a drawer (spec 138): open
+                    # the menu, pick the active Tata Ibadah list, then New.
+                    page.click('#drawerControl')
+                    page.click('.rail__menu .rail__btn[data-panel="tatib"]')
                 page.click('#panelAdd')
                 page.wait_for_selector('dialog[open]')
+                wait_for_animations(page.locator('dialog[open]'))
                 picker = page.locator('[data-date-picker]')
                 closed_height = picker.bounding_box()['height']
                 page.locator('[data-date-picker-trigger]').click()
@@ -645,13 +659,13 @@ class EditorE2ETests(StaticLiveServerTestCase):
         iso_date = selected.isoformat()
         page.locator(f'[data-date="{iso_date}"]').click()
         page.fill('[name="name"]', 'Date picker service')
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         page.wait_for_function("!document.querySelector('dialog[open]')")
         self._close_browser()
         service = tatib.TataIbadah.objects.get(name='Date picker service')
         self.assertEqual(service.date, selected)
 
-    def test_tatib_date_picker_loads_saved_date_and_clears_on_edit(self):
+    def test_tatib_date_picker_loads_saved_date_and_keeps_it_on_edit(self):
         page = self._page(reverse('web-tatib'))
         row = page.locator(f'li:has(.book[data-name="{self.service.pk}"])')
         row.hover()
@@ -666,15 +680,23 @@ class EditorE2ETests(StaticLiveServerTestCase):
         expect(page.locator(f'[data-date="{saved_date}"]')).to_have_attribute(
             'aria-selected', 'true')
         expect(page.locator('[data-date-picker-month]')).to_contain_text('Agustus 2026')
-        page.locator('[data-date-picker-clear]').click()
-        expect(page.locator('[name="date"]')).to_have_value('')
+        # Spec 167 R34: the edit modal names the type and offers no control that
+        # empties a Normal service's date.
+        expect(page.locator('[data-tatib-kind]')).to_have_count(0)
+        expect(page.locator('[data-date-picker-clear]')).to_have_count(0)
+        page.keyboard.press('Escape')
         expect(calendar).to_be_hidden()
+        # A forced clear is refused and the stored date is kept.
+        page.locator('[name="date"]').evaluate("el => { el.value = ''; }")
         page.fill('[name="name"]', 'Recurring service')
-        page.locator('.editor__save').click()
-        page.wait_for_function("!document.querySelector('dialog[open]')")
+        page.click('#editorContent form .editor__save')
+        expect(page.locator('dialog[open]')).to_be_visible()
+        expect(page.locator('#editorContent .editor__error')).to_contain_text(
+            'A normal Tata Ibadah needs a date.')
         self._close_browser()
         self.service.refresh_from_db()
-        self.assertIsNone(self.service.date)
+        self.assertEqual(self.service.date, date(2026, 8, 23))
+        self.assertEqual(self.service.name, 'Ibadah Minggu III')
 
     def test_tatib_date_picker_survives_validation_rerender(self):
         page = self._page(reverse('web-tatib'))
@@ -687,7 +709,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
         calendar.locator('[data-date-today]').click()
         page.locator('[name="name"]').evaluate("el => el.removeAttribute('maxlength')")
         page.locator('[name="name"]').fill('x' * 65)
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         expect(page.locator('dialog[open]')).to_be_visible()
         expect(page.locator('.editor__error')).to_be_visible()
         expect(page.locator('[name="name"]')).to_have_value('x' * 65)
@@ -964,7 +986,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
         expect(book_edit).to_have_css('opacity', '1')
         book_edit.click()
         page.wait_for_selector('dialog[open]')
-        page.locator('.editor__cancel').click()
+        page.locator('#editorContent form .editor__cancel').click()
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(book_edit).to_have_css('opacity', '0')
         self.assertEqual(book_edit.evaluate('el => getComputedStyle(el).pointerEvents'), 'none')
@@ -978,7 +1000,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
         song_row.hover()
         song_edit.click()
         page.wait_for_selector('dialog[open]')
-        page.locator('.editor__cancel').click()
+        page.locator('#editorContent form .editor__cancel').click()
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(song_edit).to_have_css('opacity', '0')
 
@@ -988,7 +1010,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
         tatib_row.hover()
         tatib_edit.click()
         page.wait_for_selector('dialog[open]')
-        page.locator('.editor__cancel').click()
+        page.locator('#editorContent form .editor__cancel').click()
         page.wait_for_function("!document.querySelector('dialog[open]')")
         expect(tatib_edit).to_have_css('opacity', '0')
 
@@ -1059,7 +1081,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
             page.wait_for_selector('dialog[open]')
             page.mouse.move(1400, 850)
             if key == 'Enter':
-                page.locator('.editor__cancel').focus()
+                page.locator('#editorContent form .editor__cancel').focus()
             page.keyboard.press(key)
             page.wait_for_function("!document.querySelector('dialog[open]')")
             expect(link).to_be_focused()
@@ -1097,7 +1119,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
             page.wait_for_selector('dialog[open]')
             page.mouse.move(1400, 850)
             if close_key == 'Enter':
-                page.locator('.editor__cancel').focus()
+                page.locator('#editorContent form .editor__cancel').focus()
             page.keyboard.press(close_key)
             page.wait_for_function("!document.querySelector('dialog[open]')")
             expect(link).to_be_focused()
@@ -1147,7 +1169,6 @@ class EditorE2ETests(StaticLiveServerTestCase):
         page.click('#songAdd')
         page.wait_for_selector('dialog[open]')
         self._save(page, title='Lagu Kedua')
-        page.wait_for_timeout(800)
         expect(page.locator('dialog[open]')).to_have_count(0)
         row = page.locator('#chList .songrow').filter(has_text='Lagu Kedua').first
         created_id = (row.get_attribute('href') or '').rstrip('/').split('/')[-1]

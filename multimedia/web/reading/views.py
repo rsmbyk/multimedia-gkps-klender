@@ -33,13 +33,18 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 
+from multimedia.app_settings import activity as activity_log
+from multimedia.app_settings.auth import get_owner_session
+from multimedia.app_settings.models import ActivityAction, ActivityObjectType
 from multimedia.bible import models as bible_models
 from multimedia.songs import models as song_models
 from multimedia.tatib import models as tatib_models
 from multimedia import media_handoff
-from multimedia.tatib.screen_breaks import eligible_boundaries, single_screen_boundaries, valid_breaks
+from multimedia.tatib.screen_breaks import (eligible_boundaries, line_shape,
+                                           single_screen_boundaries, valid_breaks)
 from multimedia.web.reading import date_buckets
 from multimedia.web.reading import editors
 from multimedia.web.reading import entries as entry_forms
@@ -140,32 +145,55 @@ def _empty_stage_context(empty):
 
 # ---------- freshness polls (spec 258) ----------
 
+def _freshness_json(payload, status=200):
+    response = JsonResponse(payload, status=status)
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+def _parse_pk(raw):
+    text = '' if raw is None else str(raw).strip()
+    if not (text.isascii() and text.isdigit()):
+        return None
+    value = int(text)
+    _, maximum = connection.ops.integer_field_range('AutoField')
+    if maximum is None:
+        maximum = 2 ** 31 - 1
+    return value if 1 <= value <= maximum else None
+
+
 def freshness_page(request):
-    """The current version of the service or song an open page is showing."""
+    """The current version of the service, template, or song an open page is showing."""
     kind = request.GET.get('kind')
-    pk = request.GET.get('id')
-    if kind == 'service':
-        row = tatib_models.TataIbadah.objects.filter(
-            pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.SERVICE).first()
-    elif kind == 'song':
-        row = song_models.Song.objects.active().filter(pk=pk, book__is_deleted=False).first()
-    else:
-        row = None
+    pk = _parse_pk(request.GET.get('id'))
+    row = None
+    if pk is not None:
+        if kind == 'service':
+            row = tatib_models.TataIbadah.objects.filter(
+                pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.SERVICE).first()
+        elif kind == 'template':
+            row = tatib_models.TataIbadah.objects.filter(
+                pk=pk, is_active=True, kind=tatib_models.TataIbadahKind.TEMPLATE).first()
+        elif kind == 'song':
+            row = song_models.Song.objects.active().filter(pk=pk, book__is_deleted=False).first()
     if row is None:
-        raise Http404('Unknown freshness target.')
-    return JsonResponse({'version': row.version})
+        return _freshness_json({'error': 'Unknown freshness target.'}, status=404)
+    return _freshness_json({'version': row.version})
 
 
 def freshness_songbooks(request):
     rows = song_models.Book.objects.active().order_by('-is_hymn_book', 'name')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 def freshness_songs(request):
-    book = get_object_or_404(song_models.Book.objects.active(), pk=request.GET.get('book'))
+    pk = _parse_pk(request.GET.get('book'))
+    book = song_models.Book.objects.active().filter(pk=pk).first() if pk is not None else None
+    if book is None:
+        return _freshness_json({'error': 'Unknown songbook.'}, status=404)
     rows = song_models.Song.objects.active().filter(book=book).order_by(
         'number', 'sub_number', 'title')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 def freshness_services(request):
@@ -173,7 +201,7 @@ def freshness_services(request):
     kind = (tatib_models.TataIbadahKind.TEMPLATE if mode == 'template'
             else tatib_models.TataIbadahKind.SERVICE)
     rows = tatib_models.TataIbadah.objects.filter(is_active=True, kind=kind).order_by('pk')
-    return JsonResponse({'fingerprint': freshness.list_fingerprint(rows)})
+    return _freshness_json({'fingerprint': freshness.list_fingerprint(rows)})
 
 
 # ---------- sidebar editors (spec 005) ----------
@@ -218,11 +246,27 @@ def _editor_fragment_context(kind, form, pk, target=None):
         referenced = bool(version_guard.referencing_service_count(target))
         ctx['verse_referenced'] = referenced
         ctx['named_service_count'] = version_guard.referencing_service_count(target)
+        # Spec 303: a hymn verse opened by the owner is lyric-only -- the
+        # template hides its delete control (the server refuses it anyway).
+        hymn_song = getattr(target, 'song', None)
+        ctx['lyric_only'] = bool(
+            hymn_song is not None and hymn_song.book.is_hymn_book)
     return ctx
 
 
+def _editor_gate(request, kind, pk):
+    """True when the sidebar editors may serve this request. Spec 303 adds
+    one narrow alternative: a valid /settings/ owner session may open (and
+    save) an existing verse's editor even when editors are login-gated --
+    `build_form` still decides hymn eligibility per target."""
+    if editors.editors_allowed(request):
+        return True
+    return bool(kind == 'verse' and pk
+                and get_owner_session(request) is not None)
+
+
 def editor_form(request, kind, pk=None):
-    if not editors.editors_allowed(request):
+    if not _editor_gate(request, kind, pk):
         return HttpResponseForbidden('Editing is restricted.')
     form, target = editors.build_form(kind, request, pk)
     if form is None:
@@ -231,8 +275,23 @@ def editor_form(request, kind, pk=None):
                   _editor_fragment_context(kind, form, pk, target))
 
 
+_EDITOR_ACTIVITY_TYPES = {
+    'songbook': (ActivityObjectType.SONGBOOK, activity_log.label_songbook),
+    'song': (ActivityObjectType.SONG, activity_log.label_song),
+    'verse': (ActivityObjectType.SONG_VERSE, activity_log.label_song_verse),
+    'tatib': (ActivityObjectType.SERVICE, activity_log.label_service),
+    'template': (ActivityObjectType.SERVICE, activity_log.label_service),
+}
+
+
+def _entry_activity_meta(entry):
+    if entry.parent_id is not None:
+        return ActivityObjectType.CHOICE_OPTION, activity_log.label_choice_option(entry)
+    return ActivityObjectType.SERVICE_ENTRY, activity_log.label_service_entry(entry)
+
+
 def editor_save(request, kind, pk=None):
-    if not editors.editors_allowed(request):
+    if not _editor_gate(request, kind, pk):
         return HttpResponseForbidden('Editing is restricted.')
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
@@ -255,6 +314,15 @@ def editor_save(request, kind, pk=None):
             saved = editors.save_form(kind, form, target)
             if changed and kind == 'song':
                 version_guard.bump_referencing_services(saved)
+            if changed and kind in _EDITOR_ACTIVITY_TYPES:
+                obj_type, label_fn = _EDITOR_ACTIVITY_TYPES[kind]
+                activity_log.log_activity(
+                    request,
+                    object_type=obj_type,
+                    action=ActivityAction.CREATE if pk is None else ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=label_fn(saved),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     data = {'ok': True, 'id': saved.pk, 'kind': kind, 'created': pk is None}
@@ -343,11 +411,21 @@ def editor_delete(request, kind, pk):
                         'error': 'delete unavailable',
                         'message': f'Used in {count} Tata Ibadah — delete unavailable',
                         'count': count}, status=400)
+            obj_type, label_fn = _EDITOR_ACTIVITY_TYPES[kind]
+            record_pk = record.pk
+            record_label = label_fn(record)
             if kind in ('tatib', 'template'):
                 record.is_active = False
                 record.save(update_fields=['is_active'])
             else:
                 record.delete()
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.DELETE,
+                object_id=record_pk,
+                object_label=record_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': record.pk, 'kind': kind})
@@ -401,6 +479,13 @@ def old_item_save(request, pk):
             saved = form.save()
             if changed:
                 version_guard.bump_service(parent)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SERVICE_ENTRY,
+                    action=ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=activity_log.label_legacy_item(saved),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'old-item'})
@@ -420,9 +505,18 @@ def old_item_delete(request, pk):
             parent = version_guard.locked(
                 tatib_models.TataIbadah, service.pk,
                 version_guard.expected(request, 'expected_parent_version'))
+            item_pk = current.pk
+            item_label = activity_log.label_legacy_item(current)
             current.delete()
             _compact_service_order(service)
             version_guard.bump_service(parent)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE_ENTRY,
+                action=ActivityAction.DELETE,
+                object_id=item_pk,
+                object_label=item_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
@@ -525,11 +619,43 @@ def _locked_slot_title(request, tatib, kind):
     `entry`. Either way the slot must be a fill-in on this same Tata Ibadah — an option's
     Add form and an ordinary Add never match, so their titles stay editable.
     """
-    raw = request.GET.get('slot') or request.GET.get('entry') or request.POST.get('entry')
+    raw = (request.GET.get('slot') or request.GET.get('entry')
+           or request.POST.get('slot') or request.POST.get('entry'))
     if not raw or kind not in ('text', 'media'):
         return None
     return (tatib_models.ServiceEntry.objects
             .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN).first())
+
+
+def _settled_slot_form(request, tatib, kind, form):
+    """A settled fill-in reopened for editing: its kind's form bound to the values
+    it was settled with, so Edit shows what Set chose instead of a blank New form.
+
+    The values travel as `initial__<field>` pairs (the generate dialog holds them;
+    nothing about a slot is stored server-side) and are only honoured when `slot`
+    names a fill-in on this same Tata Ibadah — any other form, an ordinary Add or
+    an option's own, opens blank exactly as it did. Returns the form and the slot
+    it bound (or None), so the caller can head the fragment as an Edit.
+    """
+    if kind not in entry_forms.KINDS or kind in ('fill_in', 'choice'):
+        return form, None
+    initial = QueryDict(mutable=True)
+    for source in (request.GET, request.POST):
+        for key in source:
+            if key.startswith('initial__') and key != 'initial__':
+                initial.setlist(key[len('initial__'):], source.getlist(key))
+    if not initial:
+        return form, None
+    raw = request.GET.get('slot') or request.POST.get('slot')
+    slot = (tatib_models.ServiceEntry.objects
+            .filter(pk=raw, tatib=tatib, kind=tatib_models.ServiceEntryKind.FILL_IN)
+            .first() if raw else None)
+    if slot is None:
+        return form, None
+    if 'kind' not in initial:
+        initial.setlist('kind', [str(entry_forms.KINDS[kind])])
+    bound = entry_forms.build_entry_form(kind, data=initial, tatib=tatib)
+    return (bound, slot) if bound is not None else (form, None)
 
 
 def entry_form(request, kind=None, pk=None):
@@ -554,6 +680,9 @@ def entry_form(request, kind=None, pk=None):
             form = entry_forms.build_entry_form(kind, tatib=tatib)
     if form is None:
         raise Http404('Unknown kind.')
+    settled_slot = None
+    if pk is None and parent is None:
+        form, settled_slot = _settled_slot_form(request, tatib, kind, form)
     if pk is None and kind in ('fill_in', 'choice'):
         return render(request, 'reading/_slot_form.html', {
             'form': form, 'kind': kind, 'tatib': tatib,
@@ -568,7 +697,10 @@ def entry_form(request, kind=None, pk=None):
         form.initial['title'] = locked_slot.title
     return render(request, 'reading/_entry_form.html', {
         'form': form, 'kind': kind, 'entry': None if pk is None else entry,
-        'title': entry_forms.entry_title(kind, None if pk is None else entry),
+        # A settled slot reopened for editing reads as an Edit (spec 280), like the
+        # row's own button; a first Set keeps the New form's heading.
+        'title': entry_forms.entry_title(
+            kind, entry if pk is not None else settled_slot),
         'tatib': tatib, 'books': books, 'book_edition': book_edition,
         'song': getattr(form, 'song', None),
         'song_label': _entry_song_option_label(getattr(form, 'song', None)),
@@ -582,6 +714,27 @@ def entry_form(request, kind=None, pk=None):
     })
 
 
+def _register_media(payload):
+    """Validate identity metadata and store it (spec 285: one path for register and begin).
+
+    Returns ``(identity, None)`` or ``(None, error response)``."""
+    try:
+        media = tatib_models.MediaIdentity(
+            sha256=payload['sha256'], byte_count=payload['size'],
+            family=payload['family'], display_filename=payload['name'])
+        media.clean_fields()
+        media.clean()
+    except (ValueError, TypeError, KeyError, tatib_models.ValidationError):
+        return None, JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+    existing, created = tatib_models.MediaIdentity.objects.get_or_create(
+        sha256=media.sha256,
+        defaults={'byte_count': media.byte_count, 'family': media.family,
+                  'display_filename': media.display_filename})
+    if not created and (existing.byte_count != media.byte_count or existing.family != media.family):
+        return None, JsonResponse({'error': 'Fingerprint metadata conflicts.'}, status=409)
+    return existing, None
+
+
 def media_register(request):
     """Register verified companion metadata; no file bytes cross this endpoint."""
     if not editors.editors_allowed(request):
@@ -590,20 +743,12 @@ def media_register(request):
         return HttpResponseNotAllowed(['POST'])
     try:
         payload = json.loads(request.body)
-        media = tatib_models.MediaIdentity(
-            sha256=payload['sha256'], byte_count=payload['size'],
-            family=payload['family'], display_filename=payload['name'])
-        media.clean_fields()
-        media.clean()
-    except (ValueError, TypeError, KeyError, tatib_models.ValidationError):
+    except ValueError:
         return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
-    existing, created = tatib_models.MediaIdentity.objects.get_or_create(
-        sha256=media.sha256,
-        defaults={'byte_count': media.byte_count, 'family': media.family,
-                  'display_filename': media.display_filename})
-    if not created and (existing.byte_count != media.byte_count or existing.family != media.family):
-        return JsonResponse({'error': 'Fingerprint metadata conflicts.'}, status=409)
-    return JsonResponse({'sha256': existing.sha256, 'filename': media.display_filename,
+    existing, error = _register_media(payload)
+    if error is not None:
+        return error
+    return JsonResponse({'sha256': existing.sha256, 'filename': existing.display_filename,
                          'family': existing.family, 'size': existing.byte_count})
 
 
@@ -674,27 +819,41 @@ def media_manifest(request):
 
 
 def media_share(request, sha, operation):
+    """Begin a share (spec 285: register from supplied metadata; refusals are JSON)."""
     if request.method != 'POST':
-        return HttpResponseNotAllowed(['POST'])
+        return JsonResponse({'error': 'Method not allowed.'}, status=405)
     if not editors.editors_allowed(request):
-        return HttpResponseForbidden('Editing is restricted.')
-    media = get_object_or_404(tatib_models.MediaIdentity, pk=sha)
+        return JsonResponse({'error': 'Editing is restricted.'}, status=403)
+    if operation != 'begin':
+        return JsonResponse({'error': 'Unknown operation.'}, status=404)
+    media = tatib_models.MediaIdentity.objects.filter(pk=sha).first()
+    if request.content_type == 'application/json' and request.body.strip():
+        try:
+            payload = json.loads(request.body)
+        except ValueError:
+            return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+        if not isinstance(payload, dict):
+            return JsonResponse({'error': 'Invalid media metadata.'}, status=400)
+        payload['sha256'] = sha
+        media, error = _register_media(payload)
+        if error is not None:
+            return error
+    elif media is None:
+        return JsonResponse({'error': 'This file is not registered on the server.'}, status=404)
     try:
-        if operation == 'begin':
-            result = media_handoff.begin_share(media)
-            if len(result) == 2:
-                url, share = result
-            else:
-                url, share, token = result
-            if url is None:
-                return JsonResponse({'online': True, 'expires_at': share.expires_at.isoformat()})
-            return JsonResponse({'url': url, 'sha256': sha, 'size': media.byte_count,
-                                 'complete_url': request.build_absolute_uri(reverse(
-                                     'web-media-complete', args=[sha])),
-                                 'completion_token': token})
+        result = media_handoff.begin_share(media)
+        if len(result) == 2:
+            url, share = result
+        else:
+            url, share, token = result
+        if url is None:
+            return JsonResponse({'online': True, 'expires_at': share.expires_at.isoformat()})
+        return JsonResponse({'url': url, 'sha256': sha, 'size': media.byte_count,
+                             'complete_url': request.build_absolute_uri(reverse(
+                                 'web-media-complete', args=[sha])),
+                             'completion_token': token})
     except media_handoff.CloudUnavailable as exc:
         return JsonResponse({'error': str(exc)}, status=503)
-    raise Http404('Unknown operation.')
 
 
 @csrf_exempt
@@ -825,6 +984,14 @@ def entry_save(request, pk=None):
                 saved = form.save()
             if changed:
                 version_guard.bump_service(form.tatib)
+                obj_type, obj_label = _entry_activity_meta(saved)
+                activity_log.log_activity(
+                    request,
+                    object_type=obj_type,
+                    action=ActivityAction.CREATE if entry is None else ActivityAction.EDIT,
+                    object_id=saved.pk,
+                    object_label=obj_label,
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'entry'})
@@ -874,6 +1041,14 @@ def entry_screen_breaks(request, pk):
                                   'screen_breaks_reset', 'version'])
         if changed:
             version_guard.bump_service(entry.tatib)
+            obj_type, obj_label = _entry_activity_meta(entry)
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.EDIT,
+                object_id=entry.pk,
+                object_label=obj_label,
+            )
         return JsonResponse({'ok': True, 'breaks': breaks, 'default_screen_mode': mode,
                              'screen_state_signature': _screen_state_signature(entry)})
 
@@ -891,9 +1066,18 @@ def entry_delete(request, pk):
             parent = version_guard.locked(
                 tatib_models.TataIbadah, service.pk,
                 version_guard.expected(request, 'expected_parent_version'))
+            entry_pk = current.pk
+            obj_type, obj_label = _entry_activity_meta(current)
             current.delete()
             _compact_service_order(service)
             version_guard.bump_service(parent)
+            activity_log.log_activity(
+                request,
+                object_type=obj_type,
+                action=ActivityAction.DELETE,
+                object_id=entry_pk,
+                object_label=obj_label,
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'ok': True})
@@ -1106,6 +1290,13 @@ def tatib_generate(request, service_id):
                         entry.save()
                     continue
                 _copy_entry(row, service, order)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE,
+                action=ActivityAction.CREATE,
+                object_id=service.pk,
+                object_label=activity_log.label_service(service),
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     except _GenerateError as exc:
@@ -1190,6 +1381,13 @@ def tatib_copy_as_template(request, service_id):
                             child.save(update_fields=['parent'])
                     continue
                 _copy_entry(row, copy, order)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE,
+                action=ActivityAction.CREATE,
+                object_id=copy.pk,
+                object_label=activity_log.label_service(copy),
+            )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({'id': copy.pk,
@@ -1253,16 +1451,24 @@ def entry_reorder(request):
                 entry.order_number = position
             if order:
                 tatib_models.ServiceEntry.objects.bulk_update(order, ['order_number'])
-            if before != [entry.pk for entry in current_entries]:
+            if before != [entry.pk for entry in order]:
                 for entry in moved:
                     version_guard.bump(entry)
                 version_guard.bump_service(locked_service)
+                activity_log.log_activity(
+                    request,
+                    object_type=ActivityObjectType.SERVICE,
+                    action=ActivityAction.EDIT,
+                    object_id=locked_service.pk,
+                    object_label=activity_log.label_service(locked_service),
+                )
     except version_guard.VersionConflict as exc:
         return version_guard.conflict_response(exc)
     return JsonResponse({
         'ok': True,
         'entries': [{'entry': entry.pk, 'order_number': entry.order_number}
                     for entry in order],
+        'version': locked_service.version,
     })
 
 
@@ -1519,26 +1725,42 @@ def _text_signature(text):
 
 
 def _screen_state_signature(entry):
-    state = json.dumps([entry.default_screen_mode, entry.screen_breaks], separators=(',', ':'))
-    return hashlib.sha256(state.encode('utf-8')).hexdigest()
+    return _screen_state_signature_parts(entry.default_screen_mode, entry.screen_breaks)
 
 
-def _text_preview(entry):
-    raw = (entry.text or '').split('\n')
-    multi_boundaries = eligible_boundaries(entry.text)
-    single_boundaries = single_screen_boundaries(entry.text)
-    paragraphs = _paragraphs(entry.text)
-    return {'kind': 'editable_text', 'title': entry.title,
+def _text_preview_values(title, text, breaks, default_screen_mode, reset_notice=False):
+    """The editable-text payload for one text state, without a save URL."""
+    raw = (text or '').split('\n')
+    multi_boundaries = eligible_boundaries(text)
+    single_boundaries = single_screen_boundaries(text)
+    paragraphs = _paragraphs(text)
+    return {'kind': 'editable_text', 'title': title,
             'lines': [dict(para, index=index, present=bool(raw[index - 1].strip()),
                            can_break_after=index in single_boundaries,
                            multi_boundary=index in multi_boundaries)
                       for index, para in enumerate(paragraphs, 1)],
-            'breaks_json': json.dumps(entry.screen_breaks),
-            'default_screen_mode': entry.default_screen_mode,
-            'screen_state_signature': _screen_state_signature(entry),
-            'signature': _text_signature(entry.text),
-            'save_url': reverse('web-entry-screen-breaks', args=[entry.pk]),
-            'reset_notice': entry.screen_breaks_reset}
+            'breaks_json': json.dumps(breaks),
+            'default_screen_mode': default_screen_mode,
+            'single_screen_paragraphs': bool(default_screen_mode == 'single_screen'
+                                            and any(not line.strip()
+                                                    for line in (text or '').split('\n'))),
+            'screen_state_signature': _screen_state_signature_parts(default_screen_mode, breaks),
+            'signature': _text_signature(text),
+            'save_url': '',
+            'reset_notice': reset_notice}
+
+
+def _screen_state_signature_parts(default_screen_mode, breaks):
+    state = json.dumps([default_screen_mode, breaks], separators=(',', ':'))
+    return hashlib.sha256(state.encode('utf-8')).hexdigest()
+
+
+def _text_preview(entry):
+    preview = _text_preview_values(entry.title, entry.text, entry.screen_breaks,
+                                  entry.default_screen_mode,
+                                  reset_notice=entry.screen_breaks_reset)
+    preview['save_url'] = reverse('web-entry-screen-breaks', args=[entry.pk])
+    return preview
 
 
 PANE_TEXT_LINES = 3
@@ -1587,6 +1809,85 @@ def _entry_preview(entry, kind_key):
     return {'kind': 'song', 'heading': heading,
             'verses': [{'number': verse.number, 'lines': (verse.lyric or '').split('\n')}
                        for verse in verses]}
+
+
+def _modal_entry(kind, payload):
+    """A transient ServiceEntry carrying one form's values, for a preview only."""
+    entry_kind = {'scripture': tatib_models.ServiceEntryKind.SCRIPTURE,
+                  'song': tatib_models.ServiceEntryKind.SONG}[kind]
+    chapter = payload.get('chapter')
+    return tatib_models.ServiceEntry(
+        kind=entry_kind,
+        title=payload.get('title') or '',
+        text=payload.get('text') or '',
+        default_screen_mode=(payload.get('default_screen_mode')
+                             or tatib_models.TextScreenMode.MULTI_LINE),
+        book_translation_id=payload.get('book_translation') or None,
+        chapter=int(chapter) if chapter else None,
+        verse_start=int(payload.get('verse_start') or 0) or None,
+        verse_end=int(payload.get('verse_end') or 0) or None,
+        song_id=payload.get('song') or None,
+        verses=[int(verse) for verse in (payload.get('verses') or [])
+                if str(verse).isdigit()],
+    )
+
+
+def _preview_error(message):
+    return JsonResponse({'error': message}, status=400)
+
+
+@require_POST
+def entry_preview(request):
+    """Build the read-only preview of a service entry from its modal's current values."""
+    try:
+        payload = json.loads(request.body or 'null')
+    except (TypeError, ValueError):
+        return _preview_error('Preview request is not valid JSON.')
+    if not isinstance(payload, dict):
+        return _preview_error('Preview request is not valid JSON.')
+    kind = payload.get('kind')
+    if kind == 'text':
+        entry_id = payload.get('entry')
+        text = payload.get('text') or ''
+        mode = payload.get('default_screen_mode') or tatib_models.TextScreenMode.MULTI_LINE
+        if mode not in (tatib_models.TextScreenMode.MULTI_LINE,
+                        tatib_models.TextScreenMode.SINGLE_SCREEN):
+            mode = tatib_models.TextScreenMode.MULTI_LINE
+        breaks, reset = None, False
+        if entry_id:
+            saved = tatib_models.ServiceEntry.objects.filter(
+                pk=entry_id, kind=tatib_models.ServiceEntryKind.TEXT).first()
+            if saved:
+                mode = saved.default_screen_mode
+                if line_shape(saved.text) == line_shape(text):
+                    breaks = saved.screen_breaks
+                else:
+                    reset = bool(saved.screen_breaks)
+        preview = _text_preview_values(payload.get('title') or '', text, breaks, mode,
+                                      reset_notice=reset)
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'scripture':
+        if not (payload.get('book_translation') and payload.get('chapter')
+                and payload.get('verse_start')):
+            return _preview_error('A passage needs a book, chapter and start verse.')
+        preview = _entry_preview(_modal_entry(kind, payload), 'scripture')
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'song':
+        if not payload.get('song') or not payload.get('verses'):
+            return _preview_error('A song needs a song and at least one verse.')
+        preview = _entry_preview(_modal_entry(kind, payload), 'song')
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    if kind == 'note':
+        text = (payload.get('text') or '').strip()
+        if not text:
+            return _preview_error('A note needs its text.')
+        preview = {'kind': 'note', 'reference': text, 'paras': []}
+        return render(request, 'reading/_entry_preview_fragment.html',
+                      {'preview': preview, 'editor_enabled': False, 'preview_readonly': True})
+    return _preview_error('Unknown kind.')
 
 
 def _entry_jump(entry):
@@ -1746,6 +2047,28 @@ def _tatib_stage(service):
                         'label_lines': [row.get_kind_display()], 'titled': False,
                         'pk': row.pk, 'entry': True, 'txt': row.get_kind_display()})
             continue
+        if kind_key == 'note':
+            # Spec 292: a note never truncates on the reading stage. Its text is
+            # the cue label, and no preview control is offered for it, so the full
+            # text is both what the stage paints and what the row actions would
+            # otherwise ask for. (Spec 287 clamped it to three lines and offered
+            # a preview; 64 characters would fit, but the note is not truncated.)
+            note_text = (row.text or '').strip()
+            paras = _paragraphs(note_text)
+            text_count += 1
+            items.append({'eos': False, 'anchor': anchor, 'entry': True, 'pk': row.pk,
+                          'kind': 'note', 'kind_label': row.get_kind_display(),
+                          'title': '', 'option_of': row.parent_id,
+                          'deleted_target': False, 'subtitle': '', 'paras': paras,
+                          'clipped': False, 'note': '', 'preview': None,
+                          'preview_readonly': False, 'after_marker': anchor})
+            label_lines = _label_lines(note_text)[0] or [note_text]
+            toc.append({'eos': False, 'anchor': anchor, 'n': text_count,
+                        'label': ' '.join(label_lines), 'label_lines': label_lines,
+                        'titled': False, 'pk': row.pk, 'entry': True,
+                        'song_label': False, 'song_reference': '', 'song_title': '',
+                        'verse_line': '', 'txt': note_text, 'mark': 'note'})
+            continue
         deleted_target = row.target_deleted
         # A passage or a song shows its reference here, not its text: the words belong on the display.
         shows_text = kind_key not in ('scripture', 'song')
@@ -1787,6 +2110,14 @@ def _tatib_stage(service):
             elif clipped:
                 preview = {'kind': 'text', 'title': title, 'paras': _paragraphs(body)}
         block['preview'] = preview
+        # Choice options and a template's ordinary single-screen preview stay read-only
+        # (spec 279); on a dated service the single-screen text keeps its break editing
+        # (specs 069/070).
+        template_page = service.kind == tatib_models.TataIbadahKind.TEMPLATE
+        block['preview_readonly'] = bool(
+            row.parent_id or (template_page and kind_key == 'text'
+                              and getattr(row, 'default_screen_mode', None) == 'single_screen')
+        )
         items.append(block)
         if row.parent_id is None:
             text_count += 1
@@ -1957,6 +2288,11 @@ def _projector_data(service):
         elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
             group = [_blank_screen()]
             entry_type, label, untitled = 'break', row.title or '', False
+        elif row.kind == tatib_models.ServiceEntryKind.NOTE:
+            # Spec 287: one blank step; the text travels only as the entry
+            # label, for the projector cue and the dock — never the stage.
+            group = [_blank_screen()]
+            entry_type, label, untitled = 'note', (row.text or '').strip(), True
         elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
             # The family decides the screen's one payload key; the rest is the built-in
             # blank every other entry kind ends on (spec 058), so a picture, a recording,
@@ -2028,6 +2364,8 @@ def _projector_data(service):
             title, content = row.title or '', row.text or ''
         elif row.kind == tatib_models.ServiceEntryKind.SECTION_BREAK:
             title, content = row.title or '', ''
+        elif row.kind == tatib_models.ServiceEntryKind.NOTE:
+            title = content = (row.text or '').strip()
         elif row.kind == tatib_models.ServiceEntryKind.MEDIA:
             title, content = row.title or '', str(row.media_id or '')
         elif row.kind == tatib_models.ServiceEntryKind.SCRIPTURE:
@@ -2040,7 +2378,7 @@ def _projector_data(service):
                 .values_list('pk', 'number', 'lyric')), ensure_ascii=False)
         else:
             title, content = row.title or '', row.text or ''
-        entries.append({'key': key, 'version': version, 'title': title, 'content': content,
+        entries.append({'key': key, 'pk': row.pk, 'version': version, 'title': title, 'content': content,
                         'type': entry_type, 'label': label, 'untitled': untitled,
                         'start': start, 'end': len(screens) - 1, 'baits': baits,
                         'translation': (row.book_translation.version.abbreviation.upper()
@@ -2118,10 +2456,12 @@ def obs_dock(request):
             service.long_date = search_lib.format_date_long(service.date)
             service.is_today = service.date == today
         groups.append({'key': key, 'label': label, 'services': rows})
-    return render(request, 'reading/obs_dock.html', {
+    response = render(request, 'reading/obs_dock.html', {
         'groups': groups,
         'page_title': 'Dock — Service Entries',
     })
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 def obs_overlay(request):
@@ -2132,6 +2472,20 @@ def obs_overlay(request):
     in this slice.
     """
     return render(request, 'reading/obs_overlay.html', {'page_title': 'Overlay'})
+
+
+def obs_media(request):
+    """The OBS media source (spec 276): a listen-only browser source for media.
+
+    Like the caption overlay it carries no controls and no server data: it
+    subscribes to the browser-local display state and paints the last media
+    entry the dock pointed at, holding it across songs and text. It is placed
+    only in media scenes, so OBS scene composition decides when the
+    congregation sees it; this page never knows which scene it is in.
+    """
+    response = render(request, 'reading/obs_media.html', {'page_title': 'Media'})
+    response['Cache-Control'] = 'no-store'   # a passive OBS page must never run stale JS
+    return response
 
 
 def obs_blank(request):
@@ -2439,6 +2793,9 @@ class SearchView(TemplateView):
             'notice': '',
             'books_groups': _books_groups(),
             'result_groups': [],
+            'active_type': 'all',
+            'active_filter_label': 'All',
+            'filter_options': [],
         })
         if not has_param:
             context['page_title'] = 'Multimedia GKPS Klender'
@@ -2448,11 +2805,43 @@ class SearchView(TemplateView):
             # An empty query keeps the landing.
             context['page_title'] = 'Search — Multimedia GKPS Klender'
             return context
+        valid_types = {'all', 'bible', 'songs', 'tatib'}
+        raw_type = request.GET.get('type', 'all').strip().lower()
+        active_type = raw_type if raw_type in valid_types else 'all'
+        label_map = {'all': 'All', **dict(SEARCH_GROUP_LABELS)}
+        active_filter_label = label_map[active_type]
+        corpus_counts = {kind: len(results[kind]) for kind, _ in SEARCH_GROUP_LABELS}
+        total_all = sum(corpus_counts.values())
+        filter_options = [
+            {'kind': 'all', 'label': 'All', 'count': total_all, 'active': active_type == 'all'},
+            *[
+                {
+                    'kind': kind,
+                    'label': label,
+                    'count': corpus_counts[kind],
+                    'active': active_type == kind,
+                }
+                for kind, label in SEARCH_GROUP_LABELS
+            ],
+        ]
+        all_groups = _search_groups(results, _shown_counts(request), request.path)
+        filtered_groups = (
+            all_groups
+            if active_type == 'all'
+            else [g for g in all_groups if g['kind'] == active_type]
+        )
+        notice = results.notice
+        if active_type != 'all' and not filtered_groups and not notice:
+            notice = f'No {active_filter_label} results for “{results.canonical}”.'
+
         context['home_state'] = 'results'
         context['canonical'] = results.canonical
-        context['notice'] = results.notice
+        context['notice'] = notice
         context['page_title'] = f'Results for “{results.canonical}” — Multimedia GKPS Klender'
-        context['result_groups'] = _search_groups(results, _shown_counts(request), request.path)
+        context['result_groups'] = filtered_groups
+        context['active_type'] = active_type
+        context['active_filter_label'] = active_filter_label
+        context['filter_options'] = filter_options
         return context
 
 
@@ -2637,6 +3026,11 @@ class SongDetailView(TemplateView):
         verse_rows = list(song.verse_set.filter(is_deleted=False).order_by('number'))
         verses = [verse.lyric for verse in verse_rows]
         can_edit = (not book.is_hymn_book) and editors.editors_allowed(self.request)
+        # Spec 303: a valid /settings/ owner session in this browser adds a
+        # lyric-only pencil to a hymn song (no grip/Add -- see song.html);
+        # it does not widen ordinary editing, which keeps its own gate.
+        can_edit_hymn_lyrics = (
+            book.is_hymn_book and get_owner_session(self.request) is not None)
         # How many services name a verse of this song (delete refusal line, FR-010).
         named_count = 0
         if not book.is_hymn_book:
@@ -2657,6 +3051,7 @@ class SongDetailView(TemplateView):
             'verse_rows': verse_rows,
             'song': song,
             'can_edit_verses': can_edit,
+            'can_edit_hymn_lyrics': can_edit_hymn_lyrics,
             'named_service_count': named_count,
             'is_hymn_book': book.is_hymn_book,
             'read_kind': 'song',
@@ -2729,6 +3124,9 @@ class TatibView(TemplateView):
             'items': items,
             'has_entries': any(block.get('entry') for block in items),
             'read_kind': 'tatib' if service else '',
+            'read_page_kind': (
+                'template' if service.kind == tatib_models.TataIbadahKind.TEMPLATE else 'service'
+            ) if service else '',
             'read_page_id': service.pk if service else '',
             'read_page_version': service.version if service else '',
             'read_name': service.name if service else '',

@@ -10,7 +10,7 @@ updated: 2026-11-20
 spec:
 branch:
 pr:
-issue:
+issue: 928
 closed_at:
 closed_reason:
 bump:
@@ -30,6 +30,12 @@ selected-and-ink mix, which never equals the pure token, and the wait times out 
 product behaviour is correct (FR-011's live clause); the test's wait is pointer-position fragile.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** the rest tint is measured with the pointer moved away
+  from the live row; `[aria-current]:hover` deliberately paints the 84% mix.
+  `tests.e2e.test_obs_dock` ran 17/17 OK and the words-hidden assertion now waits for the
+  projector state instead of sampling immediately. Proposed for owner closure at slice review;
+  status left as-is per BRD-11.
 
 - Measured 2026-11-20 during spec 208: **unmodified base fails 4 of 5 alone runs** (the slice's
   JS stashed); the slice fails 3 of 5 — statistically the same. A diagnostic timeline caught the

@@ -10,7 +10,7 @@ updated: 2026-12-11
 spec:
 branch:
 pr:
-issue:
+issue: 959
 closed_at:
 closed_reason:
 bump:
@@ -30,6 +30,11 @@ rerun after the slice (34 tests, same failure). Root cause not yet diagnosed; do
 is the worktree environment without checking CI.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** `generate.js` now ignores `dialog[open].closing` when
+  deciding who owns Escape, so a closing entry editor no longer swallows the leave confirmation;
+  `test_use_template_progress` ran 18/18 OK. Proposed for owner closure at slice review; status
+  left as-is per BRD-11.
 
 - Accepted Converge gap G1 of spec 274 (see its `converge.md`); per C-SDD-BOARD an accepted
   gap becomes a new card rather than widening the finished slice.

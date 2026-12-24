@@ -10,7 +10,7 @@ updated: 2026-11-05
 spec: specs/187-keyboard-parity/spec.md
 branch: feat/187-keyboard-parity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/493
-issue:
+issue: 920
 closed_at: 2026-11-05
 closed_reason: merged into develop (PR #493)
 bump: minor

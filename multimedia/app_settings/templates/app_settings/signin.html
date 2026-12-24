@@ -1,0 +1,86 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Settings — Multimedia GKPS Klender</title>
+<link rel="shortcut icon" type="image/png" href="{% static 'assets/gkps.png' %}">
+<link rel="stylesheet" href="{% static 'styles/design/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'styles/design/components.css' %}">
+</head>
+<body class="settings-body">
+<main id="screenSignin" class="maintenance settings-auth" aria-label="Settings sign-in">
+  <div class="maintenance__card settings-auth__card">
+    <div class="settings-auth__logo-wrap">
+      <img src="{% static 'assets/gkps.png' %}" alt="" width="36" height="36">
+    </div>
+    <h1 class="settings-auth__title">Settings</h1>
+    <p class="settings-auth__lead" id="signinLead">{% if active_mode == 'password' %}Enter your username and password.{% else %}Enter the 6-digit code from your authenticator app.{% endif %}</p>
+
+    <form class="settings-auth__form" id="signinForm" method="post" action="{% url 'app-settings-signin' %}"{% if rate_limited %} data-locked="true"{% endif %} novalidate>
+      {% csrf_token %}
+      <input type="hidden" id="signinModeInput" name="mode" value="{{ active_mode }}">
+
+      <div id="signinTotpPanel"{% if active_mode == 'password' %} hidden{% endif %}>
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="totpCode">Authentication code</label>
+          <input
+            class="settings-auth__code{% if totp_invalid %} is-invalid{% endif %}"
+            id="totpCode"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="one-time-code"
+            maxlength="6"
+            placeholder="000000"
+            aria-describedby="signinError"
+            {% if rate_limited or active_mode == 'password' %}disabled{% endif %}
+          >
+        </div>
+      </div>
+
+      <div id="signinPasswordPanel"{% if active_mode != 'password' %} hidden{% endif %}>
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="signinUsername">Username</label>
+          <input
+            class="settings-auth__input{% if pw_invalid %} is-invalid{% endif %}"
+            id="signinUsername"
+            name="username"
+            type="text"
+            autocomplete="username"
+            placeholder="Username"
+            value="{{ username_value }}"
+            aria-describedby="signinError"
+            {% if rate_limited or active_mode != 'password' %}disabled{% endif %}
+          >
+        </div>
+        <div class="settings-auth__field">
+          <label class="settings-auth__label" for="signinPassword">Password</label>
+          <input
+            class="settings-auth__input{% if pw_invalid %} is-invalid{% endif %}"
+            id="signinPassword"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Password"
+            aria-describedby="signinError"
+            {% if rate_limited or active_mode != 'password' %}disabled{% endif %}
+          >
+        </div>
+      </div>
+
+      <p class="settings-auth__error" id="signinError" role="alert"{% if not error_message %} hidden{% endif %}>{{ error_message }}</p>
+      <button class="settings-auth__submit" id="signinSubmit" type="submit"{% if rate_limited %} disabled{% endif %}>{% if active_mode == 'password' %}Sign in{% else %}Verify{% endif %}</button>
+
+      <div class="settings-auth__switch-wrap">
+        <button type="button" class="settings-auth__switch" id="signinModeToggle"{% if rate_limited %} disabled{% endif %}>{% if active_mode == 'password' %}Use authenticator code instead{% else %}Sign in with password{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</main>
+<script src="{% static 'web/app-settings.js' %}" defer></script>
+</body>
+</html>

@@ -128,9 +128,11 @@ class ServiceEntryTests(TestCase):
                     media_filename='photo.png').save()
         projector = _projector_data(self.tatib)
         screens, entries = projector['screens'], projector['entries']
-        self.assertEqual(len(screens), 1)
+        # a media entry is the picture plus the built-in rest it ends on (spec 058)
+        self.assertEqual(len(screens), 2)
         self.assertFalse(screens[0]['blank'])
         self.assertEqual(screens[0]['image_sha256'], media.sha256)
+        self.assertTrue(screens[1]['blank'])
         self.assertEqual(entries[0]['type'], 'media')
 
     def test_media_edit_form_can_replace_the_file(self):
@@ -287,6 +289,33 @@ class ServiceEntryTests(TestCase):
         self.assertEqual(self.tatib.service_entries.count(), 1)
 
 
+class NoteEntryModelTests(TestCase):
+    """Spec 287: the note kind — operator text only, never resolved to words."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.tatib = tatib.TataIbadah.objects.create(name='Ibadah Catatan')
+
+    def _entry(self, **fields):
+        entry = tatib.ServiceEntry(tatib=self.tatib, order_number=1, **fields)
+        entry.full_clean()
+        return entry
+
+    def test_the_note_kind_takes_the_next_free_value(self):
+        self.assertEqual(int(tatib.ServiceEntryKind.NOTE), 7)
+
+    def test_a_note_entry_needs_its_text(self):
+        with self.assertRaises(ValidationError) as caught:
+            self._entry(kind=tatib.ServiceEntryKind.NOTE, text='   ')
+        self.assertEqual(caught.exception.message_dict['text'],
+                         ['A note entry needs its text.'])
+
+    def test_a_note_entry_resolves_to_nothing(self):
+        entry = self._entry(kind=tatib.ServiceEntryKind.NOTE,
+                            text='Display KJ 255 after the prayer')
+        self.assertEqual(entry.resolve(), ('', ''))
+
+
 class LegacyTatibApiCompatibilityTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -303,7 +332,7 @@ class LegacyTatibApiCompatibilityTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         rows = response.json()
         service = next(row for row in rows if row['id'] == self.service.pk)
-        self.assertEqual(set(service), {'id', 'name', 'date', 'is_active', 'created_at'})
+        self.assertEqual(set(service), {'id', 'name', 'date', 'is_active', 'created_at', 'kind'})
 
     def test_legacy_item_list_keeps_its_route_and_payload_fields(self):
         response = self.client.get('/api/tatib/items', {'tatib': self.service.pk})

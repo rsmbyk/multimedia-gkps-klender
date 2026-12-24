@@ -23,7 +23,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -299,7 +300,9 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         return page
 
     def _search(self, page, query):
-        field = page.get_by_label('Search Alkitab, Kidung, and Tata Ibadah')
+        # reading.js injects a same-labelled placeholder field on return navigation;
+        # target the live field by id so strict mode cannot see both.
+        field = page.locator('#searchQuery')
         field.fill(query)
         field.press('Enter')
 
@@ -513,7 +516,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
         page.clock.run_for(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
         expect(page.get_by_text('Kamu adalah garam dunia.')).to_be_visible()
 
@@ -539,7 +542,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.mouse.move(16, 16)
         page.clock.run_for(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
 
     def test_panel_scroll_restarts_sidebar_idle_timeout(self):
@@ -558,7 +561,9 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.evaluate("document.getElementById('panelBody').dispatchEvent(new Event('scroll'))")
         page.clock.fast_forward(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        # cross the 900s deadline with a second to spare: landing exactly on
+        # the expiry tick makes the flip depend on tick inclusivity/timing
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
 
     def test_panel_wheel_restarts_sidebar_idle_timeout(self):
@@ -575,7 +580,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         # and a flushed scroll in any of them would restart the interval
         page.clock.fast_forward(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
 
     def test_second_sidebar_and_stage_activity_does_not_restart_sidebar_idle_timeout(self):
@@ -593,7 +598,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         page.clock.fast_forward(869000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
 
     def test_sidebar_timeout_waits_while_filter_has_focus(self):
@@ -607,7 +612,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.evaluate('document.activeElement.blur()')
         page.clock.run_for(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
 
     def test_sidebar_for_other_section_stays_open_when_stage_is_bible(self):
@@ -666,7 +671,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         page.clock.fast_forward(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
 
     def test_dialog_defers_sidebar_idle_collapse_then_restarts(self):
@@ -705,7 +710,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#chList.is-dragging')).to_have_count(0)
         page.clock.fast_forward(899000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
-        page.clock.run_for(1000)
+        page.clock.run_for(2000)
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
 
     def test_sidebar_restore_from_stage_content(self):
@@ -824,6 +829,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         # 1440: at 1280 the pane is narrow enough that the entry's floating
         # controls sit on top of the title, so the title cannot be hovered at all.
         page = self._page(width=1440, height=900)
+        page.add_init_script("if (!localStorage.getItem('gkps-theme')) "
+                             "localStorage.setItem('gkps-theme', 'light')")
         page.emulate_media(color_scheme='light')
         page.goto(self.live_server_url + reverse(
             'web-tatib-service', args=[self.theme_service.pk]))
@@ -884,8 +891,10 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         self.assertEqual(focused['color'], 'rgb(31, 31, 29)')
         self.assertTrue(focused['focusVisible'])
 
-        # dark: the same two states with the dark ink
-        page.locator('#themeBtn').click()
+        # dark: the same two states with the dark ink. Set the palette directly
+        # instead of cycling from daynight, whose resolved theme follows the clock.
+        page.evaluate("localStorage.setItem('gkps-theme', 'dark')")
+        page.reload()
         expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
         page.mouse.move(2, 2)
         expect(links.first).to_have_css('color', 'rgb(245, 243, 238)')
@@ -930,24 +939,30 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         self.assertGreaterEqual(wide['paneWidth'], 700)
         self.assertLess(wide['linkRight'], wide['actsLeft'])
 
-        # phone: labels collapse to icons, the column narrows, the title stays clear
+        # phone: spec 296 R91 draws no floating Preview/Edit/Delete cluster and
+        # reserves no controls column, so there is no column for the title to clear.
+        # (The sheet that replaces it, and its tap target, belong to the touch suite;
+        # the underline above is the same rule at both widths.)
         page.set_viewport_size({'width': 390, 'height': 844})
-        expect(page.locator('#readBody .entry__ctrl-label').first).to_have_css(
-            'position', 'absolute')
         phone = page.evaluate("""() => {
             const item = document.querySelector('#readBody .tatib__item--acts');
             const link = item.querySelector('.entry__jump');
             const acts = item.querySelector('.entry__acts');
-            const l = link.getBoundingClientRect(), a = acts.getBoundingClientRect();
-            return {linkRight: l.right, actsLeft: a.left};
+            return {
+              actsDrawn: acts.getClientRects().length,
+              color: getComputedStyle(link).color,
+              line: getComputedStyle(link).textDecorationLine,
+            };
         }""")
-        self.assertLess(phone['linkRight'], phone['actsLeft'])
-        page.locator('#readBody .entry__jump').first.hover(position={'x': 6, 'y': 8})
-        expect(page.locator('#readBody .entry__jump').first).to_have_css(
-            'text-decoration-line', 'underline')
+        self.assertEqual(phone['actsDrawn'], 0, phone)
+        self.assertEqual(phone['color'], 'rgb(245, 243, 238)', phone)
+        self.assertEqual(phone['line'], 'none', phone)
 
     def test_sidebar_selection_tint_matches_theme_for_all_current_rows(self):
         page = self._page()
+        # spec 267's daynight default is sun-driven; pin the palette this test measures.
+        page.add_init_script("if (!localStorage.getItem('gkps-theme')) "
+                             "localStorage.setItem('gkps-theme', 'light')")
         home_url = self.live_server_url + reverse('web-index')
         expected = {
             'light': {'background': 'rgb(185, 215, 201)', 'color': 'rgb(31, 31, 29)'},
@@ -999,8 +1014,8 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         for theme in ('light', 'dark'):
             if theme == 'dark':
-                page.locator('#themeBtn').click()  # daynight -> system
-                page.locator('#themeBtn').click()  # system -> dark
+                page.evaluate("localStorage.setItem('gkps-theme', 'dark')")
+                page.reload()
                 expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
 
             open_sidebar_tile('alkitab', 'Matius', theme)
@@ -1094,11 +1109,35 @@ class ReadingE2ETests(StaticLiveServerTestCase):
                   };
                 }''')
                 self.assertLessEqual(geometry['rowHeight'], 1, geometry)
-                self.assertTrue(geometry['titleVisible'] and geometry['toggleVisible'], geometry)
                 if width > 720:
+                    self.assertTrue(geometry['titleVisible'] and geometry['toggleVisible'],
+                                    geometry)
                     self.assertEqual(geometry['paddingTop'], 40, geometry)
-                self.assertAlmostEqual(min(geometry['titleTop'], geometry['toggleTop']),
-                                       geometry['stageTop'] + geometry['paddingTop'], delta=1)
+                    self.assertAlmostEqual(min(geometry['titleTop'], geometry['toggleTop']),
+                                           geometry['stageTop'] + geometry['paddingTop'],
+                                           delta=1)
+                else:
+                    # Spec 296 R88: at <=720px the toolbar carries "<book> <chapter>"
+                    # and the code button, and the stage head repeats neither -- so the
+                    # empty row is empty there for the opposite reason.
+                    self.assertFalse(geometry['titleVisible'], geometry)
+                    self.assertFalse(geometry['toggleVisible'], geometry)
+                    self.assertEqual(geometry['stageTop'], 58, geometry)
+                    identity = page.evaluate("""() => {
+                      const btn = document.getElementById('topbarLangBtn');
+                      return {
+                        shown: !document.getElementById('topbarId').hidden,
+                        name: document.getElementById('topbarName').textContent.trim(),
+                        head: [document.getElementById('readName').textContent.trim(),
+                               document.getElementById('readNo').textContent.trim()]
+                                .filter(Boolean).join(' '),
+                        code: btn.hidden ? null : btn.textContent.trim(),
+                      };
+                    }""")
+                    self.assertTrue(identity['shown'], identity)
+                    self.assertEqual(identity['name'], identity['head'], identity)
+                    self.assertEqual(identity['name'], 'Matius 5', identity)
+                    self.assertEqual(identity['code'], 'TB', identity)
                 page.close()
 
     def test_bible_sidebar_labels_follow_edition_and_reset_on_refresh(self):
@@ -1237,8 +1276,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
             self.assertEqual(button.get_attribute('data-tip'), tip)
             self.assertEqual(button.get_attribute('aria-label'), accessible_name)
             button.hover()
-            page.wait_for_timeout(650)
-            self.assertEqual(button.get_attribute('data-tip-open'), 'true')
+            expect(button).to_have_attribute('data-tip-open', 'true')
             self.assertEqual(
                 button.evaluate("el => getComputedStyle(el, '::after').content"),
                 f'"{tip}"')
@@ -1427,6 +1465,11 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(page.get_by_text('Kamu adalah garam dunia.')).to_be_visible()
         switch = page.locator('.read__lang')
         expect(switch.locator('.read__lang-thumb')).to_have_count(1)
+        # The page's entry transitions still carry the stage's edge for ~320ms; a box
+        # measured mid-transition is fractional and cannot equal its settled twin.
+        page.wait_for_function(
+            "() => document.getAnimations().every(a => a.playState !== 'running')",
+            timeout=5000)
         geometry = switch.bounding_box()
         header = page.locator('.read__head').bounding_box()
         # stretch the travel to a known long duration so it can be paused and
@@ -1499,6 +1542,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         """The reading header's TB/SIM switch answers the pointer like the screen-mode one
         (spec 083)."""
         page = self._page()
+        page.add_init_script("localStorage.setItem('gkps-theme', 'light')")
         page.goto(self.live_server_url + reverse('web-bible-chapter', args=[self.mat.pk, 5]))
         switch = page.locator('.read__lang')
         expect(switch.locator('.read__lang-thumb')).to_have_count(1)
@@ -1507,14 +1551,22 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         resting = unselected.evaluate('el => getComputedStyle(el).backgroundColor')
         unselected.hover()
-        page.wait_for_timeout(260)             # the fill fades in over --ease
+        # the fill fades in over --ease; poll for the settled colour instead
+        # of sleeping a fixed slice of the transition
+        page.wait_for_function(
+            "() => getComputedStyle(document.querySelector("
+            "'.read__lang a[aria-pressed=\"false\"]')).backgroundColor"
+            " === 'rgba(31, 31, 29, 0.08)'")
         hovered = unselected.evaluate('el => getComputedStyle(el).backgroundColor')
 
         self.assertNotEqual(hovered, resting, 'the unselected option took no fill on hover')
         self.assertEqual(hovered, 'rgba(31, 31, 29, 0.08)')     # --icon-hover-bg, light theme
 
         selected.hover()
-        page.wait_for_timeout(260)
+        page.wait_for_function(
+            "() => getComputedStyle(document.querySelector("
+            "'.read__lang a[aria-pressed=\"false\"]')).backgroundColor"
+            " === 'rgba(0, 0, 0, 0)'")
         self.assertEqual(selected.evaluate('el => getComputedStyle(el).backgroundColor'),
                          'rgba(0, 0, 0, 0)', 'the selected option filled over its thumb')
 
@@ -1624,7 +1676,33 @@ class ReadingE2ETests(StaticLiveServerTestCase):
                 if width > 720:
                     self.assertLessEqual(abs(geometry['centerDelta']), 1, geometry)
                     self.assertLessEqual(geometry['dateRight'], geometry['buttonLeft'], geometry)
-                self.assertGreaterEqual(geometry['titleTop'], geometry['rowBottom'], geometry)
+                    self.assertGreaterEqual(geometry['titleTop'], geometry['rowBottom'],
+                                            geometry)
+                else:
+                    # Spec 296 R88: the toolbar carries the service name and its long
+                    # date; the stage head draws no identity and a dated service draws
+                    # no Media files button at this width.
+                    self.assertEqual(geometry['titleTop'], 0, geometry)
+                    identity = page.evaluate("""() => {
+                      const drawn = (selector) => {
+                        const el = document.querySelector(selector);
+                        return el ? el.getClientRects().length : 0;
+                      };
+                      return {
+                        shown: !document.getElementById('topbarId').hidden,
+                        name: document.getElementById('topbarName').textContent.trim(),
+                        sub: document.getElementById('topbarSub').textContent.trim(),
+                        title: drawn('.read__title'),
+                        head: drawn('#readEyebrow'),
+                        media: drawn('.read__project-btn[data-project-open]'),
+                      };
+                    }""")
+                    self.assertTrue(identity['shown'], identity)
+                    self.assertEqual(identity['name'], 'Ibadah Minggu III', identity)
+                    self.assertEqual(identity['sub'], '23 Agustus 2026', identity)
+                    self.assertEqual(identity['title'], 0, identity)
+                    self.assertEqual(identity['head'], 0, identity)
+                    self.assertEqual(identity['media'], 0, identity)
                 page.close()
 
     def _eyebrow_style(self, page):
@@ -1639,6 +1717,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
     def test_tatib_date_header_matches_songbook_header(self):
         """The service date and the songbook header are the same element and must read the same."""
         page = self._page()
+        page.add_init_script("localStorage.setItem('gkps-theme', 'light')")
         page.goto(self.live_server_url + reverse('web-index'))
         self._search(page, 'waktu pagi')
         page.locator('.result-group[data-kind="songs"] .result-row').first.click()
@@ -2007,7 +2086,9 @@ class ReadingE2ETests(StaticLiveServerTestCase):
             self.assertGreaterEqual(geometry['clearance'], 4, field)
             button = page.locator(wrapper + ' .field-clear')
             button.hover()
-            page.wait_for_timeout(250)  # let the existing color transition finish
+            page.wait_for_function(
+                "sel => getComputedStyle(document.querySelector(sel)).backgroundColor"
+                " !== 'rgba(0, 0, 0, 0)'", arg=wrapper + ' .field-clear')
             self.assertNotEqual(button.evaluate(
                 "el => getComputedStyle(el).backgroundColor"), 'rgba(0, 0, 0, 0)')
             page.locator(field).focus()
@@ -2219,7 +2300,6 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         first.click()
         self._wait_for_stage_flash(page, first_anchor)
-        page.wait_for_timeout(150)
         first.click()
         second.click()
         self.assertTrue(page.locator('#ti-' + first_anchor).evaluate(
@@ -2361,10 +2441,13 @@ class ReadingE2ETests(StaticLiveServerTestCase):
             more = page.locator('.result-more')
             if not more.count():
                 break
+            before_rows = page.locator('.result-row').count()
             more.first.click()
-            page.wait_for_timeout(250)
+            page.wait_for_function(
+                "n => document.querySelectorAll('.result-row').length > n"
+                " || !document.querySelector('.result-more')", arg=before_rows)
         page.evaluate('window.scrollTo(0, 400)')
-        page.wait_for_timeout(150)
+        page.wait_for_function("window.scrollY > 0")
         offset = page.evaluate('window.scrollY')
         self.assertGreater(offset, 0, 'the result page did not scroll')
         # leave through the sidebars, never through a result
@@ -2462,9 +2545,16 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         page.goto(self.live_server_url + reverse('web-books'))
 
         expect(page.locator('#panelBody .group')).to_have_count(0)
-        expect(page.locator('#panelEmpty')).to_be_visible()
-        self.assertEqual(page.locator('#panelEmpty').text_content().strip(),
-                         'No matching songbooks.')
+        empty = page.locator('#panelEmpty')
+        expect(empty).to_be_visible()
+        # Spec 129: a list with no rows at all invites its first one; only a filter
+        # that matched nothing offers another search. This panel has no songbook in
+        # the database, so it is the empty copy, not the filter one.
+        self.assertEqual(empty.locator('.listempty__title').text_content().strip(),
+                         'No songbooks yet.')
+        self.assertEqual(empty.locator('.listempty__hint').text_content().strip(),
+                         'Add a songbook to start collecting songs.')
+        self.assertEqual(empty.get_attribute('data-filter-title'), 'No matching songbooks.')
 
 
 @tag('e2e')
@@ -2614,7 +2704,6 @@ class SidebarStateOnItemOpenTests(StaticLiveServerTestCase):
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
 
         page.locator('#chList a.songrow').first.click()
-        page.wait_for_timeout(600)
 
         expect(page.locator('#read')).to_contain_text('Nyanyian 1')
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
@@ -2723,6 +2812,12 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         return (page.screenshot(clip=dict(clip, x=box['right'] - 3)),
                 page.screenshot(clip=dict(clip, x=box['right'] - 6)))
 
+    _THUMB_CHANNEL_JS = (
+        "() => { const raw = getComputedStyle(document.getElementById('panelBody'),"
+        " '::-webkit-scrollbar-thumb').backgroundColor;"
+        " const v = raw.match(/[0-9]*\\.?[0-9]+/g).slice(0, 3).map(Number);"
+        " return Math.max(...v) > 1 ? v[0] / 255 : v[0]; }")
+
     def _thumb_channels(self, page):
         """The panel thumb's computed colour as (r, g, b) floats in 0..1, whichever
         serialisation the engine returns (`rgb(201, 195, 178)` or `color(srgb …)`)."""
@@ -2743,17 +2838,24 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         # pin the light theme: the harness otherwise inherits the OS colour scheme,
         # which flipped this test to the dark resting tone (0.227) on 2026-12-11
         page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => Math.abs((" + self._THUMB_CHANNEL_JS + ")() - 0.878) < 0.005")
         resting = self._thumb_channels(page)
         self.assertAlmostEqual(resting[0], 0.878, places=2)
 
         page.evaluate("() => { document.getElementById('panelBody').scrollTop += 140; }")
-        page.wait_for_timeout(60)
-        mid = self._thumb_channels(page)
-        self.assertLess(mid[0], resting[0] - 0.08, 'the thumb did not start morphing')
-        self.assertGreater(mid[0], 0.569 + 0.005, 'the thumb snapped instead of morphing')
+        # capture the channel inside the poll: re-reading after the wait races
+        # the morph back toward resting and can land outside the window
+        page.wait_for_function(
+            "limit => { const ch = (" + self._THUMB_CHANNEL_JS + ")();"
+            " if (ch < limit && ch > 0.574) { window.__thumbMid = ch; return true; }"
+            " return false; }", arg=resting[0] - 0.08)
+        mid = page.evaluate("window.__thumbMid")
+        self.assertLess(mid, resting[0] - 0.08, 'the thumb did not start morphing')
+        self.assertGreater(mid, 0.569 + 0.005, 'the thumb snapped instead of morphing')
 
-        page.wait_for_timeout(540)
+        page.wait_for_function(
+            "r => Math.abs((" + self._THUMB_CHANNEL_JS + ")() - r) < 0.005", arg=resting[0])
         back = self._thumb_channels(page)
         self.assertAlmostEqual(back[0], resting[0], places=2)
 
@@ -2762,14 +2864,17 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page = self._page()
         # the panel clip-wipes in on open; drag only once its box has settled, or the
         # press lands where the lane is still travelling to (probed live: dx2 -> 191px)
-        page.wait_for_timeout(600)
+        page.wait_for_function(
+            "() => getComputedStyle(document.getElementById('panelBody').closest('.panel')).clipPath"
+            " === 'inset(0px)'")
         box = page.locator('#panelBody').bounding_box()
         x = box['x'] + box['width'] - 2
         y0 = box['y'] + 14
         page.mouse.move(x, y0)
         page.mouse.down()
         page.mouse.move(x, y0 + 60, steps=12)
-        page.wait_for_timeout(150)
+        page.wait_for_function(
+            "() => document.getElementById('panelBody').scrollTop > 50")
         page.mouse.up()
         scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
         self.assertGreater(scrolled, 50, 'dragging the thumb did not scroll the list')
@@ -2778,7 +2883,9 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         """Spec 270 revision 10: a press in the 10px strip beside the painted thumb,
         level with it, drags proportionally instead of track-clicking a page jump."""
         page = self._page()
-        page.wait_for_timeout(600)  # panel clip-wipe settled, as in the native drag test
+        page.wait_for_function(
+            "() => getComputedStyle(document.getElementById('panelBody').closest('.panel')).clipPath"
+            " === 'inset(0px)'")
         box = page.locator('#panelBody').bounding_box()
         x = box['x'] + box['width'] - 6  # assist zone: left of the painted 3px lane
         y0 = box['y'] + 14
@@ -2788,7 +2895,8 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.evaluate("() => document.getElementById('panelBody').scrollTop"), 0,
                          'a press in the grab strip page-jumped instead of arming a drag')
         page.mouse.move(x, y0 + 60, steps=12)
-        page.wait_for_timeout(150)
+        page.wait_for_function(
+            "() => document.getElementById('panelBody').scrollTop > 50")
         page.mouse.up()
         scrolled = page.evaluate("() => document.getElementById('panelBody').scrollTop")
         self.assertGreater(scrolled, 50, 'dragging the grab strip did not scroll the list')
@@ -2817,14 +2925,19 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         of morphing (the colour trail reads as friction); the morph resumes on release."""
         page = self._page()
         page.evaluate("() => { document.documentElement.dataset.theme = 'light'; }")
-        page.wait_for_timeout(900)  # light theme settled + panel clip-wipe settled
+        page.wait_for_function(
+            "() => getComputedStyle(document.getElementById('panelBody').closest('.panel')).clipPath"
+            " === 'inset(0px)'"
+            " && Math.abs((" + self._THUMB_CHANNEL_JS + ")() - 0.878) < 0.005")
         box = page.locator('#panelBody').bounding_box()
         x = box['x'] + box['width'] - 6  # grab-assist strip, left of the painted lane
         y0 = box['y'] + 14
         page.mouse.move(x, y0)
         page.mouse.down()
         page.mouse.move(x, y0 + 30, steps=3)
-        page.wait_for_timeout(30)
+        page.wait_for_function(
+            "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"
+            " && Math.abs((" + self._THUMB_CHANNEL_JS + ")() - 0.569) < 0.005")
         snapped = self._thumb_channels(page)
         self.assertAlmostEqual(snapped[0], 0.569, places=2,
                                msg='the thumb morphed during the drag instead of snapping bright')
@@ -2833,7 +2946,9 @@ class ScrollbarE2ETests(StaticLiveServerTestCase):
         page.mouse.move(x, y0 + 60, steps=6)
         page.mouse.up()
         page.mouse.move(5, 5)
-        page.wait_for_timeout(700)
+        page.wait_for_function(
+            "() => !document.getElementById('panelBody').classList.contains('is-scrolldragging')"
+            " && Math.abs((" + self._THUMB_CHANNEL_JS + ")() - 0.878) < 0.005")
         self.assertFalse(page.evaluate(
             "() => document.getElementById('panelBody').classList.contains('is-scrolldragging')"))
         back = self._thumb_channels(page)

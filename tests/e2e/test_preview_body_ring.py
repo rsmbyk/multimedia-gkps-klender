@@ -19,7 +19,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -81,6 +82,8 @@ class PreviewBodyRingE2ETests(StaticLiveServerTestCase):
 
     def _page(self):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        # spec 267's daynight default follows the clock; these tokens are light.
+        page.add_init_script("localStorage.setItem('gkps-theme', 'light')")
 
         def serve(route):
             route.fulfill(status=200, headers={

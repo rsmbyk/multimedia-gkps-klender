@@ -3,6 +3,7 @@
 A separate module from test_entry_pickers.py: that suite has a backdrop race on
 unmodified develop (ITEM-174), and this slice's pins must not inherit it.
 """
+import time
 import unittest
 from datetime import date
 
@@ -14,7 +15,8 @@ from multimedia.bible import models as bible
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -134,7 +136,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         book = page.locator('#entry-book-search')
         self.assertEqual(book.get_attribute('type'), 'search')
         book.focus()
-        page.wait_for_timeout(160)
         expect(page.locator('#entry-book-menu')).to_be_visible()
         expect(page.locator('#entry-book-options [data-picker-group]:not([hidden])')).to_have_count(2)
         expect(page.locator('#entry-book-options [data-book]:not([hidden])')).to_have_count(2)
@@ -152,13 +153,10 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         book = page.locator('#entry-book-search')
         book.focus()
         book.fill('musa')
-        page.wait_for_timeout(220)
         expect(page.locator('#entry-book-options [data-book]:not([hidden])')).to_have_count(1)
         book.fill('mat')
-        page.wait_for_timeout(220)
         expect(page.locator('#entry-book-options [data-book]:not([hidden])')).to_have_count(1)
         book.fill('zzzz')
-        page.wait_for_timeout(220)
         expect(page.locator('#entry-book-options [data-book]:not([hidden])')).to_have_count(0)
         expect(page.locator('#entry-book-options [data-picker-empty]')).to_be_visible()
 
@@ -178,7 +176,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#entry-chapter-trigger')).to_be_enabled()
         filter_box = self._open_range(page, 'chapter')
         filter_box.fill('12')
-        page.wait_for_timeout(160)
         expect(page.locator('#entry-chapter-options [data-picker-option]:not([hidden])')).to_have_count(1)
         expect(page.locator('#entry-chapter-options [data-picker-option]:visible')).to_have_count(1)
         page.locator('#entry-chapter-options [data-picker-option][data-value="12"]:not([hidden])').click()
@@ -215,7 +212,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         expect(page.locator('#entry-verse_end-trigger')).to_be_enabled()
         filter_box = self._open_range(page, 'verse_end')
         filter_box.fill('1')
-        page.wait_for_timeout(160)
         expect(page.locator('#entry-verse_end-options [data-picker-option]:visible')).to_have_count(6)
         page.locator('#entry-verse_end-options [data-picker-option][data-value="10"]:not([hidden])').click()
         self.assertEqual(page.locator('#id_verse_end').input_value(), '10')
@@ -226,11 +222,9 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         self._choose_book(page)
         filter_box = self._open_range(page, 'chapter')
         filter_box.fill('7')
-        page.wait_for_timeout(160)
         expect(page.locator('#entry-chapter-options [data-picker-option]:not([hidden])')).to_have_count(3)
         expect(page.locator('#entry-chapter-options [data-picker-empty]')).to_be_hidden()
         filter_box.fill('')
-        page.wait_for_timeout(160)
         expect(page.locator('#entry-chapter-options [data-picker-option]:not([hidden])')).to_have_count(28)
         expect(page.locator('#entry-chapter-options [data-picker-empty]')).to_be_hidden()
 
@@ -260,13 +254,24 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         page = self._page()
         self._open(page)
         self._choose_book(page)
-        open_menus = (".editor__picker-menu:not([hidden])")
 
         def assert_one(expected_id):
-            page.wait_for_timeout(120)
-            expect(page.locator(open_menus)).to_have_count(1)
-            self.assertEqual(
-                page.locator(open_menus).first.get_attribute('id'), expected_id)
+            # Read count and id in one atomic wait: the menu can close between
+            # a count assertion and a later locator read on a loaded page.
+            # Poll by evaluate, not wait_for_function: the default rAF polling
+            # does not reliably fire for these pages behind other tests in the
+            # run_e2e lane, where this wait timed out at 30 s while the menu
+            # was already correct (spec 309, ITEM-334).
+            deadline = time.monotonic() + 10
+            while True:
+                menus = page.evaluate(
+                    """() => [...document.querySelectorAll(
+                      '.editor__picker-menu:not([hidden])')].map(m => m.id)""")
+                if menus == [expected_id]:
+                    return
+                if time.monotonic() >= deadline:
+                    self.fail(f'picker menus {menus} != [{expected_id!r}]')
+                page.wait_for_timeout(100)
 
         page.locator('#entry-book-search').focus()
         assert_one('entry-book-menu')
@@ -293,7 +298,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         chapter_filter.fill('12')
         page.wait_for_timeout(160)
         chapter_filter.press('Enter')
-        page.wait_for_timeout(300)
         expect(page.locator('dialog[open]')).to_have_count(1)
         self.assertEqual(page.locator('#id_chapter').input_value(), '12')
         expect(page.locator('#entry-chapter-menu')).to_be_hidden()
@@ -305,7 +309,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         start_filter.fill('3')
         page.wait_for_timeout(160)
         start_filter.press('Enter')
-        page.wait_for_timeout(300)
         expect(page.locator('dialog[open]')).to_have_count(1)
         self.assertEqual(page.locator('#id_verse_start').input_value(), '3')
 
@@ -316,7 +319,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         end_filter.fill('10')
         page.wait_for_timeout(160)
         end_filter.press('Enter')
-        page.wait_for_timeout(300)
         expect(page.locator('dialog[open]')).to_have_count(1)
         self.assertEqual(page.locator('#id_verse_end').input_value(), '10')
         self.assertEqual(
@@ -440,7 +442,6 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.locator('[data-end-wrap]').get_attribute('tabindex'), '-1')
         page.locator('#entry-verse_start-trigger').focus()
         page.keyboard.press('Tab')
-        page.wait_for_timeout(120)
         expect(page.locator('#entry-verse_end-trigger')).to_be_focused()
 
     def test_keyboard_and_dismissal_match_the_song_picker(self):
@@ -459,20 +460,16 @@ class PassageSearchPickerE2ETests(StaticLiveServerTestCase):
 
         page.locator('#editorTitle').click()   # take focus off the field
         book.focus()
-        page.wait_for_timeout(120)
         expect(page.locator('#entry-book-menu')).to_be_visible()
         before = book.input_value()
         book.press('Escape')
-        page.wait_for_timeout(80)
         expect(page.locator('#entry-book-menu')).to_be_hidden()
         self.assertEqual(book.input_value(), before)
         expect(page.locator('dialog[open]')).to_have_count(1)
 
         self._choose_range(page, 'chapter', '1')
         page.locator('#entry-verse_start-trigger').click()
-        page.wait_for_timeout(120)
         expect(page.locator('#entry-verse_start-menu')).to_be_visible()
         page.locator('#editorTitle').click()
-        page.wait_for_timeout(80)
         expect(page.locator('#entry-verse_start-menu')).to_be_hidden()
         self.assertEqual(page.locator('#entry-verse_start-trigger').get_attribute('aria-expanded'), 'false')

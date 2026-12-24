@@ -1,6 +1,6 @@
 {% comment %}One kind's fields (spec 006, slice 2). The modal posts this fragment back.{% endcomment %}
 <h2 class="editor__title" id="editorTitle">{{ title }}</h2>
-<form class="editor__form" data-entry-form="{{ kind }}" data-entry-mode="{% if entry %}edit{% else %}new{% endif %}"{% if kind == 'media' %} data-editor-size="large" data-media-{% if entry %}edit{% else %}create{% endif %} data-media-register-url="{% url 'web-media-register' %}"{% if entry %} data-media-current-hash="{{ entry.media_id }}" data-media-current-name="{{ entry.media_filename }}"{% endif %}{% elif kind == 'text' %} data-editor-size="large"{% endif %} action="{{ save_url }}" method="post">
+<form class="editor__form" data-entry-form="{{ kind }}" data-entry-mode="{% if entry %}edit{% else %}new{% endif %}" data-entry-id="{{ entry.pk|default:'' }}"{% if kind == 'media' %} data-editor-size="large" data-media-{% if entry %}edit{% else %}create{% endif %} data-media-register-url="{% url 'web-media-register' %}"{% if entry %} data-media-current-hash="{{ entry.media_id }}" data-media-current-name="{{ entry.media_filename }}"{% endif %}{% elif kind == 'text' %} data-editor-size="large"{% endif %} action="{{ save_url }}" method="post">
   {% csrf_token %}
   {% if entry %}<input type="hidden" name="expected_version" value="{{ entry.version }}">{% endif %}
   <input type="hidden" name="expected_parent_version" value="{{ tatib.version }}">
@@ -27,6 +27,11 @@
   <div class="media-entry__readonly" data-media-edit-hash="{{ entry.media_id }}">
     <strong data-media-current-name>{{ entry.media_filename }}</strong>
     <p>{{ entry.media.get_family_display }} · {{ entry.media.byte_count|filesizeformat }} · <span data-media-edit-availability>Checking this computer…</span></p>
+  </div>
+  {% elif slot_title_locked and form.media.value %}
+  <div class="media-entry__readonly">
+    <strong data-media-current-name>{{ form.media_filename.value }}</strong>
+    <p>Currently set for this fill-in. Choose another file to replace it.</p>
   </div>
   {% endif %}
   <div class="media-entry__tabs" role="tablist" aria-label="Choose media source" data-media-tab="upload">
@@ -223,6 +228,17 @@
     {% for error in form.verses.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
   </div>
 
+  {% elif kind == 'note' %}
+  <div class="editor__field{% if form.text.errors %} is-invalid{% endif %}">
+    <label for="id_text">Note</label>
+    <input type="text" name="text" id="id_text" autocomplete="off"
+           maxlength="{{ form.text.field.max_length }}"
+           placeholder="One cue line for the operator"
+           value="{{ form.text.value|default:'' }}"
+           {% if form.text.errors %}aria-invalid="true"{% endif %}>
+    {% for error in form.text.errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
+  </div>
+
   {% else %}
   <div class="editor__field{% if form.title.errors %} is-invalid{% endif %}">
     <label for="id_title">Title <span class="editor__hint">(optional)</span></label>
@@ -243,7 +259,14 @@
   {% for error in form.non_field_errors %}<p class="editor__error" role="alert">{{ error }}</p>{% endfor %}
 
   <div class="editor__actions">
-    <button class="editor__save" type="submit"{% if kind == 'text' %}{% if not form.text.value %} disabled{% endif %}{% endif %}{% if kind == 'media' and not entry %} disabled{% endif %}>Save</button>
+    {% if kind != 'note' %}
+    <p class="editor__preview-status" data-preview-status hidden role="status"></p>
+    <button class="editor__preview" type="button" data-entry-preview disabled aria-label="Preview the current value">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg>
+      <span>Preview</span>
+    </button>
+    {% endif %}
+    <button class="editor__save" type="submit"{% if kind == 'text' or kind == 'note' %}{% if not form.text.value %} disabled{% endif %}{% endif %}{% if kind == 'media' and not entry %} disabled{% endif %}>Save</button>
     <button class="editor__cancel" type="button" data-editor-close>Cancel</button>
   </div>
 </form>

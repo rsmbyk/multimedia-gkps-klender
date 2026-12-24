@@ -19,7 +19,7 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -170,7 +170,9 @@ class EntryDialogFrameE2ETests(StaticLiveServerTestCase):
         # 100vw − 32px is 358, clamped by the UA's own `max-width: calc(100% − 6px − 2em)` for a modal
         self.assertEqual(narrow['box']['w'], 352)
         self.assertEqual(narrow['box']['h'], 760)
-        self.assertEqual(narrow['titlePadding'], '16px 18px')
+        # Spec 296 phone tight gaps (2b5cf7c3) drop the headless large title's
+        # bottom padding below 720px; the top/side band stays 16px/18px (R10 modified).
+        self.assertEqual(narrow['titlePadding'], '16px 18px 0px')
         self.assertAlmostEqual(narrow['firstField']['x'] - narrow['box']['x'], 18, delta=1)
         self.assertAlmostEqual(narrow['textarea']['bottom'] + 14, narrow['actions']['y'], delta=1)
         self.assertFalse(narrow['documentScrolls'])

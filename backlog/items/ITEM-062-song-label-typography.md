@@ -11,6 +11,7 @@ spec: '060'
 branch: fix/059-song-label-typography
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/313
 archived_at:
+issue: 831
 archive_reason:
 bump: patch
 release_version: 1.5.1

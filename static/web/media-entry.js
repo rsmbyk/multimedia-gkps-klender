@@ -79,9 +79,14 @@
     var date = new Date(value);
     return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   }
+  /* As in media-handoff.js (spec 285): a refusal below the view arrives as HTML;
+     name its status instead of surfacing the JSON parser's complaint. */
   async function responseJson(response) {
-    var body = await response.json();
-    if (!response.ok) throw new Error(body.error || 'The local library could not complete the request.');
+    var text = await response.text();
+    var body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (ignored) { body = null; }
+    if (!response.ok) throw new Error((body && body.error) || ('The local library could not complete the request (HTTP ' + response.status + ').'));
+    if (!body) throw new Error('The local library could not complete the request.');
     return body;
   }
   async function status() {
@@ -123,6 +128,20 @@
     var active = 'upload';
     var files = [];
     var uploadState = { xhr: null, cancelled: false, busy: false };
+    /* A settled fill-in reopened for editing arrives with its file already
+       chosen: the hidden fields hold it and the form posts to the validate
+       endpoint, never to a save. It starts as the library selection — its real
+       library record replaces it when the companion answers — and re-saving it
+       unchanged settles again without re-registering bytes already registered. */
+    var mediaField = form.querySelector('[name="media"]');
+    var filenameField = form.querySelector('[name="media_filename"]');
+    var isSlotForm = !!form.dataset.slotEntry
+      || (form.action || '').indexOf('/entry/validate') !== -1;
+    var prefilled = (!isEdit && isSlotForm && mediaField && mediaField.value)
+      ? { sha256: mediaField.value,
+          name: filenameField ? filenameField.value : '', initial: true }
+      : null;
+    if (prefilled) selected.library = prefilled;
     function cancelUpload() {
       uploadState.cancelled = true;
       if (uploadState.xhr) {
@@ -136,6 +155,7 @@
     function sync() {
       var item = selected[active] || (isEdit ? selected.library : null);
       save.disabled = !item;
+      form.dispatchEvent(new Event('change', {bubbles: true}));
       var showSelected = !!selected.upload;
       if (isEdit && selected.library && active !== 'library' && selected.library.sha256 !== currentHash) showSelected = true;
       form.querySelector('[data-media-prompt]').hidden = showSelected;
@@ -145,15 +165,17 @@
         form.querySelector('[data-media-selected-icon]').innerHTML = window.gkpsMediaIcon(uploaded.family);
         form.querySelector('[data-media-selected-name]').textContent = uploaded.chosenName;
         form.querySelector('[data-media-selected-meta]').textContent = names[uploaded.family] + ' · ' + formatSize(uploaded.size);
-        form.querySelector('[data-media-existing]').hidden = !uploaded.reused;
+        form.querySelector('[data-media-existing]').hidden = !(uploaded.reused || uploaded.library);
         var filename = form.querySelector('[data-media-library-name]');
-        filename.hidden = !uploaded.reused;
-        filename.textContent = uploaded.reused ? 'Library filename: ' + uploaded.name : '';
+        filename.hidden = !(uploaded.reused || uploaded.library);
+        filename.textContent = (uploaded.reused || uploaded.library) ? 'Library filename: ' + uploaded.name : '';
         form.querySelector('[data-media-note]').textContent = uploaded.reused
           ? 'This entry will use ' + uploaded.name + '. No second file copy will be made.'
-          : uploaded.online
-            ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
-            : "The file will be copied to this computer's Media Library when the entry is saved.";
+          : uploaded.library
+            ? "This file is in this computer's Media Library."
+            : uploaded.online
+              ? 'The local library is unavailable, so this file will be shared online for seven days instead of copied to this computer.'
+              : "The file will be copied to this computer's Media Library when the entry is saved.";
         if (isEdit) form.querySelector('[data-media-note]').textContent += ' The current file stays in the library.';
       } else if (isEdit && selected.library && selected.library.sha256 !== currentHash) {
         var libraryItem = selected.library;
@@ -246,11 +268,15 @@
         var result = await responseJson(await fetch(helper + '/files', { mode: 'cors', cache: 'no-store' }));
         files = result.files || [];
         if (isEdit) selected.library = files.find(function (file) { return file.sha256 === currentHash; }) || null;
+        else if (prefilled) {
+          var found = files.find(function (file) { return file.sha256 === prefilled.sha256; });
+          if (found) selected.library = Object.assign({}, found, { initial: true });
+        }
         if (form.isConnected) renderLibrary();
       } catch (problem) {
         if (form.isConnected) {
           libraryList.replaceChildren();
-          libraryList.classList.remove('is-empty');
+          libraryList.classList.add('is-empty');
           var unavailable = document.createElement('div');
           unavailable.className = 'media-entry__empty';
           unavailable.setAttribute('role', 'status');
@@ -347,11 +373,12 @@
         method: 'POST', credentials: 'same-origin',
         headers: { 'X-CSRFToken': csrf() }
       });
-      var begin = await beginResponse.json();
-      if (!beginResponse.ok) {
-        var refusal = new Error(begin.error || 'Online sharing is unavailable.');
-        if (beginResponse.status === 503) refusal.unconfigured = true;
-        throw refusal;
+      var begin;
+      try {
+        begin = await responseJson(beginResponse);
+      } catch (problem) {
+        if (beginResponse.status === 503) problem.unconfigured = true;
+        throw problem;
       }
       if (!begin.online) {
         await putOnline(begin.url, item.sourceFile);
@@ -376,6 +403,49 @@
     drop.ondragover = function (event) { event.preventDefault(); drop.classList.add('is-dragging'); };
     drop.ondragleave = function () { drop.classList.remove('is-dragging'); };
     drop.ondrop = function (event) { event.preventDefault(); drop.classList.remove('is-dragging'); choose(event.dataTransfer.files[0]); };
+    function label(family) { return names[family] || family; }
+    /* The identity behind the form's current media: a file chosen but not saved is a
+       blob URL (the browser's copy), a library file is its sha256. Preview reads it
+       directly instead of waiting for the save. */
+    function source() {
+      var item = selected[active] || (isEdit ? selected.library : null);
+      if (!item) return null;
+      var file = item.sourceFile || null;
+      return {
+        mode: file ? 'blob' : 'sha',
+        source: file ? URL.createObjectURL(file) : item.sha256,
+        filename: (file && file.name) || item.name || '',
+        title: item.name || (file && file.name) || '',
+        family: item.family || '',
+        size: item.size || 0
+      };
+    }
+    async function ensureInLibrary(file) {
+      try {
+        var local = await status();
+        return await responseJson(await fetch(helper + '/import', {
+          method: 'POST', mode: 'cors', body: file,
+          headers: { 'X-GKPS-Media-Token': local.write_token, 'X-GKPS-Filename': file.name }
+        }));
+      } catch (problem) { return null; }
+    }
+    async function previewEntry(form) {
+      var entry = source(form);
+      var item = selected[active] || (isEdit ? selected.library : null);
+      if (entry && entry.family === 'slides' && item && item.sourceFile) {
+        var imported = await ensureInLibrary(item.sourceFile);
+        if (imported) {
+          imported.library = true;
+          selected.upload = imported;
+          sync();
+          entry = source(form);
+        }
+      }
+      return entry;
+    }
+    window.gkpsMediaEntry = {wire: wire, label: label, source: source, previewEntry: previewEntry};
+
+    if (prefilled) selectTab('library');
     refreshLibrary();
     sync();
 
@@ -385,6 +455,15 @@
       event.stopImmediatePropagation();
       var item = selected[active] || (isEdit ? selected.library : null);
       if (!item) return;
+      /* The fill-in's settled file, unchanged: the hidden fields already carry
+         it to the validate endpoint, so there is nothing to upload or register. */
+      if (item.initial && !item.sourceFile) {
+        form.dataset.mediaReady = 'true';
+        save.textContent = 'Save';
+        save.disabled = false;
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        return;
+      }
       uploadState.cancelled = false;
       uploadState.busy = true;
       save.disabled = true;

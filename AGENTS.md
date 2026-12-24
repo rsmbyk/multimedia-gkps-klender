@@ -3,8 +3,9 @@
 Project conventions for humans and coding agents. Prefer these docs over guessing. OpenCode reads
 this file as its project-rules file; it is the vendor loader for the process below.
 
-The process in [`docs/PROCESS.md`](docs/PROCESS.md) is binding. Every agent follows it for every
-change, without being asked.
+The process in [`docs/PROCESS.md`](docs/PROCESS.md) is binding. Every agent follows it for every change, without being asked.
+
+Standing principles live in [`CONSTITUTION.md`](CONSTITUTION.md); read them before any plan.
 
 ## What this repo uses
 
@@ -35,6 +36,6 @@ change, without being asked.
 
 Worship multimedia for GKPS Klender — Bible, Songs, Tata Ibadah (service order), Bookmarks, and
 live OBS projection sources. Python 3.12 + Django 4.0 + Django REST Framework; PostgreSQL;
-WhiteNoise; deployed on Vercel (`@vercel/python`). The frontend is server-rendered templates with
+WhiteNoise; deployed on Railway (production and staging) against Neon PostgreSQL. The frontend is server-rendered templates with
 vanilla JS, jQuery, RxJS, and Fomantic UI. See [`docs/PRODUCT.md`](docs/PRODUCT.md) and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

@@ -20,7 +20,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -170,19 +170,41 @@ class RequiredSaveGateE2ETests(StaticLiveServerTestCase):
         self.assertFalse(save_state(page)['disabled'],
                          'choosing a book (with chapter/verse auto-set) should enable Save')
 
-    def test_song_save_disabled_until_song_and_verse(self):
+    def test_song_save_enabled_after_auto_verse_one(self):
         page = self._open_new_entry('song')
         self.assertTrue(save_state(page)['disabled'], 'new song with no song should disable Save')
         page.locator('[data-entry-picker="song"] [data-menu-anchor]').click()
         page.wait_for_selector('[data-entry-picker="song"] [data-song]', timeout=5000)
         page.locator('[data-entry-picker="song"] [data-song]').first.click()
         page.wait_for_timeout(800)
-        page.locator('[data-entry-picker="verses"] .editor__verse-tile input[type=checkbox]').first.check(force=True)
-        page.evaluate("""() => {
-          const f = document.querySelector('#editorModal form[data-entry-form="song"]');
-          const inp = f && f.querySelector('.editor__verse-tile input[type=checkbox]');
-          if (inp) inp.dispatchEvent(new Event('change', { bubbles: true }));
-        }""")
-        page.wait_for_timeout(400)
         self.assertFalse(save_state(page)['disabled'],
-                         'picking a song and a verse should enable Save')
+                         'picking a song should enable Save through its auto-ticked verse 1')
+
+    def test_song_save_disabled_after_clearing_all_verses(self):
+        page = self._open_new_entry('song')
+        page.locator('[data-entry-picker="song"] [data-menu-anchor]').click()
+        page.wait_for_selector('[data-entry-picker="song"] [data-song]', timeout=5000)
+        page.locator('[data-entry-picker="song"] [data-song]').first.click()
+        page.wait_for_timeout(800)
+        self.assertFalse(save_state(page)['disabled'], 'picking a song should enable Save')
+        page.locator('[data-entry-picker="verses"] [data-verse-clear]').click()
+        page.wait_for_timeout(200)
+        self.assertTrue(save_state(page)['disabled'], 'clearing every verse should disable Save')
+        page.locator('[data-entry-picker="verses"] .editor__verse-tile input[type=checkbox]').first.check(force=True)
+        page.wait_for_timeout(200)
+        self.assertFalse(save_state(page)['disabled'], 'ticking a verse should enable Save')
+        # clearing every verse and re-picking the same song must stay empty
+        page.locator('[data-entry-picker="verses"] [data-verse-clear]').click()
+        page.wait_for_timeout(200)
+        current = page.locator('#id_song').input_value()
+        search = page.locator('#entry-song-search')
+        search.fill(search.input_value())
+        page.wait_for_selector('#entry-song-options [data-song]')
+        page.locator(
+            f'#entry-song-options [data-song][data-song="{current}"]').first.click()
+        page.wait_for_timeout(600)
+        self.assertTrue(save_state(page)['disabled'],
+                        're-picking the same song with an empty kept set stays empty')
+        checked = page.evaluate(
+            "[...document.querySelectorAll('#entry-verses input[type=checkbox]:checked')].length")
+        self.assertEqual(checked, 0, 'an empty kept set must not fall back to verse 1')

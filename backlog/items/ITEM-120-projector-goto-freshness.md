@@ -11,6 +11,7 @@ spec: specs/120-projector-goto-freshness/spec.md
 branch: fix/120-projector-goto-freshness
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/369
 archived_at:
+issue: 889
 archive_reason:
 bump: patch
 release_version: 1.19.2

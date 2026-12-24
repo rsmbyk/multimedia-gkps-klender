@@ -20,6 +20,7 @@ KINDS = {
     'scripture': tatib_models.ServiceEntryKind.SCRIPTURE,
     'song': tatib_models.ServiceEntryKind.SONG,
     'media': tatib_models.ServiceEntryKind.MEDIA,
+    'note': tatib_models.ServiceEntryKind.NOTE,
     'fill_in': tatib_models.ServiceEntryKind.FILL_IN,
     'choice': tatib_models.ServiceEntryKind.CHOICE,
 }
@@ -224,6 +225,25 @@ class MediaEntryForm(ServiceEntryForm):
         return value
 
 
+class NoteEntryForm(ServiceEntryForm):
+    """Spec 287: one line of operator text — no title, no screen mode.
+
+    The text is the whole cue label, so the editor caps it at 64 characters;
+    the server field carries the same cap so a posted value is refused too.
+    """
+
+    text = forms.CharField(max_length=64, widget=forms.TextInput)
+
+    class Meta(ServiceEntryForm.Meta):
+        fields = ['kind', 'text']
+
+    def clean_text(self):
+        text = (self.cleaned_data.get('text') or '').strip()
+        if not text:
+            raise ValidationError('A note entry needs its text.')
+        return text
+
+
 class SlotForm(ServiceEntryForm):
     """A fill-in or a choice: a title and the kind it will resolve to (spec 167).
 
@@ -260,6 +280,7 @@ FORMS = {
     'scripture': ScriptureEntryForm,
     'song': SongEntryForm,
     'media': MediaEntryForm,
+    'note': NoteEntryForm,
     'fill_in': FillInEntryForm,
     'choice': ChoiceEntryForm,
 }
@@ -267,7 +288,7 @@ FORMS = {
 
 TITLES = {
     'text': 'text', 'scripture': 'passage',
-    'song': 'song', 'media': 'media',
+    'song': 'song', 'media': 'media', 'note': 'note',
     'fill_in': 'fill-in', 'choice': 'choice',
 }
 

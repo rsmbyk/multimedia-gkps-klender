@@ -11,6 +11,7 @@ spec: specs/012-hide-songbook-fields/spec.md
 branch: feat/012-hide-songbook-fields
 pr: 272
 archived_at:
+issue: 783
 archive_reason:
 bump: patch
 release_version: 0.11.4

@@ -140,6 +140,7 @@ class ServiceEntryKind(models.IntegerChoices):
     MEDIA = 4
     FILL_IN = 5, 'Fill-in'
     CHOICE = 6, 'Choice'
+    NOTE = 7, 'Note'
 
 
 class SlotKind(models.IntegerChoices):
@@ -245,6 +246,8 @@ class ServiceEntry(models.Model):
                 errors['screen_breaks'] = 'Screen breaks must fall between text lines.'
         if self.kind == ServiceEntryKind.TEXT and not (self.text or '').strip():
             errors['text'] = 'A text entry needs its text.'
+        if self.kind == ServiceEntryKind.NOTE and not (self.text or '').strip():
+            errors['text'] = 'A note entry needs its text.'
         if self.kind == ServiceEntryKind.SCRIPTURE:
             if not self.book_translation_id or not self.chapter or not self.verse_start:
                 errors['chapter'] = 'A passage needs a book, a chapter and a starting verse.'
@@ -325,7 +328,9 @@ class ServiceEntry(models.Model):
             return self.citation(), self._scripture_body()
         if self.kind == ServiceEntryKind.SONG:
             return self.citation(), self._song_body()
-        if self.kind == ServiceEntryKind.SECTION_BREAK:
+        if self.kind in (ServiceEntryKind.SECTION_BREAK, ServiceEntryKind.NOTE):
+            # A break is a divider; a note's words are for the operator's cue,
+            # never for a display surface (spec 287).
             return '', ''
         if self.kind == ServiceEntryKind.MEDIA:
             return self.citation(), ''

@@ -10,7 +10,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -77,7 +78,7 @@ class EditRequestFeedbackE2ETests(StaticLiveServerTestCase):
         page.locator('[name="name"]').fill('New feedback book')
         self._hold_post(page, '/editor/songbook/new/save/')
 
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         pending = page.locator('.edit-toast[data-state="pending"]')
         expect(pending).to_be_visible(timeout=1500)
         expect(page.locator('#editorContent input[name="name"]')).to_be_disabled()
@@ -117,7 +118,7 @@ class EditRequestFeedbackE2ETests(StaticLiveServerTestCase):
         page.locator('.rail__btn[aria-label="Kidung"]').click()
         page.locator('#panelAdd').click()
         page.locator('[name="name"]').fill('Toast success book')
-        page.locator('.editor__save').click()
+        page.locator('#editorContent form .editor__save').click()
         success = page.locator('.edit-toast[data-state="success"]')
         expect(success).to_be_visible(timeout=5000)
         expect(success).to_contain_text('Songbook saved')
@@ -141,7 +142,7 @@ class EditRequestFeedbackE2ETests(StaticLiveServerTestCase):
         page.locator('[data-entry-open="song"]').first.evaluate('(button) => button.click()')
         modal = page.locator('#editorModal')
         expect(modal).to_be_visible()
-        page.locator('#entry-song-trigger').click()
+        page.locator('#entry-song-search').click()
         expect(page.locator('.edit-toast[data-state="failure"] .edit-toast__title'))\
             .to_have_text('Could not load songs', timeout=3000)
 
@@ -217,6 +218,9 @@ class EditRequestFeedbackE2ETests(StaticLiveServerTestCase):
     def test_dark_state_colors_and_reduced_motion_are_respected(self):
         context = self.browser.new_context(viewport={'width': 1440, 'height': 900},
                                            color_scheme='dark', reduced_motion='reduce')
+        # spec 267: the daynight default follows the clock, so colour_scheme alone
+        # does not choose the dark token set the assertions measure.
+        context.add_init_script("localStorage.setItem('gkps-theme', 'dark')")
         page = context.new_page()
         page.goto(self.live_server_url + reverse('web-index'))
         page.wait_for_load_state('networkidle')

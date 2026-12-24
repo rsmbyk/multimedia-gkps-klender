@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 279 — chooser text preview is read-only</title>
+<style>
+  /* Tokens from static/styles/design/tokens.css (spec 004), light and dark. */
+  :root {
+    --canvas: #F7F5F1;
+    --rail-bg: #EDEAE3;
+    --ink: #1F1F1D;
+    --icon-hover-bg: rgba(31, 31, 29, .08);
+    --active-bg: #1C5C3C;
+    --active-ink: #FFFFFF;
+    --divider: #D9D6CD;
+    --head-ink: #646357;
+    --danger: #B3261E;
+    --focus: #1C5C3C;
+    --backdrop: rgba(20, 20, 18, .52);
+    --shadow-dialog: 0 18px 48px -20px rgba(20, 20, 18, .55), 0 2px 8px -4px rgba(20, 20, 18, .3);
+    --ease: 200ms cubic-bezier(.32, .72, .28, 1);
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-serif: ui-serif, Georgia, 'Times New Roman', serif;
+  }
+  :root[data-theme="dark"] {
+    --canvas: #14130F;
+    --rail-bg: #232019;
+    --ink: #F5F3EE;
+    --icon-hover-bg: rgba(255, 255, 255, .09);
+    --active-bg: #7C9CF0;
+    --active-ink: #0D1838;
+    --divider: #3A362F;
+    --head-ink: #9C9A91;
+    --danger: #FF9E9A;
+    --focus: #7C9CF0;
+    --backdrop: rgba(0, 0, 0, .68);
+    --shadow-dialog: 0 20px 52px -22px rgba(0, 0, 0, .9), 0 2px 8px -4px rgba(0, 0, 0, .7);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 24px 64px;
+    background: var(--canvas); color: var(--ink);
+    font: 400 15px/1.5 var(--font-sans);
+  }
+  .page-head { max-width: 1180px; margin: 0 auto 22px; }
+  .page-head h1 { margin: 0 0 6px; font: 640 24px/1.25 var(--font-sans); }
+  .page-head p { margin: 0; max-width: 860px; color: var(--head-ink); }
+  .toolbar { display: flex; align-items: center; gap: 12px; margin: 16px 0 24px; }
+  .toolbar button {
+    height: 36px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px;
+    background: var(--rail-bg); color: var(--ink); font: 560 13px/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .toolbar button:hover { border-color: var(--focus); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 24px; max-width: 1180px; margin: 0 auto;
+  }
+  .panel {
+    width: 100%; max-width: 44rem; padding: 0; border: 1px solid var(--divider);
+    border-radius: 14px; background: var(--canvas); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--divider), var(--shadow-dialog);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel + .panel { margin-top: 24px; }
+  .panel__head {
+    display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 14px 22px;
+    border-bottom: 1px solid var(--divider); background: var(--canvas);
+  }
+  .panel__title {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 640 16px/1.3 var(--font-sans); color: var(--ink);
+  }
+  .panel__body { padding: 22px 24px 26px; overflow-y: auto; min-height: 0; }
+  .panel__line {
+    margin: 0 0 6px; font: 400 clamp(1.02rem, 1rem + .3vw, 1.15rem)/1.7 var(--font-serif);
+  }
+  .panel__row { margin: 0; padding: 5px 2px; }
+  .gap {
+    position: relative; display: block; width: 100%; height: 22px; padding: 0;
+    border: 0; background: transparent; color: var(--active-bg); cursor: pointer;
+    text-align: center; font: 500 11px/1 var(--font-sans);
+  }
+  .gap::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%;
+    border-top: 1px solid transparent;
+  }
+  .gap span {
+    position: relative; padding: 0 7px; background: transparent;
+    font-size: 11px; opacity: .9;
+  }
+  .gap.is-set::before { border-color: var(--divider); }
+  .split.is-custom .gap.is-set::before { border-color: var(--head-ink); }
+  .gap:not(.is-set):hover::before,
+  .gap:not(.is-set):focus-visible::before {
+    border-top: 0; height: 2px;
+    background: radial-gradient(circle, var(--active-bg) 1px, transparent 1.2px) left center / 6px 2px repeat-x;
+  }
+  .gap.is-set:hover::before,
+  .gap.is-set:focus-visible::before {
+    border-color: var(--danger); border-style: solid;
+  }
+  .gap:disabled { cursor: default; }
+  .gap:disabled:hover span { opacity: 0; }
+  .foot {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 12px 22px; border-top: 1px solid var(--divider); background: var(--canvas);
+  }
+  .readonly {
+    margin: 0; color: var(--head-ink); font-size: 13px; line-height: 1.2;
+  }
+  .screen-mode {
+    box-sizing: border-box; position: relative; display: grid; align-items: stretch;
+    height: 42px; padding: 3px; border: 1px solid var(--divider); border-radius: 9px;
+    background: var(--rail-bg); font: 560 13px/1.2 var(--font-sans);
+  }
+  .screen-mode__thumb {
+    position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px;
+    width: calc((100% - 6px - 53px) / 2); border-radius: 6px;
+    background: var(--active-bg); transition: left var(--ease), width var(--ease);
+  }
+  .screen-mode[data-selected="single_screen"] .screen-mode__thumb {
+    left: calc(100% - 3px - (100% - 6px - 53px) / 2);
+  }
+  .screen-mode button, .screen-mode__custom {
+    position: relative; z-index: 1; min-width: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--head-ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    white-space: nowrap; font: inherit; transition: background var(--ease), color var(--ease);
+  }
+  .screen-mode button[aria-pressed="true"] { color: var(--active-ink); }
+  .screen-mode__custom { width: 53px; }
+  .note {
+    max-width: 1180px; margin: 24px auto 0; color: var(--head-ink); font-size: 13px;
+  }
+  .note code { font: 500 12px/1.4 var(--font-sans); }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Spec 279 — the Generate chooser's text preview is read-only</h1>
+  <p>A text option previewed from the chooser shows its words and its saved screen split, but
+     the Add/Remove break controls are gone and the screen-mode control is replaced by a
+     read-only label. An ordinary multi-line text entry's own preview stays editable; an
+     ordinary single-screen entry's preview is read-only.</p>
+</header>
+
+<div class="toolbar">
+  <button type="button" id="themeToggle">Switch to dark</button>
+  <span style="color: var(--head-ink); font-size: 13px;">
+    Read-only: footer label, gaps disabled. Editable: footer control, gaps enabled.
+  </span>
+</div>
+
+<main class="grid">
+  <section class="panel" aria-labelledby="ro-default-title">
+    <div class="panel__head"><span class="panel__title" id="ro-default-title">Doa Damai · Multi-line · read-only</span></div>
+    <div class="panel__body">
+      <div class="preview__split" data-screen-breaks="null" data-default-screen-mode="multi_line" data-can-edit="false">
+        <p class="panel__line panel__row">Tuhan, perkenankanlah</p>
+        <button class="gap" type="button" data-break-after="1" disabled aria-pressed="false" aria-label="Add screen break after line 1"><span>Add break</span></button>
+        <p class="panel__line panel__row">ini doa kedua</p>
+        <button class="gap is-set" type="button" data-break-after="2" disabled aria-pressed="true" aria-label="Remove screen break after line 2"><span>Remove break</span></button>
+        <p class="panel__line panel__row">dan yang ketiga</p>
+      </div>
+    </div>
+    <div class="foot"><p class="readonly">Multi-line</p></div>
+  </section>
+
+  <section class="panel" aria-labelledby="ro-custom-title">
+    <div class="panel__head"><span class="panel__title" id="ro-custom-title">Doa Perubahan · Custom breaks · read-only</span></div>
+    <div class="panel__body">
+      <div class="preview__split is-custom" data-screen-breaks="[1]" data-default-screen-mode="multi_line" data-can-edit="false">
+        <p class="panel__line panel__row">Baris satu</p>
+        <button class="gap is-set" type="button" data-break-after="1" disabled aria-pressed="true" aria-label="Remove screen break after line 1"><span>Remove break</span></button>
+        <p class="panel__line panel__row">Baris dua</p>
+        <button class="gap" type="button" data-break-after="2" disabled aria-pressed="false" aria-label="Add screen break after line 2"><span>Add break</span></button>
+        <p class="panel__line panel__row">Baris tiga</p>
+        <button class="gap" type="button" data-break-after="3" disabled aria-pressed="false" aria-label="Add screen break after line 3"><span>Add break</span></button>
+        <p class="panel__line panel__row">Baris empat</p>
+      </div>
+    </div>
+    <div class="foot"><p class="readonly">Custom breaks</p></div>
+  </section>
+
+  <section class="panel" aria-labelledby="ro-single-title">
+    <div class="panel__head"><span class="panel__title" id="ro-single-title">Doa Singkat · Single-screen · read-only</span></div>
+    <div class="panel__body">
+      <div class="preview__split" data-screen-breaks="null" data-default-screen-mode="single_screen" data-can-edit="false">
+        <p class="panel__line panel__row">Tuhan, perkenankanlah</p>
+        <p class="panel__line panel__row">ini doa singkat</p>
+      </div>
+    </div>
+    <div class="foot"><p class="readonly">Single-screen</p></div>
+  </section>
+
+  <section class="panel" aria-labelledby="editable-title">
+    <div class="panel__head"><span class="panel__title" id="editable-title">Doa Penutup · Multi-line · editable</span></div>
+    <div class="panel__body">
+      <div class="preview__split" data-screen-breaks="null" data-default-screen-mode="multi_line" data-can-edit="true">
+        <p class="panel__line panel__row">Pergilah dengan damai</p>
+        <button class="gap" type="button" data-break-after="1" aria-pressed="false" aria-label="Add screen break after line 1"><span>Add break</span></button>
+        <p class="panel__line panel__row">dan sesuruba</p>
+        <button class="gap is-set" type="button" data-break-after="2" aria-pressed="true" aria-label="Remove screen break after line 2"><span>Remove break</span></button>
+        <p class="panel__line panel__row">sejahtera</p>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="screen-mode" role="group" aria-label="Screen mode" data-preview-screen-mode data-selected="multi_line">
+        <span class="screen-mode__thumb" aria-hidden="true"></span>
+        <button type="button" data-preview-mode="multi_line" aria-pressed="true">Multi-line</button>
+        <span class="screen-mode__custom" data-preview-custom tabindex="0" role="status" aria-label="Custom breaks">Custom</span>
+        <button type="button" data-preview-mode="single_screen" aria-pressed="false">Single-screen</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="readonly-single-title">
+    <div class="panel__head"><span class="panel__title" id="readonly-single-title">Doa Lain · Single-screen · read-only (ordinary entry)</span></div>
+    <div class="panel__body">
+      <div class="preview__split" data-screen-breaks="null" data-default-screen-mode="single_screen" data-can-edit="false">
+        <p class="panel__line panel__row">Satu</p>
+        <p class="panel__line panel__row">Dua</p>
+        <p class="panel__line panel__row">Tiga</p>
+      </div>
+    </div>
+    <div class="foot"><p class="readonly">Single-screen</p></div>
+  </section>
+</main>
+
+<p class="note">
+  The read-only panels show the saved split: a saved gap reads <em>Remove break</em> and an
+  unsaved one <em>Add break</em>, but every gap is disabled. The single-screen read-only
+  option and the ordinary single-screen entry have no gap rows; the editable multi-line panel
+  keeps the enabled gaps and the 42px screen-mode control; the gap labels are shown here for
+  legibility, while the real app reveals them on hover/focus. The e2e
+  (<code>tests/e2e/test_tatib_templates.py::test_a_chooser_text_preview_is_view_only</code>)
+  drives the real page.
+</p>
+
+<script>
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    this.textContent = root.dataset.theme === 'dark' ? 'Switch to light' : 'Switch to dark';
+  });
+</script>
+</body>
+</html>

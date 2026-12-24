@@ -10,7 +10,7 @@ updated: 2026-10-30
 spec:
 branch:
 pr:
-issue:
+issue: 916
 closed_at:
 closed_reason:
 bump:
@@ -28,6 +28,10 @@ the pane had open at 1440 stays open over it — so Playwright's `item.hover()` 
 times out with *"`#chBody` … intercepts pointer events"*.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** `test_preview_body_ring` ran 7/7 OK and
+  `test_mobile_dialog_fit` 10/10 OK after animation settling and dialog-fit expectations were
+  re-measured. Proposed for owner closure at slice review; status left as-is per BRD-11.
 
 Reproduced on unmodified `develop` at `24a6d6d2`, in the main checkout, with the three cases run alone:
 three errors, 101s. Not caused by any slice in flight. The likely fix is the fixture's viewport timing —

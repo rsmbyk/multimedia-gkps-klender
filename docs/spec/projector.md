@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-12-11
-**slices**: `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-13
+**slices**: `288-next-screen-cue`, `287-operator-note-entry`, `280-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -143,7 +143,8 @@ its spec 227 cue and controls SHALL be unchanged.
 ### R3 — The projector's image placeholder appears only when the image fails
 
 An image screen SHALL paint its picture alone when the bytes arrive, and the unavailable glyph alone when
-the load fails; while the fetch has not settled it SHALL paint neither. The glyph SHALL be hidden by its
+the load fails; while the fetch has not settled it SHALL paint neither, and the loading
+ring (R20) SHALL show centred in the box until the fetch settles. The glyph SHALL be hidden by its
 `hidden` attribute — carried in the markup, as the audio, video, PDF and slides placeholders carry it, and
 toggled by the attribute rather than by the `hidden` property, which an SVG element does not have — so the
 element leaves the flex row and the picture alone is what the box centres. A screen that stops being
@@ -159,7 +160,7 @@ active SHALL drop a failed state with it.
 
 #### Scenario: the fetch has not settled
 - WHEN an image screen is active and its bytes have not arrived
-- THEN neither the picture nor the glyph is painted
+- THEN neither the picture nor the glyph is painted, and the loading ring is centred in the box
 
 #### Scenario: leaving a screen that failed
 - WHEN the operator moves to another screen and returns to the one that failed
@@ -612,3 +613,91 @@ right shift caused by the added 24px button and its 2px gap. (spec 263, card ITE
 - WHEN the service has no entries, a recording plays, or the corner is hidden
 - THEN the button is still painted when the stage is empty, cannot move the screen while playback or
   another layer owns the pointer, and disappears with the cue when it is hidden
+
+### R20 — A pending media screen shows a loading ring instead of blank canvas
+
+While a media entry's load or render is unsettled on the active projector screen, its media box SHALL
+paint a loading ring centred in the box — 44×44 px with a 3px border in the Go To ring's colours
+(`--whisper` track, `--quiet` arc), rotating at 800 ms — instead of blank canvas, for every family:
+image (fetch and decode), audio (until the player reports ready), video (until `loadedmetadata`, the
+play button hidden with its 58px box preserved), and PDF or slides (document load and every page
+paint, page turns included). The box SHALL carry `aria-busy` while pending and the ring SHALL carry
+`role="status"` labelled `Loading media`; under `prefers-reduced-motion` the ring SHALL be painted
+static. The ring SHALL end on every settlement: the media paints in its place when ready, the
+missing glyph paints alone on failure, and leaving the screen or hiding the display clears it. A
+superseded load SHALL NOT clear the arriving screen's ring. No ring SHALL be painted on a text,
+song, passage, break or rest screen, or while the display is off. (spec 280)
+
+#### Scenario: a media screen is pending
+- WHEN a media screen becomes active and its load or paint has not settled
+- THEN the ring is centred in its media box and the box carries `aria-busy`
+
+#### Scenario: the media settles ready
+- WHEN the load or paint resolves
+- THEN the media paints in the ring's place, the video play button returns, and no ring remains
+
+#### Scenario: the load fails
+- WHEN the fetch or paint rejects
+- THEN the missing glyph paints alone and no ring remains
+
+#### Scenario: a page turn is painting
+- WHEN the operator steps to the next PDF or slides page
+- THEN the ring shows in the PDF box until the new page paints
+
+#### Scenario: no load is pending
+- WHEN a text, song, passage, break or rest screen shows, or the display is off
+- THEN no ring is painted anywhere on the stage
+
+### R21 — A note paints blank with its text in the corner cue
+
+A note entry SHALL contribute exactly one blank screen, of entry type `note`, whose label is
+the note's whole text. The stage SHALL paint nothing for it. The corner cue SHALL carry the
+text only through the untitled-text running-label treatment — as the main label while the note
+is live and in the next segment while the previous entry is live — with the fitted still copy,
+hover scroll of the full line, and the still copy alone under reduced motion; the next entry's
+accessible name SHALL name the note, and the service-entries panel SHALL list it by its label.
+(spec 287)
+
+#### Scenario: the note is live
+- WHEN the operator steps onto a note
+- THEN the stage is blank, and the cue's main label is the note's text in the running style
+
+#### Scenario: the note is next
+- WHEN the entry before a note is live
+- THEN the cue's next segment shows the note's text in the running style, lit at the rest
+
+#### Scenario: a long note at the cue
+- WHEN a note's line is longer than the cue
+- THEN the still copy truncates with `…`, hovering scrolls the full line, and under reduced
+  motion the still copy never scrolls
+
+### R22 — The screen before a congregational line carries the congregation mark
+
+When the immediate next screen in the projector's screen list is a non-blank text screen
+containing at least one line voiced `join` or `assembly` (spec 059), the projector's
+right-edge shortcuts control SHALL show a speech-bubble mark immediately left of the
+`#keys` keyboard-shortcuts button — the same 34×24 box as that button, kept in bright
+`--on`, non-interactive, outside the corner cue and outside the button, carrying
+`role="img"` and the label `Next screen has a line for the congregation`. The mark SHALL
+follow the immediate next screen even when it starts a new entry, and SHALL be hidden
+with `display: none` when the next screen is blank, is not a text screen, has no
+`join`/`assembly` line, or does not exist. While the mark shows, the corner cue SHALL
+reserve 42px (the mark's box plus its 8px gap) in its right constraint so the next-entry
+button clears the mark; while a Go To fetch is active the mark SHALL yield to the loading
+ring and re-evaluate when the load ends. The projected screen SHALL NOT change. (spec 288)
+
+#### Scenario: the next screen is congregational
+- WHEN the current screen's immediate next screen is a text screen with a `join`/`assembly` line
+- THEN the mark shows immediately left of the keyboard button, bright, 34×24
+
+#### Scenario: the next screen starts a new entry
+- WHEN the next screen is the first screen of a new text entry with a congregational line
+- THEN the mark shows on the current screen
+
+#### Scenario: no congregational next screen
+- WHEN the next screen is blank, a song, passage or media screen, leader-only text, or absent
+- THEN no mark is painted and the cue is unchanged
+
+#### Scenario: a Go To fetch is active
+- WHEN a Go To load is in flight
+- THEN the mark is hidden and the loading ring is the only loading signal; the mark re-evaluates when the load ends

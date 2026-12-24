@@ -10,7 +10,7 @@ updated: 2026-11-24
 spec: 237-sidebar-mark-centering
 branch: fix/237-sidebar-mark-centering
 pr: 615
-issue:
+issue: 939
 closed_at: 2026-11-24
 closed_reason: merged into develop (PR #615)
 bump: patch

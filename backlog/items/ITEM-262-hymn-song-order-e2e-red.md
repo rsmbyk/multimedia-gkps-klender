@@ -10,7 +10,7 @@ updated: 2026-11-26
 spec:
 branch:
 pr:
-issue:
+issue: 945
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,10 @@ expects numeric order; the page renders `['Legacy', 'NKB 2', 'NKB 12A', 'NKB 12B
 reproduces on unmodified `origin/develop` `fa452197` under the same command.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** `applySongOrder()` no longer re-sorts hymn rows when the
+  song sort control is hidden (spec 233 / reading R57); `tests.e2e.test_reading` ran 102/102 OK.
+  Proposed for owner closure at slice review; status left as-is per BRD-11.
 
 - Found in spec 245's capability batch; identical on the base with the slice's files unchanged.
 

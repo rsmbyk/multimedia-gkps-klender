@@ -15,7 +15,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -139,8 +140,11 @@ class DeletedStageE2ETests(StaticLiveServerTestCase):
         page.set_viewport_size({'width': 390, 'height': 844})
         page.wait_for_timeout(250)
         narrow = self._shell(page)
-        self.assertEqual(narrow['stage'], {'x': 0, 'y': 0, 'w': 390, 'h': 844})
-        self.assertEqual(narrow['block']['y'], 368)
+        # Spec 296 R88: at <=720px the stage is its own scroller below the
+        # 58px phone toolbar (58 + 786 = 844). The nothing-open block stays
+        # centred in that stage box: 58 + (786 - 108) / 2 = 397.
+        self.assertEqual(narrow['stage'], {'x': 0, 'y': 58, 'w': 390, 'h': 786})
+        self.assertEqual(narrow['block']['y'], 397)
         self.assertEqual(narrow['block']['h'], 108)
         self.assertEqual(narrow['scroll'], narrow['inner'])
 

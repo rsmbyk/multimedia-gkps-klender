@@ -10,7 +10,7 @@ updated: 2026-10-08
 spec: specs/017-tatib-full-month-header/spec.md
 branch: feat/026-live-projection-editing
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/275
-issue:
+issue: 788
 closed_at: 2026-10-08
 closed_reason: merged into develop (PR #275)
 bump: patch

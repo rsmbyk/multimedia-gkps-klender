@@ -10,7 +10,7 @@ updated: 2026-10-26
 spec:
 branch:
 pr:
-issue:
+issue: 902
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,11 @@ picker opens on the date it defaults to — the nearest Sunday — so when that 
 month the extra click lands a month too far and `[data-date="<value>"]` is not rendered.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** date-picker cases were re-aimed at spec 167 R34 (clear
+  control absent for a normal service, forced clear refused) and settled before geometry reads;
+  `tests.e2e.test_editor` ran 48/48 OK. Proposed for owner closure at slice review; status left
+  as-is per BRD-11.
 
 - Reproduced today (Monday 2026-10-26, nearest Sunday 2026-11-01) on both this branch and `develop`
   `4de3b3b1`, same command, database and browser: identical five errors. It is a test-side flaw, not a

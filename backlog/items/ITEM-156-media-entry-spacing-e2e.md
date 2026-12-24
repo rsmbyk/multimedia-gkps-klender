@@ -10,7 +10,7 @@ updated: 2026-10-28
 spec:
 branch:
 pr:
-issue:
+issue: 907
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,11 @@ asserts that a text row sits `12px ± 1` below the media row above it. It measur
 develop, so the spacing tests of specs 142–143 are unproven rather than broken by any slice in flight.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** the spacing assertion now matches the shipped phone
+  layout (spec 296 US5: actions hidden at ≤720px, explicit seam rows);
+  `tests.e2e.test_media_library` ran 66/66 OK. Proposed for owner closure at slice review;
+  status left as-is per BRD-11.
 
 - Found while running the media library E2E module for slice 147 (spec 147 does not touch entry
   spacing; its Converge records this as an observation, not a gap).

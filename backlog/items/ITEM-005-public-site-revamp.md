@@ -11,6 +11,7 @@ spec: ../specs/004-public-site-revamp/spec.md
 branch: feat/004-public-site-revamp
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/261
 archived_at:
+issue: 774
 archive_reason:
 bump: minor
 release_version: 0.8.0

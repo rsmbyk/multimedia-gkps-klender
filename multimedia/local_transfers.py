@@ -12,6 +12,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from multimedia.local_link_downloads import InvalidLink, LinkCancelled, classify_link, fetch_link_file
+
 
 def now():
     return datetime.now(timezone.utc)
@@ -161,6 +163,65 @@ class TransferManager:
             if created:
                 self._run(job_id, 'download', sha, name, size, url, automatic)
         return job_id
+
+    def start_link_download(self, url):
+        """Begin a paste-a-link download job (spec 284); a second begin of an active source reuses it."""
+        if not isinstance(url, str) or not url.strip():
+            raise InvalidLink('Paste a link first.')
+        url = url.strip()
+        classified = classify_link(url)
+        with self.lock:
+            with self.library._db() as db:
+                active = db.execute(
+                    "SELECT id FROM transfers WHERE source_url=? AND direction='download' AND status='active'",
+                    (url,)).fetchone()
+                if active:
+                    return active['id']
+                cursor = db.execute(
+                    'INSERT INTO transfers (direction, sha256, name, size, bytes_done, status, automatic, started_at, source_url, service) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    ('download', '', f"{classified['label']} download", 0, 0, 'active', 0,
+                     now().isoformat(), url, classified['label']))
+                job_id = cursor.lastrowid
+        self._run_link(job_id, url)
+        return job_id
+
+    def _run_link(self, job_id, url):
+        event = threading.Event()
+        with self.lock:
+            self.cancel_events[job_id] = event
+
+        def worker():
+            error, status = None, 'completed'
+
+            def on_plan(plan):
+                with self.library._db() as db:
+                    db.execute('UPDATE transfers SET name=?, size=? WHERE id=?',
+                               (plan.get('filename') or 'Download', int(plan.get('size') or 0), job_id))
+
+            try:
+                staged, filename, _label = fetch_link_file(
+                    url, self.library.root, cancel_event=event,
+                    progress=lambda count: self._progress(job_id, count), on_plan=on_plan)
+                try:
+                    with staged.open('rb') as source:
+                        imported = self.library.import_stream(filename, source, staged.stat().st_size)
+                finally:
+                    staged.unlink(missing_ok=True)
+                with self.library._db() as db:
+                    db.execute('UPDATE transfers SET sha256=?, name=?, size=? WHERE id=?',
+                               (imported['sha256'], imported['name'], imported['size'], job_id))
+            except (Cancelled, LinkCancelled):
+                status = 'cancelled'
+            except Exception as exc:
+                status, error = 'failed', str(exc)[:500]
+            finally:
+                with self.library._db() as db:
+                    db.execute('UPDATE transfers SET status=?, ended_at=?, error=? WHERE id=?',
+                               (status, now().isoformat(), error, job_id))
+                with self.lock:
+                    self.cancel_events.pop(job_id, None)
+        threading.Thread(target=worker, daemon=True).start()
 
     def cancel(self, job_id):
         with self.lock:

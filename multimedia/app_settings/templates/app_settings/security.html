@@ -1,0 +1,91 @@
+{% extends "app_settings/base.html" %}
+{% block title %}Security — Settings{% endblock %}
+{% block content %}
+<section class="settings-stage" id="pageSecurity" aria-labelledby="securityTitle">
+  <header class="settings-header">
+    <h1 class="settings-header__title" id="securityTitle">Security</h1>
+    <p class="settings-header__sub">Active session status and authentication details for the settings area.</p>
+  </header>
+
+  <article class="settings-card">
+    <h2 class="settings-card__title">Session &amp; authentication</h2>
+    <p class="settings-card__desc">Session expires automatically when the browser closes or after 24 hours of inactivity.</p>
+    <dl class="settings-dl">
+      <div class="settings-dl__row">
+        <dt>Authentication</dt>
+        <dd id="securityAuthMethod">{{ auth_method }}</dd>
+      </div>
+      <div class="settings-dl__row">
+        <dt>Signed in</dt>
+        <dd>{{ signed_in_display }}</dd>
+      </div>
+      <div class="settings-dl__row">
+        <dt>Last activity</dt>
+        <dd>{{ last_activity_display }}</dd>
+      </div>
+    </dl>
+  </article>
+
+  <article class="settings-card" aria-labelledby="authenticatorTitle">
+    <h2 class="settings-card__title" id="authenticatorTitle">Authenticator app</h2>
+    <p class="settings-card__desc">Display the QR code for the active TOTP secret to add this site to an authenticator app.</p>
+
+    <dl class="settings-dl settings-dl--bordered">
+      <div class="settings-dl__row">
+        <dt>TOTP status</dt>
+        <dd id="securityTotpStatus">{% if totp_configured %}Configured{% else %}Not configured{% endif %}</dd>
+      </div>
+    </dl>
+
+    {% if totp_configured %}
+    <form id="securityQrForm">
+      {% csrf_token %}
+      <button
+        type="button"
+        class="settings-secondary"
+        id="securityShowQr"
+        data-qr-url="{% url 'app-settings-totp-qr' %}"
+        aria-haspopup="dialog"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <path d="M14 14h3v3h-3zM20 14v3h-1M14 20h3M20 20h1"/>
+        </svg>
+        <span>Show QR code</span>
+      </button>
+    </form>
+    {% else %}
+    <p class="settings-note" id="securityTotpUnconfigured">
+      TOTP is not configured yet. Run <code>manage.py generate_settings_totp</code> and set <code>APP_SETTINGS_TOTP_SECRET</code> in your environment to enable authenticator sign-in.
+    </p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
+
+{% block dialogs %}
+{% if totp_configured %}
+<dialog class="settings-dialog" id="securityQrDialog" aria-labelledby="qrDialogTitle">
+  <h2 class="settings-dialog__title" id="qrDialogTitle">Authenticator QR code</h2>
+  <p class="settings-dialog__lead">Scan this code in your authenticator app (6 digits &middot; 30 s &middot; SHA-1).</p>
+
+  <div class="settings-dialog__status" id="qrDialogLoading" hidden>Loading QR code&hellip;</div>
+
+  <p class="settings-dialog__error" id="qrDialogError" role="alert" hidden>Unable to load QR code. Please try again.</p>
+
+  <div class="settings-dialog__qr-wrap" id="qrDialogContent" hidden>
+    <div class="settings-qr__frame" id="qrSvgSlot"></div>
+    <div class="settings-qr__meta">
+      <span class="settings-qr__key-label">Manual setup key</span>
+      <code class="settings-qr__key" id="qrManualKey"></code>
+    </div>
+  </div>
+
+  <div class="settings-dialog__actions">
+    <button type="button" class="settings-dialog__close" id="qrDialogClose">Close</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

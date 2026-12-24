@@ -10,7 +10,7 @@ updated: 2026-10-29
 spec:
 branch:
 pr:
-issue:
+issue: 909
 closed_at:
 closed_reason:
 bump:
@@ -26,6 +26,10 @@ reads the divider's box as `['8px', '8px']` and the assertion wants `['0px', '0p
 8px the entries do not, or the assertions were written before the entries' own padding moved.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** section-break geometry/copy assertions now match the
+  shipped fold; `tests.e2e.test_tatib_section_break` ran 6/6 OK in the spec 307 reading batch.
+  Proposed for owner closure at slice review; status left as-is per BRD-11.
 
 - Reproduced on `3e005688^` (develop without spec 155), 2.5 s, same two values — pre-existing.
 - Spec 143's add-bar work and spec 144's spacing changed the rows around this divider; read that

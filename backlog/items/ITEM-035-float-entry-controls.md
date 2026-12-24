@@ -11,6 +11,7 @@ spec: specs/033-float-entry-controls/spec.md
 branch: chore/033-float-entry-controls
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/285
 archived_at:
+issue: 804
 archive_reason:
 bump: patch
 release_version: 1.3.1

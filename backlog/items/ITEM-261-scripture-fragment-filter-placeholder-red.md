@@ -10,7 +10,7 @@ updated: 2026-11-26
 spec:
 branch:
 pr:
-issue:
+issue: 944
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,11 @@ The failure reproduces identically on unmodified `origin/develop` `fa452197` und
 `manage.py test multimedia --keepdb --noinput`.
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** the results skeleton now renders the inert `.result-more`
+  link, so `test_navigation_pending.test_search_results_placeholder_matches_real_groups` is green;
+  the module ran 24/24 OK. Proposed for owner closure at slice review; status left as-is per
+  BRD-11.
 
 - Base assertion: `False is not true : Couldn't find 'placeholder="Filter books..."' in response`.
 - One of the nine unit-lane failures; the other eight are ITEM-217.

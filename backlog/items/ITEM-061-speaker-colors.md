@@ -11,6 +11,7 @@ spec: specs/059-speaker-colors/spec.md
 branch: feat/059-speaker-colors
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/312
 archived_at:
+issue: 830
 archive_reason:
 bump: minor
 release_version: 1.5.0

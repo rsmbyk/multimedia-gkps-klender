@@ -18,7 +18,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -675,6 +675,81 @@ class ReorderE2ETests(StaticLiveServerTestCase):
         self.assertFalse(page.locator('#chList').evaluate(
             '(el) => el.classList.contains("is-grabbing")'))
         self.assertEqual(self._row_order(page), before)
+
+    # --- Escape / right button cancel the grab (spec 308) ---------------------
+
+    def _watch_writes(self, page):
+        writes = []
+        page.on('response', lambda r: writes.append(r.url)
+                if '/editor/entry/reorder/' in r.url else None)
+        return writes
+
+    def test_escape_cancels_a_row_drag_and_posts_nothing(self):
+        page = self._page(self._service_url())
+        writes = self._watch_writes(page)
+        before_rows = self._row_order(page)
+        before_pane = self._order_in_pane(page)
+        before_numbers = self._sidebar_numbers(page)
+        x, y = self._drag_start(page, self.first.pk)
+        target = self._row(page, self.third.pk).bounding_box()
+        page.mouse.move(x, target['y'] + target['height'] - 4, steps=8)
+        self.assertEqual(page.locator('[data-reorder-ghost]').count(), 1)
+        self.assertEqual(self._row_order(page)[-2], self.first.pk)
+
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(400)
+        self.assertEqual(page.locator('[data-reorder-ghost]').count(), 0)
+        self.assertEqual(self._row_order(page), before_rows)
+        self.assertEqual(self._order_in_pane(page), before_pane)
+        self.assertEqual(self._sidebar_numbers(page), before_numbers)
+        self.assertFalse(page.locator('#chList').evaluate(
+            "el => el.classList.contains('is-grabbing')"))
+
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        self.assertEqual(writes, [])
+        self.assertEqual(self._row_order(page), before_rows)
+
+        # the next gesture reads the current rows and still drops for real
+        x, y = self._drag_start(page, self.third.pk)
+        first = self._row(page, self.first.pk).bounding_box()
+        with self._write_of(page) as written:
+            page.mouse.move(x, first['y'] + 2, steps=8)
+            page.mouse.up()
+        self.assertTrue(written.value.ok)
+        self.assertEqual(self._row_order(page),
+                         [self.third.pk, self.first.pk, self.second.pk, self.break_.pk])
+
+    def test_right_button_cancels_a_row_drag_and_posts_nothing(self):
+        page = self._page(self._service_url())
+        writes = self._watch_writes(page)
+        original_url = page.url
+        before_rows = self._row_order(page)
+        before_numbers = self._sidebar_numbers(page)
+        x, y = self._drag_start(page, self.first.pk)
+        target = self._row(page, self.third.pk).bounding_box()
+        page.mouse.move(x, target['y'] + target['height'] - 4, steps=8)
+        self.assertEqual(page.locator('[data-reorder-ghost]').count(), 1)
+        self.assertEqual(self._row_order(page)[-2], self.first.pk)
+
+        page.mouse.down(button='right')
+        page.wait_for_timeout(400)
+        self.assertEqual(page.locator('[data-reorder-ghost]').count(), 0)
+        self.assertEqual(self._row_order(page), before_rows)
+        self.assertEqual(self._sidebar_numbers(page), before_numbers)
+
+        page.mouse.up(button='right')
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        self.assertEqual(writes, [])
+        self.assertEqual(self._row_order(page), before_rows)
+        self.assertEqual(page.url, original_url)
+        self.assertEqual(page.locator('#readBody .tatib__flash').count(), 0)
+
+        page.reload()
+        page.wait_for_load_state('networkidle')
+        page.wait_for_timeout(300)
+        self.assertEqual(self._row_order(page), before_rows)
 
     def test_break_preview_follows_pointer_before_window_blur(self):
         page = self._page(self._service_url())

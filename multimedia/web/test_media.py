@@ -282,9 +282,9 @@ class VideoDisplayContractTests(TestCase):
         self.assertEqual(screens[audio_entry['start']]['audio_sha256'], audio.sha256)
         response = self.client.get(f'/projector?service={service.pk}')
         self.assertContains(response, f'data-media-video="{video.sha256}"')
-        self.assertContains(response, '<h3>Audio</h3>')
-        self.assertContains(response, '<h3>Video</h3>')
-        self.assertContains(response, '<span class="fn">Play/Pause</span>', count=2)
+        # spec 187 merges the Audio and Video groups into one Play/Pause row
+        self.assertContains(response, '<h3>Audio and Video</h3>')
+        self.assertContains(response, '<span class="fn">Play/Pause</span>', count=1)
 
 
 class MediaEntryRestTests(TestCase):
@@ -326,7 +326,7 @@ class MediaEntryRestTests(TestCase):
         ServiceEntry.objects.create(tatib=service, kind=4, order_number=1, media=media,
                                     media_filename='slide.png')
         rest = _projector_data(service)['screens'][1]
-        self.assertEqual(set(rest), {'blank', 'header', 'lines', 'entry_index'})
+        self.assertEqual(set(rest), {'blank', 'header', 'lines', 'entry_index', 'entry_key'})
         self.assertEqual((rest['header'], rest['lines']), ('', []))
 
     def test_the_entry_range_extends_over_the_rest(self):
@@ -413,6 +413,70 @@ class MediaHandoffTests(TestCase):
         from multimedia.tatib.models import MediaShare
         share = MediaShare.objects.get(media=self.media)
         self.assertEqual(share.expires_at - share.uploaded_at, timedelta(days=7))
+
+    @patch('multimedia.media_handoff.client')
+    @patch('multimedia.media_handoff.config')
+    def test_begin_registers_an_unregistered_local_file_from_metadata(self, config, client):
+        # spec 285: a companion file Django has never seen (no saved entry ever
+        # registered it) shares by carrying its own metadata to begin.
+        config.return_value = {'prefix': 'temporary-media', 'GKPS_R2_BUCKET': 'bucket'}
+        client.return_value.generate_presigned_url.return_value = 'https://r2.example/upload'
+        sha = 'e' * 64
+        payload = {'sha256': sha, 'size': 20, 'family': 'pdf', 'name': 'local-only.pdf'}
+        response = self.client.post(reverse('web-media-share', args=[sha, 'begin']),
+                                    data=json.dumps(payload), content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual(response.json()['sha256'], sha)
+        self.assertEqual(response.json()['completion_token'] is not None, True)
+        media = MediaIdentity.objects.get(pk=sha)
+        self.assertEqual((media.byte_count, media.family, media.display_filename),
+                         (20, 'pdf', 'local-only.pdf'))
+
+    def test_begin_without_metadata_for_an_unknown_sha_answers_json_404(self):
+        response = self.client.post(reverse('web-media-share', args=['1' * 64, 'begin']))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(response['Content-Type'].startswith('application/json'))
+        self.assertIn('error', response.json())
+        self.assertFalse(response.content.lstrip().startswith(b'<!'))
+
+    def test_begin_with_conflicting_metadata_answers_json_409(self):
+        payload = {'sha256': self.media.pk, 'size': 21, 'family': 'pdf', 'name': 'order.pdf'}
+        response = self.client.post(reverse('web-media-share', args=[self.media.pk, 'begin']),
+                                    data=json.dumps(payload), content_type='application/json')
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['error'], 'Fingerprint metadata conflicts.')
+
+    def test_begin_with_invalid_metadata_answers_json_400_and_creates_nothing(self):
+        sha = '2' * 64
+        payload = {'sha256': sha, 'size': 0, 'family': 'pdf', 'name': 'empty.pdf'}
+        response = self.client.post(reverse('web-media-share', args=[sha, 'begin']),
+                                    data=json.dumps(payload), content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('error', response.json())
+        self.assertFalse(MediaIdentity.objects.filter(pk=sha).exists())
+
+    def test_begin_answers_json_405_to_a_get(self):
+        response = self.client.get(reverse('web-media-share', args=[self.media.pk, 'begin']))
+        self.assertEqual(response.status_code, 405)
+        self.assertIn('error', response.json())
+
+    def test_unknown_share_operation_answers_json_404(self):
+        response = self.client.post(reverse('web-media-share', args=[self.media.pk, 'frobnicate']))
+        self.assertEqual(response.status_code, 404)
+        self.assertIn('error', response.json())
+
+    @patch('multimedia.media_handoff.client')
+    @patch('multimedia.media_handoff.config')
+    def test_begin_share_treats_an_available_share_without_expiry_as_not_live(self, config, client):
+        from multimedia import media_handoff
+        from multimedia.tatib.models import MediaShare
+        config.return_value = {'prefix': 'temporary-media', 'GKPS_R2_BUCKET': 'bucket'}
+        client.return_value.generate_presigned_url.return_value = 'https://r2.example/upload'
+        MediaShare.objects.create(media=self.media, object_key='temporary-media/' + self.media.pk,
+                                  status='available', expires_at=None)
+        url, share, token = media_handoff.begin_share(self.media)
+        self.assertEqual(url, 'https://r2.example/upload')
+        self.assertEqual(share.status, 'pending')
 
     def test_missing_configuration_fails_closed(self):
         with patch.dict('os.environ', {}, clear=True):

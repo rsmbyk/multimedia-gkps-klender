@@ -33,6 +33,7 @@ still found in the codebase.
 | **Setlist** | Bookmark | An ordered selection of songs (and verse ranges) for a service. | `bookmarks.SongBookmark`, `SongBookmarkItem` |
 | **Service order** | Tata Ibadah, Tatib | The ordered order-of-worship for a service. | `tatib.TataIbadah` |
 | **Service item** | TataIbadahItem | One ordered element of a service order. Types: **Text item**, **Section break** (End of Section / EOS). | `tatib.TataIbadahItem` |
+| **Note entry** | — | A service entry holding one line of operator text (spec 287): a real step that is blank on the projector stage and the overlay, its text shown in the projector corner cue and the dock. | `tatib.ServiceEntry` (kind `NOTE`) |
 
 ## OBS surfaces
 
@@ -40,6 +41,8 @@ still found in the codebase.
 | --- | --- | --- |
 | **Dock** | — | The operator control panel opened inside OBS as a browser dock. |
 | **Source** | OBS source, browser source | A page captured by OBS as a browser source; it displays text. |
+| **Media source** | — | The OBS browser source that shows service media (image, PDF, deck, video) in media scenes; it follows the dock's last pointed media entry. | `reading/obs_media.html` |
+| **Held entry** | — | The last media entry the dock pointed at, held with its remembered state across non-media entries. | — |
 | **Projection** | Project | The full-screen text display surface (`/obs/project/source`) for song lyrics, service items, and Bible passages. |
 | **Panel** | Segment | A UI container/region within a page. Prefer **panel** in new code; `segment` survives in legacy CSS. |
 | **Unit** | — | What a plain `Home` / `End` acts on: the live bait when the live entry is a song, the live entry otherwise. Never the whole service — `Ctrl`/`⌘` with the same key is the chord that reaches that. |
@@ -62,5 +65,6 @@ still found in the codebase.
 | **Editor** | Web admin UI, `web` | The content-management surface at `/editor/…`. |
 | **Design language** | Design system | This project's own tokens and components, drifting off Semantic/Fomantic UI; palette drawn from the GKPS logo. |
 | **Maintenance page** | — | The notice served at `/` while maintenance mode is on. | `reading/maintenance.html` |
+| **Error page** | — | The design-language card answering 400/403/404/410/500 to browser navigations (a JSON `detail` to machine requests) while DEBUG is off; Django's technical pages answer while it is on (spec 294). | `multimedia/web/errors.py` |
 | **Retired address** | Legacy route | An address a release stops serving, answering one 302 to its live successor for one release; the next release decides between a 301 and reuse. | `multimedia/retirement.py` |
 | **Archive namespace** | — | `/archive/<old path>`: the temporary namespace that answers a retired address's successor in one hop, removed the release after it was added. | `multimedia/retirement.py` |

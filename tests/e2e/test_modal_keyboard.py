@@ -22,7 +22,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -145,12 +145,27 @@ class ModalKeyboardE2ETests(StaticLiveServerTestCase):
         page.wait_for_selector('.editor__verse-tile')
 
     def _tab_to_chapter(self, page):
-        for _ in range(20):
-            page.keyboard.press('Tab')
-            if page.evaluate(
-                    "() => { const a = document.activeElement;"
-                    " return !!(a && a.closest && a.closest('[data-entry-picker=chapter]')); }"):
+        # Polling only activeElement races the focus task: a second Tab can
+        # land on the trigger while its menu is open, and the keydown handler
+        # closes it again. Settle on focus-in-picker AND menu-open together;
+        # if focus settled without opening, step away and Tab back so a fresh
+        # landing opens it.
+        for _ in range(40):
+            state = page.evaluate(
+                "() => { const a = document.activeElement;"
+                " const m = document.getElementById('entry-chapter-menu');"
+                " return {inPicker: !!(a && a.closest"
+                " && a.closest('[data-entry-picker=chapter]')),"
+                " open: !!(m && !m.hidden)}; }")
+            if state['inPicker'] and state['open']:
                 return True
+            if state['inPicker']:
+                page.keyboard.press('Shift+Tab')
+                page.wait_for_timeout(60)
+                page.keyboard.press('Tab')
+            else:
+                page.keyboard.press('Tab')
+            page.wait_for_timeout(60)
         return False
 
     def _back_to_chapter(self, page):
@@ -339,6 +354,7 @@ class ModalKeyboardE2ETests(StaticLiveServerTestCase):
         self.assertEqual(page.evaluate("() => document.activeElement.id"),
                          'entry-chapter-trigger', 'Tab must land on the trigger')
         page.keyboard.press('Tab')
+        page.wait_for_function("() => document.querySelector('#entry-chapter-menu').hidden", timeout=1000)
         self.assertEqual(menu.evaluate("el => el.hidden"), True)
         self.assertEqual(page.locator('#id_chapter').input_value(), '1',
                          'leaving without entering the list must not commit an option')
@@ -347,9 +363,11 @@ class ModalKeyboardE2ETests(StaticLiveServerTestCase):
         # not reopen the same dropdown.
         self.assertTrue(self._back_to_chapter(page), 'Shift+Tab never reached the Chapter trigger')
         page.keyboard.press('Escape')
+        page.wait_for_function("() => document.querySelector('#entry-chapter-menu').hidden", timeout=1000)
         self.assertEqual(menu.evaluate("el => el.hidden"), True)
         self.assertEqual(page.locator('#id_chapter').input_value(), '1')
         page.keyboard.press('Tab')
+        page.wait_for_function("() => document.querySelector('#entry-chapter-menu').hidden", timeout=1000)
         self.assertEqual(menu.evaluate("el => el.hidden"), True,
                          'Tab must not reopen a closed dropdown')
         self.assertFalse(page.evaluate(

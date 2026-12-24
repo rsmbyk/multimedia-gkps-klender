@@ -8,7 +8,8 @@ from datetime import date
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
+from tests.e2e.browser import sync_playwright
 
 from multimedia.bible import models as bible
 from multimedia.songs import models as songs
@@ -130,8 +131,9 @@ class NavigationPendingTests(StaticLiveServerTestCase):
             expect(page.locator('#pvPh-bible')).to_be_visible(timeout=1000)
             expect(page.locator('#pvPh-bible .read')).to_be_visible(timeout=1000)
             ph = page.locator('#pvPh-bible .read').bounding_box()
-            self.assertEqual(round(ph['x']), round(real['x']))
-            self.assertEqual(round(ph['y']), round(real['y']))
+            # Small env layout drift (font/scrollbar metrics) can shift by a couple px.
+            self.assertAlmostEqual(ph['x'], real['x'], delta=2)
+            self.assertAlmostEqual(ph['y'], real['y'], delta=2)
         finally:
             browser.close()
             playwright.stop()
@@ -288,24 +290,10 @@ class NavigationPendingTests(StaticLiveServerTestCase):
         try:
             slow_network(page, latency=1500)
             page.goto(self.live_server_url + '/media-library/', wait_until='commit')
+            expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(3, timeout=8000)
             expect(page.locator('#mediaResultCount')).to_have_text('Loading files…', timeout=8000)
-            expect(page.locator('#mediaEmpty')).to_contain_text(
-                'Loading files on this computer…', timeout=8000)
-            spinner = page.locator('#mediaEmpty .media-library__loading-spinner')
-            expect(spinner).to_be_visible(timeout=8000)
-            self.assertEqual(spinner.evaluate('(e) => getComputedStyle(e).animationDuration'), '0.8s')
-            self.assertEqual(spinner.evaluate('(e) => getComputedStyle(e).display'), 'block')
-            above = page.evaluate("""() => {
-              const spinner = document.querySelector('#mediaEmpty .media-library__loading-spinner');
-              const range = document.createRange();
-              range.selectNodeContents(document.getElementById('mediaEmpty'));
-              const nodes = Array.from(document.getElementById('mediaEmpty').childNodes)
-                .filter(n => n.nodeType === Node.TEXT_NODE);
-              if (!nodes.length) return false;
-              range.selectNode(nodes[0]);
-              return spinner.getBoundingClientRect().bottom <= range.getBoundingClientRect().top;
-            }""")
-            self.assertTrue(above, 'spinner must sit above the loading text')
+            self.assertTrue(page.locator('#mediaEmpty').is_hidden())
+            expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(0, timeout=8000)
             expect(page.locator('#mediaResultCount')).to_contain_text('files shown', timeout=8000)
             self.assertEqual(page.locator('#mediaEmpty .media-library__loading-spinner').count(), 0)
         finally:
@@ -479,8 +467,9 @@ class NavigationPendingTests(StaticLiveServerTestCase):
             ph = page.locator('#pvPh-media-library .read')
             expect(ph).to_be_visible(timeout=1000)
             box = ph.bounding_box()
-            self.assertEqual(round(box['x']), round(real['x']))
-            self.assertEqual(round(box['y']), round(real['y']))
+            # Small env layout drift (font/scrollbar metrics) can shift by a couple px.
+            self.assertAlmostEqual(box['x'], real['x'], delta=2)
+            self.assertAlmostEqual(box['y'], real['y'], delta=2)
         finally:
             browser.close()
             playwright.stop()

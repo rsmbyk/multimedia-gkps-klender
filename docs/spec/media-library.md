@@ -1,8 +1,8 @@
 # media-library
 
 **capability**: `media-library`
-**last folded**: 2026-12-11
-**slices**: `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**last folded**: 2026-12-16
+**slices**: `304-media-row-preview-focus`, `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -217,3 +217,171 @@ upload and transfer flow. (spec 265)
 - **Given** a derivative converted before this change, **When** the next request arrives after the
   revision changes, **Then** the deck is converted again once and the library's record is
   unchanged.
+
+### R9 — A file row's buttons sit together, show on hover or focus, and the row opens the file's preview
+
+A Media Library file row SHALL grid as file icon, main cell and one actions group; the cloud
+control (share online, cancel upload, or the available-online glyph with its remaining-days
+count) and the remove button SHALL sit side by side at the row's right, 36×36px on one line,
+and the row SHALL take no extra height from them. The row's buttons SHALL paint at opacity 0
+with no pointer response at rest — their space reserved, so nothing moves — and SHALL appear
+on row hover or while the row holds keyboard focus, and SHALL be painted outright where there
+is no hover to reveal them with. Quiet focus restored after a modal closes (the
+`focus-restore-quiet` contract, spec 058) SHALL NOT by itself paint them — a row whose
+pointer-opened Preview has closed shows its buttons again only on hover or real keyboard
+focus, while a keyboard-opened Preview returns visible focus to the row itself with its
+buttons painted (modified 2026-12-16 by `304-media-row-preview-focus`). A hovered row SHALL take the `--icon-hover-bg` fill; an
+unused row SHALL keep its 3px left border while hovered. The available-online glyph and its
+days SHALL stay painted at rest. A protected file's remove button SHALL stay hidden and
+disabled, hovered or not.
+
+Clicking a row outside its buttons and service-use links, or pressing Enter/Space on the
+focused row, SHALL open the entry Preview dialog (`#previewModal`) with that file's payload —
+its filename as title and its SHA-256 under the family's image, audio, video, PDF or slides
+host — with the dialog's existing sizing, loaders, unavailable states and close rules. A
+click on any button or service-use link inside the row SHALL NOT open the preview.
+
+The list SHALL be one keyboard stop: the focused row carries `tabindex="0"`, every other row
+`tabindex="-1"`; Arrow Up/Down and Home/End SHALL move focus and the stop between rows; Tab
+from a row SHALL enter that row's action buttons — the only row whose buttons are Tab stops —
+walked with Arrow Left/Right and Home/End; service-use links SHALL keep their own stops,
+after the focused row's actions. This supersedes `reading/R81`'s per-row actions stop for
+this list only. (spec 282)
+
+**Scenarios**
+
+- **Given** the Media Library with files listed, **When** a row is measured at 1440px or
+  390px, **Then** its cloud and remove buttons sit side by side, 36×36px, centres level, and
+  the row is no taller for them.
+- **Given** a row at rest, **When** the pointer hovers it, **Then** the row takes the
+  `--icon-hover-bg` fill, its buttons paint and answer the pointer, and no box moves; an
+  unused row keeps its 3px left border under the fill.
+- **Given** a row reached by Tab, **When** it takes focus, **Then** its buttons appear; on a
+  touch device with no hover they are shown outright.
+- **Given** a row clicked to open its Preview, **When** the Preview closes and the pointer
+  leaves the row, **Then** its buttons return to opacity 0 with no pointer response and no
+  further click; **given** the row instead opened by Enter, **when** Escape closes the
+  Preview, **then** the row itself holds focus, its buttons are painted, and Arrow keys walk
+  rows again (modified 2026-12-16 by `304-media-row-preview-focus`).
+- **Given** any family's row, **When** its icon or text area is clicked (or Enter/Space is
+  pressed on the focused row), **Then** the Preview dialog opens with that file, or its
+  existing unavailable state when the companion cannot serve the bytes; Escape closes it.
+- **Given** a row, **When** its share, cancel-upload or remove button is clicked, or a
+  service-use link is followed, **Then** that control acts and the dialog does not open.
+- **Given** the list reached by Tab, **When** Arrow Down/Up is pressed, **Then** focus and
+  the single stop move row to row; Tab again enters the focused row's buttons, walked with
+  Arrow Left/Right, and no other row's buttons answer Tab.
+
+### R10 — An unchanged status poll does not redraw the file list
+
+The handoff polls the companion every 2 seconds and dispatches `media:status` on every
+cycle. The Media Library SHALL redraw its file list on such an event only when the event's
+`online`, `transfers`, or `files` payload differs (by serialized value) from the payload the rows
+were last drawn from. An unchanged poll SHALL leave the row DOM nodes, keyboard focus and
+hover exactly as they are — no rebuild, no blink. A changed payload (a file coming
+online, a file arriving in the inventory, transfer progress advancing or finishing) SHALL
+redraw as before. Refresh
+actions (initial load, Share, Remove, Save setting) are unaffected and still draw the
+list exactly once. The poll itself, its cadence and the event's shape SHALL NOT change.
+
+A refresh SHALL reconcile rows by `data-sha` instead of rebuilding the list: a row whose drawn
+content is unchanged SHALL keep its DOM node (focus, hover and tab stops survive), a changed row
+SHALL be rebuilt in its place, a new row SHALL enter at its sorted or grouped position with the
+180ms enter motion (none on the first paint into an empty list), and a removed row SHALL fade out
+over 150ms with its controls dead before its node goes. Neighbours of an entered or leaving file
+SHALL slide with a 200ms transform-only FLIP rather than jump, and under
+`prefers-reduced-motion: reduce` a removal applies instantly with no fade or slide.
+(spec 283; modified 2026-12-14 by `293-in-place-list-updates`)
+
+**Scenarios**
+
+- **Given** the connected list idle, **When** several poll cycles pass unchanged, **Then**
+  the same row nodes remain — hover and focus survive, and nothing blinks.
+- **Given** a file gaining an `online` deadline, **When** that status arrives, **Then** the
+  list redraws and the row shows its available-online glyph.
+- **Given** an active upload, **When** a poll's transfer bytes advance, **Then** the list
+  redraws and the cancel ring's progress moves.
+- **Given** Share, Remove or Save setting, **When** the refresh completes, **Then** the
+  list is drawn exactly once; only the affected row changes, and untouched rows keep their
+  nodes (a removed row's neighbours slide, per the paragraph above).
+- **Given** a file imported on this computer while the page is open, **When** its inventory
+  arrives, **Then** the list redraws once with the new row and no idle poll blinks.
+  (modified 2026-12-13 by `284-media-link-download`)
+- **Given** the connected list, **When** a file is removed and the refresh completes,
+  **Then** only that row exits and leaves, the result count drops by one, and the rows it
+  displaced keep their DOM nodes and slide up into its place.
+
+
+### R11 — A local file can be shared before any entry registers it
+
+Share online SHALL work for every file in the local library, including a file no saved
+service entry ever referenced: the share-begin request carries the file's metadata
+(SHA-256 from the URL, size, family, plain filename), and when no identity exists the
+server SHALL register it under the same validation as `/editor/media/register/` before
+issuing the upload permission; when one exists, supplied metadata SHALL agree with it or
+the share SHALL be refused HTTP 409 naming the fingerprint conflict, and invalid metadata
+SHALL be refused HTTP 400 creating nothing. A begin request with no metadata SHALL keep
+the previous shape for registered files. Every refusal the share-begin endpoint controls
+SHALL answer JSON `{"error": …}` (400/403/404/405/409, 503 unchanged), never an HTML error
+page, and the browser readers that consume share responses SHALL tolerate a non-JSON
+body by naming its HTTP status — a share failure SHALL NOT surface as a JSON parse error.
+A share row with no expiry SHALL read as not live at begin-share, as it already does for
+availability. Live-share idempotence, completion verification and the seven-day expiry
+SHALL NOT change. (spec 285)
+
+**Scenarios**
+
+- **Given** a companion file with no `MediaIdentity` (never saved into an entry), **When**
+  the operator clicks Share online, **Then** its identity is registered from the file's
+  metadata and the signed upload permission is issued.
+- **Given** a registered file, **When** Share is clicked with or without metadata,
+  **Then** the share behaves as before spec 285.
+- **Given** metadata whose size or family disagrees with the stored identity, **When**
+  Share is clicked, **Then** the refusal is HTTP 409 `Fingerprint metadata conflicts.`
+  and no upload starts.
+- **Given** an unknown SHA-256 with no metadata, **When** begin is called, **Then** the
+  answer is HTTP 404 JSON naming that the file is not registered on the server.
+- **Given** a refusal below the view (an HTML error page), **When** the client reads it,
+  **Then** the alert names the HTTP status, e.g. `Transfer unavailable (HTTP 404)`.
+
+### R12 — A file can be added to the library from a link, downloaded in the background by the companion
+
+The Media Library page SHALL offer an Add from link button in its header actions — disabled
+while the companion is unavailable — opening a modal where the operator pastes a link, asks
+for its information, and begins the download. Parsing happens companion-side and is a
+preview only: a Google Drive file link or a direct HTTPS file link answers with the declared
+filename, content type, and size when the host offers them (a known size over 200 MB
+disables Begin with the reason shown; a Drive folder link is refused with a direction to use
+a file link), and a YouTube link is extracted without downloading media bytes, answering
+with the title and the automatically chosen format — the best quality (resolution, then
+frame rate, then codec/container suitability, then estimated size) whose estimated total is
+at most 200 MB, labelled approximate. Downloading SHALL stream to a temporary file under the
+companion's control, survive the modal closing, be cancellable from Transfers, and
+re-resolve its download or stream URLs at start; the Transfers dialog and rail SHALL show
+each link job's service (Google Drive, YouTube, or Direct link), its source link, and its
+progress (a percentage against a known or estimated total, otherwise bytes downloaded). The
+streamed bytes SHALL abort the transfer as failed the moment they exceed 200 MB — the limit
+is unchanged on every path — and on completion the companion SHALL decide from the bytes'
+content signatures, never the declared values: a supported file is imported into the library
+through the existing import path (identical bytes already present are reused) and appears in
+the list without a page reload, while an unsupported or malformed result fails the transfer
+with nothing saved. Separated YouTube streams SHALL arrive as one merged file, downloaded
+through yt-dlp's own session. Fetched URLs SHALL be HTTPS without embedded credentials,
+every redirect re-validated, and destinations resolving to private, loopback, link-local, or
+reserved addresses refused. No service entry is created by this flow and no bytes pass
+through Django. (spec 284)
+
+**Scenarios**
+
+- **Given** the Media Library connected, **When** a Drive or direct link is parsed, **Then**
+  the modal shows its declared filename, type, and size (or unknown) before any download.
+- **Given** a YouTube link, **When** it is parsed, **Then** the modal shows the title and the
+  chosen format estimated at or under 200 MB, with no stream URLs exposed.
+- **Given** Begin download and the modal closed, **When** the companion finishes a supported
+  file within 200 MB, **Then** the Transfers row completes with the file's fingerprint filled
+  in and the file lists in the Media Library like an upload.
+- **Given** a download exceeding 200 MB, an unsupported signature, a folder link, or a
+  non-public destination, **Then** the refusal is named (modal or transfer row) and the
+  library is unchanged.
+- **Given** the companion unavailable, **When** the page loads, **Then** Add from link is
+  disabled beside the other companion-only actions.

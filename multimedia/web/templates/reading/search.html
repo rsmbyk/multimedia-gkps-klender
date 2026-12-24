@@ -5,8 +5,25 @@
 {% block panel_body %}{% include 'reading/_books_panel.html' %}{% endblock %}
 
 {% block search_results %}
-{% if result_groups %}
-<p class="search-results__intro" id="searchStatus" role="status">Results for “{{ canonical }}”</p>
+{% if result_groups or notice or query %}
+<div class="search-results__bar">
+  {% if result_groups %}
+  <p class="search-results__intro" id="searchStatus" role="status">Results for “{{ canonical }}”</p>
+  {% elif notice %}
+  <p class="search-results__intro" id="searchStatus" role="status">{{ notice }}</p>
+  {% else %}
+  <p class="search-results__intro" id="searchStatus" role="status">No results for “{{ canonical }}”. Try another keyword.</p>
+  {% endif %}
+  {% if filter_options %}
+  <button type="button" class="search-filter__trigger" id="searchFilterTrigger" data-filtered="{% if active_type != 'all' %}true{% else %}false{% endif %}" aria-haspopup="dialog">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 5h14M6 10h8M9 15h2"/>
+    </svg>
+    <span id="searchFilterTriggerLabel">Filter: {{ active_filter_label|default:'All' }}</span>
+  </button>
+  {% endif %}
+</div>
+{% endif %}
 {% for group in result_groups %}
 <section class="result-group" data-kind="{{ group.kind }}">
   <div class="result-group__head">
@@ -25,9 +42,35 @@
   {% if group.more_url %}<a class="result-more" href="{{ group.more_url }}">Show more</a>{% endif %}
 </section>
 {% endfor %}
-{% elif notice %}
-<p class="search-results__intro" id="searchStatus" role="status">{{ notice }}</p>
-{% elif query %}
-<p class="search-results__intro" id="searchStatus" role="status">No results for “{{ canonical }}”. Try another keyword.</p>
+{% endblock %}
+
+{% block search_aside %}
+{% if filter_options %}
+<div class="search-aside__card">
+  <h2 class="search-aside__title">Filter by section</h2>
+  <div class="search-aside__list" role="radiogroup" aria-label="Filter results by section">
+    {% for opt in filter_options %}
+    <button type="button" class="search-aside__opt" data-corpus-filter="{{ opt.kind }}" aria-pressed="{% if opt.active %}true{% else %}false{% endif %}"{% if opt.count == 0 and not opt.active %} disabled{% endif %}>
+      <span>{{ opt.label }}</span><span class="search-aside__count">{{ opt.count }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block search_sheet %}
+{% if filter_options %}
+<div class="search-sheet__head">
+  <h2 class="search-sheet__title">Filter results</h2>
+  <button type="button" class="search-sheet__close" id="searchFilterSheetClose">Done</button>
+</div>
+<div class="search-sheet__list" role="radiogroup" aria-label="Filter results by section">
+  {% for opt in filter_options %}
+  <button type="button" class="search-sheet__opt" data-corpus-filter="{{ opt.kind }}" aria-pressed="{% if opt.active %}true{% else %}false{% endif %}"{% if opt.count == 0 and not opt.active %} disabled{% endif %}>
+    <span>{{ opt.label }}</span><span class="search-aside__count">{{ opt.count }}</span>
+  </button>
+  {% endfor %}
+</div>
 {% endif %}
 {% endblock %}

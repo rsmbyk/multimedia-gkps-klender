@@ -11,6 +11,7 @@ spec: 065
 branch: fix/065-entry-modal-origin-highlight
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/318
 archived_at:
+issue: 837
 archive_reason:
 bump: patch
 release_version: 1.6.3

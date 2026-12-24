@@ -5,3 +5,5 @@
 # After install, fetch the browser binary once:
 #   playwright install chromium
 playwright==1.47.0
+# Parallel test workers need picklable tracebacks to report failures from child processes.
+tblib==3.2.2

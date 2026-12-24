@@ -101,6 +101,44 @@ error instead of saving an entry whose bytes exist nowhere. The Media
 Library tab still requires the companion — picking an existing local file is
 impossible while it is unreachable; upload instead.
 
+## Adding files from a link
+
+The Media Library page's Add from link button (beside Transfers) downloads a file straight
+into this computer's library, so nobody has to fetch it elsewhere first and then upload it.
+Paste a YouTube, Google Drive, or direct HTTPS file link and choose Get info: the companion
+parses the link and the modal previews what it found — for Drive and direct links the
+declared filename, type, and size; for YouTube the title and the format it will download
+(the best quality estimating at most 200 MB). Begin download hands the work to the companion
+and closes the modal; follow the job in Transfers, where link downloads show their service
+(Google Drive, YouTube, Direct link), the source link, and progress. Closing the modal — or
+the page — does not stop the download; a companion restart marks it failed, and starting it
+again from the link retries from zero.
+
+The same rules as an upload then decide: the download aborts as failed the moment it passes
+200 MB, and the finished bytes must pass the companion's content-signature check before
+anything is saved — a Drive virus-scan or sign-in page, for instance, is refused as an
+unsupported type, not filed as a video. A file that passes lands in the library like any
+upload (identical bytes already present are reused) and can be attached to service entries
+from then on. Declared or estimated sizes in the preview are advisory only; the streamed
+byte count and the signatures are binding.
+
+Limits of the first version: Google Drive folder links are refused (copy a link to the file
+itself); Drive files must be shared "anyone with the link" — private shares cannot be
+fetched without credentials, which the companion deliberately does not handle. Native
+Google Slides, Docs, and Sheets files work from their normal Copy link too: the companion
+downloads Google's export of the file (Slides as PPTX, Docs and Sheets as PDF) instead of
+the editor page the link opens in a browser. WhatsApp
+files still arrive by saving them to the computer and uploading, as there is no per-file
+link to paste. Fetching is HTTPS-only and refuses private or loopback destinations, so a
+pasted link cannot make the companion probe the local network.
+
+YouTube support rides on yt-dlp (and ffmpeg, to merge separated streams) inside the
+companion image. YouTube changes its player often, and a future extraction failure usually
+just means yt-dlp is stale: rebuild the stack (`docker compose up -d --build media`) to pick
+up the current release. A video no format of which fits in 200 MB, or one that is private,
+age-restricted, or member-only, is refused by name while parsing or downloading, with
+nothing saved.
+
 ## PowerPoint conversion and fonts
 
 A PowerPoint file is converted to a PDF by the companion's own LibreOffice when
@@ -155,7 +193,7 @@ docker compose exec media python -m multimedia.slide_fonts
 ## Temporary online sharing with Cloudflare R2
 
 Create a private R2 Standard bucket and an R2 S3 API token restricted to that
-bucket with Object Read & Write. In Vercel Production set
+bucket with Object Read & Write. In Railway production set
 `GKPS_R2_ACCOUNT_ID`, `GKPS_R2_BUCKET`, `GKPS_R2_ACCESS_KEY_ID`, and
 `GKPS_R2_SECRET_ACCESS_KEY` on the Django deployment. Set the same variables in
 a computer's local `.env` only when its local Django server needs to share or
@@ -182,15 +220,15 @@ the file to its local library. Online availability expires seven days after a
 successful upload. Configure an R2 object lifecycle rule for the temporary
 prefix to delete objects after eight days as a backstop; ensure the rule is
 scoped to that prefix, since lifecycle configuration replaces bucket rules.
-Django's `/media-library/cloud/cleanup/` Vercel Cron endpoint removes expired
-objects and metadata daily. Set a random `CRON_SECRET` in Vercel Production;
-Vercel sends it as a bearer token when invoking the cron endpoint. If this is
-not set, the endpoint refuses cleanup and only the R2 lifecycle rule clears
-objects. Cloudflare's R2 free tier is not an unlimited budget: monitor stored
-GB, request counts, and egress policies in the R2 dashboard.
+Django's `/media-library/cloud/cleanup/` endpoint removes expired objects and
+metadata daily. A GitHub Actions schedule calls it with a bearer token; set a
+random `CRON_SECRET` on the Railway production deployment. If this is not set,
+the endpoint refuses cleanup and only the R2 lifecycle rule clears objects.
+Cloudflare's R2 free tier is not an unlimited budget: monitor stored GB, request
+counts, and egress policies in the R2 dashboard.
 
 For a credential rotation, create a new bucket-scoped R2 S3 API token, update
-the four Vercel values and any local `.env` values, deploy/restart Django, and
+the four Railway variables and any local `.env` values, redeploy Django, and
 then revoke the old token. Browser tabs and companions do not need the raw
 secret. For a smoke test, use a non-sensitive small file: share it from one
 computer, wait for the online indicator, open a today/future service using it

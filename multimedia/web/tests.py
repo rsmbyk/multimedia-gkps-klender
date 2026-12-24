@@ -1,12 +1,16 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
 import re
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
-from django.test import Client, TestCase, override_settings
+from django.db import OperationalError
+from django.http import Http404
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from multimedia import retirement
@@ -525,6 +529,19 @@ class ReadingViewTests(TestCase):
                             '<p class="read__eyebrow" id="readEyebrow">Tata Ibadah</p>',
                             html=True)
 
+    def test_tatib_service_and_template_emit_distinct_page_kind_and_preserve_data_kind(self):
+        service_resp = self.client.get(reverse('web-tatib-service', args=[self.service.id]))
+        self.assertContains(service_resp, 'data-page-kind="service"')
+        self.assertContains(service_resp, 'data-kind="tatib"')
+
+        template = tatib.TataIbadah.objects.create(name='Template Ibadah', date=None, is_active=True)
+        template_resp = self.client.get(reverse('web-tatib-service', args=[template.pk]))
+        self.assertEqual(template_resp.status_code, 200)
+        self.assertContains(template_resp, 'data-page-kind="template"')
+        self.assertContains(template_resp, 'data-kind="tatib"')
+        self.assertContains(template_resp, f'data-page-id="{template.pk}"')
+        self.assertContains(template_resp, f'data-page-version="{template.version}"')
+
     def test_tatib_list_buckets_its_services_by_age(self):
         """The panel asks how old a service is, not which month it fell in (spec 132)."""
         today = date(2026, 10, 25)
@@ -611,6 +628,397 @@ class MaintenanceModeTests(TestCase):
         for url in ('/songs/', '/tatib/'):
             with self.subTest(url=url):
                 self.assertNotEqual(self.client.get(url).status_code, 503)
+
+
+@override_settings(DEBUG=False, STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class ErrorPageTests(TestCase):
+    """Site-wide custom error pages (spec 294): honest statuses in the design
+    language for browser navigations, JSON detail for machine requests."""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_unknown_address_answers_custom_404_to_a_browser_navigation(self):
+        response = self.client.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found', content)
+        self.assertIn('The address you opened does not exist on this site.', content)
+        self.assertIn('Back to home', content)
+        self.assertIn('href="/"', content)
+        self.assertNotIn('Django tried these URL patterns', content)
+
+    def test_error_on_home_path_omits_back_to_home_link(self):
+        """Spec 301 FR-004: an error answered for `/` itself carries no way
+        home — the link would only reload the page being viewed."""
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.server_error(request)
+        self.assertEqual(response.status_code, 500)
+        content = response.content.decode()
+        self.assertIn('Something went wrong', content)
+        self.assertNotIn('Back to home', content)
+        self.assertNotIn('error__home', content)
+
+    def test_error_off_home_path_keeps_back_to_home_link(self):
+        """Spec 301 FR-004: off-home errors keep the link exactly as spec 294
+        shipped it."""
+        from multimedia.web import errors
+        request = self.factory.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        response = errors.page_not_found(request, exception=Http404())
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Back to home', content)
+        self.assertIn('href="/"', content)
+
+    def test_page_not_found_handler_answers_custom_404_for_a_view_raised_404(self):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.page_not_found(request, exception=Http404())
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found', content)
+        self.assertIn('>404<', content)
+
+    def test_server_error_handler_answers_custom_500_without_leaking(self):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        response = errors.server_error(request)
+        self.assertEqual(response.status_code, 500)
+        content = response.content.decode()
+        self.assertIn('Something went wrong', content)
+        self.assertIn('>500<', content)
+        for leaked in ('Traceback', 'RuntimeError', 'SECRET_KEY', 'DJANGO_SETTINGS_MODULE'):
+            self.assertNotIn(leaked, content)
+
+    def _handler_response(self, handler, **kwargs):
+        from multimedia.web import errors
+        request = self.factory.get('/', HTTP_ACCEPT='text/html')
+        return handler(request, **kwargs)
+
+    def test_permission_denied_handler_answers_custom_403(self):
+        from django.core.exceptions import PermissionDenied
+        from multimedia.web import errors
+        response = self._handler_response(errors.permission_denied, exception=PermissionDenied())
+        self.assertEqual(response.status_code, 403)
+        content = response.content.decode()
+        self.assertIn('Access denied', content)
+        self.assertIn('You do not have permission to view this page.', content)
+        self.assertIn('>403<', content)
+
+    def test_bad_request_handler_answers_custom_400(self):
+        from multimedia.web import errors
+        response = self._handler_response(errors.bad_request)
+        self.assertEqual(response.status_code, 400)
+        content = response.content.decode()
+        self.assertIn('Bad request', content)
+        self.assertIn('The request sent could not be understood.', content)
+        self.assertIn('>400<', content)
+
+    def test_gone_handler_answers_custom_410(self):
+        from multimedia.web import errors
+        response = self._handler_response(errors.gone)
+        self.assertEqual(response.status_code, 410)
+        content = response.content.decode()
+        self.assertIn('Gone', content)
+        self.assertIn('This page is no longer available on this site.', content)
+        self.assertIn('>410<', content)
+
+    def test_csrf_refusal_answers_custom_403(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post('/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 403)
+        content = response.content.decode()
+        self.assertIn('Access denied', content)
+        self.assertIn('You do not have permission to view this page.', content)
+
+    def test_unmatched_api_address_answers_json_detail_not_html(self):
+        response = self.client.get('/api/no-such-thing/', HTTP_ACCEPT='application/json')
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {'detail': 'Not found.'})
+        self.assertIn('application/json', response['Content-Type'])
+
+    @override_settings(DEBUG=True)
+    def test_debug_on_still_answers_djangos_technical_404(self):
+        response = self.client.get('/no-such-page/', HTTP_ACCEPT='text/html')
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('Page not found at /no-such-page/', content)
+        self.assertNotIn('Back to home', content)
+
+    def test_non_browser_request_answers_json_detail(self):
+        for accept in ('application/json', '*/*'):
+            with self.subTest(accept=accept):
+                response = self.client.get('/no-such-page/', HTTP_ACCEPT=accept)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json(), {'detail': 'Not found.'})
+
+
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class PublicEndpointTests(TestCase):
+    """Core public operational and discovery endpoints (spec 297, routing R5)."""
+
+    def test_healthz_answers_ok_without_db_queries(self):
+        with self.assertNumQueries(0):
+            response = self.client.get('/healthz')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'].split(';', 1)[0], 'application/json')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {'status': 'ok'})
+
+    @override_settings(MAINTENANCE_MODE=True)
+    def test_healthz_stays_ok_during_maintenance_mode(self):
+        self.assertEqual(self.client.get('/').status_code, 503)
+        response = self.client.get('/healthz')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'status': 'ok'})
+
+    @override_settings(
+        DEBUG=False,
+        ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'],
+    )
+    def test_healthz_accepts_railway_healthcheck_host_when_allowed_hosts_restricted(self):
+        health = self.client.get('/healthz', HTTP_HOST='healthcheck.railway.app')
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json(), {'status': 'ok'})
+        other = self.client.get('/', HTTP_HOST='healthcheck.railway.app')
+        self.assertEqual(other.status_code, 400)
+
+    def test_status_answers_200_with_version_and_db_ok(self):
+        expected_version = (settings.BASE_DIR / 'VERSION').read_text(encoding='utf-8').strip()
+        response = self.client.get('/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'].split(';', 1)[0], 'application/json')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {
+            'status': 'ok',
+            'version': expected_version,
+            'maintenance': False,
+            'checks': {'database': 'ok'},
+        })
+
+    def test_status_answers_503_degraded_without_leaking_when_db_fails(self):
+        expected_version = (settings.BASE_DIR / 'VERSION').read_text(encoding='utf-8').strip()
+        with patch(
+            'multimedia.public_endpoints.connection.cursor',
+            side_effect=OperationalError('secret-dsn-password-xyz@db.internal'),
+        ):
+            response = self.client.get('/status')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(response.json(), {
+            'status': 'degraded',
+            'version': expected_version,
+            'maintenance': False,
+            'checks': {'database': 'error'},
+        })
+        body = response.content.decode()
+        self.assertNotIn('secret-dsn-password-xyz', body)
+        self.assertNotIn('db.internal', body)
+        self.assertNotIn('OperationalError', body)
+
+    @override_settings(MAINTENANCE_MODE=True)
+    def test_status_reflects_maintenance_mode_flag(self):
+        response = self.client.get('/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['maintenance'])
+        self.assertEqual(response.json()['status'], 'ok')
+
+    def test_robots_txt_disallows_all_by_default(self):
+        response = self.client.get('/robots.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+        text = response.content.decode('utf-8')
+        self.assertEqual(text, 'User-agent: *\nDisallow: /\n')
+        self.assertNotIn('Sitemap:', text)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_robots_txt_scopes_public_paths_and_sitemap_when_indexable(self):
+        response = self.client.get(
+            '/robots.txt',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+        lines = response.content.decode('utf-8').splitlines()
+        for expected in (
+            'User-agent: *',
+            'Allow: /',
+            'Allow: /bible/',
+            'Allow: /songs/',
+            'Disallow: /tatib/',
+            'Disallow: /admin/',
+            'Disallow: /api/',
+            'Disallow: /editor/',
+            'Disallow: /obs/',
+            'Disallow: /projector',
+            'Disallow: /media-library/',
+            'Disallow: /freshness/',
+            'Disallow: /archive/',
+            'Disallow: /search',
+            'Sitemap: https://multimedia-gkps-klender.up.railway.app/sitemap.xml',
+        ):
+            self.assertIn(expected, lines)
+
+    def test_sitemap_xml_answers_404_when_not_indexable(self):
+        response = self.client.get('/sitemap.xml')
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_sitemap_xml_lists_active_bible_and_song_urls_only(self):
+        book = bible.Book.objects.create(name='Mat', testament='new', number_of_chapters=2)
+        active_book = songs.Book.objects.create(
+            name='Kidung Jemaat', short_name='KJ', is_hymn_book=True)
+        active_song = songs.Song.objects.create(book=active_book, number=1, title='Aktif')
+        deleted_song = songs.Song.objects.create(
+            book=active_book, number=2, title='Terhapus', is_deleted=True)
+        deleted_book = songs.Book.objects.create(
+            name='Buku Terhapus', short_name='BT', is_deleted=True)
+        orphan_song = songs.Song.objects.create(
+            book=deleted_book, number=1, title='Aktif Di Buku Terhapus', is_deleted=False)
+        service = tatib.TataIbadah.objects.create(
+            name='Ibadah Minggu', date=date(2026, 12, 15))
+
+        response = self.client.get(
+            '/sitemap.xml',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/xml; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=3600')
+
+        root = ET.fromstring(response.content)
+        ns = {'sm': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        urls = {
+            url_el.findtext('sm:loc', default='', namespaces=ns): url_el.findtext(
+                'sm:lastmod', default=None, namespaces=ns)
+            for url_el in root.findall('sm:url', ns)
+        }
+        origin = 'https://multimedia-gkps-klender.up.railway.app'
+        for expected in (
+            f'{origin}/',
+            f'{origin}/bible/',
+            f'{origin}/bible/{book.id}/',
+            f'{origin}/bible/{book.id}/1/',
+            f'{origin}/bible/{book.id}/2/',
+            f'{origin}/songs/',
+            f'{origin}/songs/book/{active_book.id}/',
+            f'{origin}/songs/{active_song.id}/',
+        ):
+            self.assertIn(expected, urls)
+        song_lastmod = urls[f'{origin}/songs/{active_song.id}/']
+        self.assertIsNotNone(song_lastmod)
+        datetime.fromisoformat(song_lastmod.replace('Z', '+00:00'))
+
+        for excluded in (
+            f'{origin}/songs/{deleted_song.id}/',
+            f'{origin}/songs/book/{deleted_book.id}/',
+            f'{origin}/songs/{orphan_song.id}/',
+            f'{origin}/tatib/',
+            f'{origin}/tatib/{service.id}/',
+        ):
+            self.assertNotIn(excluded, urls)
+
+    def test_favicon_serves_ico_bytes_directly_without_db_queries(self):
+        with self.assertNumQueries(0):
+            response = self.client.get('/favicon.ico')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/x-icon')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=86400')
+        self.assertEqual(response.content[:4], b'\x00\x00\x01\x00')
+        expected = (settings.BASE_DIR / 'static' / 'assets' / 'favicon.ico').read_bytes()
+        self.assertEqual(response.content, expected)
+
+    @override_settings(ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_security_txt_answers_rfc9116_document(self):
+        response = self.client.get(
+            '/.well-known/security.txt',
+            HTTP_HOST='multimedia-gkps-klender.up.railway.app',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'public, max-age=86400')
+        lines = response.content.decode('utf-8').splitlines()
+        self.assertEqual(lines, [
+            'Contact: mailto:ronaldsumbayak611@gmail.com',
+            'Contact: https://github.com/rsmbyk/multimedia-gkps-klender/security/advisories/new',
+            'Expires: 2027-12-31T23:59:59.000Z',
+            'Preferred-Languages: id, en',
+            'Canonical: https://multimedia-gkps-klender.up.railway.app/.well-known/security.txt',
+        ])
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_endpoints_reject_non_get_head_methods_with_405(self):
+        routes = (
+            '/healthz',
+            '/status',
+            '/robots.txt',
+            '/sitemap.xml',
+            '/favicon.ico',
+            '/.well-known/security.txt',
+        )
+        for route in routes:
+            for method in ('post', 'put', 'patch', 'delete'):
+                with self.subTest(route=route, method=method):
+                    response = getattr(self.client, method)(route)
+                    self.assertEqual(response.status_code, 405)
+                    allow = {m.strip() for m in response['Allow'].split(',')}
+                    self.assertIn('GET', allow)
+                    self.assertIn('HEAD', allow)
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_endpoints_support_head_with_empty_body(self):
+        routes = (
+            '/healthz',
+            '/status',
+            '/robots.txt',
+            '/sitemap.xml',
+            '/favicon.ico',
+            '/.well-known/security.txt',
+        )
+        for route in routes:
+            with self.subTest(route=route):
+                get_resp = self.client.get(route)
+                head_resp = self.client.head(route)
+                self.assertEqual(head_resp.status_code, 200)
+                self.assertEqual(head_resp.content, b'')
+                self.assertEqual(head_resp['Content-Type'], get_resp['Content-Type'])
+                self.assertEqual(head_resp['Cache-Control'], get_resp['Cache-Control'])
+
+    @override_settings(SITE_INDEXABLE=True)
+    def test_trailing_slash_variants_answer_404(self):
+        routes = (
+            '/healthz/',
+            '/status/',
+            '/robots.txt/',
+            '/sitemap.xml/',
+            '/favicon.ico/',
+            '/.well-known/security.txt/',
+        )
+        for route in routes:
+            with self.subTest(route=route):
+                self.assertEqual(self.client.get(route).status_code, 404)
+
+    @override_settings(SITE_INDEXABLE=True, ALLOWED_HOSTS=['multimedia-gkps-klender.up.railway.app'])
+    def test_absolute_urls_honour_forwarded_https_proto(self):
+        kwargs = {
+            'HTTP_HOST': 'multimedia-gkps-klender.up.railway.app',
+            'HTTP_X_FORWARDED_PROTO': 'https',
+        }
+        robots = self.client.get('/robots.txt', **kwargs).content.decode('utf-8')
+        sitemap = self.client.get('/sitemap.xml', **kwargs).content.decode('utf-8')
+        security = self.client.get('/.well-known/security.txt', **kwargs).content.decode('utf-8')
+        self.assertIn('Sitemap: https://multimedia-gkps-klender.up.railway.app/sitemap.xml', robots)
+        self.assertIn('<loc>https://multimedia-gkps-klender.up.railway.app/</loc>', sitemap)
+        self.assertIn(
+            'Canonical: https://multimedia-gkps-klender.up.railway.app/.well-known/security.txt',
+            security,
+        )
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
@@ -1086,15 +1494,59 @@ class ServiceEntryViewTests(TestCase):
     @override_settings(SIDEBAR_EDITORS_REQUIRE_LOGIN=True)
     def test_viewer_can_read_preview_but_cannot_change_breaks(self):
         entry = self.make(kind=tatib.ServiceEntryKind.TEXT, text='one\ntwo')
+        single = self.make(kind=tatib.ServiceEntryKind.TEXT, title='Doa Lain',
+                           text='Satu\nDua\nTiga',
+                           default_screen_mode='single_screen', order_number=2)
         html = self.html()
         self.assertIn('data-preview-open', html)
         self.assertIn('data-can-edit="false"', html)
+        single_split = re.search(
+            r'data-default-screen-mode="single_screen".*?data-can-edit="([^"]+)"',
+            html, re.S)
+        self.assertIsNotNone(single_split, 'single-screen preview source missing')
+        self.assertEqual(single_split.group(1), 'false')
+        single_scripts = re.findall(
+            r'<script type="text/template" class="entry__preview-src"[^>]*>.*?</script>',
+            html, re.S)
+        single_script = next(
+            (s for s in single_scripts
+             if 'data-default-screen-mode="single_screen"' in s), None)
+        self.assertIsNotNone(single_script, 'single-screen preview script missing')
+        self.assertNotIn('data-break-after', single_script,
+                         'a read-only single-screen source must have no gap rows')
         response = self.client.post(
             reverse('web-entry-screen-breaks', args=[entry.pk]),
             data=json.dumps({'breaks': [1],
                              'text_signature': reading_views._text_signature(entry.text), 'screen_state_signature': reading_views._screen_state_signature(entry)}),
             content_type='application/json')
         self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            reverse('web-entry-screen-breaks', args=[single.pk]),
+            data=json.dumps({'breaks': [1],
+                             'text_signature': reading_views._text_signature(single.text), 'screen_state_signature': reading_views._screen_state_signature(single)}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 403)
+
+    @override_settings(SIDEBAR_EDITORS_REQUIRE_LOGIN=True)
+    def test_viewer_chooser_option_is_read_only(self):
+        template = tatib.TataIbadah.objects.create(
+            name='Viewer chooser', kind=tatib.TataIbadahKind.TEMPLATE)
+        choice = tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.CHOICE, title='Doa', order_number=1)
+        option = tatib.ServiceEntry.objects.create(
+            tatib=template, kind=tatib.ServiceEntryKind.TEXT, parent=choice,
+            order_number=2, title='Doa Damai', text='one\ntwo',
+            default_screen_mode='multi_line')
+        html = self.client.get(
+            reverse('web-tatib-service', args=[template.pk])).content.decode()
+        script = re.search(
+            rf'<script type="text/template" class="entry__preview-src" '
+            rf'data-preview-for="e{option.pk}"[^>]*>.*?</script>',
+            html, re.S)
+        self.assertIsNotNone(script, 'chooser option preview script missing')
+        source = script.group(0) if script else ''
+        self.assertIn('data-can-edit="false"', source)
+        self.assertIn('data-default-screen-mode="multi_line"', source)
 
     def test_editing_the_line_shape_resets_saved_breaks(self):
         entry = self.make(kind=tatib.ServiceEntryKind.TEXT, text='one\ntwo\nthree',
@@ -1185,7 +1637,9 @@ class ServiceEntryViewTests(TestCase):
         self.assertContains(response, 'data-chapters="28"')
         self.assertContains(response, 'Perjanjian Baru')
         self.assertContains(response, 'data-entry-picker="book"')
-        self.assertContains(response, 'placeholder="Filter books..."')
+        # the entry form labels the book picker "Search books...", not the
+        # reading sidebar's "Filter books..."
+        self.assertContains(response, 'placeholder="Search books..."')
 
     def test_scripture_fragment_uses_custom_range_pickers_for_add_and_edit(self):
         entry = self.make(kind=tatib.ServiceEntryKind.SCRIPTURE, book_translation=self.matius,
@@ -2573,10 +3027,11 @@ class ServiceEntryKindRetirementTests(TestCase):
         for kind in ('song', 'text', 'media'):
             self.assertEqual(markup.count(f'data-entry-open="{kind}"'), 5, kind)
 
-    def test_an_empty_service_offers_four_tiles(self):
+    def test_an_empty_service_offers_five_tiles(self):
+        # Spec 287 supersedes spec 131's count: the note kind joins the four kinds.
         markup = self.html(self.empty)
         self.assertIn('entry__empty-actions', markup)
-        self.assertEqual(markup.count('class="entry__empty-btn"'), 4)
+        self.assertEqual(markup.count('class="entry__empty-btn"'), 5)
         self.assertNotIn('data-entry-open="section_break"', markup)
         self.assertNotIn('Add Break', markup)
 
@@ -2629,6 +3084,267 @@ class ServiceEntryKindRetirementTests(TestCase):
         row = markup.split('data-old-item-pk="')[1].split('</div>')[0]
         self.assertIn('data-old-item-edit', row)
         self.assertIn('data-old-item-delete', row)
+
+
+class OperatorNoteEntryTests(TestCase):
+    """The operator note entry (spec 287): payload shape first (T005)."""
+
+    def setUp(self):
+        self.tatib = tatib.TataIbadah.objects.create(name='Ibadah Minggu V')
+
+    def _note(self, order_number, text='Display next after the prayer'):
+        return tatib.ServiceEntry.objects.create(
+            tatib=self.tatib, order_number=order_number,
+            kind=tatib.ServiceEntryKind.NOTE, text=text)
+
+    def _text(self, order_number, title, text):
+        return tatib.ServiceEntry.objects.create(
+            tatib=self.tatib, order_number=order_number,
+            kind=tatib.ServiceEntryKind.TEXT, title=title, text=text)
+
+    def test_note_payload_is_one_blank_screen_with_the_text_as_label(self):
+        self._text(1, 'Salam', 'Kasih karunia')
+        self._note(2)
+        self._text(3, 'Penutup', 'Amin')
+        data = reading_views._projector_data(self.tatib)
+        screens, entries = data['screens'], data['entries']
+        self.assertEqual([entry['type'] for entry in entries],
+                         ['text', 'note', 'text'])
+        note = entries[1]
+        self.assertEqual(note['label'], 'Display next after the prayer')
+        self.assertTrue(note['untitled'])
+        self.assertEqual(note['title'], 'Display next after the prayer')
+        self.assertEqual(note['content'], 'Display next after the prayer')
+        self.assertEqual(note['start'], note['end'])
+        screen = screens[note['start']]
+        self.assertTrue(screen['blank'])
+        self.assertEqual((screen['header'], screen['lines']), ('', []))
+
+    def test_note_first_and_last_payload(self):
+        first_service = tatib.TataIbadah.objects.create(name='Pertama')
+        tatib.ServiceEntry.objects.create(
+            tatib=first_service, order_number=1, kind=tatib.ServiceEntryKind.NOTE,
+            text='Cue pertama')
+        tatib.ServiceEntry.objects.create(
+            tatib=first_service, order_number=2, kind=tatib.ServiceEntryKind.TEXT,
+            text='Sesudah catatan')
+        data = reading_views._projector_data(first_service)
+        self.assertEqual((data['entries'][0]['start'], data['entries'][0]['end']), (0, 0))
+
+        last_service = tatib.TataIbadah.objects.create(name='Terakhir')
+        tatib.ServiceEntry.objects.create(
+            tatib=last_service, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            text='Sebelum catatan')
+        tatib.ServiceEntry.objects.create(
+            tatib=last_service, order_number=2, kind=tatib.ServiceEntryKind.NOTE,
+            text='Cue terakhir')
+        data = reading_views._projector_data(last_service)
+        note = data['entries'][-1]
+        self.assertEqual(note['end'], len(data['screens']) - 1)
+
+    def test_consecutive_notes_each_contribute_one_blank_screen(self):
+        self._note(1, 'Cue satu')
+        self._note(2, 'Cue dua')
+        data = reading_views._projector_data(self.tatib)
+        self.assertEqual([entry['type'] for entry in data['entries']],
+                         ['note', 'note'])
+        self.assertEqual([screen['blank'] for screen in data['screens']],
+                         [True, True])
+        self.assertEqual([entry['label'] for entry in data['entries']],
+                         ['Cue satu', 'Cue dua'])
+
+
+    # --- editor lifecycle (spec 287, T007) -----------------------------------
+
+    def new_url(self, kind):
+        return reverse('web-entry-new') + f'?kind={kind}&tatib={self.tatib.pk}'
+
+    def save_new_url(self):
+        return reverse('web-entry-save-new') + f'?tatib={self.tatib.pk}'
+
+    def html(self, service=None):
+        return self.client.get(reverse('web-tatib-service',
+                                       args=[(service or self.tatib).pk])).content.decode()
+
+    def test_add_note_between_entries(self):
+        first = self._text(1, 'Salam', 'Kasih karunia')
+        self._text(2, 'Penutup', 'Amin')
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE,
+            'text': '  Display next after the prayer  ',
+            'after': f'e{first.pk}',
+        })
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        entries = list(self.tatib.service_entries.all())
+        self.assertEqual([entry.kind for entry in entries],
+                         [tatib.ServiceEntryKind.TEXT,
+                          tatib.ServiceEntryKind.NOTE,
+                          tatib.ServiceEntryKind.TEXT])
+        self.assertEqual(entries[1].text, 'Display next after the prayer')
+        self.assertEqual([entry.order_number for entry in entries], [1, 2, 3])
+
+    def test_blank_note_text_is_refused_and_writes_nothing(self):
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': '   ',
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'A note entry needs its text.', status_code=400)
+        self.assertFalse(self.tatib.service_entries.exists())
+
+    def test_edit_reorder_and_delete_a_note(self):
+        first = self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2)
+        last = self._text(3, 'Penutup', 'Amin')
+        response = self.client.post(reverse('web-entry-save', args=[note.pk]), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': 'Edited cue',
+        })
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        note.refresh_from_db()
+        self.assertEqual((note.text, note.order_number), ('Edited cue', 2))
+
+        payload = {'tatib': self.tatib.pk,
+                   'entries': [{'entry': entry.pk, 'order_number': number}
+                               for number, entry in enumerate([note, last, first], 1)]}
+        response = self.client.post(reverse('web-entry-reorder'),
+                                    data=json.dumps(payload),
+                                    content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual([entry.pk for entry in self.tatib.service_entries.all()],
+                         [note.pk, last.pk, first.pk])
+
+        response = self.client.post(reverse('web-entry-delete', kwargs={'pk': note.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([entry.order_number
+                          for entry in self.tatib.service_entries.all()], [1, 2])
+
+    def test_note_stage_and_toc_rendering(self):
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2)
+        response = self.client.get(reverse('web-tatib-service', args=[self.tatib.pk]))
+        items = {item['pk']: item for item in response.context['items'] if item.get('pk')}
+        self.assertEqual(items[note.pk]['kind'], 'note')
+        # Spec 289 supersedes spec 287's heading shape: like an untitled text
+        # entry, the note shows its text as body paragraphs, no heading.
+        self.assertEqual(items[note.pk]['title'], '')
+        self.assertEqual(items[note.pk]['paras'],
+                         [{'mark': '', 'voice': '', 'text': 'Display next after the prayer'}])
+        toc = {item['pk']: item for item in response.context['toc_items'] if item.get('pk')}
+        self.assertEqual(toc[note.pk]['mark'], 'note')
+        self.assertEqual(toc[note.pk]['label'], 'Display next after the prayer')
+        markup = response.content.decode()
+        self.assertIn('data-entry-open="note"', markup)
+        self.assertIn('+ Note', markup)
+
+    def test_new_note_form_offers_only_the_text_field(self):
+        response = self.client.get(self.new_url('note'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-entry-form="note"')
+        self.assertContains(response, 'name="text"')
+        self.assertNotContains(response, 'name="title"')
+        self.assertNotContains(response, 'data-create-screen-mode')
+
+    def test_new_note_form_caps_the_text_at_64_characters(self):
+        response = self.client.get(self.new_url('note'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'maxlength="64"')
+
+    def test_note_text_of_64_characters_is_accepted(self):
+        text = 'x' * 64
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': text})
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual(self.tatib.service_entries.get().text, text)
+
+    def test_note_text_over_64_characters_is_refused(self):
+        response = self.client.post(self.save_new_url(), {
+            'kind': tatib.ServiceEntryKind.NOTE, 'text': 'x' * 65})
+        self.assertEqual(response.status_code, 400, response.content[:400])
+        self.assertContains(response, 'at most 64 characters', status_code=400)
+        self.assertFalse(self.tatib.service_entries.exists())
+
+    def test_note_modal_has_no_preview_control(self):
+        urls = [self.new_url('note'),
+                reverse('web-entry-edit', args=[self._note(1).pk])]
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertNotContains(response, 'data-entry-preview', msg_prefix=url)
+
+    def test_note_stage_shows_full_text_and_offers_no_preview(self):
+        long = ('Paragraph one.\n\nParagraph two.\n\nParagraph three.\n\n'
+                'Paragraph four is the unique tail.')
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2, long)
+        markup = self.html()
+        start = markup.index(f'data-entry-pk="{note.pk}"')
+        end = markup.index('</section>', start)
+        item = markup[start:end]
+        self.assertIn('Paragraph four is the unique tail', item)
+        self.assertNotIn('data-preview-open', item)
+
+    def test_note_stage_64_characters_is_whole_and_has_no_preview(self):
+        text = 'x' * 64
+        self._text(1, 'Salam', 'Kasih karunia')
+        note = self._note(2, text)
+        markup = self.html()
+        start = markup.index(f'data-entry-pk="{note.pk}"')
+        end = markup.index('</section>', start)
+        item = markup[start:end]
+        self.assertIn(text, item)
+        self.assertNotIn('data-preview-open', item)
+
+    def test_a_template_note_is_carried_into_the_generated_service(self):
+        template = tatib.TataIbadah.objects.create(name='Template catatan')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=1, kind=tatib.ServiceEntryKind.TEXT,
+            title='Salam', text='Kasih karunia')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=2, kind=tatib.ServiceEntryKind.NOTE,
+            text='Display KJ 255 after the prayer')
+        tatib.ServiceEntry.objects.create(
+            tatib=template, order_number=3, kind=tatib.ServiceEntryKind.TEXT,
+            title='Penutup', text='Amin')
+        response = self.client.post(
+            reverse('web-tatib-generate', args=[template.pk]),
+            data=json.dumps({'name': 'Ibadah Hasil', 'date': '2026-12-20', 'slots': []}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 201, response.content[:400])
+        service = tatib.TataIbadah.objects.get(pk=response.json()['id'])
+        rows = list(service.service_entries.order_by('order_number'))
+        self.assertEqual([row.kind for row in rows],
+                         [tatib.ServiceEntryKind.TEXT,
+                          tatib.ServiceEntryKind.NOTE,
+                          tatib.ServiceEntryKind.TEXT])
+        self.assertEqual(rows[1].text, 'Display KJ 255 after the prayer')
+        self.assertEqual(template.service_entries.count(), 3)
+
+    def test_note_stage_item_carries_the_note_modifier_class(self):
+        # Spec 289: without the modifier the item never gets the 64px column
+        # the absolute kind icon needs, and the icon paints over the heading.
+        self._note(1, text='acara khusus')
+        markup = self.html()
+        self.assertIn('tatib__item--note', markup)
+
+    def test_note_heading_column_rules_exist_in_the_stylesheets(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        components = (root / 'static/styles/design/components.css').read_text()
+        generate = (root / 'static/styles/design/generate.css').read_text()
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 64px; }', components)
+        self.assertIn(
+            '.tatib__item--scripture, .tatib__item--song, .tatib__item--note'
+            ' { padding-left: 60px; }', components)
+        self.assertIn('.tatib__item--note', generate)
+        self.assertIn('padding-left: 64px', generate)
+
+    def test_an_empty_service_offers_five_tiles(self):
+        empty = tatib.TataIbadah.objects.create(name='Ibadah kosong')
+        markup = self.html(empty)
+        self.assertEqual(markup.count('class="entry__empty-btn"'), 5)
+        self.assertIn('title="Add Note"', markup)
 
 
 class ServiceEntryReorderTests(TestCase):
@@ -2690,6 +3406,30 @@ class ServiceEntryReorderTests(TestCase):
         self.assertEqual([row['entry'] for row in response.json()['entries']],
                          [self.third.pk, self.first.pk, self.second.pk])
         self.assertEqual([row['order_number'] for row in response.json()['entries']], [1, 3, 4])
+
+    def test_the_reorder_returns_updated_parent_version_for_service_and_template(self):
+        initial_version = self.tatib.version
+        changed = self.post([self.third, self.first, self.second])
+        self.assertEqual(changed.status_code, 200)
+        self.tatib.refresh_from_db()
+        self.assertEqual(self.tatib.version, initial_version + 1)
+        self.assertEqual(changed.json()['version'], self.tatib.version)
+
+        unchanged = self.post([self.third, self.first, self.second])
+        self.assertEqual(unchanged.status_code, 200)
+        self.tatib.refresh_from_db()
+        self.assertEqual(unchanged.json()['version'], self.tatib.version)
+
+        dated = tatib.TataIbadah.objects.create(name='Dated Service', date=date(2026, 11, 2))
+        a = tatib.ServiceEntry.objects.create(
+            tatib=dated, kind=tatib.ServiceEntryKind.TEXT, title='A', text='1', order_number=1)
+        b = tatib.ServiceEntry.objects.create(
+            tatib=dated, kind=tatib.ServiceEntryKind.TEXT, title='B', text='2', order_number=2)
+        dated_before = dated.version
+        dated_resp = self.post([b, a], service=dated)
+        dated.refresh_from_db()
+        self.assertEqual(dated.version, dated_before + 1)
+        self.assertEqual(dated_resp.json()['version'], dated.version)
 
     def test_the_numbers_stay_contiguous_from_one(self):
         # a list that names only one entry: it goes first, the rest follow in the order
@@ -2887,21 +3627,21 @@ class ServiceProjectorTests(TestCase):
         sheet = self.html().split('<div class="sheet" id="key-list">', 1)[1].split('\n  </div>', 1)[0]
         columns = [re.findall(r'<h3>([^<]+)</h3>', column)
                    for column in sheet.split('<div class="stack">')[1:]]
-        self.assertEqual(columns, [['Service', 'Song', 'Passage'],
-                                   ['Library passage', 'Library Detour', 'Image and PDF',
-                                    'Audio', 'Video'],
-                                   ['Display', 'Find', 'While Finding', 'Fullscreen']])
+        # spec 187: one Audio and Video group on the left, one Passage group
+        # merging the verse and library rows in the middle, Display/Find right.
+        self.assertEqual(columns, [['Service', 'Song', 'Image and PDF', 'Audio and Video'],
+                                   ['Passage', 'Library Detour'],
+                                   ['Display', 'Find']])
         rows = {heading: re.findall(r'class="fn">([^<]+)</span>', body)
                 for heading, body in re.findall(r'<h3>([^<]+)</h3>(.*?)</section>', sheet, re.S)}
-        self.assertEqual(rows['Audio'], ['Play/Pause'])
-        self.assertEqual(rows['Video'], ['Play/Pause'])
-        self.assertEqual(rows['Display'], ['Show or Hide Words', 'Show or Hide Corner',
-                                           'Keyboard Shortcuts'])
+        self.assertEqual(rows['Audio and Video'], ['Play/Pause'])
+        self.assertEqual(rows['Display'][:3], ['Show or Hide Words', 'Show or Hide Corner',
+                                               'Keyboard Shortcuts'])
+        self.assertIn('Find in Service', rows['Display'])
+        self.assertIn('Passage or Song', rows['Display'])
         self.assertNotIn('Audio/Video Play/Pause', sheet)
-        bodies = dict(re.findall(r'<h3>([^<]+)</h3>(.*?)</section>', sheet, re.S))
-        for heading in ('Audio', 'Video'):
-            self.assertIn('class="k sp glyph" title="Space" aria-label="Space"', bodies[heading])
-            self.assertIn('class="space-mark"', bodies[heading])
+        self.assertIn('class="k sp glyph" title="Space" aria-label="Space"', sheet)
+        self.assertIn('class="space-mark"', sheet)
 
     # --- what it shows ----------------------------------------------------
 
@@ -3768,12 +4508,13 @@ class SlotKindBadgeTests(TestCase):
                 tatib=self.template, kind=tatib.ServiceEntryKind.FILL_IN, order_number=order,
                 fill_kind=fill_kind, title=f'Slot {order}')
         html = self.page()
-        # spec 214 adds the same modifier to the contents sidebar; this test is the
-        # stage's contract, so count badges inside the stage article only.
+        # spec 214 draws the badge on the slot mark and again on the table-of-contents
+        # mark, so four readable slots carry eight badges; the per-kind checks
+        # above are the stage's contract, the count rules out an empty disc.
         stage = html.split('<article class="read"', 1)[1].split('</article>', 1)[0]
         for name in ('text', 'scripture', 'song', 'media'):
             self.assertIn(f'data-kind-badge="{name}"', stage, f'{name} has no badge')
-        self.assertEqual(stage.count('class="slot__badge"'), 4)
+        self.assertEqual(stage.count('class="slot__badge"'), 8)
 
     def test_a_dated_service_never_carries_one(self):
         dated = tatib.TataIbadah.objects.create(name='Ibadah', date=date(2026, 11, 1))
@@ -3835,6 +4576,48 @@ class FreshnessEndpointTests(TestCase):
         response = self.client.get(reverse('web-freshness-page'),
                                    {'kind': 'song', 'id': 999999})
         self.assertEqual(response.status_code, 404)
+
+    def test_template_page_version(self):
+        response = self.client.get(reverse('web-freshness-page'),
+                                   {'kind': 'template', 'id': self.template.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'version': self.template.version})
+        self.assertEqual(response.get('Cache-Control'), 'no-store')
+
+    def test_page_kind_mismatches_and_non_numeric_ids_are_not_found(self):
+        cases = (
+            {'kind': 'service', 'id': self.template.pk},
+            {'kind': 'template', 'id': self.service.pk},
+            {'kind': 'service', 'id': 'abc'},
+            {'kind': 'template', 'id': ''},
+            {'kind': 'service', 'id': '9' * 30},
+        )
+        for query in cases:
+            with self.subTest(query=query):
+                response = self.client.get(reverse('web-freshness-page'), query)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.get('Cache-Control'), 'no-store')
+        overflow_songs = self.client.get(reverse('web-freshness-songs'), {'book': '9' * 30})
+        self.assertEqual(overflow_songs.status_code, 404)
+        self.assertEqual(overflow_songs.get('Cache-Control'), 'no-store')
+
+    def test_all_freshness_endpoints_emit_no_store(self):
+        cases = (
+            (reverse('web-freshness-page'), {'kind': 'service', 'id': self.service.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'template', 'id': self.template.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'song', 'id': self.song.pk}, 200),
+            (reverse('web-freshness-page'), {'kind': 'song', 'id': 999999}, 404),
+            (reverse('web-freshness-songbooks'), {}, 200),
+            (reverse('web-freshness-songs'), {'book': self.book.pk}, 200),
+            (reverse('web-freshness-songs'), {'book': 999999}, 404),
+            (reverse('web-freshness-services'), {'mode': 'service'}, 200),
+            (reverse('web-freshness-services'), {'mode': 'template'}, 200),
+        )
+        for url, query, expected_status in cases:
+            with self.subTest(url=url, query=query):
+                response = self.client.get(url, query)
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(response.get('Cache-Control'), 'no-store')
 
 
 class EntityVersionFieldTests(TestCase):

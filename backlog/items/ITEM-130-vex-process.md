@@ -10,7 +10,7 @@ updated: 2026-10-24
 spec:
 branch: docs/vex-process
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/379
-issue:
+issue: 897
 closed_at:
 closed_reason:
 bump: none

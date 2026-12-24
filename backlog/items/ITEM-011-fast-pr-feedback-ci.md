@@ -11,6 +11,7 @@ spec: specs/010-fast-pr-feedback-ci/spec.md
 branch: feat/010-fast-feedback-ci
 pr: 267
 archived_at:
+issue: 780
 archive_reason:
 bump: none
 release_version:

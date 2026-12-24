@@ -10,7 +10,7 @@ updated: 2026-11-27
 spec: '249-goto-fullscreen-fit'
 branch: fix/249-goto-fullscreen-fit
 pr: 638
-issue:
+issue: 947
 closed_at: 2026-11-27
 closed_reason: merged into develop (PR #638)
 bump: patch

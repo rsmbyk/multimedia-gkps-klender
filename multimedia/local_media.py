@@ -1,7 +1,7 @@
 """Per-computer media store and loopback companion for spec 103.
 
 Run with ``python -m multimedia.local_media``. The server never exposes paths
-outside its own data root and never puts binary payloads through Vercel.
+outside its own data root and never puts binary payloads through the web app.
 """
 
 import hashlib
@@ -29,6 +29,8 @@ from pathlib import Path
 from urllib.parse import urlparse, urlsplit
 
 from pypdf import PdfReader
+
+from multimedia.local_link_downloads import parse_link
 
 MAX_BYTES = 200_000_000
 PORT = int(os.environ.get('GKPS_MEDIA_PORT') or '63174')
@@ -277,6 +279,11 @@ class LocalLibrary:
                 eligible_until TEXT)''')
             if 'eligible_until' not in {row[1] for row in db.execute('PRAGMA table_info(auto_downloads)')}:
                 db.execute('ALTER TABLE auto_downloads ADD COLUMN eligible_until TEXT')
+            transfer_columns = {row[1] for row in db.execute('PRAGMA table_info(transfers)')}
+            if 'source_url' not in transfer_columns:
+                db.execute('ALTER TABLE transfers ADD COLUMN source_url TEXT')
+            if 'service' not in transfer_columns:
+                db.execute('ALTER TABLE transfers ADD COLUMN service TEXT')
             restarted_at = datetime.now(timezone.utc)
             interrupted_auto = [row['sha256'] for row in db.execute(
                 "SELECT sha256 FROM transfers WHERE status='active' AND automatic=1")]
@@ -1230,6 +1237,17 @@ class MediaHandler(BaseHTTPRequestHandler):
                 return self._reply(200, {'job_id': job})
             except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
                 return self._reply(400, {'error': str(exc)})
+        if path in ('/v1/link-downloads/parse', '/v1/link-downloads'):
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= 1000000:
+                    raise ValueError('Invalid request size.')
+                payload = json.loads(self.rfile.read(length))
+                if path.endswith('/parse'):
+                    return self._reply(200, parse_link(payload['url']))
+                return self._reply(200, {'job_id': self.transfers.start_link_download(payload['url'])})
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+                return self._reply(400, {'error': str(exc) or 'Invalid link.'})
         if path not in ('/v1/import', '/v1/inspect'):
             return self._reply(404, {'error': 'Not found.'})
         try:

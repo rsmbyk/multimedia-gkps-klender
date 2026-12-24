@@ -10,7 +10,7 @@ updated: 2026-11-28
 spec: specs/258-live-reading-freshness/spec.md
 branch: feat/258-live-reading-freshness
 pr: 661
-issue:
+issue: 948
 closed_at: 2026-11-28
 closed_reason: merged into develop (PR #661)
 bump: patch

@@ -15,7 +15,8 @@ from django.urls import reverse
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -61,6 +62,12 @@ class SpeakerVoicesE2ETests(StaticLiveServerTestCase):
         context = self.browser.new_context(viewport={'width': 1440, 'height': 900},
                                            color_scheme='light')
         page = context.new_page()
+        # Spec 267's default mode is daynight, which picks the palette from the
+        # local time of day -- a red light at 05:40. Pin the stored mode to the
+        # context's own scheme so the light half of this case is deterministic;
+        # one click then steps 'system' -> 'dark' as the case expects.
+        page.add_init_script(
+            "try { localStorage.setItem('gkps-theme', 'system'); } catch (e) {}")
         page.goto(self.live_server_url + url)
         page.wait_for_load_state('networkidle')
         return page

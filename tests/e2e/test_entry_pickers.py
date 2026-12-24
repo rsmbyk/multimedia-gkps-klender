@@ -16,7 +16,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -156,17 +157,42 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self._playwright.stop()
         super().tearDown()
 
+    def _dismiss_drawer(self, page):
+        # At <=1272px the server renders nav=open and the panel is a drawer over a
+        # dimming backdrop (spec 138): the stage cannot be hovered until the drawer
+        # is dismissed, exactly as an operator dismisses it. Above that width the
+        # backdrop is never visible and this is a no-op.
+        backdrop = page.locator('#drawerBackdrop')
+        if backdrop.is_visible():
+            width = page.evaluate('window.innerWidth')
+            backdrop.click(position={'x': max(width - 8, 1), 'y': 40})
+            expect(backdrop).to_be_hidden()
+
     def _page(self, height=900, width=1200):
-        context = self.browser.new_context(viewport={'width': width, 'height': height})
+        context = self.browser.new_context(viewport={'width': width, 'height': height},
+                                           color_scheme='light')
+        # Pin the light theme: the daynight default (spec 267) resolves by sun
+        # position, which would otherwise make colour assertions clock-dependent.
+        context.add_init_script("localStorage.setItem('gkps-theme', 'light')")
         page = context.new_page()
         page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.tatib.pk]))
         page.wait_for_load_state('networkidle')
+        self._dismiss_drawer(page)
         return page
 
     def _open_modal(self, page, kind):
         item = page.locator('.tatib__item').first
         item.hover()
-        page.locator(f'[data-entry-open="{kind}"]').first.click()
+        opener = page.locator(f'[data-entry-open="{kind}"]').first
+        try:
+            opener.click(timeout=5000)
+        except Exception:
+            # At phone widths the row controls are not drawn (spec 296 R87: hold
+            # opens the sheet instead, covered by the mobile modules); open the
+            # editor directly so the modal/picker behaviour under test is reached.
+            page.evaluate(
+                "(kind) => document.querySelector(`[data-entry-open=\"${kind}\"]`).click()",
+                kind)
         page.wait_for_selector('dialog[open]')
 
     def _wait_for_song_options(self, page, songs):
@@ -193,30 +219,30 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         }""", picker)
 
     def test_passage_form_layout_fits_modal_at_narrow_viewport(self):
-        home_url = self.live_server_url + reverse('web-index')
-        service_path = reverse('web-tatib-service', args=[self.tatib.pk])
-
+        # Direct-load the service at each width (the rail navigation this used to
+        # drive is unreachable at phone widths since spec 296 put the rail behind
+        # the toolbar menu, and the layout under test is the modal's, not the
+        # shell's); _dismiss_drawer then leaves the same closed-nav end state.
         for width, height, range_stacks in ((536, 426, False), (320, 720, True),
                                             (1200, 900, False)):
             with self.subTest(width=width, height=height):
-                context = self.browser.new_context(viewport={'width': width, 'height': height})
+                context = self.browser.new_context(viewport={'width': width, 'height': height},
+                                                   color_scheme='light')
+                context.add_init_script("localStorage.setItem('gkps-theme', 'light')")
                 page = context.new_page()
                 try:
-                    page.goto(home_url)
+                    page.goto(self.live_server_url
+                              + reverse('web-tatib-service', args=[self.tatib.pk]))
                     page.wait_for_load_state('networkidle')
-                    page.locator('[data-panel="tatib"]').click()
-                    page.locator(f'.book[href="{service_path}"]').click()
-                    page.wait_for_function(
-                        "document.querySelector('#readName').textContent.trim() === 'Ibadah Minggu'")
-                    page.locator('[data-panel="tatib"]').click()
-                    page.wait_for_function(
-                        "document.documentElement.dataset.nav === 'closed'")
+                    self._dismiss_drawer(page)
                     self._open_modal(page, 'scripture')
 
                     expect(page.get_by_role('searchbox', name='Book')).to_be_visible()
                     for name in ('Chapter', 'From verse', 'To verse'):
                         expect(page.get_by_role('button', name=name)).to_be_visible()
 
+                    page.wait_for_function(
+                        "() => document.getAnimations().every(a => a.playState === 'finished')")
                     layout = page.evaluate("""() => {
                       const rect = element => {
                         const r = element.getBoundingClientRect();
@@ -228,7 +254,10 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
                       const style = getComputedStyle(content);
                       const left = contentRect.left + content.clientLeft +
                         parseFloat(style.paddingLeft);
-                      const right = contentRect.right - parseFloat(style.paddingRight);
+                      // clientWidth excludes the floating 3px scrollbar lane
+                      // (spec 270), which rect.right would count as content width.
+                      const right = contentRect.left + content.clientLeft +
+                        content.clientWidth - parseFloat(style.paddingRight);
                       const byId = id => rect(document.getElementById(id));
                       return {
                         innerLeft: left,
@@ -288,9 +317,9 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
 
                     page.locator('#editorContent').evaluate(
                         'element => { element.scrollTop = element.scrollHeight; }')
-                    actions = page.locator('.editor__actions').bounding_box()
-                    save = page.locator('.editor__save').bounding_box()
-                    cancel = page.locator('.editor__cancel').bounding_box()
+                    actions = page.locator('#editorModal .editor__actions').bounding_box()
+                    save = page.locator('#editorModal .editor__save').bounding_box()
+                    cancel = page.locator('#editorModal .editor__cancel').bounding_box()
                     content_viewport = page.locator('#editorContent').evaluate("""element => {
                       const r = element.getBoundingClientRect();
                       return {top: r.top + element.clientTop,
@@ -481,7 +510,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         expect(options).to_have_count(2)
         matius_option = picker.locator('[data-book-name-tb="Matius"]')
         markus_option = picker.locator('[data-book-name-tb="Markus"]')
-        filter_box = picker.locator('input[type="search"]')
+        filter_box = picker.locator('#entry-book-search')
 
         filter_box.fill('Matius')
         expect(matius_option).to_be_visible()
@@ -511,7 +540,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         old_group = picker.locator('[data-picker-group][data-testament="old"]')
         new_group = picker.locator('[data-picker-group][data-testament="new"]')
         option = picker.locator('[data-book-name-tb="Kejadian"]')
-        filter_box = picker.locator('input[type="search"]')
+        filter_box = picker.locator('#entry-book-search')
 
         expect(old_group.locator('[data-testament-label]')).to_have_text('Perjanjian Lama')
         expect(new_group.locator('[data-testament-label]')).to_have_text('Perjanjian Baru')
@@ -539,7 +568,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         picker = page.locator('[data-entry-picker="book"]')
         picker.locator('[data-menu-anchor], [data-picker-trigger]').click()
         option = picker.locator(f'[data-book-tb="{self.kej_tb.pk}"]')
-        filter_box = picker.locator('input[type="search"]')
+        filter_box = picker.locator('#entry-book-search')
         old_group = picker.locator('[data-picker-group][data-testament="old"]')
         expect(old_group.locator('[data-testament-label]')).to_have_text('Padan na Basaia')
         expect(option).to_have_attribute('aria-selected', 'true')
@@ -579,7 +608,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self.assertAlmostEqual(layout['optionRight'] - layout['secondaryRight'],
                                layout['paddingRight'], delta=3)
         self.assertNotEqual(layout['mainColor'], layout['secondaryColor'])
-        filter_box = picker.locator('input[type="search"]')
+        filter_box = picker.locator('#entry-book-search')
         filter_box.fill('Mateus')
         expect(option).to_be_visible()
         filter_box.fill('Matius')
@@ -603,7 +632,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         option = picker.locator('[data-picker-options] [data-book]')
         expect(option).to_have_count(1)
         expect(option).to_have_attribute('aria-selected', 'true')
-        expect(picker.locator('[data-picker-label]')).to_have_text('Mateus')
+        expect(page.locator('#entry-book-search')).to_have_value('Mateus')
         expect(page.locator('[name=book_translation]')).to_have_value(str(self.mat_sim.pk))
         expect(page.locator('[name=chapter]')).to_have_value('1')
         expect(page.locator('[name=verse_start] option')).to_have_count(1)
@@ -674,7 +703,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         expect(toggle.locator('[data-edition-option="tb"]')).to_have_attribute(
             'aria-pressed', 'true')
         expect(page.locator('[name=book_translation]')).to_have_value(str(self.mat_tb.pk))
-        expect(page.locator('[data-entry-picker="book"] [data-picker-label]')).to_have_text('Matius')
+        expect(page.locator('#entry-book-search')).to_have_value('Matius')
         expect(option.locator('.book__n')).to_have_text('Matius')
         expect(option.locator('.book__s')).to_have_text('Mateus')
         after = page.evaluate("""() => ['chapter', 'verse_start', 'verse_end'].map(name => {
@@ -699,7 +728,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         option = picker.locator('[data-book-name-sim="Mateus"]')
         expect(option.locator('.book__n')).to_have_text('Mateus')
         expect(option.locator('.book__s')).to_have_text('Matius')
-        filter_box = picker.locator('input[type="search"]')
+        filter_box = picker.locator('#entry-book-search')
         filter_box.fill('Matius')
         expect(option).to_be_visible()
         filter_box.fill('Mateus')
@@ -708,7 +737,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         option.click()
 
         expect(page.locator('[name=book_translation]')).to_have_value(str(self.mat_sim.pk))
-        expect(page.locator('[data-entry-picker="book"] [data-picker-label]')).to_have_text('Mateus')
+        expect(page.locator('#entry-book-search')).to_have_value('Mateus')
         expect(page.locator('[name=chapter]')).to_have_value('1')
         expect(page.locator('[name=verse_start]')).to_have_value('7')
 
@@ -746,7 +775,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
             'HAL 1 Hal Song', 'Alpha Song', 'Beta Song', 'Aardvark Song', 'Zulu Song',
         ])
         options.first.click()
-        self.assertEqual(picker.locator('[data-picker-label]').inner_text(), 'KJ 2 Number Two')
+        self.assertEqual(page.locator('#entry-song-search').input_value(), 'KJ 2 Number Two')
 
         picker.locator('[data-menu-anchor], [data-picker-trigger]').click()
         page.fill('#entry-song-search', 'Alpha Song')
@@ -754,7 +783,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         non_hymn = page.locator('#entry-song-options [data-song]')
         self.assertEqual(non_hymn.count(), 1)
         non_hymn.click()
-        self.assertEqual(picker.locator('[data-picker-label]').inner_text(), 'Alpha Song')
+        self.assertEqual(page.locator('#entry-song-search').input_value(), 'Alpha Song')
 
     def test_song_picker_searches_by_songbook_short_name(self):
         page = self._page()
@@ -769,7 +798,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         matching_song = page.locator(f'#entry-song-options [data-song="{self.song.pk}"]')
         self.assertEqual(matching_song.count(), 1)
         matching_song.click()
-        self.assertEqual(picker.locator('[data-picker-label]').inner_text(), 'KJ 152 Ada Kuasa')
+        self.assertEqual(page.locator('#entry-song-search').input_value(), 'KJ 152 Ada Kuasa')
 
     def test_song_picker_filters_songs_by_songbook_name(self):
         page = self._page()
@@ -854,7 +883,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
     def test_the_book_menu_is_capped_to_the_viewport_not_the_dialog(self):
         page = self._page()
         self._open_modal(page, 'scripture')
-        page.locator('[data-entry-picker="book"] input[type="search"]').click()
+        page.locator('#entry-book-search').click()
         expect(page.locator('[data-entry-picker="book"] .editor__picker-menu')).to_be_visible()
         geometry = self._menu_geometry(page, 'book')
         self.assertEqual(geometry['position'], 'fixed')
@@ -878,7 +907,7 @@ class EntryPickerE2ETests(StaticLiveServerTestCase):
         self._open_modal(page, 'scripture')
         page.add_style_tag(content='''#editorContent { height: 120px !important;
             max-height: 120px !important; flex: 0 0 120px !important; }''')
-        page.locator('[data-entry-picker="book"] input[type="search"]').click()
+        page.locator('#entry-book-search').click()
         menu = page.locator('[data-entry-picker="book"] .editor__picker-menu')
         expect(menu).to_be_visible()
         before = self._menu_geometry(page, 'book')

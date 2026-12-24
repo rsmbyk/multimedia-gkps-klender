@@ -10,7 +10,7 @@ updated: 2026-10-29
 spec:
 branch:
 pr:
-issue:
+issue: 908
 closed_at:
 closed_reason:
 bump:
@@ -27,6 +27,11 @@ events". Three modules cannot prove anything until it is fixed: `test_entry_pick
 `test_entry_preview` (3) and `test_immediate_editor_open` (2 errors).
 
 ## Notes
+
+- **2026-12-19 — spec 307 evidence:** harness helpers now dismiss the drawer through the
+  designed backdrop gesture (spec 138) before stage interaction; product drawer behaviour is
+  unchanged and `tests.e2e.test_drawer_shell` stayed green. Affected picker/preview modules are
+  green. Proposed for owner closure at slice review; status left as-is per BRD-11.
 
 - Reproduced on `3e005688^` (develop without spec 155) with a single case each:
   `test_entry_pickers.EntryPickerE2ETests.test_song_picker_filters_songs_by_songbook_name`,

@@ -10,7 +10,7 @@ updated: 2026-11-21
 spec: specs/211-overlay-turn-hang/spec.md
 branch: feat/211-overlay-turn-hang
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/556
-issue:
+issue: 931
 closed_at: 2026-11-21
 closed_reason: merged into develop (PR #556)
 bump: patch

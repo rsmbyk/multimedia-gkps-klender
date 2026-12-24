@@ -7,8 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-24
+
+### Added
+
+- **Undo and redo on the open reading stage.** The open service or song page keeps a per-page history of your own successful edits — entry and verse create, edit, delete, reorder, template slots, choice groups, media entries, screen-break changes, hymn lyric edits and sidebar edits of the open record — and shows a floating top-centre Undo/Redo pair whenever the page holds history; the unavailable direction is disabled, the pair hides while the freshness badge shows, and the history dies on any page change, reload or tab close. Undo/redo replay through the same editor endpoints with fresh version guards and refresh the stage in place; a failed write leaves the stage and pointer unchanged and reports the failure. (spec 310, ITEM-335)
+- **A grabbed reorder can be cancelled with Escape or the right mouse button.** While a service entry or song verse is being dragged to a new position, Escape or a right-button press puts it back where it was — order, numbers and stage restored, nothing saved — instead of finishing the move; an interrupted verse drag likewise restores instead of saving a half-dragged order. (spec 308, ITEM-332)
+- **Hymn verse lyrics editable by the signed-in owner.** While signed in at `/settings/`, a hymn song's verses can have their words corrected on the reading page — lyric only, never added, deleted or reordered — and the songs API no longer accepts hymn writes from anyone. (spec 303, ITEM-325)
+- **The reading pages reworked for phones.** At phone width the toolbar carries the reading identity (Bible book/chapter and TB/SIM, Tata Ibadah name/date, song title and songbook) with the stage scrolling only below it, and browser Back unwinds the open drawers one level at a time; sidebar and Media Library rows drop their inline buttons for a tap/hold backdrop sheet, song verses tap to edit and hold to reorder by dragging, Tata Ibadah entries open their actions on tap with an explicit ＋ row per seam for adding, the chapter picker gains a labelled back button and a number grid, and every dropdown presents as a sheet or a grid with its own filter while the form field keeps the last pick. Entry editors fit the screen with the keyboard open (the large modal and nested dialogs scroll instead of overlapping), the Preview dialog's screen-break gaps take two taps and it gains a full-width Close footer, and the three empty views centre vertically. (spec 296, ITEM-318)
+- **Operator notes cue the next display.** A service order can now hold a one-line note entry written for the operator: it is a real step in the dock, stays blank on the projector stage and on the stream overlay, and shows its text in the projector's corner cue, so the operator at the projector knows what comes next and when to display it. (spec 287, ITEM-309)
+- **The screen before a congregational line is marked.** The projector's right-edge control now shows a bright speech-bubble mark immediately left of the keyboard-shortcuts button when the immediate next screen has a line the congregation speaks (`join`/`assembly`), so the operator sees the congregational moment coming without reading ahead; the projected screen is unchanged. (spec 288, ITEM-311)
+- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-307)
+
+- **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
+- **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
+- **Errors answer a proper page, site-wide.** A wrong address, a refused request or a server error now shows a friendly page in the site's own design — the status, a plain heading, and a way back home — instead of Django's bare page, while machine requests (the API, the reading shell's fetches) keep their JSON answers and development keeps Django's technical pages. (spec 294, ITEM-316)
+- **Core public endpoints for probes, search engines, icon, and security.** The site now serves `/healthz` (zero-query liveness, Railway host-safe), `/status` (database readiness and version), staging-safe `/robots.txt` and dynamic `/sitemap.xml` covering public Bible, songbook, and song reading pages, a direct multi-size `/favicon.ico`, and an RFC 9116 `/.well-known/security.txt`. (spec 297, ITEM-319)
+- **Hidden owner settings console, content directories, and activity logs.** Added the unlinked, dual-authenticated `/settings/` owner console (6-digit TOTP with on-demand QR setup modal plus superuser password fallback, replacing the disabled `/admin/` route), read-only `Bible translations` and `Hymn books` directory tables (with backfilled testament labels and `Asia/Jakarta` timestamps), and chronological `Activity logs` tracking creates, edits, and deletes across songbooks, songs, song verses, services, service entries, and choice options with synchronized pagination and in-header multi-select filters. (spec 298, ITEM-320)
+- **Search results get a two-region layout with a corpus filter.** The search page and its pending placeholder now sit in a left main region beside a right-hand Bible/Songs/Tata Ibadah filter with match counts; the filter survives reload and Back/Forward in the URL, collapses to a Filter sheet on narrow screens, and the placeholder mirrors the settled layout within 1px. (spec 303, ITEM-325)
+
+### Fixed
+
+- **Media Library row buttons no longer stay visible after the preview dialog closes.** Closing a file's Preview left its Share and Remove buttons painted until something else was clicked; they fade out with the pointer again, and a keyboard-opened preview still returns focus to the row with its buttons showing. (spec 304, ITEM-326)
+- **Held confirmation buttons stay disabled until their dialogs close.** The Copy as template header button, the Generate footer Create, a sidebar record's delete button, a preview mode button and a Media Library file's Remove now read disabled while their confirmation is open and hand back on every dismissal; a failed accept keeps its button disabled until the dialog is reopened, instead of re-enabling at once. (spec 291, ITEM-315)
+- **Lists update in place after add/edit/delete.** Editing, adding or deleting a song, songbook, service entry or Media Library file now changes only that row — flashing, entering or leaving where it stands with its neighbours sliding — instead of refreshing the whole list and bringing the stage placeholder back. (spec 293, ITEM-314)
+- **Note entries no longer collide with their icon.** A note on the reading page now shows its text as body paragraphs like an untitled text entry, with its folded-page icon in the reserved column scripture and song use, instead of the icon painting over the first letters. (spec 289, ITEM-310)
+- **Escape closes only the sidebar that holds keyboard focus.** Above 1272px Escape closes the sidebar that has focus and leaves the other open; a filter with text clears and closes nothing, and an empty filter closes the list that holds it; below 1272px the drawer stack still closes as a whole. (spec 290, ITEM-312)
+- **A same-song re-pick keeps its verses, and Save follows the ticked set.** Re-picking the selected
+  song now carries the ticked verse IDs (dropping any the returned list lacks; an empty kept set
+  stays empty), and every programmatic verse render re-runs the Save gate, so a pick that
+  auto-ticks verse 1 enables Save and a cleared checklist disables it. (spec 286, ITEM-308)
+- **Media Library list no longer blinks on idle polls.** The companion's 2-second status poll no longer rebuilds the file list when nothing changed, so the rows stop repainting twice a second and hover and keyboard focus survive the poll. (spec 283, ITEM-306)
+- **Share online works for every local file.** A Media Library file the server has never registered — one no saved entry referenced — now registers at share time and uploads instead of failing with a JSON parse error, and every share refusal is answered in plain words. (spec 285, ITEM-307)
+- **Note entries are capped at 64 and never previewed on the stage.** A note's form caps at 64 characters (client and server), its new/edit modal has no Preview (Save/Cancel only), and the reading stage never clamps or previews a note, including notes stored longer than 64; other entry kinds keep their clamp/Preview. (spec 292, ITEM-313)
+- **One placeholder per destination, however it is requested.** An in-page refresh, sidebar/rail click, search-result click or direct Media Library open now shows the destination's own placeholder — chapter, song, service, results or the same three file-row skeletons — seeded from the destination, never a generic Bible skeleton; a save-triggered update stays placeholder-free. (spec 295, ITEM-316)
+- **TOTP setup QR code now scans reliably in authenticator apps.** Fixed ISO/IEC 18004 format-bit ordering, split-strip coverage, and fixed dark-module preservation in the `/settings/security/` QR generator while leaving the manual setup key, URI, and endpoint contract unchanged. (spec 299, ITEM-321)
+- **TOTP authenticator entries show only "Multimedia GKPS Klender".** Removed the default `settings` account suffix and redundant `issuer` query parameter from the default `otpauth://` provisioning URI (QR dialog and `manage.py generate_settings_totp`), while keeping explicit `--issuer`/`--label` overrides supported and failing closed on empty labels. (spec 300, ITEM-322)
+- **Custom error page is centred, and drops its way home at `/`.** The site-wide error card now sits centred in the viewport at every width instead of hugging the left edge on desktop screens, and an error answered for the home page itself no longer offers a Back to home link that would only reload it. (spec 301, ITEM-323)
+- **Single-operator reading pages no longer falsely report external edits.** Freshness polling now tracks the live connected reading stage across in-page navigation, clears stale state on stage swaps while preserving it on list-only swaps, fences overlapping polls and own-save refreshes, synchronizes entry/verse reorder and same-tab Kidung song-edit version baselines, tracks service template pages via `kind=template`, enforces `no-store` on freshness responses and shell fetches, and quietly refreshes pages restored from back/forward cache. (spec 302, ITEM-324)
+
+### Security
+
+- **Runtime dependencies moved to supported releases.** Django 4.0.1 → 5.2.17, asgiref → 3.14.0,
+  djangorestframework → 3.18.3, gunicorn → 27.0.1, sqlparse → 0.6.1, Pygments → 2.21.0,
+  Markdown → 3.11.4 and pypdf → 6.21.4, closing 110 distinct open advisories (5 critical,
+  38 high) and adding a grouped weekly Dependabot policy. No user-visible behaviour changed;
+  the unit suite's remaining failures were proven identical on the previous release. (spec 305, ITEM-329)
+- **The remaining dependency advisories are closed.** Django 5.2.17 → 5.2.20 and pypdf 6.21.4 → 7.2.0 clear the 16 advisories the weekly audit still reported (15 Django, 1 pypdf); the unit suite stays green at 791 tests.
+
 ### Changed
 
+- **A chooser text option preview is read-only.** A text option's Preview from the Generate chooser is read-only for editors and viewers: every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only with no gap rows and a `Single-screen` footer. (spec 279, ITEM-303)
 - **Keyboard navigation follows the eye's groups.** Tab now costs one stop per composite control —
   the rail, each sidebar list and its row actions, each stage cluster, and each dialog choice group
   or picker — with arrows moving inside the group and no stop that paints nothing; the song's verse
@@ -25,6 +74,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Projector media screens show they are loading.** While an image, audio, video, PDF or slide
+  entry loads or renders on the projector, a quiet ring now sits centred where the media will
+  appear instead of blank canvas; it clears when the media paints, gives way to the missing-file
+  glyph on failure, and never shows on rests or while the display is off. (spec 280, ITEM-304)
+- **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
+  image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
+  the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,
+  and a guard that prompts before any navigation away from a playing video. (spec 276, ITEM-301)
 - **Use template progress can be discarded.** The leave confirmation gained a danger Discard
   button left of Stay: it clears the saved seven-day draft and closes, so reopening starts
   empty, instead of keeping the progress for later as Leave does. (spec 274, ITEM-295)
@@ -63,6 +120,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Picker menus fade out with the entrance.** Closing a picker now runs the same 190ms
   modal-out morph on the panel and modal-backdrop-out fade on the scrim while the popover stays
   open, then hides it; reduced motion closes instantly. (spec 277, ITEM-301)
+- **Editing a settled fill-in reopens its form filled.** **Edit** in the Generate modal now opens
+  the fill-in's form with the values it was settled with — words and screen mode, song and ticked
+  verses, passage in its settled edition, media file preselected — under an `Edit <kind>` heading,
+  instead of a blank form; saving unchanged settles the same values, with no upload for media.
+  (spec 280, ITEM-304)
 
 ## [1.37.22] - 2026-11-30
 

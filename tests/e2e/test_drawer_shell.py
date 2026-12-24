@@ -18,7 +18,8 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import expect
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
     HAS_PLAYWRIGHT = False
@@ -131,7 +132,26 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(260)
 
     def close_stack(self):
-        """Put the shell back to the page: the server boots the desktop's open panel."""
+        """Put the shell back to the page: the server boots the desktop's open panel.
+
+        Above 1272px Escape only closes the sidebar that holds keyboard focus
+        (spec 290), so the whole stack is closed the way the shell closes it:
+        the contents with Escape while it holds focus, then the active section's
+        rail tile, which closes every open panel. Below 1272px Escape from the
+        body takes the whole drawer stack (R14), so it stays the simple loop.
+        """
+        if self.page.evaluate("() => window.innerWidth") > 1272:
+            state = self.state()
+            if state['ch'] == 'open':
+                self.page.evaluate(
+                    "() => { const r = document.querySelector("
+                    "'#chList .songrow, #chList .ch-num'); if (r) r.focus(); }")
+                self.page.keyboard.press('Escape')
+                self.page.wait_for_timeout(400)
+            if self.state()['nav'] == 'open':
+                section = self.page.evaluate("() => document.documentElement.dataset.section")
+                self.page.click(f'.rail [data-panel="{section}"]')
+                self.page.wait_for_timeout(500)
         state = self.state()
         for _ in range(4):
             state = self.state()
@@ -273,6 +293,82 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         state = self.state()
         self.assertEqual((state['rail'], state['nav'], state['ch']), ('closed', 'closed', 'closed'))
 
+    # -- US2: above 1272px, Escape closes only the focused sidebar ------
+
+    def open_desktop_section(self):
+        """Open the section's first list and its contents on the desktop columns."""
+        self.close_stack()
+        self.page.click('.rail [data-panel="tatib"]')
+        self.page.wait_for_timeout(700)
+
+    def focus_first(self, selector):
+        self.page.evaluate("(sel) => document.querySelector(sel).focus()", selector)
+        self.page.wait_for_timeout(150)
+
+    def focus_is_rail_tile(self):
+        return self.page.evaluate(
+            "() => document.activeElement === "
+            "document.querySelector('.rail [data-panel=\"tatib\"]')")
+
+    def test_escape_closes_only_the_focused_sidebar(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.assertEqual((self.state()['nav'], self.state()['ch']), ('open', 'open'))
+        self.focus_first('#chList .songrow, #chList .ch-num')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'closed'),
+                         'Escape in the contents list must leave the first list open')
+        self.assertTrue(self.focus_is_rail_tile(),
+                        'focus must move to the section rail tile')
+
+    def test_escape_closes_the_first_list_and_leaves_contents_open(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('closed', 'open'),
+                         'Escape in the first list must close it and leave the contents open')
+        self.assertTrue(self.focus_is_rail_tile())
+
+    def test_escape_does_nothing_when_focus_is_in_the_stage(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#read')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'open'),
+                         'Escape with the stage focused must close nothing')
+        self.assertEqual(self.page.evaluate("() => document.activeElement.id"), 'read')
+
+    def test_escape_with_a_filter_clears_it_first(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(1440)
+        self.open_desktop_section()
+        self.focus_first('#bookFilter')
+        self.page.keyboard.type('abc')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.page.evaluate("() => document.getElementById('bookFilter').value"), '')
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'open'),
+                         'a filter with text must close nothing')
+        # empty filter: closes the first list, leaves the contents open
+        self.page.fill('#bookFilter', '')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('closed', 'open'),
+                         'an empty filter must close the list that holds it')
+        self.assertTrue(self.focus_is_rail_tile())
+
     # -- US4: the phone --------------------------------------------------
 
     def test_the_phone_shows_the_toolbar_and_no_strip(self):
@@ -307,6 +403,160 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         self.page.wait_for_timeout(250)
         state = self.state()
         self.assertEqual((state['rail'], state['nav'], state['ch']), ('closed', 'closed', 'closed'))
+
+    def test_back_closes_the_open_drawer_instead_of_leaving(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        url = self.page.url
+        self.open_menu()
+        self.assertEqual(self.state()['rail'], 'open')
+        self.assertTrue(self.page.evaluate(
+            "() => !!(history.state && history.state.gkpsDrawer)"))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.rail !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('closed', 'closed', 'closed'))
+        self.assertEqual(self.page.url, url)
+
+    def test_back_closes_only_the_last_opened_level(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        url = self.page.url
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="tatib"]')
+        self.page.wait_for_timeout(400)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'open'))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'),
+                         'Back closed more than the last opened level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.rail !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('closed', 'closed'))
+        self.assertEqual(self.page.url, url)
+
+    def test_back_unwinds_chapters_then_panel(self):
+        self.open('web-bible-chapter', self.book.pk, 1)
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="alkitab"]')
+        self.page.wait_for_timeout(400)
+        self.page.locator('#panelBody a.book').first.click()
+        self.page.wait_for_timeout(900)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('open', 'open', 'open'))
+        url = self.page.url
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.ch !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('open', 'closed'),
+                         'Back did not close only the chapters level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'))
+
+    def test_back_unwinds_after_book_tap_opens_chapters(self):
+        # The book tap is a no-history-write navigation (bible-book) whose
+        # swap opens the chapters level: its sentinel must still arm when
+        # the navigation lands, or Back skips straight to the panel.
+        self.open('web-bible')
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="alkitab"]')
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'open'")
+        self.page.locator('#panelBody a.book').first.click()
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.ch === 'open'")
+        self.page.wait_for_timeout(400)
+        url = self.page.url
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.ch !== 'open'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('open', 'open', 'closed'),
+                         'Back did not close only the chapters level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'))
+
+    def test_back_unwinds_after_section_switch(self):
+        # Switching sections is a rail navigation that writes no history
+        # entry; the panel its swap opens must still arm its sentinel.
+        self.open('web-bible')
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="tatib"]')
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'open'")
+        self.page.wait_for_timeout(400)
+        url = self.page.url
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.nav === 'closed'")
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('open', 'closed'),
+                         'Back did not close only the panel level')
+        self.assertEqual(self.page.url, url)
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => document.documentElement.dataset.rail !== 'open'")
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.state()['rail'], 'closed')
+
+    def test_closing_with_the_control_spends_the_sentinel(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        self.open_menu()
+        self.page.click('#drawerControl')
+        self.page.wait_for_function(
+            "() => !(history.state && history.state.gkpsDrawer)", timeout=5000)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav']), ('closed', 'closed'))
+
+    def test_row_navigation_supersedes_the_drawer_sentinel(self):
+        self.open('web-tatib-service', self.service.pk)
+        self.at(425)
+        self.open_menu()
+        self.page.click('.rail__menu .rail__btn[data-panel="tatib"]')
+        self.page.wait_for_timeout(300)
+        self.page.click(f'#panelBody a[href="{reverse("web-tatib-service", args=[self.other_service.pk])}"]')
+        self.wait_for_url(f'/tatib/{self.other_service.pk}/')
+        self.page.wait_for_timeout(400)
+        self.assertFalse(self.page.evaluate(
+            "() => !!(history.state && history.state.gkpsDrawer)"))
+        self.page.evaluate("() => history.back()")
+        self.page.wait_for_function(
+            "() => location.pathname === '/tatib/%d/'" % self.service.pk, timeout=8000)
+        self.page.wait_for_timeout(300)
+        state = self.state()
+        self.assertEqual((state['rail'], state['nav'], state['ch']),
+                         ('closed', 'closed', 'closed'))
 
     def test_the_menu_lists_the_sections_with_their_names(self):
         self.open('web-tatib-service', self.service.pk)
@@ -488,15 +738,15 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
           const row = document.querySelector('#panelBody .book');
           const name = row.querySelector('.book__n').getBoundingClientRect();
           const date = row.querySelector('.book__s').getBoundingClientRect();
-          const edit = row.parentElement.querySelector('.row-edit').getBoundingClientRect();
+          const edit = row.parentElement.querySelector('.row-edit');
           return {nameBottom: Math.round(name.bottom), dateTop: Math.round(date.top),
-                  nameRight: Math.round(name.right), editLeft: Math.round(edit.left),
-                  editOpacity: getComputedStyle(row.parentElement.querySelector('.row-edit')).opacity};
+                  editDisplay: getComputedStyle(edit).display};
         }""")
         self.assertGreaterEqual(metrics['dateTop'], metrics['nameBottom'] - 1,
                                 'the date is not under the name')
-        self.assertLess(metrics['nameRight'], metrics['editLeft'], 'the name runs under the pencil')
-        self.assertEqual(metrics['editOpacity'], '1')
+        # spec 296 US3: on phone the pencil left the row for the hold sheet,
+        # so there is no trailing control for the name to run under.
+        self.assertEqual(metrics['editDisplay'], 'none')
 
     def test_the_toolbar_icons_share_one_size(self):
         self.open('web-tatib-service', self.service.pk)

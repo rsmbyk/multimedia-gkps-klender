@@ -92,14 +92,25 @@ body.projector {
 /* The pointer says the media can be dragged exactly when it overflows. */
 body.projector.media-overflow .mouse-zone { cursor: grab; }
 body.projector.media-overflow .mouse-zone:active { cursor: grabbing; }
-.screen__image-box { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.screen__image-box { position: relative; width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .screen__image { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .screen__image[hidden], .screen__image-missing[hidden] { display: none; }
 .screen__image-missing { width: 80px; height: 80px; color: #3b3933; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
-.screen__pdf-box { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.screen__pdf-box { position: relative; width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .screen__pdf-page { display: block; max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 3px 16px #0003; }
 .screen__pdf-page[hidden], .screen__pdf-missing[hidden] { display: none; }
 .screen__pdf-missing { width: 80px; height: 80px; color: #3b3933; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+/* Slice 280: the pending ring, centred in its (now relative) media box until the media
+   or the missing glyph takes the seat. Inset + auto margins centre without a transform
+   the spin would override; the Go To ring's colours and keyframes at stage size. */
+.screen__media-loading {
+  position: absolute; inset: 0; margin: auto; width: 44px; height: 44px;
+  box-sizing: border-box; border-radius: 50%;
+  border: 3px solid var(--whisper); border-top-color: var(--quiet);
+  animation: goto-load-spin 800ms linear infinite;
+}
+.screen__media-loading[hidden] { display: none; }
+.screen__video-box.is-loading .screen__video-play { visibility: hidden; }
 body.pdf-unavailable #corner-cue { visibility: hidden; }
 .screen__audio-box { position: relative; z-index: 3; width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .screen__audio-player { width: min(500px, 60vw); display: flex; flex-direction: column; align-items: center; }
@@ -356,7 +367,7 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
 @keyframes goto-load-spin { to { transform: rotate(360deg); } }
 .projector-find input:disabled { color: var(--quiet); cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
-  .projector-find__spinner, .cue-loading { animation: none; }
+  .projector-find__spinner, .cue-loading, .screen__media-loading { animation: none; }
 }
 .projector-find__footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px;
   color: var(--quiet); font-size: 10px; }
@@ -460,6 +471,22 @@ body.projector.find-closing .projector-find { animation: projectorListOut 180ms 
   .cue-translation:active { color: var(--on); }
   .cue-progress { color: var(--on); }
   .cue-progress:not(:empty)::before { content: "·"; margin: 0 .42em 0 .32em; color: var(--whisper); }
+  /* The operator-facing mark for a next screen with a congregational line.
+     Part of the right-edge shortcuts control: same 34x24 box as the
+     keyboard button beside it, 8px to its left, kept in bright --on. */
+  .cue-congregation {
+    position: absolute; right: 74px; bottom: 20px; z-index: 5;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 24px; color: var(--on);
+  }
+  .cue-congregation[hidden] { display: none; }
+  .cue-congregation svg { display: block; width: 34px; height: 24px; }
+  /* FR-006: while the mark is shown, the cue reserves its 34px box + 8px gap so the
+     next-entry button clears the mark at narrow widths (34 + 8 = 42px). */
+  body.projector.cue-mark .cue { right: calc(66px + 10vw + 42px); }
+  /* FR-006: the Go To ring owns the slot while a fetch is active; the mark yields. */
+  body.projector.goto-busy .cue-congregation { display: none; }
+  body.projector.controls-idle .cue-congregation { opacity: 0; visibility: hidden; }
   .cue-next {
     display: inline-flex; align-items: center; gap: .18em; margin-left: .26em;
     cursor: url("./cursor-right.svg") 16 16, e-resize; white-space: nowrap;

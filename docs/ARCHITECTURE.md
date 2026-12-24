@@ -14,7 +14,7 @@ taken from the codebase; items marked *(confirm)* are the owner's call.
 
 ## Stack
 
-- **Runtime:** Python 3.12 (pinned by Vercel build; `.python-version`), Django 4.0.1.
+- **Runtime:** Python 3.12 (pinned by `.python-version` and the Railway build), Django 4.0.1.
 - **API:** Django REST Framework 3.13, django-filter, drf-dynamic-fields, uritemplate.
 - **DB:** PostgreSQL via `DATABASE_URL` (`dj-database-url`); SQLite when
   `DJANGO_DEVELOPMENT_MODE` is set.
@@ -22,7 +22,7 @@ taken from the codebase; items marked *(confirm)* are the owner's call.
 - **Static/serving:** WhiteNoise (`CompressedManifestStaticFilesStorage`), Gunicorn.
 - **Frontend:** server-rendered Django templates plus static vanilla JS with jQuery, RxJS, and
   Fomantic UI (`static/libs/`, `static/helpers/`, `static/styles/`).
-- **Hosting:** Vercel `@vercel/python`, entry `multimedia/wsgi.py`, route `/(.*)` → WSGI app.
+- **Hosting:** Railway (production and staging) against Neon PostgreSQL, served by Gunicorn through `multimedia/wsgi.py`; configured in the Railway dashboard, not by a repo manifest.
 
 ## System shape
 
@@ -37,9 +37,11 @@ Django project `multimedia` with apps:
 | `api` | DRF routers/views over the domains + search |
 | `obs` | OBS projection source pages and their static JS |
 | `web` | Server-rendered web management UI |
+| `app_settings` | Hidden owner settings console (`/settings/`), TOTP/QR auth, directory views, and `ActivityLog` capture |
 
-URL roots (`multimedia/urls.py`): `/admin/`, `/api/`, `/obs/`, `/archive/`, and the Django app at
-`/` — public reading at `/songs/…`, editor at `/editor/…`.
+URL roots (`multimedia/urls.py`): `/api/`, `/obs/`, `/archive/`, `/settings/`, and the Django app at
+`/` — public reading at `/songs/…`, editor at `/editor/…`. Django's built-in `/admin/` is disabled
+and answers `404` via `handler404` (`routing/R6`).
 
 The site root `/` serves the empty-search public reading index by default. Setting
 `MAINTENANCE_MODE=true` serves a 503 notice (`reading/maintenance.html`) at `/`; only `/` is gated.
@@ -47,7 +49,32 @@ The addresses the last release retired — `/home/`, every `/manage/…` path, t
 sources — answer one 302 to their live successor, and `/songs/books*` keep their 301 to the reading
 pages (spec 193). The old version stays reachable for one release at `/archive/…`, which answers the
 same successor in one hop, and `/obs/blank` is the transparent watermark page an old OBS source lands
-on.
+on. With DEBUG off, an error no view answers — an unknown address (404), a refusal (400/403/410, CSRF
+included), or a crash (500) — answers the custom error page (`multimedia/web/errors.py`, registered as
+Django's `handler400/403/404/410/500` in `multimedia/urls.py`; spec 294, routing R4): the maintenance
+card at its own copy for browser navigations, a JSON `detail` for machine requests. DEBUG on keeps
+Django's technical pages.
+
+Six core public endpoints (`multimedia/public_endpoints.py`, registered without trailing slashes in
+`multimedia/urls.py`; spec 297, routing R5) provide operational probes and discovery metadata:
+`/healthz` answers zero-query JSON liveness (staying 200 under `MAINTENANCE_MODE` and accepting
+Railway's `Host: healthcheck.railway.app` via `RailwayHealthcheckMiddleware`), `/status` reports
+live `SELECT 1` database readiness and `VERSION`, `/robots.txt` and `/sitemap.xml` are gated by
+`SITE_INDEXABLE` (default `False`; when `True`, exposing only public Bible, songbook, and song
+pages), `/favicon.ico` serves the committed multi-size `static/assets/favicon.ico` directly, and
+`/.well-known/security.txt` serves RFC 9116 contact metadata.
+
+The hidden owner settings console (`multimedia/app_settings/`, spec 298, `app-settings/R1`–`R5`)
+lives unlinked at `/settings/` behind dual-mode owner authentication: 6-digit RFC 6238 TOTP
+(`APP_SETTINGS_TOTP_SECRET`, provisioned via `manage.py generate_settings_totp`, with a pure-Python
+ISO/IEC 18004 SVG QR modal fetched on demand via `POST /settings/security/totp-qr/`) or an active
+Django superuser password fallback, protected by DB-backed rate limiting, step-replay blocking,
+inactivity/credential-bound sessions, and `no-store`/`noindex, nofollow` headers. Authenticated
+sub-pages provide an empty `General` overview, chronological `Bible translations` (`bible.Version`
+with backfilled testament labels), active `Hymn books` directories, `Security` session/TOTP setup,
+and `Activity logs` recording committed HTTP/API creates, edits, and deletes across songbooks, songs,
+song verses, services, service entries, and choice options with in-header multi-select filters and
+bounded 50-row pagination.
 
 Public reading pages use the project's own design language (`static/styles/design/tokens.css`,
 `components.css`); Fomantic UI remains in use by the editor and OBS surfaces until they migrate.
@@ -89,8 +116,8 @@ endpoint; Save sends them to the import endpoint for the verified atomic copy.
 Both return the hash and metadata. Django stores only that identity and an
 immutable service-entry reference. The Media Library page fetches service
 references from Django, then sends a complete reference inventory to the
-companion before unused-file cleanup. Neither browser profile nor Vercel stores
-these file bytes. `docker compose down` preserves the named volume;
+companion before unused-file cleanup. Neither browser profile nor the deployment
+stores these file bytes. `docker compose down` preserves the named volume;
 `docker compose down -v` removes it along with the Compose database volume.
 
 - Content domains (`bible`, `songs`, `tatib`, `bookmarks`) own their models and rules.
@@ -104,9 +131,18 @@ these file bytes. `docker compose down` preserves the named volume;
   with `manage.py check` and `manage.py makemigrations --check --dry-run`.
 - E2E: **Playwright (Python)**, driven from Django `StaticLiveServerTestCase` under
   `tests/e2e/`; every E2E test class has the Django `e2e` tag. Browser tests run through
-  `python manage.py test` after `playwright install chromium`.
+  `python scripts/run_e2e.py` after `playwright install chromium`; it defaults to all
+  `tests/e2e` tests with `--tag=e2e`, `--parallel` (at most 4 workers), `--keepdb`,
+  `--noinput`, and local SQLite via `DJANGO_DEVELOPMENT_MODE` when `DATABASE_URL` is unset.
+  `--workers N` changes the worker count; focused labels such as
+  `python scripts/run_e2e.py tests.e2e.test_reading -v 2` are passed to `manage.py test`.
+  Each worker keeps one warm driver and Chromium (`tests/e2e/browser.py`) with a fresh
+  browser context per test.
+  Usage, test-writing rules and the state-wait helper are in
+  [`docs/e2e-testing.md`](e2e-testing.md).
 
 ## Hosting
 
-- Production: Vercel (project `multimedia-gkps-klender`), configured by `vercel.json`.
-- Allowed hosts / secrets come from environment (`.env` locally).
+- Production and staging run on Railway against Neon PostgreSQL, configured in the
+  Railway dashboard (including the pre-deploy migrate). There is no repo deploy manifest.
+- Allowed hosts / secrets come from Railway environment variables (`.env` locally).

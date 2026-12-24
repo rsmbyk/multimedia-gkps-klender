@@ -72,7 +72,7 @@ modal can swap it in and swap it back with errors (spec 005).{% endcomment %}
     <p class="editor__error" role="alert">{{ error }}</p>
     {% endfor %}
     <div class="editor__actions">
-      {% if kind == 'verse' and target_id %}
+      {% if kind == 'verse' and target_id and not lyric_only %}
       {% if verse_referenced %}
       <p class="editor__refnote" id="verseReferenceNote" role="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.4" y="8.6" width="11.2" height="8" rx="1.8"/><path d="M7 8.6V6.4a3 3 0 0 1 6 0v2.2"/></svg><span>Used in <b>{{ named_service_count }}</b> Tata Ibadah — delete unavailable</span></p>
       {% endif %}

@@ -19,7 +19,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -350,11 +350,11 @@ class DockKeyboardE2ETests(StaticLiveServerTestCase):
         dock.keyboard.press('k')
         dock.wait_for_function("() => !document.getElementById('keysheet').hidden")
         runner = self._sheet(dock)
-        self.assertEqual(runner['rows'], 32, runner['labels'])
-        self.assertEqual(runner['groups'], 6)
-        self.assertEqual(runner['visibleGroups'], 5)
+        self.assertEqual(runner['rows'], 34, runner['labels'])
+        self.assertEqual(runner['groups'], 7)
+        self.assertEqual(runner['visibleGroups'], 6)
         self.assertEqual(runner['titles'],
-                         ['Service', 'Song', 'Passage', 'Display', 'Find'])
+                         ['Service', 'Song', 'Passage', 'Media', 'Display', 'Find'])
         self.assertNotIn('Move the Pick', runner['labels'])
         self.assertIn('Back to Services (hold)', runner['labels'])
         self.assertFalse(runner['overflow'], 'the sheet overflows its panel')
@@ -367,8 +367,9 @@ class DockKeyboardE2ETests(StaticLiveServerTestCase):
         dock.keyboard.press('k')
         dock.wait_for_function("() => !document.getElementById('keysheet').hidden")
         picker = self._sheet(dock)
-        self.assertEqual(picker['rows'], 34)
-        self.assertEqual(picker['visibleGroups'], 6)
+        # Picker view adds the "Pick a service" group (same base key list).
+        self.assertEqual(picker['rows'], 36)
+        self.assertEqual(picker['visibleGroups'], 7)
         self.assertEqual(picker['titles'][0], 'Pick a service')
         self.assertIn('Move the Pick', picker['labels'])
         self.assertIn('Open the Service', picker['labels'])

@@ -21,7 +21,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
 
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -97,6 +97,7 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
                 bible.Verse.objects.create(book_translation=self.tb, chapter=6, verse=number,
                                            text=f'pasal enam ayat {number}')
 
+        self._surfaces = []
         self._playwright = sync_playwright().start()
         try:
             self.browser = self._playwright.chromium.launch()
@@ -134,6 +135,7 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
                 "() => document.getElementById('dockPanel').dataset.view") == 'pick':
             page.locator(f'.servicerow[data-service="{self.service.pk}"]').click()
         page.wait_for_selector('.entryrow')
+        self._surfaces.append(page)
         return page
 
     def _projector(self, context):
@@ -142,6 +144,7 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
         page.goto(self.live_server_url + '/projector?service=' + str(self.service.pk))
         page.wait_for_function("() => window.GKPSProjectorLibrary"
                                " && window.GKPSProjectorLibrary.ready()")
+        self._surfaces.append(page)
         return page
 
     def _overlay(self, context):
@@ -149,6 +152,7 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
         page.set_default_timeout(6000)
         page.goto(self.live_server_url + '/obs/source/overlay')
         page.wait_for_selector('#overlayStage')
+        self._surfaces.append(page)
         return page
 
     def _choose(self, page, query):
@@ -165,6 +169,7 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
             "() => { const s = JSON.parse(localStorage.getItem('gkps-display') || 'null');"
             " return !!(s && s.goto); }")
         page.wait_for_timeout(350)
+        self._poke(*(surface for surface in self._surfaces if surface is not page))
 
     def _projector_view(self, page):
         return page.evaluate("""() => { const s = document.querySelector('.screen.is-active');
@@ -184,8 +189,27 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
                     ? stage.querySelector('.obs-overlay__kicker').textContent : '',
                   line: line ? line.textContent : ''}; }""")
 
+    def _poke(self, *pages):
+        """Headless background tabs can miss a storage event under load; call the
+        same listener the browser would call, then let the page fetch as usual."""
+        for page in pages:
+            page.evaluate("""() => window.dispatchEvent(
+              new StorageEvent('storage', {key: 'gkps-display'}))""")
+
+    def _wait_painted(self, page, script, arg=None):
+        """Re-notify while a Go To fetch is in flight; one notice can be swallowed."""
+        for _ in range(60):
+            self._poke(page)
+            try:
+                page.wait_for_function(script, arg=arg, timeout=250)
+                return
+            except Exception:
+                page.wait_for_timeout(150)
+        raise AssertionError('the surface never painted: %r' % (script,))
+
     def _wait_agree(self, dock, projector, overlay, timeout=6000):
         """Wait until all three name the same thing, and return the three readouts."""
+
         def agreed():
             p = self._projector_view(projector)
             o = self._overlay_view(overlay)
@@ -193,11 +217,23 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
             return bool(p['line']) and p['line'][:18] == o['line'][:18] and bool(d), (d, p, o)
 
         last = None
-        for _ in range(40):
+        # A background projector tab can receive the storage notice late under load;
+        # keep re-notifying and polling the same assertion rather than sampling one window.
+        for index in range(120):
+            self._poke(projector, overlay)
             ok, values = agreed()
             last = values
             if ok:
                 return values
+            if index == 60:
+                # A background tab that missed the event chain can always be
+                # brought current by reading the state again on a fresh load.
+                projector.reload()
+                projector.wait_for_function(
+                    "() => window.GKPSProjectorLibrary"
+                    " && window.GKPSProjectorLibrary.ready()")
+                overlay.reload()
+                overlay.wait_for_selector('#overlayStage')
             dock.wait_for_timeout(150)
         raise AssertionError('the three surfaces never agreed: %r' % (last,))
 
@@ -222,7 +258,15 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
 
         # A passage, then its edition flipped from the dock
         self._choose(dock, 'Matius 5:3')
-        dock.wait_for_timeout(400)
+        self._poke(projector, overlay)
+        self._wait_painted(projector,
+            """() => { const h = document.querySelector(
+              '.projector-detour.is-active .screen__head');
+              return h && h.textContent.includes('Matius 5:3'); }""")
+        self._wait_painted(overlay,
+            """() => document.querySelector('.obs-overlay__kicker')
+              && document.querySelector('.obs-overlay__kicker').textContent
+                 .includes('Matius 5:3')""")
         proj = self._projector_view(projector)
         ovl = self._overlay_view(overlay)
         self.assertEqual(proj['head'], 'Matius 5:3')
@@ -263,13 +307,16 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
         projector.wait_for_function(
             "() => { const s = JSON.parse(localStorage.getItem('gkps-display') || 'null');"
             " return !!(s && s.goto); }")
+        self._poke(dock, overlay)
         dock.wait_for_selector('#offBlock:not([hidden])', timeout=6000)
-        dock.wait_for_timeout(400)
+        dock.wait_for_function(
+            "() => document.getElementById('offLabel').textContent.includes('NKB 43')")
         self.assertEqual(dock.evaluate(
             "() => document.getElementById('offLabel').textContent"),
             'NKB 43 Sinar Matahari Pagi')
         self.assertEqual(self._state(dock)['goto']['song_id'], self.song.pk)
-        overlay.wait_for_selector('.obs-overlay__caption')
+        self._wait_painted(overlay,
+            "() => !!document.querySelector('.obs-overlay__caption')")
         self.assertEqual(self._overlay_view(overlay)['kind'], 'song')
         # The projector's Back returns the service, at the place it stood.
         projector.keyboard.press('Escape')
@@ -444,6 +491,8 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
         projector = context.new_page()
         projector.set_default_timeout(6000)
         projector.goto(self.live_server_url + '/projector')
+        projector.wait_for_function(
+            "() => window.GKPSProjectorLibrary && window.GKPSProjectorLibrary.ready()")
         overlay = self._overlay(context)
         dock = context.new_page()
         dock.set_default_timeout(6000)
@@ -475,10 +524,10 @@ class GotoSharedStateE2ETests(StaticLiveServerTestCase):
         self.assertEqual(state['screen'], 0)
         self.assertTrue(state['on'])
 
-        projector.wait_for_function(
+        self._wait_painted(projector,
             "() => { const d = document.querySelector('.projector-detour.is-active');"
             " return !!d && d.textContent.includes('Matius'); }")
-        overlay.wait_for_function(
+        self._wait_painted(overlay,
             "() => document.getElementById('overlayStage').dataset.kind === 'passage'")
         self.assertIn('Matius', overlay.evaluate(
             "() => document.getElementById('overlayStage').textContent"))

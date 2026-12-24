@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-12
-**slices**: `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-24
+**slices**: `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -142,6 +142,8 @@ and the top-aligned flow it has always had.
 #### Scenario: the saved copy
 - WHEN an empty service is rendered from the saved library
 - THEN its tiles carry the same labels, one glyph each and the same square size as the server route
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px the invitation block centres vertically in the stage instead of at the quarter mark (owner review); the quarter-band above still governs wider windows. The nothing-open stage likewise centres in the stage box at phone width.
 
 ### R7 — A sidebar list's empty state says which nothing it is
 
@@ -349,6 +351,8 @@ re-render that follows a rejected save.
 - WHEN New text, Edit text or New media is opened after the head-based title change
 - THEN the title text still starts 26px/21px from the dialog with one 1px divider under a 72.5px band, while a verse editor's head keeps its single rule
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the large frame's content scrolls internally when the viewport is short instead of clipping (the frame height rule above is unchanged at desktop heights), and editor text renders at 16px so phone keyboards do not zoom the form (R94).
+
 ### R11 — A sidebar edit keeps every visible reading view current
 
 After a successful edit of a Tata Ibadah, songbook or song from a reading-shell sidebar editor, every
@@ -545,6 +549,37 @@ beside the always-visible control. Every icon in the toolbar SHALL be drawn at o
 - WHEN the window is 1440px wide
 - THEN the columns push the stage exactly as they did before this requirement
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px the books drawer's collapse control is not drawn (mini is a desktop state; the drawer closes via toolbar/backdrop/Escape); the chapter back control is a labelled full-width bar with a chapter number grid and no scroll chevrons (R89); a phone row's edit/delete controls are not drawn — holding the row opens the backdrop sheet (R87 supersedes the "edit control is visible without hover" clause above); and the toolbar carries the reading identity on Bible/Song/Tata Ibadah pages (R88), with the stage scrolling below it. The Tata Ibadah contents drawer remains unoffered at this width.
+
+### R20 — Above 1272px Escape closes the sidebar that holds keyboard focus
+
+Above 1272px the two sidebars are two levels, and Escape closes only the one that holds keyboard
+focus: the contents list when focus is inside it, the first list when focus is inside it, and
+neither when focus is on the stage, the body or the rail. The other sidebar stays open, and focus
+moves to the section's rail tile. A filter with text clears and closes nothing; an empty filter
+closes the list that holds it and leaves the other open. An open `<dialog>` owns Escape. Below
+1272px R14's whole-stack rule is unchanged.
+
+#### Scenario: the focused sidebar closes
+- WHEN focus is in the contents list and Escape is pressed above 1272px
+- THEN the contents list closes, the first list stays open, and focus moves to the section rail tile
+
+#### Scenario: the other sidebar stays open
+- WHEN focus is in the first list and Escape is pressed above 1272px
+- THEN the first list closes, the contents list stays open, and focus moves to the rail tile
+
+#### Scenario: no sidebar has focus
+- WHEN focus is on the stage, the body or a rail tile and Escape is pressed above 1272px
+- THEN no sidebar closes
+
+#### Scenario: a filter
+- WHEN a filter holds text and Escape is pressed
+- THEN the filter clears and no sidebar closes; when it is empty, the list that holds it closes and the other stays open
+
+#### Scenario: the drawer stack
+- WHEN the window is 1024px with a two-level stack open and Escape is pressed
+- THEN the whole stack closes, as R14 says
+
 ### R15 — The landing page's search field sits on the window's middle
 
 On the landing page the search field SHALL be vertically centred on the window's middle, within 1px,
@@ -631,6 +666,8 @@ label SHALL remain available to assistive technology.
 - WHEN the reading pane is narrower than 700px, as on a phone or a 1440px window with both sidebars open
 - THEN the controls show as three icons and each still carries its name for assistive technology
 
+**Modified by spec 296 (2026-12-15)**: at ≤720px window width the floating controls are not drawn at all — tapping the entry opens the backdrop sheet (R91); the icon-collapse rule above still governs panes narrower than 700px at wider windows.
+
 ### R18 — A service entry draws no box until it is pointed at
 
 A Tata Ibadah stage's entries SHALL draw no surface at rest, in both themes: no fill and no outline
@@ -678,6 +715,8 @@ Every row SHALL remain reachable by pointer, by a hover band of its own, and by 
 #### Scenario: keyboard
 - WHEN a row's first button takes focus by Tab
 - THEN the row opens and its buttons are reachable
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px each seam instead draws an explicit in-flow full-width ＋ row (the add buttons' dashed style) that opens the add-options sheet for that seam (R91); above 720px this requirement's seam-bar behaviour is unchanged, including the start bar.
 
 ### R20 — A transfer row keeps its icon column, and a long name ellipsizes
 
@@ -1015,7 +1054,13 @@ the saved verse IDs on an edit. Its other lines SHALL read `Bait` plus a collaps
 (`Bait 1–2`), whatever the size of the selection, and `No verses: keep at least one` when a song's
 boxes were all cleared. A refusal caused by a verse-less song SHALL name the song —
 `This song has no verses: pick another song.` — while clearing every box of a song with verses SHALL keep
-`Keep at least one verse in the service.` (specs 210 and 235.)
+`Keep at least one verse in the service.` (specs 210 and 235; modified 2026-12-13).
+Re-picking the song already selected in the song picker SHALL keep the ticked verse IDs, dropping any
+ID the returned verse list does not carry; an empty kept set SHALL stay empty rather than falling back
+to verse 1. A pick of a different song, including the first pick of a New entry, SHALL start at verse 1
+only. After any programmatic render of the checklist — a fresh pick, a same-song re-pick or a filtered
+re-pick — the form's required-field gate SHALL re-evaluate, so Save is enabled exactly when at least one
+verse is ticked and the song has verses, and disabled otherwise.
 
 #### Scenario: an empty song names itself
 - WHEN a song with no live verses is picked in Add or Edit
@@ -1054,6 +1099,26 @@ refusal messages and the stale-verse survival rule are unchanged.
 #### Scenario: clearing a song's boxes
 - WHEN every box of a song that has verses is cleared and Save is pressed
 - THEN the error reads `Keep at least one verse in the service.`
+
+#### Scenario: re-picking the same song keeps the ticks
+- WHEN a New song entry has a multi-verse song picked and verses 1, 2 and 4 ticked, and the operator picks that same song again
+- THEN verses 1, 2 and 4 remain ticked and the summary reads `Bait 1–2, 4`
+
+#### Scenario: an Edit entry's saved verses survive a re-pick
+- WHEN an Edit entry stores verses 1, 3 and 5 and the operator picks that same song again
+- THEN 1, 3 and 5 remain ticked and the summary reads `Bait 1, 3, 5`
+
+#### Scenario: a missing kept ID is dropped and an empty kept set stays empty
+- WHEN a same-song re-pick returns a verse list that no longer carries one of the ticked IDs
+- THEN the missing ID is dropped and the remaining ticks stay; if none remain, the section reads `No verses: keep at least one` and Save is disabled. Clearing every verse and re-picking the same song likewise leaves the set empty.
+
+#### Scenario: a different song starts at verse 1
+- WHEN the operator has verses 1, 2 and 4 ticked on one song and picks a different song
+- THEN only verse 1 is ticked and the summary reads `Bait 1`
+
+#### Scenario: Save follows the ticked set after a programmatic render
+- WHEN a New entry receives a song and the picker ticks verse 1
+- THEN Save is enabled without a second action; clearing every verse disables Save and ticking one enables it again
 
 #### Scenario: the verses cannot be loaded
 - WHEN the verses request fails for a picked song
@@ -1231,7 +1296,22 @@ read-only, so it cannot be focused and cannot be mistaken for a broken field —
 carrying that title through the save, including after a validation-error re-render, while every
 ordinary Add/Edit and a choice's `+ Add option` SHALL keep that field blank or their own and editable.
 (spec 167; swap-path binding added by spec 195; slot-title rules added by spec 260; the field disabled
-rather than read-only in spec 266)
+rather than read-only in spec 266). A text option's Preview from **Choose** SHALL be read-only —
+every gap disabled, the mode control replaced by a read-only label, and no save sent; an ordinary
+multi-line entry preview stays editable, and an ordinary single-screen entry preview is read-only
+with no gap rows and the footer reading `Single-screen`. The preview source SHALL refuse a save of
+a read-only split. **Edit** on a settled fill-in SHALL reopen that kind's form filled with the
+slot's settled values — the validated data the dialog holds, a restored draft included — under an
+`Edit <kind>` heading and in edit-mode picker behaviour: a text fill-in's words and screen mode, a
+song's label and ticked verses, a passage's book, chapter and from/to verses in its settled
+edition, and a media fill-in's settled file named as currently set and preselected in the Media
+Library picker; saving the filled form unchanged SHALL settle the same values again, and a media
+re-save SHALL send no upload or re-registration. The values SHALL be honoured only for that fill-in
+on that template; a first **Set** stays blank, and a choice's **Change** is unchanged.
+(spec 167; swap-path binding added by spec 195; slot-title rules added by
+spec 260; the field disabled rather than read-only in spec 266; read-only option preview and
+ordinary single-screen read-only added 2026-12-12 by `279-chooser-preview-read-only` (ITEM-303);
+settled fill-in Edit prefill added by spec 280)
 
 #### Scenario: the dialog arrives with a stage swap
 - WHEN the template's page is reached by clicking through the sidebar and **Next** opens step 2
@@ -1256,6 +1336,22 @@ rather than read-only in spec 266)
 #### Scenario: the Set title is fixed
 - WHEN **Set** opens a text or media fill-in's modal, or that form is re-rendered with a field error
 - THEN the Title input holds the fill-in's title and is non-editable, while ordinary Add/Edit and a choice's `+ Add option` stay editable
+
+#### Scenario: a settled fill-in reopens filled
+- WHEN a settled text, song, passage or media fill-in is reopened with **Edit**
+- THEN its form is headed `Edit <kind>` and filled with its settled values — the words and screen
+  mode, the song's label and ticked verses, the passage's book/chapter/from/to, the media file
+  preselected and named as currently set — and saving it unchanged settles the same values again
+
+#### Scenario: a text option preview is view-only
+- WHEN **Choose** opens a text option's Preview
+- THEN the option's text and saved/default split show, every gap is disabled, the mode control is
+  replaced by a read-only label, no save is sent, and the chooser and generate modal stay open
+
+#### Scenario: an ordinary single-screen entry preview is read-only
+- WHEN an ordinary single-screen text entry's Preview opens on its template page
+- THEN it has no gap rows, the mode control is hidden, the footer reads `Single-screen`, and no
+  save is sent
 
 ### R37 — Any Tata Ibadah copies as a template
 
@@ -1339,14 +1435,29 @@ live verses SHALL draw no after-the-last-verse row; its single add control sits 
 invitation that names the state. That invitation SHALL occupy the same quarter-band of the reading
 area as an empty Tata Ibadah's, so the two invitation titles share a vertical band (within 1px at
 1440×900 and 900×700). With a single verse the grip SHALL render disabled — one verse has nowhere to
-move. A hymn song's page and a restricted reader's page SHALL render none.
+move. A hymn song's page and a restricted reader's page SHALL render none, with one exception: while
+a valid `/settings/` owner session (`app-settings/R2`) exists in the browser, a hymn song's page SHALL
+render the per-verse edit control and only that control — no grip, no *Add verse*, no empty invitation
+— opening the same *Edit verse n* modal for the lyric alone, with no delete control. That save SHALL
+change `lyric` only (verse number and order never move), under the ordinary save's blank-refusal,
+no-op and version/activity rules; every add, delete and reorder verb, the verse create form and the
+modal's delete control SHALL refuse or exclude hymn songs for every caller, owner included, and
+without a valid owner session a hymn page, modal and save SHALL behave exactly as they did before
+spec 303 (anonymous, ordinary Django login, and expired owner sessions alike). The songs REST API
+SHALL refuse (403, no row change, no activity row) every write that creates, updates or deletes a
+hymn-book verse, updates or deletes a hymn song, creates a song in a hymn book, updates or deletes a
+hymn book, or creates or changes `is_hymn_book` — for every caller, owner included; API reads and
+ordinary-book writes SHALL be unchanged.
 A verse that any service entry references SHALL NOT be deletable. Entries name verses by ID and display
 the current numbers; reordering renumbers live rows 1…n and never moves a reference. Reordering is
 pointer-only drag: grabbing a grip collapses verses to 44px one-line rows for the gesture, a ghost copy
 rides the pointer one to one (service sidebar shape) while the real row stays as a tinted placeholder,
 others slide one slot per crossing with no rebound, numbers renumber as rows cross, and the drop writes
 at once with no Save and no confirmation. The slot is read from the current cursor height against the
-grab-frozen midpoints of the other verses, not from the origin slot.
+grab-frozen midpoints of the other verses, not from the origin slot. Escape or a right-button press
+while a verse is grabbed cancels the gesture: the ghost goes, the verses return to their grab-time
+order with their full lines and the add row restored and numbers repainted 1…n, and nothing is posted.
+A drag the browser abandons (`pointercancel`) restores the same way and posts nothing (spec 308).
 
 #### Scenario: adding a verse
 - WHEN the reader presses `Add verse` and saves a lyric on an ordinary song
@@ -1381,13 +1492,27 @@ grab-frozen midpoints of the other verses, not from the origin slot.
 - WHEN a song is reordered
 - THEN a service entry naming its verses still projects the same lyrics, labelled by their current numbers
 
+#### Scenario: a cancelled verse drag
+- WHEN a verse is dragged past another and Escape is pressed, the right mouse button is pressed, or the drag is abandoned (`pointercancel`)
+- THEN the verses show their pre-drag order and full lines, the numbers read 1…n, and no reorder is posted (spec 308)
+
 #### Scenario: single verse has nowhere to go
 - WHEN a song has one verse and the row is hovered
 - THEN the edit control works and the grip renders disabled
 
 #### Scenario: hymn and restricted pages
-- WHEN the page is a hymn song's or editing is restricted
+- WHEN the page is a hymn song's with no valid owner session, or editing is restricted
 - THEN no verse control is drawn and every endpoint refuses the write
+
+#### Scenario: the owner's hymn lyric edit
+- WHEN a valid owner session exists and the owner saves changed, non-blank words from a hymn verse's *Edit verse n* modal
+- THEN only that lyric changes — number, order and song identity are unchanged — the versions bump and one `song_verse` edit activity row is written; a blank save answers 400 and an unchanged save is a no-op, each with no log row
+- WHEN the owner session has expired, or any caller attempts a hymn verse add, delete or reorder, or any hymn-corpus write through the songs API
+- THEN the write is refused (web 403 / API 403) with no row change and no activity row
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px the grip and edit controls are not drawn — tapping the verse opens its editor and holding it runs the same reorder gesture (R90); the hover/focus painting and keyboard grip behaviour above still govern wider windows. The empty-song invitation likewise centres vertically in the stage at phone width instead of the quarter band.
+
+**Modified by spec 303 (2026-12-16)**: the owner-session lyric exception and the songs-API hymn-write refusals above (previously: "no verse control is drawn and every endpoint refuses the write" for every hymn caller; the API accepted hymn writes unauthenticated).
 
 ### R41 — Sidebar records are deleted through a confirmed, guarded action
 
@@ -1444,6 +1569,8 @@ that was not on stage SHALL leave the stage and its URL untouched (spec 221).
 #### Scenario: refused and restricted records
 - WHEN the row is a hymn songbook or a hymn song, the songbook is already deleted, editing is restricted, or the kind does not match the record
 - THEN no control is drawn where the row can be identified, and the endpoints answer 404 or 403
+
+**Modified by spec 296 (2026-12-15)**: at ≤720px the edit/delete controls are not drawn on sidebar rows — holding an actionable row opens the backdrop sheet (R87) with the same Edit flow and this requirement's confirmation; the locked-row hiding above is unchanged.
 
 ### R42 — A reading page's Project control puts its song or chapter on air
 
@@ -2014,7 +2141,10 @@ drop a section, duplicate one, or leave the stage holding an order the sidebar d
 Legacy rows, a break's divider and a choice's options SHALL keep their existing places and
 relative order; only the entries named by the gesture move among their existing slots. A drag
 that is cancelled or abandoned SHALL restore the pre-drag order on both surfaces and SHALL post
-nothing, and the next gesture SHALL read the current pane rather than a stale cache. If the server
+nothing, and the next gesture SHALL read the current pane rather than a stale cache. Escape or a
+right-button press during the grab SHALL cancel it the same way, consuming the key and the press
+(no context menu, no sidebar close behind the drag), and the later release of either button SHALL
+NOT drop the order or follow the row's link (spec 308). If the server
 refuses the write, both lists SHALL return to the last order it confirmed. (spec 241)
 
 #### Scenario: a drop after an edit
@@ -2026,7 +2156,7 @@ refuses the write, both lists SHALL return to the last order it confirmed. (spec
 - THEN the stage holds every entry once, in the order the sidebar shows
 
 #### Scenario: a cancelled gesture
-- WHEN a drag is released outside a drop, or Escape cancels it
+- WHEN a drag is released outside a drop, or Escape or the right mouse button cancels it
 - THEN both lists show the pre-drag order and no write is posted
 
 ### R61 — Rail and sidebar fetches show where they are working
@@ -2046,11 +2176,34 @@ stage exactly as displayed — no `aria-busy`, bar or placeholder. A fetch that 
 number, songbook name or service name already known from the sidebar. The placeholder SHALL start at
 the same offsets as the real reading page.
 
+A same-page save refresh — the fetch after a sidebar record or service entry already on the page
+is created, edited or deleted — SHALL NOT lock the item, run a bar, set `aria-busy`, show a
+placeholder or announce an opening; the fresh page SHALL reconcile in place instead (R85). A
+create that opens a destination on the stage keeps the pending state above.
+
 Another activation SHALL cancel the in-flight fetch and fetch the new item, except that a fetch
 writing to the reading page SHALL continue when the new activation is list-only. A cancelled item
 SHALL unlock at once, and a cancelled stage write SHALL release the stage only if no other stage
 write is pending. A polite, pre-rendered status region SHALL announce opening and settlement once
-each; focus SHALL not be moved by the announcement. (spec 243)
+each; focus SHALL not be moved by the announcement. (spec 243; modified 2026-12-14 by
+`293-in-place-list-updates`)
+
+An in-place refresh of an open chapter, song or service page SHALL resolve that page's kind
+and seed from the current `#read` content and URL, so the placeholder matches the click that
+opened it. A search-result click SHALL pass the row's own kind and seed: a song row uses the
+song anatomy with its title and eyebrow, a service row uses the Tata Ibadah anatomy with the
+service name, and a passage row uses the chapter/passage anatomy with the reference parsed
+into book and chapter. A refresh that writes the stage SHALL use the same anatomy and seed as
+the click that opened the destination. (spec 295)
+
+#### Scenario: an in-place refresh
+- WHEN an open chapter, song or service page is refreshed in place
+- THEN the placeholder is that page's own anatomy and seed, not a generic Bible skeleton
+
+#### Scenario: a search-result click
+- WHEN a song, service or passage result row is clicked
+- THEN the placeholder uses that row's kind — song, Tata Ibadah or chapter — seeded with the
+  row's title/meta or parsed reference
 
 #### Scenario: a rail click with both lists open
 - WHEN a rail section is fetched slowly while both sidebars are open
@@ -2073,6 +2226,11 @@ each; focus SHALL not be moved by the announcement. (spec 243)
 - WHEN another item is clicked while a fetch is pending
 - THEN the first is cancelled and unlocked unless it writes to the reading page and the new click does
   not, in which case both proceed with their own bars
+
+#### Scenario: a same-page save
+- WHEN a song, songbook, service or entry already on the page is created, edited or deleted and saved
+- THEN the stage shows no placeholder, bar or `aria-busy` at any point, the item is not locked, and
+  the fresh page reconciles in place
 
 ### R62 — Search and Media Library rail tiles fetch in place with visible pending state
 
@@ -2099,9 +2257,11 @@ the placeholder. A later page-writing click SHALL cancel the in-flight fetch and
 and placeholder, following R61. On failure into a full page load the pending state SHALL remain
 until unload. A polite status region SHALL announce opening and settlement once each without moving
 focus, and reduced motion SHALL stop the bar's sweep while keeping the lock and placeholder text.
-On a direct Media Library load that bypasses the rail placeholder, the result count and empty slot
-SHALL show a loading line with a small spinner centred above the text until the companion status/files and service
-references resolve, then render once with the spinner removed. While a destination placeholder is shown, the previous stage content — search home,
+On a direct Media Library open that bypasses the rail placeholder, the list SHALL show the same
+three identical `.media-library__file` skeleton rows (icon, name, meta, unused line and two action
+bars) and the result count SHALL read “Loading files…” until the companion status/files and service
+references resolve, then render once with the skeletons replaced and the count set to the real total;
+no spinner or loading line in the empty slot is shown while the skeletons are up. While a destination placeholder is shown, the previous stage content — search home,
 search results or reading article — SHALL be hidden rather than left visible below a shorter
 skeleton. (spec 245)
 
@@ -2121,6 +2281,11 @@ skeleton. (spec 245)
 #### Scenario: arrival and supersede
 - WHEN the page paints, or another tile is clicked while one is pending
 - THEN all pending state clears or retargets, and the arriving tile becomes current
+
+#### Scenario: a direct Media Library open
+- WHEN `/media-library/` opens directly while the companion status/files and references are slow
+- THEN the list shows three identical skeleton file rows and the count reads “Loading files…”
+  with no spinner in the empty slot, and the real rows replace them once the data resolves
 
 ### R63 — Media Library is a destination, not a reading section
 
@@ -2334,10 +2499,7 @@ with `<count>` from the distinct-service count, and SHALL disable Delete with th
 
 ### R72 — An open page notices a stale version
 
-Service and song pages SHALL poll the page-version endpoint every 10 s while visible. When the server's
-version differs from the version the page loaded, the page SHALL close its dialogs and disable, in place,
-all add, edit, delete, reorder and Project controls on that page. A failed poll SHALL change nothing and
-a later poll SHALL recover.
+Service, template (`kind=template`, `data-page-kind="template"` while keeping `data-kind="tatib"`), and song pages SHALL poll `/freshness/page/` every 10 s while visible against the live connected `#read` element across in-page navigations, with `Cache-Control: no-store` on `/freshness/*` endpoints and `cache: 'no-store'` on shell fetches (`PrivateHtmlCacheMiddleware` HTML caching remains unchanged). In-flight `/freshness/page/` polls SHALL be fenced by a monotonic generation token, write/refresh gates, and live `(kind, id, baseline)` checks, and SHALL ignore non-2xx, failed, or non-numeric responses. Single-operator entry/verse reorders and cross-section same-tab song edits (`kind=song` over an open service or template) SHALL synchronize `#read`'s version baseline in place, and bfcache restores (`pageshow` with `event.persisted`) SHALL silently refresh versioned pages in place. When the server's verified finite positive version differs from the live baseline, the page SHALL close its dialogs and disable, in place, all add, edit, delete, reorder and Project controls on `#read`. A failed poll SHALL change nothing and a later poll SHALL recover.
 
 #### Scenario: a second client writes
 - WHEN the server version moves ahead while the page is open
@@ -2366,8 +2528,9 @@ dated services are shown SHALL NOT appear in that list.
 ### R74 — The stale badge reloads only the page
 
 A stale page SHALL show a top-centre badge saying the page was edited elsewhere, with a Reload button
-that re-fetches the current URL and swaps the page content in place without a browser reload. The badge
-SHALL stay until that reload completes.
+that re-fetches the current URL (`no-store`) and swaps the page content in place without a browser reload,
+updating `#read`'s live version baseline. The badge SHALL stay until that reload completes or until an
+in-page stage-swapping navigation opens another page (`list`-only sidebar switches keep the badge intact).
 
 #### Scenario: Reload
 - WHEN the operator presses Reload
@@ -2629,7 +2792,9 @@ SHALL apply only inside one. The song page's verse actions SHALL NOT be a cluste
 and edit SHALL be a stop of its own, in that order, alternating down the page. A verse's grip SHALL
 move that verse with Arrow Up/Down, one place per press, repainting the verse numbers and writing the
 order once (`/editor/verse/reorder/`), and SHALL keep the ring; a song with a single verse SHALL keep
-the grip disabled, as today.
+the grip disabled, as today. The Media Library's file list is excepted since spec 282
+(`media-library/R9`): the list is one stop on the focused row, arrows move between rows, and
+Tab enters that row's buttons — a file row's actions are not a stage cluster of their own.
 
 #### Scenario: the Bible stage is two presses
 - GIVEN a Bible chapter
@@ -2650,7 +2815,8 @@ the grip disabled, as today.
 - WHEN the operator Tabs into the stage
 - THEN the order is Add verse, Project, then grip/edit alternating per verse — six stops for the
   verses — and the Media Library answers Transfers, Settings, local media status, the six filter pills
-  as one stop, sort, and each file row's buttons as one stop, with the service links still their own
+  as one stop, sort, the file list as one stop on its focused row (Tab then entering that row's
+  buttons, since spec 282), with the service links still their own
 
 #### Scenario: the grip reorders and keeps the ring
 - GIVEN focus is on a verse's grip
@@ -2724,3 +2890,358 @@ which fails identically on the base.
 - WHEN the operator Tabs through the verse grid and the All/Clear pair
 - THEN All is `aria-disabled` but focusable and the ring reaches All before Clear; the song-picker Tab
   commit focuses All even when it is aria-disabled, waiting for the verse panel to reveal
+
+### R83 — Preview the current value in a service entry's new/edit modal
+
+Every service entry modal — Text, Passage, Song and Media, in Create and Edit — carries a
+**Preview** control at the left end of its action row, before **Cancel** and **Save**. Pressing it
+opens the existing read-only `#previewModal` built from the form's current values, not from the
+saved row, so unsaved changes appear; a media file chosen but not saved is read from the browser's
+file bytes, and a slides file chosen but not saved is imported to the Media Library first so its
+slides can render. The preview is read-only: it shows the value, it does not edit it, and no save
+request is sent. For a text entry whose line shape has changed, the preview shows the reset split
+the way Save will store it, with the reset notice. The control is disabled until the form can be
+previewed — empty text, a passage without book/chapter/start verse, a song without a song or
+verses, and media without a chosen file or library item — and it follows Save's availability.
+Escape or a click on the overlay closes only the preview; the entry modal stays open with its
+values and focus returns to Preview. The dialog sits above the page sidebars, and its confirm layer
+is hidden while its popover is closed. (spec 167; the preview dialog is documented by spec 032 and
+its header by spec 085; added 2026-12-13 by `281-entry-modal-preview` (ITEM-305))
+
+#### Scenario: a new text entry previews its words and mode
+- WHEN a new Text entry has non-blank text and the operator opens Preview
+- THEN the dialog shows the words under the selected Multi-line/Single-screen mode, read-only,
+  with no editable gap and the mode in the footer
+
+#### Scenario: an edited text entry previews the unsaved words and the saved split
+- WHEN an existing Text entry is edited, its text and line shape are unchanged, and Preview is opened
+- THEN the preview shows the current words and the saved custom split; when the text is edited so
+  its line shape changed, it shows the default-mode split with no custom breaks and the reset notice
+
+#### Scenario: a passage, song or media preview shows its current value
+- WHEN a Passage with book/chapter/start verse, a Song with a song and at least one verse, or a
+  Media entry with a chosen file or library item has Preview opened
+- THEN the dialog shows the reference and every verse in the range, the heading and the selected
+  verses under their tabs, or the image/audio/video/PDF/slides from the value; a chosen file is
+  read from the browser and a library file by its sha256
+
+#### Scenario: Preview is disabled when the form cannot be previewed
+- WHEN a form has empty text, no passage book/chapter/start verse, no song/verses, or media with
+  no chosen file or library item
+- THEN Preview is disabled, as is Save where Save is disabled, and no preview is sent
+
+#### Scenario: closing the preview leaves the entry modal open
+- WHEN Preview is open and Escape or an overlay click is used
+- THEN only the preview closes, the entry modal stays open with its values, and focus returns to
+  Preview
+
+#### Scenario: a read-only preview never saves
+- WHEN any control in the preview is activated
+- THEN no save or screen-break request is sent and the entry modal's values are unchanged
+
+### R84 — A note entry carries one line of operator text in the editor
+
+The editor SHALL offer a note entry beside text, passage, song and media in every add surface —
+the start bar, the between-entry rows and the empty-service tiles (five 52px tiles in one
+300px row). Its form SHALL carry only a single-line text field capped at 64 characters — the
+widget's `maxlength` mirrors the server's `max_length=64`, which accepts 64 and refuses 65
+with the field's "at most 64 characters" validation message — and blank text SHALL be refused
+in the form and by the server. A note's new/edit modal SHALL NOT carry the Preview control;
+its action row carries Save and Cancel only, with Save disabled while the text is empty. On
+the stage the note renders like an untitled text entry — its text as body paragraphs with no
+heading and no three-paragraph clamp or trailing `…` — still carrying
+the folded-page kind mark in the 64px column scripture/song reserve (60px at narrow widths),
+so the icon never overlaps the text; in the contents its row is labelled by the text
+with the same mark. A note stored longer than 64 (before this change, or outside the form)
+still renders whole on the stage; the 64 cap applies to new and edited entries. It edits, reorders and deletes like other entries, a template's note is
+carried into a generated service at its relative position, template slots never resolve to a
+note, and reading-page search matches the note's text as it matches a text entry's body.
+(spec 287; 64 cap, no note-modal Preview and no note-stage clamp from spec 292)
+
+#### Scenario: a note is added between entries
+- WHEN the operator adds a note after an entry and saves one line of text
+- THEN the note stands in the contents at that position with its kind mark, and the following
+  entries' order numbers shift by one
+
+#### Scenario: blank text is refused
+- WHEN a note is saved with empty or whitespace-only text
+- THEN no entry is created or changed, and the form names the refusal
+
+#### Scenario: a note is capped at 64 characters
+- WHEN a note is entered with 64 characters and saved
+- THEN it is saved with exactly those 64 characters
+- WHEN a note is entered with 65 characters and saved
+- THEN the save is refused with the field's "at most 64 characters" validation message and no entry is created
+- WHEN the operator types beyond 64 in the new-note input
+- THEN the input holds at most 64 characters
+
+#### Scenario: the note modal has no Preview and the stage never clamps a note
+- WHEN a new or existing note's edit modal renders
+- THEN it has no Preview control and its action row carries Save and Cancel only
+- WHEN a note of any stored length renders on the reading stage
+- THEN its body is the full text with no trailing `…` and no Preview, and its actions are Edit and Delete
+
+#### Scenario: a template note is carried into generation
+- WHEN a dated service is generated from a template holding a note
+- THEN the generated service carries the note at the same relative position among settled entries
+
+#### Scenario: search finds a service by its note
+- WHEN the reading search matches a word in a note's text
+- THEN the service and the note entry are listed, as for a text entry's body
+
+### R86 — Confirmation buttons hold their disabled state until the dialog closes
+
+An opener button that raises a confirmation SHALL be disabled for exactly as long as that
+confirmation is open, and enabled again on every route that puts it away. This applies to the
+Edit modal's **Copy as template** header button, the Generate dialog's footer **Create**, a
+sidebar record's delete button, a preview's mode button and a Media Library file's **Remove**.
+A Leave guard over an open confirmation counts as still open, so Stay does not unlock the
+opener. A press that does not open a confirmation SHALL NOT disable its opener — a Generate
+**Create** refused for a missing name or date, a protected Media Library file, or a sidebar
+delete blocked by its editor gate.
+
+Each confirmation's accept/Delete button SHALL stay disabled after its request fails until the
+confirmation closes and is next opened. Reopening restores the existing gate (Copy: enabled
+unless the Name is blank; sidebar delete: still disabled when the record is referenced).
+Editing the copy Name after a failure does not unlock its accept for that opening. In-flight
+disabling, successful navigation, focus behaviour on close, and the endpoints themselves are
+unchanged. Verse delete (its opener is replaced and both paths reload), the OBS media switch
+prompt (no button opener and no request), and the legacy Fomantic delete modals are excepted.
+(spec 291)
+
+#### Scenario: opening a confirmation locks its opener
+- WHEN a listed opener is pressed and its confirmation appears
+- THEN the opener is disabled while the confirmation is up, and enabled again after Cancel,
+  Escape, scrim/backdrop/layer click or the copy Leave guard's Leave
+
+#### Scenario: a failed accept stays locked
+- WHEN a confirmation's request fails while the dialog stays open
+- THEN its accept button stays disabled; editing the copy Name does not unlock it
+
+#### Scenario: reopening restores the gate
+- WHEN the confirmation is closed and reopened
+- THEN the opener is enabled again and the accept button follows today's gating for that dialog
+
+#### Scenario: a refused opening locks nothing
+- WHEN Generate **Create** is pressed with no name or no date
+- THEN no confirmation opens and **Create** stays enabled
+### R85 — A list change lands in place with motion
+
+When a save adds, edits or deletes a row on the reading shell — a sidebar song, songbook or
+service row, or a service entry on the stage and in the contents list — the change SHALL land in
+place under the same-page save refresh of R61. Rows and entries unchanged by the save SHALL keep
+their live DOM nodes; a changed row SHALL reconcile in place wherever the reconciler's identity
+key (`data-i`, `data-name`, `data-entry-pk`) matches. A row or entry that appears SHALL enter at
+its correct sorted or grouped position with the 180ms enter motion. An edited row SHALL carry the
+`row-flash` cue (2.6s) in a sidebar and an edited stage entry the `tatib__flash` cue (1.3s). A
+sidebar row that leaves SHALL fade out over 150ms with its controls dead, then be removed, its
+group retiring as R64 requires and focus settling on a neighbour as before that rule; a deleted
+stage entry leaves at the reconcile and its following entries renumber in place. Neighbours that
+move because a row entered, left or reordered SHALL slide with a 200ms transform-only FLIP rather
+than jump, and filter, sort choice, scroll offset and panel state SHALL survive as R57 and R73
+require. Under `prefers-reduced-motion: reduce` no row SHALL travel or fade out over time —
+changes apply instantly, and only the flash colour may remain. Navigation to a genuinely new
+destination keeps R61/R62 pending state. (spec 293)
+
+#### Scenario: a song is edited
+- WHEN a song is edited and saved
+- THEN its row shows the saved values in place with the flash cue, no placeholder, bar or
+  `aria-busy` appears, and a neighbouring row is the same DOM node as before
+
+#### Scenario: an entry is added
+- WHEN an entry is added to an open Tata Ibadah and saved
+- THEN the new entry enters on the stage and in the contents list at its server position, and
+  unchanged entries keep their DOM nodes and scroll
+
+#### Scenario: a sidebar row is deleted
+- WHEN a songbook or service row is deleted off-stage and the delete confirms
+- THEN only that row fades and leaves, its neighbours keep their nodes and slide into its place,
+  and focus lands on a neighbour
+
+#### Scenario: reduced motion
+- WHEN a row is added, edited or deleted under `prefers-reduced-motion: reduce`
+- THEN the change applies instantly with no enter, exit or slide travel
+
+### R86 — One placeholder per destination, however it is requested
+
+A destination's pending placeholder SHALL be chosen from the destination kind and its known seed,
+never from the request method. An in-page refresh of an open chapter, song, service, search-result
+set or Media Library page SHALL resolve that page's kind and seed from the current `#read` content
+and URL, so its placeholder matches the click or refresh that opened it. A search-result click SHALL
+pass the row's own kind and seed: a song row uses the song anatomy with its title and eyebrow, a
+service row uses the Tata Ibadah anatomy with the service name, and a passage row uses the
+chapter/passage anatomy with the reference parsed into book and chapter. A direct Media Library open
+SHALL render the same three skeleton file rows, with the same classes and content offsets, as the rail
+placeholder. The same destination reached by any two user-initiated in-page methods SHALL produce the
+same placeholder classes, seed text and content offsets at a given viewport. A save-triggered refresh
+SHALL remain quiet: no lock, bar, `aria-busy`, placeholder or announcement. On settlement, failure and
+supersede the lock, bar, `aria-busy` and placeholder SHALL clear or retarget; a full-page fallback keeps
+the pending state until unload. Reduced motion SHALL stop the bar sweep while keeping the pending
+state. No endpoint, schema, permission, navigation-destination or save/update behaviour changes.
+(spec 295)
+
+#### Scenario: an in-place refresh
+- WHEN an open chapter, song, service or search-results page is refreshed in place
+- THEN the placeholder is that page's own anatomy and seed, not a generic Bible skeleton
+
+#### Scenario: a search-result click
+- WHEN a song, service or passage result row is clicked
+- THEN the placeholder uses that row's kind — song, Tata Ibadah or chapter — seeded with the row's
+  title/meta or parsed reference
+
+#### Scenario: a direct Media Library open versus the rail
+- WHEN `/media-library/` opens directly and the Media Library rail tile is clicked
+- THEN both show the same three skeleton file-row classes and content offsets, and the count reads
+  “Loading files…” until the data resolves
+
+#### Scenario: supersede, failure and reduced motion
+- WHEN a second fetch starts while one is pending, a fetch fails, or the user prefers reduced motion
+- THEN the pending state retargets or clears on settlement, a failed fetch falls back to a full page
+  load with the pending state until unload, and the bar does not sweep while the lock, `aria-busy`,
+  skeleton and seed text remain
+
+### R87 — Phone row actions live in one shared backdrop sheet
+
+At ≤720px, holding a sidebar row that carries edit/delete controls (a non-hymn songbook, its songs, a Tata Ibadah service or template) SHALL open the shared backdrop sheet naming that record, with labelled Edit and Delete actions running the existing editor and confirmation flows; tapping the row SHALL navigate exactly as today. The sheet SHALL be one bottom-anchored native dialog in the app's tokens (canvas fill, `--backdrop` scrim, dialog shadow), open one at a time, dismiss by scrim tap, Escape, or choosing an action, and return focus to the row on close. A hold SHALL arm at 500ms on coarse pointers, cancel into scroll on meaningful movement, suppress the row's tap on release, and do nothing on hymn, disabled, or pending-locked rows. (spec 296)
+
+#### Scenario: hold a songbook row
+- WHEN a non-hymn songbook row is held at 390px
+- THEN the sheet opens naming it, with Edit songbook and Delete songbook; choosing one runs today's flow and the sheet closes first
+
+#### Scenario: tap still navigates
+- WHEN the same row is tapped
+- THEN the songbook opens and no sheet was opened
+
+#### Scenario: movement cancels
+- WHEN a held pointer moves beyond the hold's tolerance
+- THEN no sheet opens and the list scrolls
+
+### R88 — The phone toolbar carries the reading identity; the stage scrolls below it
+
+At ≤720px a Bible chapter page's toolbar SHALL show `<book> <chapter>` and the TB/SIM toggle; a song page's SHALL show the song title with its songbook citation as sub-header; a Tata Ibadah page's SHALL show the service name with its long date (or `Tata Ibadah` for a template) as sub-header, and a template's Use template button SHALL sit in the toolbar while a dated service's Media files button SHALL NOT be drawn. Pages showing an identity SHALL NOT draw the toolbar logo; other phone pages keep it. The two-line identities SHALL use a 66px toolbar height (58px single-line), tokenised so drawer and stage offsets follow. At ≤720px the stage SHALL be its own scroller below the toolbar — its scrollbar track starts at the toolbar's bottom edge — with scroll position and the search landing's centre (R15) preserved. Above 720px stage headers, toggles, and document scrolling are unchanged. (spec 296) **Modified by spec 296 owner review (2026-12-15)**: a template's Use template button stays in the stage head at ≤720px, drawn full width there, instead of sitting in the toolbar; the Media files button remains undrawn on phone.
+
+#### Scenario: a chapter page
+- WHEN a chapter opens at 390px
+- THEN the toolbar header reads the book and chapter, TB/SIM sits at its right end, and the stage head does not repeat them
+
+#### Scenario: the scroller
+- WHEN the stage is scrolled at 390px
+- THEN the scrollbar thumb travels only within the stage's box below the toolbar, and the document does not scroll
+
+#### Scenario: the landing after the toolbar change
+- WHEN the search landing renders at 320–720px
+- THEN its field's centre stays within 1px of the window's middle (R15)
+
+### R89 — Alkitab's phone books and chapters
+
+At ≤720px the books drawer SHALL draw no collapse/mini control; the chapter drawer's back control SHALL span the drawer's width with the visible label "Back to books" returning to the books list; chapter numbers SHALL lay out in a grid across the drawer (tiles at least 44px, current selected, no-data dimmed/inert); and the chapter scroll chevrons SHALL NOT be drawn. Tapping a chapter, the desktop chapter rail, and mini above 720px are unchanged. (spec 296)
+
+#### Scenario: a 50-chapter book
+- WHEN its drawer opens at 390px
+- THEN numbers form rows across the width, the back bar reads "Back to books" full-width, and no chevron bars appear
+
+### R90 — Song verses on phone: tap edits, hold reorders
+
+At ≤720px a verse row on an editable ordinary song SHALL draw no grip/edit gutter buttons and keep its number painted; tapping the verse SHALL open its edit modal; holding it SHALL run the existing reorder gesture (compact collapse, ghost, single write on drop, renumbering) from the row itself. A hymn song's verses SHALL stay inert — except that under a valid owner session (R40) tapping a hymn verse SHALL open its lyric-only edit modal and holding it SHALL NOT reorder — and a read-only ordinary song's verses SHALL stay inert; a single verse SHALL NOT reorder, and a hold released without movement SHALL open nothing. Above 720px the grip, pencil, and keyboard reorder are unchanged. (spec 296; hymn-owner tap modified by spec 303)
+
+#### Scenario: reorder by hold
+- WHEN a verse is held and dragged above another at 390px
+- THEN the order writes once on release and the verses renumber, as a grip drag does today
+
+**Modified by spec 303 (2026-12-16)**: under a valid owner session a hymn verse tap opens the lyric-only modal (R40) at phone width too; the hold-reorder gesture still never applies to hymn verses.
+
+### R91 — The Tata Ibadah stage on phone: tap-to-sheet entries, explicit add rows
+
+At ≤720px a service entry SHALL draw no floating Preview/Edit/Delete cluster and reserve no controls column; tapping the entry outside its title link SHALL open the backdrop sheet (R87) with that entry's own actions — Preview where previewable, Edit, Delete in danger styling, choice options as their own rows, a section break Delete-only — each running today's flow, while the title link still jumps. Each seam that has an add bar (start seam included) SHALL instead draw an explicit in-flow full-width ＋-only row in the add buttons' dashed style; pressing it SHALL open the sheet listing that seam's kinds (Text, Song, Passage, Media, Note; plus Fill-in and Choice on a template), and choosing one SHALL open its existing editor at that insertion point. The empty-service invitation is unchanged, as is everything above 720px. (spec 296)
+
+#### Scenario: add at a seam
+- WHEN a ＋ row between entries is pressed at 390px and Song is chosen
+- THEN the song editor opens for that seam, and saving lands the entry there
+
+#### Scenario: a template's kinds
+- WHEN a ＋ row is pressed on a template page
+- THEN the sheet also offers Fill-in and Choice
+
+### R92 — Media Library rows on phone open the sheet on tap
+
+At ≤720px a Media Library file row SHALL draw no remove button; its cloud control SHALL stay on the row in today's three states (Share online, available-with-days-remaining, cancel-upload with progress). Tapping the row outside its service-use links and cloud control SHALL open the backdrop sheet (R87) naming the file, offering Preview (today's dialog) and Remove (today's confirmation, absent/disabled exactly where the row's button is today); the row SHALL NOT open Preview directly. Above 720px row-click preview and button reveals are unchanged. (spec 296)
+
+#### Scenario: tap a file row
+- WHEN a file row is tapped at 390px
+- THEN the sheet offers Preview file and Remove from this computer, and no preview is open yet
+
+### R93 — Preview screen-break gaps take two taps on coarse pointers
+
+Where the primary pointer is coarse, tapping an editable Preview gap SHALL first reveal only — the dotted accent line with "Add break" on an unset gap, the danger line with "Remove break" on a set gap, exactly today's hover paint — saving nothing; tapping the same gap again SHALL confirm through today's save flow. Tapping elsewhere, tapping a different gap, or scrolling with touch/wheel intent SHALL dismiss the reveal unsaved. Pointer-fine behaviour (hover/focus reveal, one-click save) and read-only previews are unchanged. (spec 296)
+
+#### Scenario: add a break by two taps
+- WHEN an unset gap is tapped twice at phone width
+- THEN the first tap paints the reveal with no request made, and the second saves the break
+
+#### Scenario: dismiss by tapping away
+- WHEN a revealed gap's line is tapped instead
+- THEN the reveal clears and nothing is saved
+
+### R94 — Phone pickers: sheets, number grids, and a modal date dialog
+
+At ≤720px the Book and Song pickers SHALL present as bottom sheets (R87's surface family): the search field pinned at the sheet's top at 16px text, grouped options of at least 44px scrolling beneath, the current selection checked, and today's commit and cascade outcomes on pick. The Chapter and From/To verse pickers SHALL present as number grids in the sheet (tiles at least 44px; the in-menu filter is not drawn), with the chosen From–To span painted between its ends when the To picker reopens. The date field SHALL present a modal date dialog: the selected date as headline, month paging, day taps setting a pending selection only, and explicit Cancel/OK where OK commits and Cancel/Escape discards. Above 720px every picker keeps today's anchored menu, filters, and commit-on-tap date calendar. (spec 296)
+
+#### Scenario: pick a book
+- WHEN the book menu opens at 390px and a book is tapped
+- THEN the sheet closes, the chapter picker arms, and the hidden value is the book's
+
+#### Scenario: cancel a date
+- WHEN a pending day is chosen and Cancel tapped
+- THEN the field keeps its previous date
+
+### R95 — Every dialog fits the phone viewport; nested stacks keep their contracts
+
+At phone sizes (320×568 and 390×844, portrait) every dialog — large editor frame, compact editors, Preview, chooser, confirmations, transfers, service-media, media dialogs, date calendar — SHALL sit inside the visual viewport with margin, its header and actions reachable, and content scrolling inside the dialog where it exceeds the height; dialog height caps SHALL use `dvh` and the viewport meta SHALL allow the layout viewport to resize with the software keyboard. In a nested stack the child SHALL be fully usable at phone width, the parent's form state and scroll SHALL be untouched underneath, Escape/backdrop SHALL dismiss only the innermost layer, and closing the child SHALL return focus to its opener. The entry modal's Preview button SHALL be icon-only at ≤720px (accessible name unchanged). Desktop geometry of every dialog is unchanged. (spec 296)
+
+#### Scenario: the large frame, short viewport
+- WHEN New text opens at 320×568
+- THEN the whole form including Save/Cancel is inside the viewport and the text field scrolls internally if needed
+
+#### Scenario: preview over the editor
+- WHEN Preview opens from a dirty entry editor at 390px and is dismissed
+- THEN the editor is still open with its text intact and focus back in the form
+
+### R96 — The open service and song page can undo and redo its own edits
+
+On an open Tata Ibadah service (dated or template) or song page, every successful
+stage save — entry and verse create, edit, delete and reorder, template slot,
+choice and media entries, screen-break arrangement changes, hymn lyric edits by
+the signed-in owner, and sidebar edits of the open record — SHALL be recorded in
+a tab-local history keyed to that page. A floating Undo/Redo pill SHALL sit at the
+top centre of the reading stage on the `.read__head-top` line (34px tall, 10px
+radius, glyph-plus-label buttons), morphing in from its centre over 220ms and out
+over 180ms (120ms when the freshness badge forces it; no motion under reduced
+motion). It SHALL be hidden at rest, SHALL appear only while the page holds
+undoable or redoable edits (the unavailable direction disabled, each button's
+accessible name naming its edit), and SHALL hide while the freshness badge shows,
+returning unchanged when the badge clears without a page change. Undo SHALL replay
+the inverse write through the same editor endpoints with fresh version guards and
+refresh the stage in place; Redo SHALL reapply. A new save after an undo SHALL
+discard the redo branch. The history SHALL be discarded on any stage-changing
+navigation to another identity (service, song, Bible, search, Media Library) and
+SHALL NOT survive a reload or tab close; same-page in-place refreshes keep it.
+Bible pages never paint the pill. No keyboard shortcut drives it. A failed undo or
+redo write SHALL leave stage and history pointer unchanged and report the failure.
+Deleting a legacy TataIbadahItem row is outside this history (no create endpoint
+exists to replay against; ITEM-336). (spec 310)
+
+#### Scenario: edit, undo, redo a service entry
+- WHEN an entry is edited and saved on the open service page
+- THEN the pill shows top-centre with Undo enabled naming the edit, and Undo then Redo restore and reapply the exact prior stage and server state
+
+#### Scenario: at rest and under the badge
+- WHEN a service page opens with no edits, or the freshness badge is showing on a page with history
+- THEN no pill is painted or focusable; when the badge clears without navigation the pill returns with its prior state
+
+#### Scenario: page change discards
+- WHEN the operator moves to another service, song, Bible page or search, or reloads the tab
+- THEN the history is gone and the arrived page starts at rest
+
+#### Scenario: failed undo keeps its place
+- WHEN the record an undo would rewrite was deleted or changed elsewhere since
+- THEN the write is refused, the stage keeps its state, the pointer does not move, and the failure is reported

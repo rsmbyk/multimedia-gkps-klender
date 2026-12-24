@@ -10,7 +10,7 @@ updated: 2026-11-24
 spec: 239-media-filter-pill-hover
 branch: feat/239-media-filter-pill-hover
 pr: 616
-issue:
+issue: 941
 closed_at: 2026-11-24
 closed_reason: merged into develop (PR #616)
 bump: patch

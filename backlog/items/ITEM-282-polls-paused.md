@@ -10,7 +10,7 @@ updated: 2026-11-29
 spec:
 branch: hotfix/1.37.19
 pr:
-issue:
+issue: 953
 closed_at:
 closed_reason:
 bump: patch

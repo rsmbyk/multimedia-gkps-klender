@@ -10,7 +10,7 @@ updated: 2026-12-06
 spec:
 branch: hotfix/1.37.24
 pr: 688
-issue:
+issue: 956
 closed_at: 2026-12-06
 closed_reason: merged into main (PR #688)
 bump: patch

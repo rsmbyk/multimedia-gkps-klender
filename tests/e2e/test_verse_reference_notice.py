@@ -16,7 +16,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
-    from playwright.sync_api import sync_playwright
+    from tests.e2e.browser import sync_playwright
     HAS_PLAYWRIGHT = True
 except ImportError:  # pragma: no cover
     HAS_PLAYWRIGHT = False
@@ -104,7 +104,9 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
             viewport={'width': width, 'height': height},
             color_scheme=color_scheme, device_scale_factor=1)
         page.goto(self.live_server_url + reverse('web-song', args=[self.song.pk]))
-        page.wait_for_selector('[data-verse-edit]')
+        # At narrow widths the verse row compacts and hides the pencil via CSS, but
+        # the button is still in the DOM; _open() clicks it via JS to open the editor.
+        page.wait_for_selector('[data-verse-edit]', state='attached')
         return page
 
     @staticmethod
@@ -147,7 +149,9 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
     def test_disabled_delete_is_neutral(self):
         page = self._page()
         state = self._open(page)
-        self.assertEqual(state['del']['opacity'], '0.5')
+        # Spec 232: neutral disabled, full opacity (not a faded danger button).
+        # 6b0a9b4d (spec 266, unapproved P4) regressed this to 0.5; restored.
+        self.assertEqual(state['del']['opacity'], '1')
         self.assertEqual(state['del']['cursor'], 'not-allowed')
         self.assertEqual(state['del']['bg'], state['tokens']['bg'])
         self.assertEqual(state['del']['border'], state['tokens']['border'])
@@ -197,6 +201,7 @@ class VerseReferenceNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
             page.close()
 
 
+@tag('e2e')
 class VerseReferenceNoticeFragmentTests(Fixtures, TestCase):
     """HTTP-side guards; no browser, so Django's async guard stays out of the way."""
 
@@ -228,6 +233,7 @@ class VerseReferenceNoticeFragmentTests(Fixtures, TestCase):
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+@tag('e2e')
 class DeleteConfirmationNoticeE2ETests(Fixtures, StaticLiveServerTestCase):
     """Spec 254 FR-012: the shared note fits the confirmation on one line."""
 
