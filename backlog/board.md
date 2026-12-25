@@ -9,7 +9,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | Drive the service from the projection window without switching to the dock | feat | P1 | L | — | 2026-09-30 |
 | [ITEM-272](./items/ITEM-272-stale-page-invalidation.md) | Invalidate a stale service or song page and offer reload | A 10 s version poll closes dialogs, disables actions and shows a top-centre reload badge when the server is ahead | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-273](./items/ITEM-273-sidebar-live-sync.md) | Sidebars sync external changes without losing order or filter | A list-version poll updates changed rows and animates new rows into the current sort | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | — | 2026-11-28 |
@@ -368,6 +367,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Type | Reason | Closed |
 | --- | --- | --- | --- | --- |
+| [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | feat | Obsolete — target page retired by spec 194 (→ /obs/blank) and the dock already carries the transport controls | 2026-12-25 |
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | fix | Superseded by the Railway deploy — auto-deploy + pre-deploy migrate; the Cloud Run triggers are gone | 2026-12-25 |
 | [ITEM-140](./items/ITEM-140-projector-display-off-state.md) | The projector keeps data-showing=true when display-off is asked for | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
 | [ITEM-217](./items/ITEM-217-unit-lane-known-red.md) | Eight unit-lane tests are red on develop | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
