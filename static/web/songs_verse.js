@@ -331,6 +331,13 @@
       clearHold();  /* moved: this is a scroll, not a hold */
     }
     if (!drag) return;
+    /* Spec 308: a right-button press during a drag cancels it (delivered as a
+       pointermove with button 2 in some browsers). */
+    if (event && (event.button === 2 || (typeof event.buttons === 'number' && (event.buttons & 2)))) {
+      if (event.preventDefault) event.preventDefault();
+      cancelDrag();
+      return;
+    }
     pointerY = event.clientY;
     drag.pointerX = event.clientX;
     drag.y = event.clientY;

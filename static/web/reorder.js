@@ -447,6 +447,14 @@
 
   function moveDrag(event) {
     if (!drag) return;
+    /* Spec 308: a right-button press during a drag cancels it. Playwright (and
+       some browsers) deliver the right press as a pointermove with button 2
+       rather than a pointerdown, so detect it here. */
+    if (event && (event.button === 2 || (typeof event.buttons === 'number' && (event.buttons & 2)))) {
+      if (event.preventDefault) event.preventDefault();
+      cancelDrag();
+      return;
+    }
     drag.y = event.clientY;
     if (!drag.moved && Math.abs(event.clientY - drag.start) > 3) {
       drag.moved = true;
