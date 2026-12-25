@@ -2495,6 +2495,22 @@
     panelBody.scrollTop = currentPanelScroll;
     chBody.scrollTop = currentChScroll;
     if (quietSnap) applyQuietChanges(quietSnap);
+    /* A reorder flashes only the grabbed row on the stage; survive a quiet
+       refresh that would otherwise strip the cue from the unchanged entry. */
+    if (quietSnap && window.__reorderFlashPk != null) {
+      var reorderPk = window.__reorderFlashPk;
+      window.__reorderFlashPk = null;
+      var reorderBody = document.getElementById('readBody') || readBody;
+      var reorderSection = reorderBody
+        .querySelector('.tatib__item--entry[data-entry-pk="' + reorderPk + '"]');
+      if (!reorderSection) reorderSection = reorderBody
+        .querySelector('[data-entry-pk="' + reorderPk + '"]');
+      if (reorderSection) {
+        reorderSection.classList.remove('tatib__flash');
+        void reorderSection.offsetWidth;
+        reorderSection.classList.add('tatib__flash');
+      }
+    }
 
     pageState = readPageState();
     if (swapsStage) {

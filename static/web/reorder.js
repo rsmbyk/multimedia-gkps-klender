@@ -164,6 +164,22 @@
     });
   }
 
+  /* Flash the grabbed row's stage entry after a reorder. Sidebar rows stay
+     unflashed; only the moved entry's stage section carries tatib__flash. */
+  function flashGrabbedStage(pk) {
+    if (pk == null) return;
+    var body = pane();
+    if (!body) return;
+    var section = body.querySelector('.tatib__item--entry[data-entry-pk="' + pk + '"]');
+    if (!section) section = body.querySelector('[data-entry-pk="' + pk + '"]');
+    if (!section) section = body.querySelector('[data-old-item-pk="' + pk + '"]');
+    if (!section) return;
+    /* Restart the CSS animation if the class is already present. */
+    section.classList.remove('tatib__flash');
+    void section.offsetWidth;
+    section.classList.add('tatib__flash');
+  }
+
   function csrf() {
     var match = document.cookie.match(/(^|;\s*)csrftoken=([^;]+)/);
     return match ? decodeURIComponent(match[2]) : '';
@@ -302,6 +318,8 @@
     renumber();
     morph(before);
     applyPaneOrder(order());
+    flashGrabbedStage(pk);
+    window.__reorderFlashPk = pk;
     persistSoon();
   }
 
@@ -466,6 +484,8 @@
          drag and rewind the drop to the order it started from. */
       drag = null;
       applyPaneOrder(order());
+      flashGrabbedStage(current.pk);
+      window.__reorderFlashPk = current.pk;
     } else {
       drag = null;
     }
