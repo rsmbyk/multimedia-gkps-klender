@@ -1,18 +1,18 @@
 ---
 id: ITEM-184
-status: backlog
+status: superseded
 title: 'Three E2E tests are red on develop: two text-wrap assertions and an add-controls opacity'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-28
-updated: 2026-10-30
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 915
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

@@ -1,18 +1,18 @@
 ---
 id: ITEM-220
-status: backlog
+status: superseded
 title: 'The chevron-eligibility E2E races the pointer on this machine'
 type: fix
 priority: P2
 effort: S
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 928
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

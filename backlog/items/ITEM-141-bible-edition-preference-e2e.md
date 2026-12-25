@@ -1,18 +1,18 @@
 ---
 id: ITEM-141
-status: backlog
+status: superseded
 title: 'The bible edition-preference E2E cannot find the SIM verse text'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 901
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---
