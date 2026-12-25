@@ -1,15 +1,15 @@
 ---
 id: ITEM-338
-status: in-progress
+status: in-review
 title: 'Only changed rows flash after an in-place update'
 type: fix
 priority: P2
 effort: S
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 spec: 311-in-place-changed-row-flash
 branch: fix/311-in-place-changed-row-flash
-pr: —
+pr: 1000
 issue: 994
 closed_at: —
 closed_reason: —
