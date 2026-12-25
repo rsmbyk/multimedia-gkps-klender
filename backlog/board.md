@@ -9,7 +9,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-302](./items/ITEM-302-obs-media-source-site-spike.md) | Verify the OBS media source scene-entry restart on the projector computer | Spec 276 FR-008's scene-entry restart is built and browser-covered; its OBS event/autoplay/loopback legs can only be verified on the streaming computer (pre-decided fallback if any leg fails) | chore | P1 | S | — | 2026-12-12 |
 
 
 ## Speccing
