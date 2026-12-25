@@ -14,12 +14,12 @@ Other columns stay in workflow order — the row that has waited longest first.
 | [ITEM-273](./items/ITEM-273-sidebar-live-sync.md) | Sidebars sync external changes without losing order or filter | A list-version poll updates changed rows and animates new rows into the current sort | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-274](./items/ITEM-274-projector-version-aware-transitions.md) | Projector follows service changes without losing the live place | Identity-aware keep/reset/fallback rules driven by the service version | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-275](./items/ITEM-275-dock-version-aware-transitions.md) | OBS dock follows service changes with the same rules | The dock mirrors the projector's transitions while painting only changed rows | feat | P1 | L | — | 2026-11-28 |
-| [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | The migrate step ran a job pinned to an old image tag, so it no-opped and the deploy served columns that did not exist; the repaired triggers live only in GCP | fix | P1 | M | — | 2026-11-29 |
 | [ITEM-302](./items/ITEM-302-obs-media-source-site-spike.md) | Verify the OBS media source scene-entry restart on the projector computer | Spec 276 FR-008's scene-entry restart is built and browser-covered; its OBS event/autoplay/loopback legs can only be verified on the streaming computer (pre-decided fallback if any leg fails) | chore | P1 | S | — | 2026-12-12 |
 
 | [ITEM-301](./items/ITEM-301-picker-menu-backdrop.md) | Picker menus inside the entry modal get the modal's backdrop | The book filter and chapter/verse pickers are transparent popovers; they now paint half the modal's scrim (`--backdrop` at 50%) with the same 190ms animation, so the menu reads as a layer above the sheet, lighter than the modal | fix | P2 | S | [277](../specs/277-picker-menu-backdrop/spec.md) | develop via [#711](https://github.com/rsmbyk/multimedia-gkps-klender/pull/711) | 2026-12-11 |
 | [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | 2026-12-12 |
 | [ITEM-336](./items/ITEM-336-legacy-row-delete-undo.md) | Undo a deleted legacy Tata Ibadah row | Deleting a legacy TataIbadahItem row is not undoable: there is no create endpoint to replay a recreation against (spec 310 Converge gap G1) | feat | P2 | S | — | 2026-12-24 |
+| [ITEM-338](./items/ITEM-338-in-place-changed-row-flash.md) | Only changed rows flash after an in-place update | After a quiet in-place refresh only the rows whose content changed carry the flash cue; unchanged rows keep their nodes | fix | P2 | S | — | 2026-12-25 |
 
 ## Speccing
 
@@ -368,6 +368,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Type | Reason | Closed |
 | --- | --- | --- | --- | --- |
+| [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | fix | Superseded by the Railway deploy — auto-deploy + pre-deploy migrate; the Cloud Run triggers are gone | 2026-12-25 |
 | [ITEM-140](./items/ITEM-140-projector-display-off-state.md) | The projector keeps data-showing=true when display-off is asked for | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
 | [ITEM-217](./items/ITEM-217-unit-lane-known-red.md) | Eight unit-lane tests are red on develop | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
 | [ITEM-137](./items/ITEM-137-songbook-empty-view-test.md) | The songbook empty-view E2E still expects the old filter copy | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
