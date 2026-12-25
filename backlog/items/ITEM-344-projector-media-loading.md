@@ -7,8 +7,8 @@ priority: P2
 effort: S
 created: 2026-12-12
 updated: 2026-12-12
-spec: specs/280-projector-media-loading
-branch: feat/280-projector-media-loading
+spec: specs/315-projector-media-loading
+branch: feat/315-projector-media-loading
 pr: #720
 issue: #721
 closed_at: 2026-12-12
@@ -52,6 +52,6 @@ itself (or the missing glyph on failure) replaces it.
 
 ## Links
 
-- Spec: specs/280-projector-media-loading/spec.md
+- Spec: specs/315-projector-media-loading/spec.md
 - Related: docs/spec/projector.md R3, R6–R8; spec 136 (Go To loading ring);
   spec 243 (navigation loading feedback)

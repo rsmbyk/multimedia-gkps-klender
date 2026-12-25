@@ -33,12 +33,12 @@ a pre-decided fallback (dock play press only) if any leg fails.
 
 ## Notes
 
-- Spike steps: `specs/276-obs-media-source/quickstart.md` §OBS spike, then
+- Spike steps: `specs/314-obs-media-source/quickstart.md` §OBS spike, then
   SC-001's manual pass (cue a video, preview the media scene, transition,
   confirm restart-from-beginning on both entries).
-- If a leg fails, record which in the spec 276 closing report thread and
+- If a leg fails, record which in the spec 314 closing report thread and
   apply the FR-008 fallback; no other requirement depends on the spike.
-- Converge gap G1 of spec 276 (see its `converge.md`).
+- Converge gap G1 of spec 314 (see its `converge.md`).
 
 ## Acceptance sketch
 
@@ -48,14 +48,14 @@ a pre-decided fallback (dock play press only) if any leg fails.
 
 ## Links
 
-- Spec: `../specs/276-obs-media-source/spec.md` (spike steps in its
+- Spec: `../specs/314-obs-media-source/spec.md` (spike steps in its
   `quickstart.md`)
 - Related items: ITEM-342
 
 ## Parked
 
 Parked 2026-12-25: the spike needs the owner's OBS computer and cannot run
-from this checkout (spec 276 quickstart). It is non-blocking — spec 276 D010
+from this checkout (spec 314 quickstart). It is non-blocking — spec 314 D010
 records "None blocking Phase 1", and FR-008 is conditional with the dock play
 press (FR-009) as the pre-decided fallback. Run it on-site; record the outcome
 in `research.md` D010 and the spec 276 closing thread.
