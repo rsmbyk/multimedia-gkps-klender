@@ -357,8 +357,9 @@ Other columns stay in workflow order — the row that has waited longest first.
 ## Archive
 
 | ID | Title | Type | Reason | Closed |
-| [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | fix | Retracted 1.37.20 — no freeze reproduced; both polls live again | 2026-12-25 |
 | --- | --- | --- | --- | --- |
+| [ITEM-302](./items/ITEM-302-obs-media-source-site-spike.md) | Verify the OBS media source scene-entry restart on the projector computer | chore | Parked 2026-12-25 — needs the owner's OBS computer; non-blocking per spec 276 D010; FR-008 fallback pre-decided | 2026-12-25 |
+| [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | fix | Retracted 1.37.20 — no freeze reproduced; both polls live again | 2026-12-25 |
 | [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | feat | Obsolete — target page retired by spec 194 (→ /obs/blank) and the dock already carries the transport controls | 2026-12-25 |
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | fix | Superseded by the Railway deploy — auto-deploy + pre-deploy migrate; the Cloud Run triggers are gone | 2026-12-25 |
 | [ITEM-140](./items/ITEM-140-projector-display-off-state.md) | The projector keeps data-showing=true when display-off is asked for | fix | Red gone on develop (sweep 2026-12-25) | 2026-12-25 |
