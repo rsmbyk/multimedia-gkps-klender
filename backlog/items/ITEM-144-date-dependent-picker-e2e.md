@@ -1,19 +1,19 @@
 ---
 id: ITEM-144
-status: backlog
+status: in-progress
 title: 'Five date-picker E2E tests fail when the nearest Sunday falls in the next month'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-26
-updated: 2026-10-26
+updated: 2026-12-25
 spec:
-branch:
+branch: fix/144-date-picker-month-boundary
 pr:
 issue: 902
 closed_at:
 closed_reason:
-bump:
+bump: none
 release_version:
 ---
 
@@ -42,13 +42,18 @@ month the extra click lands a month too far and `[data-date="<value>"]` is not r
   `test_tatib_date_picker_submits_iso_date`, `test_tatib_date_picker_survives_validation_rerender`.
 - `_fill` steps from `date.today()`, while `static/web/date-picker.js` opens on
   `addDays(today, (7 - today.getDay()) % 7)` whenever the field has no value.
+- **Fixed (2026-12-25):** `_fill` now steps from the month the calendar actually shows (the first
+  `[data-date]` cell), and the two tests that used `[data-date-today]` first call `_show_month` to
+  bring the view to today's month. The five tests pin the clock to Monday 2026-10-26 (nearest
+  Sunday 2026-11-01, in the next month), so the run no longer depends on the calendar day.
+  Verified: the five tests pass and `tests.e2e.test_editor` ran 48/48 OK.
 
 ## Acceptance sketch
 
 - The helper steps from the month the calendar actually opened on, or sets the field directly instead of
-  walking the grid.
+  walking the grid. → Met: `_fill` reads the shown month from the first `[data-date]` cell.
 - The five tests pass on a Monday whose nearest Sunday is in the next month, pinned either way so the run
-  does not depend on the calendar day.
+  does not depend on the calendar day. → Met: pinned to Monday 2026-10-26; 5/5 pass, 48/48 `test_editor` OK.
 
 ## Links
 

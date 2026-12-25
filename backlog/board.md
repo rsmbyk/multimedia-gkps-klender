@@ -11,7 +11,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | Drive the service from the projection window without switching to the dock | feat | P1 | L | — | 2026-09-30 |
 | [ITEM-140](./items/ITEM-140-projector-display-off-state.md) | The projector keeps data-showing=true when display-off is asked for | Audio and video display-off tests never see the projector leave its showing state; identical on develop | fix | P1 | S | — | 2026-10-25 |
-| [ITEM-144](./items/ITEM-144-date-dependent-picker-e2e.md) | Five date-picker E2E tests fail when the nearest Sunday falls in the next month | `_fill` steps months from today while the picker opens on the nearest Sunday, so five editor tests time out on days that cross a month boundary; identical on develop | fix | P1 | S | — | 2026-10-26 |
 | [ITEM-217](./items/ITEM-217-unit-lane-known-red.md) | Eight unit-lane tests are red on develop | The legacy tatib payload, image/video projection contracts, rendered voices, three slot endpoints and the shortcuts sheet fail identically on `4b25e796` with the slice's change reverted; 543 tests, 8 failures after collectstatic | fix | P1 | M | — | 2026-11-19 |
 | [ITEM-272](./items/ITEM-272-stale-page-invalidation.md) | Invalidate a stale service or song page and offer reload | A 10 s version poll closes dialogs, disables actions and shows a top-centre reload badge when the server is ahead | feat | P1 | L | — | 2026-11-28 |
 | [ITEM-273](./items/ITEM-273-sidebar-live-sync.md) | Sidebars sync external changes without losing order or filter | A list-version poll updates changed rows and animates new rows into the current sort | feat | P1 | L | — | 2026-11-28 |
@@ -35,6 +34,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
 | [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
+| [ITEM-144](./items/ITEM-144-date-dependent-picker-e2e.md) | Five date-picker E2E tests fail when the nearest Sunday falls in the next month | `_fill` steps months from today while the picker opens on the nearest Sunday, so five editor tests time out on days that cross a month boundary; identical on develop | fix | P1 | S | — | 2026-12-25 |
 
 ## Ready
 

@@ -71,14 +71,33 @@ class EditorE2ETests(StaticLiveServerTestCase):
         page.wait_for_load_state('networkidle')
         return page
 
+    # ITEM-144: the calendar opens on the field's value (the nearest Sunday on a
+    # new form), not today's month. These helpers step from the month the
+    # calendar actually shows and pin the clock to a Monday whose nearest Sunday
+    # (2026-11-01) is in the next month, so the tests no longer depend on the day.
+    PINNED_MONDAY = date(2026, 10, 26)
+
+    def _pin(self, page):
+        page.clock.install(time=datetime(2026, 10, 26, 12, tzinfo=timezone.utc))
+
+    def _shown_month(self, page):
+        first = page.locator('[data-date-picker-grid] [data-date]').first
+        first.wait_for()
+        return date.fromisoformat(first.get_attribute('data-date'))
+
+    def _show_month(self, page, target):
+        shown = self._shown_month(page)
+        delta = (target.year - shown.year) * 12 + target.month - shown.month
+        control = '[data-date-picker-next]' if delta > 0 else '[data-date-picker-prev]'
+        for _ in range(abs(delta)):
+            page.locator(control).click()
+        return shown
+
     def _fill(self, page, name, value):
         if name == 'date':
             page.locator('[data-date-picker-trigger]').click()
             target = date.fromisoformat(value)
-            month_delta = (target.year - date.today().year) * 12 + target.month - date.today().month
-            control = '[data-date-picker-next]' if month_delta > 0 else '[data-date-picker-prev]'
-            for _ in range(abs(month_delta)):
-                page.locator(control).click()
+            self._show_month(page, target)
             page.locator(f'[data-date="{value}"]').click()
             return
         widget = page.locator(f'[name="{name}"]')
@@ -342,6 +361,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
 
     def test_tatib_date_picker_selects_and_supports_keyboard(self):
         page = self._page(reverse('web-tatib'))
+        self._pin(page)
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
         expect(page.locator('input[type="date"]')).to_have_count(0)
@@ -360,8 +380,9 @@ class EditorE2ETests(StaticLiveServerTestCase):
         column_count = first_week.evaluate(
             'el => getComputedStyle(el).gridTemplateColumns.split(" ").length')
         self.assertEqual(column_count, 7)
-        today = date.today()
+        today = self.PINNED_MONDAY
         target = today + timedelta(days=1)
+        self._show_month(page, today)
         calendar.locator('[data-date-today]').focus()
         page.keyboard.press('ArrowRight')
         page.keyboard.press('Enter')
@@ -649,13 +670,13 @@ class EditorE2ETests(StaticLiveServerTestCase):
 
     def test_tatib_date_picker_submits_iso_date(self):
         page = self._page(reverse('web-tatib'))
+        self._pin(page)
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
-        selected = date.today() + timedelta(days=2)
+        selected = self.PINNED_MONDAY + timedelta(days=2)
         page.locator('[data-date-picker-trigger]').click()
         page.wait_for_selector('[data-date-picker-calendar]:not([hidden])')
-        if selected.month != date.today().month:
-            page.locator('[data-date-picker-next]').click()
+        self._show_month(page, selected)
         iso_date = selected.isoformat()
         page.locator(f'[data-date="{iso_date}"]').click()
         page.fill('[name="name"]', 'Date picker service')
@@ -700,12 +721,14 @@ class EditorE2ETests(StaticLiveServerTestCase):
 
     def test_tatib_date_picker_survives_validation_rerender(self):
         page = self._page(reverse('web-tatib'))
+        self._pin(page)
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
-        today = date.today()
+        today = self.PINNED_MONDAY
         date_value = page.locator('[name="date"]')
         calendar = page.locator('[data-date-picker]')
         page.locator('[data-date-picker-trigger]').click()
+        self._show_month(page, today)
         calendar.locator('[data-date-today]').click()
         page.locator('[name="name"]').evaluate("el => el.removeAttribute('maxlength')")
         page.locator('[name="name"]').fill('x' * 65)
@@ -722,6 +745,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
 
     def test_add_empty_active_tatib(self):
         page = self._page(reverse('web-tatib'))
+        self._pin(page)
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
         expect(page.locator('#editorTitle')).to_have_text('New Tata Ibadah')
@@ -1016,6 +1040,7 @@ class EditorE2ETests(StaticLiveServerTestCase):
 
     def test_sidebar_save_restores_focus_to_the_matching_kind_row(self):
         page = self._page(reverse('web-index'))
+        self._pin(page)
         page.click('.rail__btn[aria-label="Kidung"]')
         page.click('#panelAdd')
         page.wait_for_selector('dialog[open]')
