@@ -1,18 +1,18 @@
 ---
 id: ITEM-282
-status: in-progress
+status: cancelled
 title: 'Pause the 10 s polls on the dock and the overlay'
 type: fix
 priority: P0
 effort: S
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-25
 spec:
 branch: hotfix/1.37.19
 pr:
 issue: 953
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Retracted in 1.37.20 — no freeze reproduced; both polls live again
 bump: patch
 release_version: 1.37.19
 ---
