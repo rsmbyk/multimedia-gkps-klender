@@ -1,6 +1,6 @@
 # Quickstart: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344
 
 Links: [plan.md](plan.md) (traceability) · [data-model.md](data-model.md) ·
 [contracts/README.md](contracts/README.md) (none).

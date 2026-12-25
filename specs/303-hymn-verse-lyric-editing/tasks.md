@@ -6,7 +6,7 @@
 
 ## Phase 1 — Setup
 
-- [X] T001 Board card `ITEM-325` (status `speccing`, bump `minor`) and its board row; spec pack written from the owner-approved planning-session plan (gate 1 recorded in `spec.md`); baseline lane run on untouched develop: `test_verses` green, `api.songs.tests` one pre-existing failure (stale book-payload `version` expectation, recorded in Plan traceability).
+- [X] T001 Board card `ITEM-347` (status `speccing`, bump `minor`) and its board row; spec pack written from the owner-approved planning-session plan (gate 1 recorded in `spec.md`); baseline lane run on untouched develop: `test_verses` green, `api.songs.tests` one pre-existing failure (stale book-payload `version` expectation, recorded in Plan traceability).
 
 ## Phase 2 — US1 (P1) 🎯 MVP
 

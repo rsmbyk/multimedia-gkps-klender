@@ -5,7 +5,7 @@
 **Created**: 2026-12-13
 **Status**: Accepted
 **Input**: "add a method option to upload a media entry from a link (lets say youtube, google drive, etc)?" — designed with the owner in conversation the same day: an Add from link button on the Media Library page opens a downloader modal (paste link, parse declared information, begin download); progress shows in the Transfers dialog with the service and source link; the companion then reads the actual file type and, if allowed, saves the file into the library. YouTube in-slice; format auto-picked at best quality estimating ≤ 200 MB; arriving over 200 MB fails the transfer.
-**Demand**: `ITEM-307` (new card)
+**Demand**: `ITEM-346` (new card)
 **Capability**: `media-library/R12` (new)
 **Preview**: live preview at `http://127.0.0.1:8767/` — run `python3 specs/284-media-link-download/preview/probe.py` from the worktree root; the state buttons at the top switch the modal's states (fetch results are simulated in the preview; the live page after implementation is `/media-library/`).
 

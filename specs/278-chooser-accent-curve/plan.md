@@ -1,7 +1,7 @@
 # Plan: The Generate chooser's chosen-option accent curves with the row
 
 **Slice**: `specs/278-chooser-accent-curve`
-**Card**: ITEM-302
+**Card**: ITEM-343
 **Branch**: `feat/278-chooser-accent-curve`
 **Base**: `c3c0c245` (`origin/develop`), 2026-12-12
 **Bump**: patch 1.41.1 → 1.41.2 (declared at Plan)
@@ -49,7 +49,7 @@ Coverage: 2 stories, 4 FRs, 4 SCs, 7 acceptance scenarios, 11 traceability rows.
 - Pixel profile matches the toast within 1px; unchosen rows opacity 0; no layout shift.
 - `git diff` shows only `generate.css`, the test, and the pack; no route/server/colour literal.
 - Fold writes the `reading/R82` modified block with a regression note, bumps VERSION to
-  1.41.2, adds the changelog line, and closes ITEM-302 on the board.
+  1.41.2, adds the changelog line, and closes ITEM-343 on the board.
 
 ## Risks
 

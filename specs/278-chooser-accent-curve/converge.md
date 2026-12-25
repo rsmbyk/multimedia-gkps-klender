@@ -21,7 +21,7 @@ the new test were in the worktree from the preview).
 | US2/AC3, FR-002, SC-002 — unchosen opacity | `test` + `inspection` | Existing test unchosen opacity `0`; preview Ops C `0`; no painted accent | checked by test, inspection |
 | FR-003, SC-004 — no route/server/colour/layout change | `inspection` | `git diff` touches `generate.css`, the new test, the pack, `VERSION`, `CHANGELOG.md`, `docs/spec/reading.md`, and the card/board; no route, view, model or colour literal; row boxes unchanged (440 × 63.40625 both rows) | checked by inspection |
 | SC-004 — base vs slice | `test` | Base copy (`c3c0c245` + the new test) fails `3 != 531`; slice passes. The existing marker test fails the same line-828 ink assertion on base and slice (`rgb(124,156,240)` vs expected `rgb(28,92,60)`) | checked by test |
-| Board/verifier | `inspection` | `verify-board-card.py ITEM-302`: one card, key order, ID, one Backlog row, link OK; one pre-existing sort failure (`ITEM-184` above `ITEM-156`) not touched or repaired | checked by inspection |
+| Board/verifier | `inspection` | `verify-board-card.py ITEM-343`: one card, key order, ID, one Backlog row, link OK; one pre-existing sort failure (`ITEM-184` above `ITEM-156`) not touched or repaired | checked by inspection |
 
 **Findings**:
 

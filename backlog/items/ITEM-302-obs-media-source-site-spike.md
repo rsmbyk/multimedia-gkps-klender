@@ -49,4 +49,4 @@ a pre-decided fallback (dock play press only) if any leg fails.
 
 - Spec: `../specs/276-obs-media-source/spec.md` (spike steps in its
   `quickstart.md`)
-- Related items: ITEM-301
+- Related items: ITEM-342

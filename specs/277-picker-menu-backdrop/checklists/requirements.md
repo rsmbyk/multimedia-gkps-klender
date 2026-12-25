@@ -13,6 +13,6 @@
 - [ ] CHK009 Are the before/after luminance numbers tied to the same clip and the scrim's coverage, so the reader can see why the drop is less than the token alpha? [Measurability, Spec §SC-004]
 - [ ] CHK010 Is the narrow-viewport and flip-above case covered without claiming a new breakpoint? [Coverage, Spec §Edge Cases]
 - [ ] CHK011 Is the slice number's provenance recorded (277, because 275 and 276 were claimed by other branches)? [Completeness, Spec §Assumptions]
-- [ ] CHK012 Is the card/board linkage recorded (ITEM-301, spec 277, branch `feat/277-picker-menu-backdrop`)? [Completeness, Spec §Links]
+- [ ] CHK012 Is the card/board linkage recorded (ITEM-341, spec 277, branch `feat/277-picker-menu-backdrop`)? [Completeness, Spec §Links]
 
 No item is ticked by the agent; the owner ticks them at gate 2.

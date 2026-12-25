@@ -123,7 +123,7 @@ tests/e2e/test_media_row_actions.py               # new E2E module (written red-
 tests/e2e/test_stage_keyboard.py                  # US4.4 media-library case re-pointed at the new model
 tests/e2e/test_media_library.py                   # resting-button click sites hover first
 docs/spec/media-library.md                        # R9 added at Fold
-backlog/board.md, backlog/items/ITEM-305-*        # card moves with the slice
+backlog/board.md, backlog/items/ITEM-345-*        # card moves with the slice
 VERSION, CHANGELOG.md                             # minor bump + line at delivery (pre-merge)
 ```
 

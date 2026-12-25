@@ -2,7 +2,7 @@
 
 **Slice**: `specs/277-picker-menu-backdrop`
 **Branch**: `feat/277-picker-menu-backdrop`
-**Card**: ITEM-301
+**Card**: ITEM-341
 **Created**: 2026-12-11
 **Status**: Accepted — gate 2, rev. 3 with exit
 **Input**: "can you add similar backdrop as the modal's when a dropdown or filter dropdown opens inside it?"

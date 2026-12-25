@@ -2853,7 +2853,7 @@ the form's content is replaced — a song picked re-renders the verse grid, a 40
 keeping exactly one stop per group and the ring on the same verse or the first. All/Clear SHALL use
 `aria-disabled` instead of `disabled`, so All stays a stop when every verse is ticked.
 
-#### Modified 2026-12-12 by 278-chooser-accent-curve (ITEM-302)
+#### Modified 2026-12-12 by 278-chooser-accent-curve (ITEM-343)
 
 The chosen option's marker is the row's own 3px `--active-bg` left border on a full-size
 transparent layer with `border-radius: inherit`, so it curves with the row's 10px corner like

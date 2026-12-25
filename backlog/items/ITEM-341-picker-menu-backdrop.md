@@ -1,5 +1,5 @@
 ---
-id: ITEM-301
+id: ITEM-341
 status: done
 title: "Picker menus inside the entry modal get the modal's backdrop"
 type: fix
@@ -17,7 +17,7 @@ bump: patch
 release_version:
 ---
 
-# ITEM-301: Picker menus inside the entry modal get the modal's backdrop
+# ITEM-341: Picker menus inside the entry modal get the modal's backdrop
 
 ## Summary
 

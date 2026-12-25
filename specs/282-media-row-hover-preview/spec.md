@@ -5,7 +5,7 @@
 **Created**: 2026-12-12
 **Status**: Accepted
 **Input**: "can you fix the buttons on the media library item rows? the layout is broken. also add hover effect on the item rows and make the action buttons appear only when the row is hovered. also can you make clicking the item to open the preview modal for that file?"
-**Demand**: `ITEM-305` (new card)
+**Demand**: `ITEM-345` (new card)
 **Capability**: `media-library/R9` (new)
 **Preview**: live preview at `http://127.0.0.1:8767/media-library/` — open `/`, click the Media Library rail. If the server is down, run `DJANGO_DEVELOPMENT_MODE=true ../multimedia-gkps-klender/.venv/bin/python manage.py runserver 127.0.0.1:8767 --noreload` from this worktree. The candidate change is applied in the worktree for the preview (repo practice, spec 239); nothing is committed before Fold.
 
@@ -222,7 +222,7 @@ painted on `:focus-visible`.
   listbox semantics belong is a Plan research question, not a preview decision.
 - `bump: patch` is expected for a user-visible fix-plus-feature; the level is declared at Plan
   and reviewed at gate 2, not fixed here.
-- The card is new (`ITEM-305`); the owner promotes it to `Ready` after gate 1.
+- The card is new (`ITEM-345`); the owner promotes it to `Ready` after gate 1.
 
 ## Clarifications
 

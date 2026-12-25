@@ -2,7 +2,7 @@
 
 **Slice**: `specs/280-projector-media-loading`
 **Branch**: `feat/280-projector-media-loading`
-**Card**: ITEM-304
+**Card**: ITEM-344
 **Created**: 2026-12-12
 **Status**: Accepted
 **Input**: "i want you to add some kind of loading indicator when loading/rendering a media entries in projector window instead of blank"

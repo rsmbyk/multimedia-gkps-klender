@@ -20,7 +20,7 @@
 - [ ] CHK008 Is the reduced-motion behaviour stated as the final state with no extra motion? [Measurability, Spec §Edge Cases]
 - [ ] CHK009 Is the preview's static limitation and the live `/tatib/332/` route limitation
       recorded, with the e2e as the real-page evidence? [Completeness, Spec §Assumptions/Preview README]
-- [ ] CHK010 Is the card/board linkage recorded (ITEM-302, spec 278, branch
+- [ ] CHK010 Is the card/board linkage recorded (ITEM-343, spec 278, branch
       `feat/278-chooser-accent-curve`) and the bump declared (patch 1.41.2)? [Completeness, Spec §Links/Plan]
 - [ ] CHK011 Is the slice number's provenance recorded (278, because 277 is the newest on
       origin/develop)? [Completeness, Spec §Assumptions]

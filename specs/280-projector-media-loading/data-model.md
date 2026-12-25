@@ -1,6 +1,6 @@
 # Data Model: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344
 
 No persistent data changes: no model, migration, payload key or stored state. The slice
 adds one runtime pending state per media family token already carried by

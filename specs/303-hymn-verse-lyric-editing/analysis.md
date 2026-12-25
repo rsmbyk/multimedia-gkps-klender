@@ -73,4 +73,4 @@ runnable (domain lanes run; E2E run green in T009).
   LOW, dispositions recorded); Gate 2 ready (owner's "proceed" into build
   mode taken as the gate-2 go-ahead for the plan as presented).
 
-- **2026-12-16 (Pass 1, renumber)** — Claimed numbers retaken after a mid-slice collision: spec 302 (stale-page invalidation, #763) merged to `origin/develop` claiming spec 302, `ITEM-324` and `VERSION` 1.49.1 while this slice was in flight, so the pack was renumbered in place before push — spec 302 → 303, card `ITEM-324` → `ITEM-325`, branch `feat/302-…` → `feat/303-…`; bump stays `minor` (1.49.1 → 1.50.0). Hashes above refreshed over the renumbered artifacts. No finding changes.
+- **2026-12-16 (Pass 1, renumber)** — Claimed numbers retaken after a mid-slice collision: spec 302 (stale-page invalidation, #763) merged to `origin/develop` claiming spec 302, `ITEM-324` and `VERSION` 1.49.1 while this slice was in flight, so the pack was renumbered in place before push — spec 302 → 303, card `ITEM-324` → `ITEM-347`, branch `feat/302-…` → `feat/303-…`; bump stays `minor` (1.49.1 → 1.50.0). Hashes above refreshed over the renumbered artifacts. No finding changes.
