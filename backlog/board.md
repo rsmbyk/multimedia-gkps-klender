@@ -21,7 +21,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
 
 ## Ready
 
@@ -36,6 +35,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 ## Done
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
+| [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | feat | Implemented via 81a7f6a8 (spec 303), no PR | 2026-12-25 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-338](./items/ITEM-338-in-place-changed-row-flash.md) | Only changed rows flash after an in-place update | A same-page save flashes every sidebar row and stage entry; the quiet diff counts client-only focus/navigation state, earlier cue classes and order-index shifts as row changes | fix | P2 | S | [311](../specs/311-in-place-changed-row-flash/spec.md) | develop via [#1000](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1000) | 2026-12-25 |
 | [ITEM-337](./items/ITEM-337-remove-render-ci.md) | Remove obsolete Render CI now that Railway auto-deploys | Delete the three Render workflow files (two deploy triggers + the onrender.com cleanup) now that Railway auto-deploys and runs migrations as a pre-deploy command, and the Railway cleanup (cleanup-media-library.yml, daily, Railway URLs + CRON_SECRET_*) is live; no behaviour change | chore | P2 | S | — | develop via [#992](https://github.com/rsmbyk/multimedia-gkps-klender/pull/992) | 2026-12-25 |
