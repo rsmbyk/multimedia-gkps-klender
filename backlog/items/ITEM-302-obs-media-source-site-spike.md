@@ -6,7 +6,8 @@ type: chore
 priority: P1
 effort: S
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-25
+parked: 2026-12-25
 spec:
 branch:
 pr:
@@ -50,3 +51,11 @@ a pre-decided fallback (dock play press only) if any leg fails.
 - Spec: `../specs/276-obs-media-source/spec.md` (spike steps in its
   `quickstart.md`)
 - Related items: ITEM-342
+
+## Parked
+
+Parked 2026-12-25: the spike needs the owner's OBS computer and cannot run
+from this checkout (spec 276 quickstart). It is non-blocking — spec 276 D010
+records "None blocking Phase 1", and FR-008 is conditional with the dock play
+press (FR-009) as the pre-decided fallback. Run it on-site; record the outcome
+in `research.md` D010 and the spec 276 closing thread.
