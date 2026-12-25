@@ -1,5 +1,5 @@
 ---
-id: ITEM-301
+id: ITEM-342
 status: done
 title: 'Show service media in the OBS media scenes'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-301: Show service media in the OBS media scenes
+# ITEM-342: Show service media in the OBS media scenes
 
 ## Summary
 

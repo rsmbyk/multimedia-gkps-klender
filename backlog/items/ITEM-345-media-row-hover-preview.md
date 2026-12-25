@@ -1,5 +1,5 @@
 ---
-id: ITEM-305
+id: ITEM-345
 status: done
 title: 'Media Library file rows: fix the action buttons, reveal them on hover, click a row to preview'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-305: Media Library file rows: fix the action buttons, reveal them on hover, click a row to preview
+# ITEM-345: Media Library file rows: fix the action buttons, reveal them on hover, click a row to preview
 
 ## Summary
 

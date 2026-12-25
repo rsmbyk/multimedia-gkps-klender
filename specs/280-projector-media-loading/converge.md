@@ -1,6 +1,6 @@
 # Converge: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344
 
 ## Pass 1 — 2026-12-12
 

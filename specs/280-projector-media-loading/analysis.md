@@ -1,6 +1,6 @@
 # Analysis: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344
 **Date**: 2026-12-12 · **Run**: 1
 
 **Metrics**: coverage 100% (FR 5/5 · SC 5/5 · story scenarios 8/8 traced in
@@ -21,7 +21,7 @@
 | `preview/index.html` | `f96ebbfe8e1e619b52119d8e52dea3f96e98f57761234897835522080b664bb2` |
 | `preview/README.md` | `f7002f1c60e9032d506537542bf18dcdfd1a032d67d64a647c95e431c07c04b0` |
 | `contracts/README.md` | `cd6b3f81629950e066eea9ea5301aba3d6e825268a7f93064a56d28d4bfe2a3c` |
-| `backlog/items/ITEM-304-projector-media-loading.md` | `271a37f751af927d7b7a8257f671e53bae06fc3013dae925ad2abc0e826f0628` |
+| `backlog/items/ITEM-344-projector-media-loading.md` | `271a37f751af927d7b7a8257f671e53bae06fc3013dae925ad2abc0e826f0628` |
 
 ## Findings
 

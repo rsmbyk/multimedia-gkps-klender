@@ -1,6 +1,6 @@
 # Tasks: projector media loading indicator
 
-**Spec**: `specs/280-projector-media-loading/spec.md` · **Card**: ITEM-304
+**Spec**: `specs/280-projector-media-loading/spec.md` · **Card**: ITEM-344
 **Plan**: `specs/280-projector-media-loading/plan.md` · **Bump**: patch 1.42.0 → 1.42.1
 
 | ID | Task | Acceptance | Depends on |

@@ -19,8 +19,8 @@ refusal consequence (FR-007).
 
 ## Operations
 
-- **Number retake (2026-12-16, before push)**: this slice was drafted as spec 302 / `ITEM-324`. While it was in flight, spec 302 (stale-page false positives, #763) merged to `origin/develop` claiming spec 302, `ITEM-324` and `VERSION` 1.49.1. Retaken in place before push: spec 302 → **303**, card `ITEM-324` → **`ITEM-325`**, branch `feat/302-hymn-verse-lyric-editing` → `feat/303-hymn-verse-lyric-editing`; every artifact reference updated in the same pass and `analysis.md` hashes refreshed (History, renumber entry). The declared `minor` bump now targets `1.50.0` from the advanced `origin/develop` (`VERSION` 1.49.1).
-- **Board**: `ITEM-325` created at `speccing`, moved to `in-progress` at
+- **Number retake (2026-12-16, before push)**: this slice was drafted as spec 302 / `ITEM-324`. While it was in flight, spec 302 (stale-page false positives, #763) merged to `origin/develop` claiming spec 302, `ITEM-324` and `VERSION` 1.49.1. Retaken in place before push: spec 302 → **303**, card `ITEM-324` → **`ITEM-347`**, branch `feat/302-hymn-verse-lyric-editing` → `feat/303-hymn-verse-lyric-editing`; every artifact reference updated in the same pass and `analysis.md` hashes refreshed (History, renumber entry). The declared `minor` bump now targets `1.50.0` from the advanced `origin/develop` (`VERSION` 1.49.1).
+- **Board**: `ITEM-347` created at `speccing`, moved to `in-progress` at
   Fold with its row; `branch: feat/303-hymn-verse-lyric-editing` recorded
   at creation. Anchor issue: not yet created — per BRD-10 it is owed once
   the card is past `Speccing` and is reported in the closing report as

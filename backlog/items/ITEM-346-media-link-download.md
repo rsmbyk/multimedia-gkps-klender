@@ -1,5 +1,5 @@
 ---
-id: ITEM-307
+id: ITEM-346
 status: done
 title: 'Add a media file to the Media Library from a link'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-307: Add a media file to the Media Library from a link
+# ITEM-346: Add a media file to the Media Library from a link
 
 ## Summary
 

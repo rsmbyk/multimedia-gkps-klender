@@ -1,6 +1,6 @@
 # Research: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344
 Unknowns remaining: **0**.
 
 ## D1 — Placement: centred in the media box

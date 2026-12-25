@@ -1,6 +1,6 @@
 # Research: The Generate chooser marker vs the notification accent
 
-**Date**: 2026-12-12 · **Slice**: `specs/278-chooser-accent-curve` · **Card**: ITEM-302
+**Date**: 2026-12-12 · **Slice**: `specs/278-chooser-accent-curve` · **Card**: ITEM-343
 
 ## Current marker
 

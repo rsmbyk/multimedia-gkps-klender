@@ -1,6 +1,6 @@
 # Fold: projector media loading indicator
 
-**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-304 · **Date**: 2026-12-12
+**Slice**: `specs/280-projector-media-loading` · **Card**: ITEM-344 · **Date**: 2026-12-12
 
 Converged (see `converge.md`, pass 1: zero gaps) before this fold. This is a
 behaviour change, not a refactor — no `no behaviour change` declaration.
@@ -38,8 +38,8 @@ behaviour change, not a refactor — no `no behaviour change` declaration.
 
 - `VERSION` 1.42.0 → **1.42.1** (declared `patch` at Plan, applied at Fold).
 - `CHANGELOG.md` `[Unreleased]` → Added: one line naming the behaviour
-  (spec 280, ITEM-304).
-- Card ITEM-304 and board row: In progress, `bump: patch`, `spec:`/`branch:`
+  (spec 280, ITEM-344).
+- Card ITEM-344 and board row: In progress, `bump: patch`, `spec:`/`branch:`
   recorded; `pr:`/`release_version:` stay empty until they exist.
 
 ## Verification behind this fold

@@ -1,5 +1,5 @@
 ---
-id: ITEM-325
+id: ITEM-347
 status: done
 title: 'Edit hymn-book verse lyrics when signed in to settings'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-325: Edit hymn-book verse lyrics when signed in to settings
+# ITEM-347: Edit hymn-book verse lyrics when signed in to settings
 
 ## Summary
 

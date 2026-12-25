@@ -1,5 +1,5 @@
 ---
-id: ITEM-302
+id: ITEM-343
 status: done
 title: 'The Generate chooser chosen-option accent curves with the row'
 type: fix
@@ -17,7 +17,7 @@ bump: —
 release_version: —
 ---
 
-# ITEM-302: The Generate chooser chosen-option accent curves with the row
+# ITEM-343: The Generate chooser chosen-option accent curves with the row
 
 ## Summary
 

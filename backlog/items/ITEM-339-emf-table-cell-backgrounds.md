@@ -1,5 +1,5 @@
 ---
-id: ITEM-287
+id: ITEM-339
 status: done
 title: 'Slide tables lose their cell backgrounds in the converted PDF'
 type: fix
@@ -17,7 +17,7 @@ bump: patch
 release_version: '1.38.1'
 ---
 
-# ITEM-287: Slide tables lose their cell backgrounds in the converted PDF
+# ITEM-339: Slide tables lose their cell backgrounds in the converted PDF
 
 ## Summary
 

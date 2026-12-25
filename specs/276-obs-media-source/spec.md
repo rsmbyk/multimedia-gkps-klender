@@ -306,7 +306,7 @@ Measured from `obs-dock.css` at preview build:
   event order, unmuted programmatic playback, HTTPS→loopback fetch from
   OBS's browser). If any leg fails, scene-entry restart is dropped and the
   dock's play press is the only start; no other requirement depends on it.
-- Slice and card numbers are 276 / ITEM-301 because a parallel slice claimed
+- Slice and card numbers are 276 / ITEM-342 because a parallel slice claimed
   275 / ITEM-300 in flight (`fix/275-dock-item-click-keeps-hidden`); numbers
   are never reused (SDD-02).
 - The switch guard is dock-only and fires only while *playing*; a cued or

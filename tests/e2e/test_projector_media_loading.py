@@ -1,4 +1,4 @@
-"""The projector media loading ring (spec 280 / ITEM-304).
+"""The projector media loading ring (spec 280 / ITEM-344).
 
 While a media entry loads or renders on the projector the stage shows a centred
 ring instead of blank canvas; it ends on ready, on the missing glyph, and never

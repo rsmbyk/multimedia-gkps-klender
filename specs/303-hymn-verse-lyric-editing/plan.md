@@ -100,7 +100,7 @@ multimedia/api/songs/tests.py           # HymnApiWriteRefusalTests (FR-005/FR-00
 multimedia/web/reading/test_verse_add_gate.py  # HymnOwnerSongPageTests (FR-001)
 tests/e2e/test_hymn_verse_owner_edit.py # visible owner flow (FR-001, US1/US2)
 docs/spec/reading.md                    # R40 modified block at Fold (FR-001..FR-006)
-backlog/items/ITEM-325-*.md             # card; board row moves with delivery
+backlog/items/ITEM-347-*.md             # card; board row moves with delivery
 ```
 
 ### Structure Decision

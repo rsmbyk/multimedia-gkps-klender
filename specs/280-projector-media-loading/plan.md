@@ -2,7 +2,7 @@
 
 **Spec**: `specs/280-projector-media-loading/spec.md`
 **Branch**: `feat/280-projector-media-loading`
-**Card**: ITEM-304
+**Card**: ITEM-344
 **Base**: `32bd7909` (`develop`), 2026-12-12
 **Bump**: patch 1.42.0 → 1.42.1 (declared at Plan; applied at Fold)
 **Preview**: `specs/280-projector-media-loading/preview/index.html` (static; also shown

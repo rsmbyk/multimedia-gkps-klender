@@ -1,5 +1,5 @@
 ---
-id: ITEM-287
+id: ITEM-340
 status: done
 title: 'UI consistency revamp — sequential preview approvals'
 type: feat
@@ -17,7 +17,7 @@ bump: minor
 release_version:
 ---
 
-# ITEM-287: UI consistency revamp — sequential preview approvals
+# ITEM-340: UI consistency revamp — sequential preview approvals
 
 ## Summary
 
