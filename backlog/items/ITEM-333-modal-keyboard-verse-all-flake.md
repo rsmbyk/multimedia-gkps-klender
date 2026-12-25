@@ -1,6 +1,6 @@
 ---
 id: ITEM-333
-status: in-progress
+status: in-review
 title: 'Modal keyboard verse-All test flakes in its module batch'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-12-23
 updated: 2026-12-25
 spec:
 branch: fix/333-verse-all-flake
-pr:
+pr: 995
 issue: 979
 closed_at:
 closed_reason:
