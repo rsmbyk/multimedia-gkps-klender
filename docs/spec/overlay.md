@@ -2,7 +2,7 @@
 
 **capability**: `overlay`
 **last folded**: 2026-12-13
-**slices**: `287-operator-note-entry`, `276-obs-media-source`, `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
+**slices**: `287-operator-note-entry`, `314-obs-media-source`, `211-overlay-turn-hang`, `195-hotfix-batch`, `187-keyboard-parity`, `185-dock-goto`, `183-overlay-text-wrap`, `180-overlay-text-styles`
 
 The OBS browser source: what the stream shows the congregation while a service runs. It is a listen-only page — the
 dock drives it and the projector shows the room the same screens — so everything here is what the page *paints* from a
@@ -179,7 +179,7 @@ it SHALL stay flush at the plate's content edge. (spec 180, 211)
 
 A screen that is the built-in rest, a section break, or a media payload SHALL paint nothing, and `hide` or `release`
 SHALL empty the stage. No object survives a rest. (spec 180) This rule governs the caption overlay; service media
-paints on the separate media source (R9), never here. (spec 276)
+paints on the separate media source (R9), never here. (spec 314)
 
 #### Scenario: the rest after a verse
 - WHEN the entry's trailing blank is on air
@@ -241,7 +241,7 @@ overflows. While the held entry's bytes load the source SHALL paint a loading pl
 bytes SHALL paint an error placeholder; at a rest row it SHALL paint an empty washed-logo placeholder
 over the held entry. While a video is playing, any
 dock navigation that would move the live entry SHALL prompt first; confirming pauses the video in place
-(position remembered) and switches. (spec 276)
+(position remembered) and switches. (spec 314)
 
 #### Scenario: prepared before the transition
 - WHEN the dock points at a media entry while a camera scene is on program

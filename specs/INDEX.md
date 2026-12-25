@@ -66,7 +66,7 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [060](060-song-label-typography/spec.md) | Spec: Distinct song label typography | Accepted |
 | [061](061-entry-modal-highlight/spec.md) | Clear stale service entry highlight after modal dismissal | Accepted |
 | [062](062-system-theme/spec.md) | Spec: System theme as the default appearance mode | Accepted |
-| [063](063-single-theme-button/spec.md) | Spec: Restore the single theme button | Accepted |
+| [063](313-single-theme-button/spec.md) | Spec: Restore the single theme button | Accepted |
 | [063](063-toc-number-centering/spec.md) | Spec: Center entry numbers vertically in the Tata Ibadah contents list | Accepted |
 | [064](064-tatib-date-project-alignment/spec.md) | Spec: Center the Tata Ibadah date and Project button | Accepted |
 | [065](065-entry-modal-origin-highlight/spec.md) | Hold the service entry highlight while its modal is open | Accepted |
@@ -261,13 +261,13 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [273](273-upload-media-without-companion/spec.md) | upload a media entry file without the companion | Accepted |
 | [274](274-discard-use-template-progress/spec.md) | Discard Use template progress from the leave confirmation | Accepted |
 | [275](275-dock-item-click-keeps-hidden/spec.md) | Dock item click keeps hidden words | Accepted |
-| [276](276-obs-media-source/spec.md) | Show service media in the OBS media scenes | Accepted |
+| [276](314-obs-media-source/spec.md) | Show service media in the OBS media scenes | Accepted |
 | [276](276-reading-keyboard-navigation/spec.md) | Keyboard navigation in the reading surface | Draft |
 | [277](277-picker-menu-backdrop/spec.md) | Picker menus inside the entry modal get the modal's backdrop | Accepted |
 | [278](278-chooser-accent-curve/spec.md) | The Generate chooser's chosen-option accent curves with the row | Accepted |
 | [279](279-chooser-preview-read-only/spec.md) | A text option previewed from the Generate chooser is read-only | Accepted |
 | [280](280-edit-fill-in-prefill/spec.md) | Editing a settled fill-in reopens its form filled | Accepted |
-| [280](280-projector-media-loading/spec.md) | Projector media screens show a loading indicator instead of blank | Accepted |
+| [280](315-projector-media-loading/spec.md) | Projector media screens show a loading indicator instead of blank | Accepted |
 | [281](281-entry-modal-preview/spec.md) | Preview the current value in a service entry's new/edit modal | Draft |
 | [282](282-media-row-hover-preview/spec.md) | Media Library file-row actions and click-to-preview | Accepted |
 | [283](283-library-poll-blink/spec.md) | the Media Library list must not redraw on an unchanged poll | Accepted |
@@ -290,7 +290,7 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [300](300-totp-qr-label/spec.md) | Clean single-label TOTP provisioning URI without account suffix | Accepted |
 | [301](301-error-page-centering/spec.md) | Centre the custom error card on the page | Accepted |
 | [302](302-stale-page-false-positives/spec.md) | Prevent false-positive stale-page invalidation | Accepted |
-| [303](303-hymn-verse-lyric-editing/spec.md) | Edit hymn-book verse lyrics for the signed-in owner | Accepted |
+| [303](316-hymn-verse-lyric-editing/spec.md) | Edit hymn-book verse lyrics for the signed-in owner | Accepted |
 | [303](303-search-results-placeholder/spec.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Approved |
 | [304](304-media-row-preview-focus/spec.md) | Media Library row buttons hide again after the preview closes | Accepted |
 | [305](305-dependency-versions/spec.md) | dependency versions on supported releases | Draft |

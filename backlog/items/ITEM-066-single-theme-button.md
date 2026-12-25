@@ -7,8 +7,8 @@ priority: P2
 effort: S
 created: 2026-10-12
 updated: 2026-10-12
-spec: 063
-branch: chore/063-single-theme-button
+spec: 313
+branch: chore/313-single-theme-button
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/317
 archived_at:
 issue: 835
@@ -37,5 +37,5 @@ Replace the three theme buttons in the public reading rail with one button style
 
 ## Links
 
-- Spec: [../../specs/063-single-theme-button/spec.md](../../specs/063-single-theme-button/spec.md)
+- Spec: [../../specs/313-single-theme-button/spec.md](../../specs/313-single-theme-button/spec.md)
 - Related items: [ITEM-065](./ITEM-065-system-theme.md)

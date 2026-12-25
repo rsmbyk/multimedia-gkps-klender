@@ -7,8 +7,8 @@ priority: P1
 effort: M
 created: 2026-12-16
 updated: 2026-12-16
-spec: specs/303-hymn-verse-lyric-editing
-branch: feat/303-hymn-verse-lyric-editing
+spec: specs/316-hymn-verse-lyric-editing
+branch: feat/316-hymn-verse-lyric-editing
 pr: 764
 issue: 765
 closed_at: 2026-12-16
@@ -37,7 +37,7 @@ a hymn lyric.
   directory.
 - API decision (owner, 2026-12-16): refuse API hymn writes for everyone,
   owner included, rather than a lyric-only owner API path.
-- Contracts and seams: specs/303-hymn-verse-lyric-editing/.
+- Contracts and seams: specs/316-hymn-verse-lyric-editing/.
 
 ## Acceptance sketch
 
@@ -52,6 +52,6 @@ a hymn lyric.
 
 ## Links
 
-- Spec: specs/303-hymn-verse-lyric-editing/spec.md
+- Spec: specs/316-hymn-verse-lyric-editing/spec.md
 - Related items: ITEM-320 (spec 298, the settings console and activity log),
   ITEM-193 (spec 189, song-verse editing)

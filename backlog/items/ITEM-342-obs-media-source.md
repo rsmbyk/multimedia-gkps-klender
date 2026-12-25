@@ -7,8 +7,8 @@ priority: P1
 effort: L
 created: 2026-12-11
 updated: 2026-12-12
-spec: ../specs/276-obs-media-source/spec.md
-branch: feat/276-obs-media-source
+spec: ../specs/314-obs-media-source/spec.md
+branch: feat/314-obs-media-source
 pr: #717
 issue: #716
 closed_at: 2026-12-12
@@ -36,7 +36,7 @@ any navigation away from a playing video. The room projector is unchanged.
 ## Notes
 
 - Design settled with the owner in conversation, 2026-12-11; the full
-  description is the spec draft `specs/276-obs-media-source/spec.md`
+  description is the spec draft `specs/314-obs-media-source/spec.md`
   (drafted in the plan folder during the design session; placement pending
   the move to the implementation agent).
 - Families in scope: image, PDF, PPT/PPTX (slides), video. Audio-only
@@ -73,6 +73,6 @@ any navigation away from a playing video. The room projector is unchanged.
 
 ## Links
 
-- Spec: `specs/276-obs-media-source/spec.md` (draft; see plan folder until placed)
+- Spec: `specs/314-obs-media-source/spec.md` (draft; see plan folder until placed)
 - Related items: ITEM-272, ITEM-273, ITEM-274, ITEM-275 (live freshness /
   version-aware transitions this slice rides on)
