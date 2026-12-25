@@ -10,7 +10,7 @@ updated: 2026-12-25
 spec: 303-search-results-placeholder
 branch: feat/303-search-results-placeholder
 pr:
-issue:
+issue: 1006
 closed_at: 2026-12-25
 closed_reason: Implemented on develop via 81a7f6a8 (spec 303), landed as a direct commit with no PR
 bump:
