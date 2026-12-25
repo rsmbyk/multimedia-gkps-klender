@@ -1,18 +1,18 @@
 ---
 id: ITEM-217
-status: backlog
+status: superseded
 title: 'Eight unit-lane tests are red on develop'
 type: fix
 priority: P1
 effort: M
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 925
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

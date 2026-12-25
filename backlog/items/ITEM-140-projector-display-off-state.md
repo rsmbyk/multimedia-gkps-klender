@@ -1,18 +1,18 @@
 ---
 id: ITEM-140
-status: backlog
+status: superseded
 title: 'The projector keeps data-showing=true when display-off is asked for'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 900
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---
