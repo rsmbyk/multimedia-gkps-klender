@@ -1,6 +1,6 @@
 ---
 id: ITEM-144
-status: in-progress
+status: in-review
 title: 'Five date-picker E2E tests fail when the nearest Sunday falls in the next month'
 type: fix
 priority: P1
@@ -9,7 +9,7 @@ created: 2026-10-26
 updated: 2026-12-25
 spec:
 branch: fix/144-date-picker-month-boundary
-pr:
+pr: 997
 issue: 902
 closed_at:
 closed_reason:
