@@ -1709,6 +1709,20 @@
     var box = scope.querySelector('#entry-verses');
     if (!hidden || !search || !menu || !list || !box) return;
     var options = [], active = -1, drag = null, suppressClick = false;
+    /* After Escape closes the list, a refocus must not reopen it: the test's
+       (and a keyboard user's) Escape-then-focus otherwise reopens the menu and
+       covers the verse panel's All/Clear row. Cleared on the next real
+       interaction (click, type, Arrow/Enter) so normal opening still works. */
+    var suppressOpenOnFocus = false;
+
+    /* Clicking anywhere outside the list (e.g. the verse panel's All button)
+       is a fresh interaction: it must not inherit the Escape suppression, or
+       the next focus on the song search would fail to reopen the list and
+       break the Tab order into All/Clear. */
+    document.addEventListener('click', function (event) {
+      if (event.target === search || menu.contains(event.target)) return;
+      suppressOpenOnFocus = false;
+    }, true);
 
     function markActive() {
       options.forEach(function (option, index) {
@@ -1866,6 +1880,7 @@
       }, 0);
       sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
+      if (suppressOpenOnFocus) return;      /* reopened by focus after Escape — stay closed */
       if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
         find(mqNarrowPicker.matches ? '' : search.value.trim());
       } else showMenu();
@@ -1873,6 +1888,7 @@
     /* As with the book field, the form can open with the search already focused,
        and then the first click raises no focus event. Click opens the list too. */
     search.addEventListener('click', function () {
+      suppressOpenOnFocus = false;          /* a real click reopens the list */
       sheetFocusOnOpen = menu.hidden;
       if (sheetSearch) sheetSearch.value = '';
       if (!list.innerHTML.trim() || mqNarrowPicker.matches) {
@@ -1880,6 +1896,7 @@
       } else showMenu();
     });
     search.addEventListener('input', function () {
+      suppressOpenOnFocus = false;
       if (sheetSearch) sheetSearch.value = search.value;
       window.clearTimeout(search.dataset.timer);
       search.dataset.timer = window.setTimeout(function () { find(search.value.trim()); }, 140);
@@ -1933,7 +1950,11 @@
           if (tabbed) choose(tabbed);
         });
       } else if (event.key === 'Escape' && !menu.hidden) {
+        /* Escape closes the list and sets suppressOpenOnFocus so a later focus
+           does not reopen it (the verse All/Clear row stays clickable). */
+        event.preventDefault();
         event.stopPropagation();
+        suppressOpenOnFocus = true;
         hideMenu();
       }
     });
