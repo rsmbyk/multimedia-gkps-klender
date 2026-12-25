@@ -4315,6 +4315,78 @@ class LegacyTatibItemEditorTests(TestCase):
         self.assertEqual((self.first.order_number, self.last.order_number, entry.order_number),
                          (1, 2, 3))
 
+    def test_old_item_create_restores_the_original_order(self):
+        # A delete compacts the order; the undo recreate puts the row back at its number.
+        response = self.client.post(reverse('web-old-item-delete', args=[self.break_item.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.last.refresh_from_db()
+        self.assertEqual(self.last.order_number, 2)
+        entry = tatib.ServiceEntry.objects.create(
+            tatib=self.service, kind=tatib.ServiceEntryKind.TEXT,
+            title='Later', text='Entry', order_number=3)
+        self.service.refresh_from_db()
+        response = self.client.post(
+            reverse('web-old-item-save-new') + f'?tatib={self.service.pk}',
+            {'kind': 'end_of_section', 'text': 'Catatan operator', 'order_number': '2',
+             'expected_parent_version': str(self.service.version)})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data.get('kind'), 'old-item')
+        created = tatib.TataIbadahItem.objects.get(pk=data['id'])
+        self.assertEqual((created.item_type, created.text, created.order_number),
+                         (tatib.TataIbadahItemType.END_OF_SECTION, 'Catatan operator', 2))
+        self.assertEqual(created.tatib_id, self.service.pk)
+        self.last.refresh_from_db()
+        entry.refresh_from_db()
+        self.assertEqual((self.last.order_number, entry.order_number), (3, 4))
+        self.assertEqual(self.service.service_entries.count(), 1)
+
+    def test_old_item_create_keeps_kind(self):
+        self.service.refresh_from_db()
+        response = self.client.post(
+            reverse('web-old-item-save-new') + f'?tatib={self.service.pk}',
+            {'kind': 'text', 'title': 'Nyanyian', 'text': 'KJ 152', 'order_number': '4',
+             'expected_parent_version': str(self.service.version)})
+        self.assertEqual(response.status_code, 200)
+        created = tatib.TataIbadahItem.objects.get(pk=response.json()['id'])
+        self.assertEqual((created.item_type, created.title, created.text, created.order_number),
+                         (tatib.TataIbadahItemType.TEXT, 'Nyanyian', 'KJ 152', 4))
+        self.assertEqual(created.version, 1)
+
+    def test_old_item_create_guards(self):
+        url = reverse('web-old-item-save-new') + f'?tatib={self.service.pk}'
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.service.refresh_from_db()
+        conflict = self.client.post(url, {
+            'kind': 'text', 'title': 'X', 'text': 'Y', 'order_number': '4',
+            'expected_parent_version': str(self.service.version + 1),
+        })
+        self.assertEqual(conflict.status_code, 409)
+        self.assertFalse(tatib.TataIbadahItem.objects.filter(text='Y').exists())
+
+    @override_settings(SIDEBAR_EDITORS_REQUIRE_LOGIN=True)
+    def test_old_item_create_respects_the_editor_login_mitigation(self):
+        self.service.refresh_from_db()
+        response = self.client.post(
+            reverse('web-old-item-save-new') + f'?tatib={self.service.pk}',
+            {'kind': 'end_of_section', 'text': 'Nope', 'order_number': '4',
+             'expected_parent_version': str(self.service.version)})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(tatib.TataIbadahItem.objects.count(), 3)
+
+    def test_old_item_create_logs_a_create_activity_entry(self):
+        from multimedia.app_settings.models import ActivityAction, ActivityLog
+        self.service.refresh_from_db()
+        response = self.client.post(
+            reverse('web-old-item-save-new') + f'?tatib={self.service.pk}',
+            {'kind': 'end_of_section', 'text': 'Presbiter', 'order_number': '4',
+             'expected_parent_version': str(self.service.version)})
+        self.assertEqual(response.status_code, 200)
+        created = tatib.TataIbadahItem.objects.get(pk=response.json()['id'])
+        row = ActivityLog.objects.filter(action=ActivityAction.CREATE).latest('pk')
+        self.assertEqual((row.object_id, row.object_type),
+                         (created.pk, 'service_entry'))
+
     def test_old_row_writes_are_post_only(self):
         self.assertEqual(self.client.get(reverse('web-old-item-save', args=[self.first.pk])).status_code,
                          405)

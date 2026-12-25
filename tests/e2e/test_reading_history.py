@@ -374,7 +374,7 @@ class ReadingHistoryE2ETests(StaticLiveServerTestCase):
             "document.body.innerText.includes('Slides')", timeout=10000)
         page.click('#histRedo')
         page.wait_for_function(
-            "!document.querySelector('.tatib__media-icon') &&"
+            "!document.querySelector('.entry__media-icon') &&"
             " document.querySelectorAll('#readBody .tatib__tx').length === 3", timeout=10000)
         page.close()
         self._close_browser()
@@ -441,6 +441,64 @@ class ReadingHistoryE2ETests(StaticLiveServerTestCase):
         self._wait_texts(page, ['Baris lama'])
         page.click('#histRedo')
         self._wait_texts(page, ['Baris baru'])
+        page.close()
+
+    def test_legacy_row_delete_undo_and_redo(self):
+        second = tatib.TataIbadahItem.objects.create(
+            tatib=self.legacy, order_number=2,
+            item_type=tatib.TataIbadahItemType.TEXT, title='Penutup', text='Doa penutup')
+        page = self._page(reverse('web-tatib-service', args=[self.legacy.pk]))
+        self._wait_texts(page, ['Baris lama', 'Doa penutup'])
+        page.locator('.tatib__item').first.hover()
+        page.locator(f'[data-old-item-delete="{self.legacy_row.pk}"]').click()
+        page.wait_for_selector('[data-confirm-delete]')
+        page.click('[data-confirm-delete]')
+        page.wait_for_function("!document.querySelector('dialog[open]')", timeout=10000)
+        self._wait_texts(page, ['Doa penutup'])
+        self._assert_cluster(page, visible=True, undo=True, undo_label='Undo delete row')
+        page.click('#histUndo')
+        self._wait_texts(page, ['Baris lama', 'Doa penutup'])
+        created = tatib.TataIbadahItem.objects.filter(
+            tatib=self.legacy, text='Baris lama').first()
+        self.assertIsNotNone(created)
+        self.assertNotEqual(created.pk, self.legacy_row.pk)
+        self.assertEqual(created.order_number, 1)
+        second.refresh_from_db()
+        self.assertEqual(second.order_number, 2)
+        self.assertFalse(tatib.ServiceEntry.objects.filter(tatib=self.legacy).exists())
+        page.click('#histRedo')
+        self._wait_texts(page, ['Doa penutup'])
+        self.assertFalse(tatib.TataIbadahItem.objects.filter(pk=created.pk).exists())
+        page.close()
+
+    def test_template_legacy_row_delete_undo_and_redo(self):
+        row = tatib.TataIbadahItem.objects.create(
+            tatib=self.template, order_number=5,
+            item_type=tatib.TataIbadahItemType.END_OF_SECTION, text='Catatan template')
+        page = self._page(
+            reverse('web-tatib-service', args=[self.template.pk]) + '?mode=template')
+        page.locator(f'[data-old-item-delete="{row.pk}"]').scroll_into_view_if_needed()
+        page.locator(f'[data-old-item-delete="{row.pk}"]').hover()
+        page.locator(f'[data-old-item-delete="{row.pk}"]').click()
+        page.wait_for_selector('[data-confirm-delete]')
+        page.click('[data-confirm-delete]')
+        page.wait_for_function("!document.querySelector('dialog[open]')", timeout=10000)
+        page.wait_for_function(
+            "!document.querySelector('[data-old-item-pk=\"" + str(row.pk) + "\"]')",
+            timeout=10000)
+        self._assert_cluster(page, visible=True, undo=True, undo_label='Undo delete row')
+        page.click('#histUndo')
+        page.wait_for_function(
+            "() => document.body.textContent.includes('Catatan template')", timeout=10000)
+        created = tatib.TataIbadahItem.objects.filter(
+            tatib=self.template, text='Catatan template').first()
+        self.assertIsNotNone(created)
+        self.assertNotEqual(created.pk, row.pk)
+        self.assertEqual(created.item_type, tatib.TataIbadahItemType.END_OF_SECTION)
+        page.click('#histRedo')
+        page.wait_for_function(
+            "!document.body.textContent.includes('Catatan template')", timeout=10000)
+        self.assertFalse(tatib.TataIbadahItem.objects.filter(pk=created.pk).exists())
         page.close()
 
     def test_sidebar_rename_of_open_service_undo_and_redo(self):

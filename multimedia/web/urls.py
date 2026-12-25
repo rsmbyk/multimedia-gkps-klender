@@ -73,6 +73,7 @@ urlpatterns = [
          name='web-entry-chapter-verses'),
 
     # Legacy TataIbadahItem editing (spec 007, slice 1). Keep the old rows and API intact.
+    path('editor/item/new/save/', reading_views.old_item_create, name='web-old-item-save-new'),
     path('editor/item/<int:pk>/edit/', reading_views.old_item_form, name='web-old-item-edit'),
     path('editor/item/<int:pk>/save/', reading_views.old_item_save, name='web-old-item-save'),
     path('editor/item/<int:pk>/delete/', reading_views.old_item_delete, name='web-old-item-delete'),

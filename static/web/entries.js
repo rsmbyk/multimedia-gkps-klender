@@ -2338,8 +2338,8 @@
 
   /* Spec 310: before a delete lands, snapshot the entry's edit form and its
      stage seam so history.js can recreate it on undo. Best-effort: any
-     failure just leaves the delete unrecorded. Legacy rows have no create
-     endpoint, so their deletes stay unrecorded (edits still record). */
+     failure just leaves the delete unrecorded. Legacy rows recreate through
+     the old-item create endpoint (spec 311). */
   function historyPairsFromParsedForm(doc) {
     var form = doc.querySelector('form');
     if (!form) return [];
@@ -2361,7 +2361,8 @@
   }
   function historySeamFor(id) {
     var readBody = document.getElementById('readBody');
-    var el = document.querySelector('[data-entry-pk="' + id + '"]');
+    var el = document.querySelector(
+      '[data-entry-pk="' + id + '"], [data-old-item-pk="' + id + '"]');
     if (!readBody || !el) return 'start';
     var node = el;
     while (node && node.parentNode !== readBody) node = node.parentNode;
@@ -2375,9 +2376,28 @@
     return 'start';
   }
   function captureDeleteForHistory(id, oldItem) {
-    if (oldItem) return Promise.resolve(null);
     var read = document.getElementById('read');
     var tatibId = read ? read.dataset.pageId : '';
+    if (oldItem) {
+      var legacyCreateUrl = (modal.dataset.oldItemSaveNewUrl || '/editor/item/new/save/')
+        + (tatibId ? '?tatib=' + encodeURIComponent(tatibId) : '');
+      var legacyFormUrl = oldItemEditUrl(id);
+      return fetch(legacyFormUrl, {
+        credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }
+      }).then(function (response) {
+        if (!response.ok) throw new Error('history capture failed');
+        return response.text();
+      }).then(function (html) {
+        return {
+          op: 'delete', label: 'delete row', targetKind: 'old-item', targetId: id,
+          saveUrl: legacyCreateUrl, getUrl: legacyFormUrl,
+          deleteUrl: (modal.dataset.oldItemDeleteUrl || '/editor/item/0/delete/')
+            .replace('/0/', '/' + id + '/'),
+          before: historyPairsFromParsedForm(new DOMParser().parseFromString(html, 'text/html')),
+          seam: historySeamFor(id),
+        };
+      }).catch(function () { return null; });
+    }
     var createUrl = (modal.dataset.entrySaveNewUrl || '/editor/entry/new/save/')
       + (tatibId ? '?tatib=' + encodeURIComponent(tatibId) : '');
     var editFormUrl = editUrl(id);

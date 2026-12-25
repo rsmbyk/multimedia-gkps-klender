@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Undo a deleted legacy Tata Ibadah row.** A service page's old rows can now be undone after a delete: Undo recreates the row as a TataIbadahItem with its kind, text and original order number, shifting the rows after it back up, and Redo deletes it again (dated or template services). (spec 311, ITEM-336)
+
 ## [1.52.0] - 2026-12-24
 
 ### Added

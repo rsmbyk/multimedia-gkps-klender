@@ -1,19 +1,19 @@
 ---
 id: ITEM-336
-status: backlog
+status: done
 title: 'Undo a deleted legacy Tata Ibadah row'
 type: feat
 priority: P2
 effort: S
 created: 2026-12-24
-updated: 2026-12-24
-spec:
-branch:
-pr:
+updated: 2026-12-25
+spec: 312-undo-legacy-row-delete
+branch: feat/312-undo-legacy-row-delete
+pr: 1001
 issue: 984
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-25
+closed_reason: merged into develop (PR #1001)
+bump: minor
 release_version:
 ---
 

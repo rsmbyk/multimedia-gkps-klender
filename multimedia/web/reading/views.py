@@ -522,6 +522,54 @@ def old_item_delete(request, pk):
     return JsonResponse({'ok': True})
 
 
+def old_item_create(request):
+    if not editors.editors_allowed(request):
+        return HttpResponseForbidden('Editing is restricted.')
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+    service = get_object_or_404(tatib_models.TataIbadah, pk=request.GET.get('tatib'))
+    kind = request.POST.get('kind', '')
+    item_type = {
+        'text': tatib_models.TataIbadahItemType.TEXT,
+        'end_of_section': tatib_models.TataIbadahItemType.END_OF_SECTION,
+    }.get(kind)
+    if item_type is None:
+        raise Http404('Unknown kind.')
+    item = tatib_models.TataIbadahItem(tatib=service, item_type=item_type)
+    form = legacy_items.LegacyItemForm(data=request.POST, instance=item)
+    if not form.is_valid():
+        return JsonResponse({'error': 'Invalid row.'}, status=400)
+    try:
+        with transaction.atomic():
+            parent = version_guard.locked(
+                tatib_models.TataIbadah, service.pk,
+                version_guard.expected(request, 'expected_parent_version'))
+            try:
+                order_number = int(request.POST.get('order_number') or 0)
+            except (TypeError, ValueError):
+                order_number = 0
+            if order_number > 0:
+                for model in (tatib_models.TataIbadahItem, tatib_models.ServiceEntry):
+                    model.objects.filter(tatib=service, order_number__gte=order_number).update(
+                        order_number=F('order_number') + 1)
+            else:
+                order_number = entry_forms.next_order_number(service)
+            item.order_number = order_number
+            item.version = 1
+            saved = form.save()
+            version_guard.bump_service(parent)
+            activity_log.log_activity(
+                request,
+                object_type=ActivityObjectType.SERVICE_ENTRY,
+                action=ActivityAction.CREATE,
+                object_id=saved.pk,
+                object_label=activity_log.label_legacy_item(saved),
+            )
+    except version_guard.VersionConflict as exc:
+        return version_guard.conflict_response(exc)
+    return JsonResponse({'ok': True, 'id': saved.pk, 'kind': 'old-item'})
+
+
 def _entry_book_options(form, kind):
     books = entry_forms.scripture_books(
         form['book_translation'].value() if kind == 'scripture' else None)
