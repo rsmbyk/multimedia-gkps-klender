@@ -1,18 +1,18 @@
 ---
 id: ITEM-137
-status: backlog
+status: superseded
 title: 'The songbook empty-view E2E still expects the old filter copy'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 898
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

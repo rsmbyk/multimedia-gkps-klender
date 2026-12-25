@@ -1,18 +1,18 @@
 ---
 id: ITEM-175
-status: backlog
+status: superseded
 title: The section-break divider measures 8px where its test expects 0px
 type: fix
 priority: P2
 effort: S
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 909
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

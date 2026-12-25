@@ -1,18 +1,18 @@
 ---
 id: ITEM-153
-status: backlog
+status: superseded
 title: 'The touch-controls E2E cannot reach the preview control'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 906
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

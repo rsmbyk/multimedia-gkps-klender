@@ -1,18 +1,18 @@
 ---
 id: ITEM-262
-status: backlog
+status: superseded
 title: 'Hymn song-order E2E expects a different row order'
 type: fix
 priority: P2
 effort: S
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 945
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

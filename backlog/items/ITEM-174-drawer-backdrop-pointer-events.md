@@ -1,18 +1,18 @@
 ---
 id: ITEM-174
-status: backlog
+status: superseded
 title: The drawer backdrop stays over the page and swallows every pointer in the browser suite
 type: fix
 priority: P1
 effort: M
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 908
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---
