@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-25
-**slices**: `311-undo-legacy-row-delete`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `303-hymn-verse-lyric-editing`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -3032,35 +3032,60 @@ service row, or a service entry on the stage and in the contents list — the ch
 place under the same-page save refresh of R61. Rows and entries unchanged by the save SHALL keep
 their live DOM nodes; a changed row SHALL reconcile in place wherever the reconciler's identity
 key (`data-i`, `data-name`, `data-entry-pk`) matches. A row or entry that appears SHALL enter at
-its correct sorted or grouped position with the 180ms enter motion. An edited row SHALL carry the
-`row-flash` cue (2.6s) in a sidebar and an edited stage entry the `tatib__flash` cue (1.3s). A
-sidebar row that leaves SHALL fade out over 150ms with its controls dead, then be removed, its
-group retiring as R64 requires and focus settling on a neighbour as before that rule; a deleted
-stage entry leaves at the reconcile and its following entries renumber in place. Neighbours that
-move because a row entered, left or reordered SHALL slide with a 200ms transform-only FLIP rather
-than jump, and filter, sort choice, scroll offset and panel state SHALL survive as R57 and R73
+its correct sorted or grouped position with the 180ms enter motion, then flash with its surface
+cue. An edited row SHALL carry the `row-flash` cue (2.6s) in a sidebar and an edited stage entry
+the `tatib__flash` cue (1.3s); only a row whose own displayed content changed, or a row that
+appeared, SHALL receive a flash cue. Client-only presentation state (focus and Tab stops,
+keyboard-navigation markers, quiet-focus restoration, selection, earlier cue classes and inline
+motion styles, filter-hidden state) and order or position bookkeeping (a song row's order index,
+a contents row's position number after an add, delete or reorder) SHALL NOT count as a row
+change, so renumbered, reordered and previously cued unchanged rows stay unflashed. A sidebar
+row that leaves SHALL fade out over 150ms with its controls dead, then be removed, its group
+retiring as R64 requires and focus settling on a neighbour as before that rule; a deleted stage
+entry leaves at the reconcile and its following entries renumber in place. Neighbours that move
+because a row entered, left or reordered SHALL slide with a 200ms transform-only FLIP rather than
+jump, and filter, sort choice, scroll offset and panel state SHALL survive as R57 and R73
 require. Under `prefers-reduced-motion: reduce` no row SHALL travel or fade out over time —
-changes apply instantly, and only the flash colour may remain. Navigation to a genuinely new
-destination keeps R61/R62 pending state. (spec 293)
+changes apply instantly, an appearing row skips the enter motion, and only the flash colour may
+remain on rows whose content changed or that appeared. Navigation to a genuinely new destination
+keeps R61/R62 pending state. (spec 293; modified 2026-12-24 by `311-in-place-changed-row-flash`)
 
 #### Scenario: a song is edited
 - WHEN a song is edited and saved
 - THEN its row shows the saved values in place with the flash cue, no placeholder, bar or
-  `aria-busy` appears, and a neighbouring row is the same DOM node as before
+  `aria-busy` appears, a neighbouring row is the same DOM node as before, and only that row
+  receives the flash cue even when the edit reorders the list or shifts a row index
+
+#### Scenario: an entry is edited
+- WHEN an entry of an open Tata Ibadah is edited and saved
+- THEN only that stage entry receives `tatib__flash`, unchanged stage entries carry no flash cue,
+  and a contents row flashes only when its own label changed
 
 #### Scenario: an entry is added
 - WHEN an entry is added to an open Tata Ibadah and saved
-- THEN the new entry enters on the stage and in the contents list at its server position, and
-  unchanged entries keep their DOM nodes and scroll
+- THEN the new entry enters on the stage and in the contents list at its server position, then
+  each flashes with its surface cue, unchanged entries and contents rows keep their DOM nodes
+  and carry no flash cue, and contents rows that only renumber stay unflashed
+
+#### Scenario: an entry is deleted
+- WHEN an entry of an open Tata Ibadah is deleted and saved
+- THEN it leaves at the reconcile, the remaining entries and contents rows keep their nodes, and
+  unchanged or renumbered rows carry no flash cue
 
 #### Scenario: a sidebar row is deleted
 - WHEN a songbook or service row is deleted off-stage and the delete confirms
 - THEN only that row fades and leaves, its neighbours keep their nodes and slide into its place,
   and focus lands on a neighbour
 
+#### Scenario: a row with client-only state is re-rendered
+- WHEN an unchanged row carries focus or keyboard state, an earlier cue class or inline motion
+  style, or a shifted order index
+- THEN it stays unflashed and keeps its DOM node
+
 #### Scenario: reduced motion
 - WHEN a row is added, edited or deleted under `prefers-reduced-motion: reduce`
-- THEN the change applies instantly with no enter, exit or slide travel
+- THEN the change applies instantly with no enter, exit or slide travel, and a row whose content
+  changed or that appeared keeps only the flash colour
 
 ### R86 — One placeholder per destination, however it is requested
 

@@ -7,8 +7,8 @@ priority: P2
 effort: S
 created: 2026-12-24
 updated: 2026-12-25
-spec: 311-undo-legacy-row-delete
-branch: feat/311-undo-legacy-row-delete
+spec: 312-undo-legacy-row-delete
+branch: feat/312-undo-legacy-row-delete
 pr: 1001
 issue: 984
 closed_at: 2026-12-25

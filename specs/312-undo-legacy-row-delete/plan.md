@@ -1,10 +1,10 @@
 # Implementation Plan: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
-**Branch**: `feat/311-undo-legacy-row-delete`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
+**Branch**: `feat/312-undo-legacy-row-delete`
 **Bump**: `minor` — a new user-visible capability (VER-10); declared here per
 VER-03, applied at delivery per VER-04. Card ITEM-336 `bump:` set to match.
-**Preview**: `specs/311-undo-legacy-row-delete/preview/` (static, gate-1 approved)
+**Preview**: `specs/312-undo-legacy-row-delete/preview/` (static, gate-1 approved)
 
 ## Technical Context
 
@@ -75,7 +75,7 @@ wiring, D010 tests). **Unknowns remaining: 0.**
 ### Documentation
 
 ```
-specs/311-undo-legacy-row-delete/
+specs/312-undo-legacy-row-delete/
   spec.md  plan.md  research.md  data-model.md  quickstart.md  tasks.md
   contracts/  checklists/  preview/
 ```

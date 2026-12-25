@@ -1,8 +1,8 @@
 # Analysis: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
-**Plan**: `specs/311-undo-legacy-row-delete/plan.md`
-**Tasks**: `specs/311-undo-legacy-row-delete/tasks.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
+**Plan**: `specs/312-undo-legacy-row-delete/plan.md`
+**Tasks**: `specs/312-undo-legacy-row-delete/tasks.md`
 
 Metrics — artifacts read (sha256, first 16): spec `16b1982873ec34eb` · plan
 `0fb0cab942bd5992` · research `ba80a52e0e3c6eec` · data-model

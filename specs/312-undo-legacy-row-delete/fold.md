@@ -1,6 +1,6 @@
 # Fold: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md` · **Folded**: 2026-12-25
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md` · **Folded**: 2026-12-25
 
 ## Capabilities touched
 
@@ -15,7 +15,7 @@
   `TataIbadahItem` with its kind, title/text and original `order_number` — the
   rows at or after that number shift back up — never a `ServiceEntry`; Redo
   deletes it); a new scenario "delete a legacy row, undo, redo" added.
-- Header: `last folded` moved 2026-12-24 → 2026-12-25; `311-undo-legacy-row-delete`
+- Header: `last folded` moved 2026-12-24 → 2026-12-25; `312-undo-legacy-row-delete`
   prepended to the slices list.
 
 ## Counts

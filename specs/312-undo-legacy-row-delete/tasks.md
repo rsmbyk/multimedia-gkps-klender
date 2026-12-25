@@ -1,6 +1,6 @@
 # Tasks: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md` · **Plan**: `plan.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md` · **Plan**: `plan.md`
 (implementation order is sequential in one thread; `[P]` = order-independent)
 
 ## Setup

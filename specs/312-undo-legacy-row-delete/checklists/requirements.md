@@ -1,6 +1,6 @@
 # Reading Checklist: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md` · **Created**: 2026-12-25 · **Depth**: Standard · **Ticked by the owner at gate 2, 2026-12-25 (bump minor; analysis findings A1–A2 accepted)**
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md` · **Created**: 2026-12-25 · **Depth**: Standard · **Ticked by the owner at gate 2, 2026-12-25 (bump minor; analysis findings A1–A2 accepted)**
 
 - [X] CHK001 Is the legacy-row delete the only edit this slice adds to the history, stated once? [Completeness, Spec §Requirements]
 - [X] CHK002 Does every acceptance scenario name the observable before/after state on stage and server? [Clarity, Spec §User Scenarios]

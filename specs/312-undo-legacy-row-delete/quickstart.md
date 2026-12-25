@@ -1,6 +1,6 @@
 # Quickstart: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@
 ## Setup
 
 ```sh
-cd ~/.hermes/worktrees/multimedia-gkps-klender/311-undo-legacy-row-delete
+cd ~/.hermes/worktrees/multimedia-gkps-klender/312-undo-legacy-row-delete
 ```
 
 ## Run

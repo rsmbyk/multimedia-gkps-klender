@@ -1,6 +1,6 @@
 # Converge: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
 
 ## Phase 1: Convergence — 2026-12-25
 

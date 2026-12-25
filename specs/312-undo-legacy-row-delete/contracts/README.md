@@ -1,6 +1,6 @@
 # Contracts: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
 
 ## New endpoint — legacy-row create write
 

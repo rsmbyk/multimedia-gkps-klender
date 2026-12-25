@@ -1,6 +1,6 @@
 # Research: Undo a deleted legacy Tata Ibadah row
 
-**Spec**: `specs/311-undo-legacy-row-delete/spec.md`
+**Spec**: `specs/312-undo-legacy-row-delete/spec.md`
 **Unknowns remaining**: 0
 
 ## D001 — The legacy-row create write

@@ -1,7 +1,7 @@
 # Feature Specification: Undo a deleted legacy Tata Ibadah row
 
-**Slice**: `specs/311-undo-legacy-row-delete`
-**Branch**: `feat/311-undo-legacy-row-delete`
+**Slice**: `specs/312-undo-legacy-row-delete`
+**Branch**: `feat/312-undo-legacy-row-delete`
 **Created**: 2026-12-25
 **Status**: Draft
 **Input**: ITEM-336 — "Deleting a legacy TataIbadahItem row (old rows on a service) is the one successful stage save undo cannot take back, because the web layer exposes old-item edit/save/delete only — there is no create endpoint to replay a recreation against, and recreating the row as a ServiceEntry would silently change its model."
