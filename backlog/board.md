@@ -11,7 +11,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-302](./items/ITEM-302-obs-media-source-site-spike.md) | Verify the OBS media source scene-entry restart on the projector computer | Spec 276 FR-008's scene-entry restart is built and browser-covered; its OBS event/autoplay/loopback legs can only be verified on the streaming computer (pre-decided fallback if any leg fails) | chore | P1 | S | — | 2026-12-12 |
 
-| [ITEM-303](./items/ITEM-303-chooser-preview-read-only.md) | A text option previewed from the Generate chooser is read-only | A chooser text option preview shows the words and saved split with every gap disabled and the mode control replaced by a read-only label; an ordinary multi-line entry preview stays editable and an ordinary single-screen entry preview is read-only. | fix | P2 | S | [279](../specs/279-chooser-preview-read-only/spec.md) | 2026-12-12 |
 
 ## Speccing
 
@@ -23,7 +22,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | Shift and centre search bar + results beside a right-side Bible/Songs/Services filter panel, and match `#pvPh-results` loading placeholder to it | feat | P1 | M | [303](../specs/303-search-results-placeholder/spec.md) | 2026-12-16 |
-| [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | Both polls had a blind window: the dock could write the display back mid-step and the overlay froze on a full page fetch, so the words stuck while the position moved | fix | P0 | S | — | 2026-11-29 |
 
 ## Ready
 
@@ -34,7 +32,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-329](./items/ITEM-329-dependency-versions.md) | Move the app to supported dependency versions | Django 4.0.1 and six other 2021–23 pins carry 110 distinct advisories; move them to fixed versions, add grouped weekly Dependabot updates | chore | P0 | L | [305](../specs/305-dependency-versions/spec.md) | [#969](https://github.com/rsmbyk/multimedia-gkps-klender/pull/969) | 2026-12-16 |
 
 ## Done
 
@@ -361,6 +358,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 ## Archive
 
 | ID | Title | Type | Reason | Closed |
+| [ITEM-282](./items/ITEM-282-polls-paused.md) | Pause the 10 s polls on the dock and the overlay | fix | Retracted 1.37.20 — no freeze reproduced; both polls live again | 2026-12-25 |
 | --- | --- | --- | --- | --- |
 | [ITEM-002](./items/ITEM-002-projection-controls.md) | Projection source as display + controls | feat | Obsolete — target page retired by spec 194 (→ /obs/blank) and the dock already carries the transport controls | 2026-12-25 |
 | [ITEM-279](./items/ITEM-279-release-migrations-never-ran.md) | A release deploys code whose migrations never ran | fix | Superseded by the Railway deploy — auto-deploy + pre-deploy migrate; the Cloud Run triggers are gone | 2026-12-25 |
