@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **Undo a deleted legacy Tata Ibadah row.** A service page's old rows can now be undone after a delete: Undo recreates the row as a TataIbadahItem with its kind, text and original order number, shifting the rows after it back up, and Redo deletes it again (dated or template services). (spec 311, ITEM-336)
+## [1.53.0] - 2026-12-27
+
+### Added
+
+- **Undo a deleted legacy Tata Ibadah row.** A service page's old rows can now be undone after a delete: Undo recreates the row as a TataIbadahItem with its kind, text and original order number, shifting the rows after it back up, and Redo deletes it again (dated or template services). (spec 312, ITEM-336)
+
+### Fixed
+
+- **Only changed rows flash after an in-place update.** A same-page save on the reading stage now flashes only the row or entry whose own displayed content changed — or one that appeared — instead of every sidebar row and stage entry; client-only state and order or number shifts no longer count as a change, so neighbours that only renumbered stay calm and keep their DOM nodes. (spec 311, ITEM-338)
+- **The song picker's list stays closed after Escape.** Escape that closes the song picker's list no longer lets the list reopen when the field regains focus; the list opens again on the next deliberate interaction. See ITEM-333.
 
 ## [1.52.0] - 2026-12-24
 

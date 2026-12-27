@@ -14,7 +14,7 @@ issue: 994
 closed_at: 2026-12-25
 closed_reason: merged into develop (PR #1000)
 bump: patch
-release_version: —
+release_version: 1.53.0
 ---
 
 # ITEM-338: Only changed rows flash after an in-place update

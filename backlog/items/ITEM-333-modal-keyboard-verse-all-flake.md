@@ -14,7 +14,7 @@ issue: 979
 closed_at: 2026-12-25
 closed_reason: merged into develop (PR #995)
 bump: none
-release_version:
+release_version: 1.53.0
 ---
 
 # ITEM-333: Modal keyboard verse-All test flakes in its module batch
