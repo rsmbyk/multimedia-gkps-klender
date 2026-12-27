@@ -14,7 +14,7 @@ issue: 677
 closed_at: 2026-11-30
 closed_reason: merged into develop (PR #678)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-284: Pending sidebar row paints edit/delete over the date

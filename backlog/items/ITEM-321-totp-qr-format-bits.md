@@ -14,7 +14,7 @@ issue: 755
 closed_at: 2026-12-15
 closed_reason: merged into develop via #756
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-321: TOTP setup QR code cannot be scanned by authenticator apps

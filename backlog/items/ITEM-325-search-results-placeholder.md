@@ -14,7 +14,7 @@ issue: 1006
 closed_at: 2026-12-25
 closed_reason: Implemented on develop via 81a7f6a8 (spec 303), landed as a direct commit with no PR
 bump:
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-325: Search results layout, right-side corpus filter, and top-bar placeholder

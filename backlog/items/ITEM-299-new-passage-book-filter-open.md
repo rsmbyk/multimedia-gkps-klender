@@ -14,7 +14,7 @@ issue: 701
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #702)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-299: The new passage modal opens with the Bible book filter open

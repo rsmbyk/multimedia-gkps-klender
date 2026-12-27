@@ -14,7 +14,7 @@ issue: 980
 closed_at: 2026-12-23
 closed_reason: merged into develop via #981
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-334: Passage picker one-menu test times out in the runner lane

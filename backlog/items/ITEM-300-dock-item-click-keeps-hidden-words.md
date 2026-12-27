@@ -14,7 +14,7 @@ issue: 706
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #707)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-300: A dock item click keeps the words hidden

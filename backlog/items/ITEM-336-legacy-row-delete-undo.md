@@ -14,7 +14,7 @@ issue: 984
 closed_at: 2026-12-25
 closed_reason: merged into develop (PR #1001)
 bump: minor
-release_version:
+release_version: 1.53.0
 ---
 
 # ITEM-336: Undo a deleted legacy Tata Ibadah row

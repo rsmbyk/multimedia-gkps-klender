@@ -14,7 +14,7 @@ issue: 738
 closed_at: 2026-12-13
 closed_reason: merged into develop via #739
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-311: The projector cue never says the next screen has a line for the congregation

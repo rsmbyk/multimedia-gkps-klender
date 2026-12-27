@@ -14,7 +14,7 @@ issue: 734
 closed_at: 2026-12-13
 closed_reason: merged into develop via #735
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-309: Operator note entry: a service entry that only cues the operator

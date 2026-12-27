@@ -14,7 +14,7 @@ issue: 743
 closed_at: 2026-12-14
 closed_reason: merged into develop via #744
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-314: List add/edit/delete updates the row in place instead of refreshing the whole list

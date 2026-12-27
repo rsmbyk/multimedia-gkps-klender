@@ -14,7 +14,7 @@ issue: 700
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #703)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-293: Upload a media entry file without the companion

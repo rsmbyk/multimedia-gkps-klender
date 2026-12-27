@@ -14,7 +14,7 @@ issue: 766
 closed_at: 2026-12-16
 closed_reason: merged into develop via #767
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-326: Media Library row buttons stay visible after the preview closes

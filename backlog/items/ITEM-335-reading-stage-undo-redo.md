@@ -14,7 +14,7 @@ issue: 983
 closed_at: 2026-12-24
 closed_reason: merged into develop via #985
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-335: Undo and redo on the open service and song reading stage

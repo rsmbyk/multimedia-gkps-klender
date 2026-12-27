@@ -14,7 +14,7 @@ issue: 902
 closed_at: 2026-12-25
 closed_reason: merged into develop (PR #997)
 bump: none
-release_version:
+release_version: 1.53.0
 ---
 
 # ITEM-144: Five date-picker E2E tests fail when the nearest Sunday falls in the next month

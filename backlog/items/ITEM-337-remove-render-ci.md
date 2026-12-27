@@ -14,7 +14,7 @@ issue: 991
 closed_at: 2026-12-25
 closed_reason: merged into develop (PR #992)
 bump: none
-release_version:
+release_version: 1.53.0
 ---
 
 # ITEM-337: Remove obsolete Render CI now that Railway auto-deploys

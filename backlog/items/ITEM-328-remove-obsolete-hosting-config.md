@@ -14,7 +14,7 @@ issue: 967
 closed_at: 2026-12-16
 closed_reason: merged into develop (PR #966)
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-328: Remove obsolete Vercel/Render deployment config and target cleanup at Railway

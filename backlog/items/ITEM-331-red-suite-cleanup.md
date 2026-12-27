@@ -14,7 +14,7 @@ issue: 975
 closed_at: 2026-12-21
 closed_reason: merged into develop via #976
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-331: Fix the red test suite: unit-lane shape and E2E known-reds

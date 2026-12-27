@@ -14,7 +14,7 @@ issue: 726
 closed_at: 2026-12-13
 closed_reason: merged into develop (PR #727)
 bump:
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-306: Media Library file list blinks every few seconds

@@ -14,7 +14,7 @@ issue: 968
 closed_at: 2026-12-16
 closed_reason: merged into develop via #969
 bump: major
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-329: Move the app to supported dependency versions
