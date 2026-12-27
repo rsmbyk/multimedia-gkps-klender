@@ -1,4 +1,4 @@
-"""Browser acceptance for Media Library file-row actions (spec 282, ITEM-305).
+"""Browser acceptance for Media Library file-row actions (spec 282, ITEM-345).
 
 The companion and the Django references endpoint are mocked at the route layer,
 mirroring test_media_library.py. Sample files: notes.pdf (unused, protected in

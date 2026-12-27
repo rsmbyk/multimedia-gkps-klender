@@ -1,18 +1,18 @@
 ---
 id: ITEM-156
-status: backlog
+status: superseded
 title: 'The media-entry spacing E2E measures 19.98px where 12px is asserted'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 907
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

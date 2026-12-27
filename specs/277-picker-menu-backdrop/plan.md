@@ -95,7 +95,7 @@ static/styles/design/components.css                       the ::backdrop rule + 
 tests/e2e/test_entry_pickers.py                           the new E2E
 docs/spec/reading.md                                      R59 modified at Fold
 CHANGELOG.md                                             one Unreleased line at delivery
-backlog/                                                 ITEM-301 card + board row (this slice)
+backlog/                                                 ITEM-341 card + board row (this slice)
 ```
 
 ### Structure Decision

@@ -12,7 +12,7 @@ files or depends on the previous one.
 
 ## Phase 1 — Setup
 
-- [X] T001 Cut `fix/304-media-row-preview-focus` in its own worktree from `origin/develop` (re-checked: spec 303 and ITEM-325 already landed in #764, so 304 / ITEM-326 are next free), card ITEM-326 created, and the targeted E2E lane verified runnable (`tests.e2e.test_media_row_actions`, baseline click case green in ~1.3s).
+- [X] T001 Cut `fix/304-media-row-preview-focus` in its own worktree from `origin/develop` (re-checked: spec 303 and ITEM-347 already landed in #764, so 304 / ITEM-326 are next free), card ITEM-326 created, and the targeted E2E lane verified runnable (`tests.e2e.test_media_row_actions`, baseline click case green in ~1.3s).
 
 ## Phase 2 — US1 (P1) 🎯 MVP
 

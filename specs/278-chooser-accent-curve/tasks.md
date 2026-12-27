@@ -1,6 +1,6 @@
 # Tasks: The Generate chooser's chosen-option accent curves with the row
 
-**Slice**: `specs/278-chooser-accent-curve` · **Card**: ITEM-302 · **Bump**: patch 1.41.2
+**Slice**: `specs/278-chooser-accent-curve` · **Card**: ITEM-343 · **Bump**: patch 1.41.2
 
 ## US1 — The chosen option's accent curves with the row (P1)
 

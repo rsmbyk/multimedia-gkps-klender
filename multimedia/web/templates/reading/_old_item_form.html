@@ -3,6 +3,8 @@
   {% csrf_token %}
   <input type="hidden" name="expected_version" value="{{ item.version }}">
   <input type="hidden" name="expected_parent_version" value="{{ item.tatib.version }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <input type="hidden" name="order_number" value="{{ item.order_number }}">
   {% if kind == 'text' %}
   <div class="editor__field{% if form.title.errors %} is-invalid{% endif %}">
     <label for="id_title">Title <span class="editor__hint">(optional)</span></label>

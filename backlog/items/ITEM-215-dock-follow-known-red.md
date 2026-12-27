@@ -1,18 +1,18 @@
 ---
 id: ITEM-215
-status: backlog
+status: superseded
 title: 'Two dock-follow "must not centre" E2E tests are red on develop'
 type: fix
 priority: P1
 effort: S
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-25
 spec: —
 branch: —
 pr: —
 issue: 924
-closed_at: —
-closed_reason: —
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump: —
 release_version: —
 ---

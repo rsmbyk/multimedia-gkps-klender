@@ -7,24 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.53.0] - 2026-12-27
+
+### Added
+
+- **Undo a deleted legacy Tata Ibadah row.** A service page's old rows can now be undone after a delete: Undo recreates the row as a TataIbadahItem with its kind, text and original order number, shifting the rows after it back up, and Redo deletes it again (dated or template services). (spec 312, ITEM-336)
+
+### Fixed
+
+- **Only changed rows flash after an in-place update.** A same-page save on the reading stage now flashes only the row or entry whose own displayed content changed — or one that appeared — instead of every sidebar row and stage entry; client-only state and order or number shifts no longer count as a change, so neighbours that only renumbered stay calm and keep their DOM nodes. (spec 311, ITEM-338)
+- **The song picker's list stays closed after Escape.** Escape that closes the song picker's list no longer lets the list reopen when the field regains focus; the list opens again on the next deliberate interaction. See ITEM-333.
+
 ## [1.52.0] - 2026-12-24
 
 ### Added
 
 - **Undo and redo on the open reading stage.** The open service or song page keeps a per-page history of your own successful edits — entry and verse create, edit, delete, reorder, template slots, choice groups, media entries, screen-break changes, hymn lyric edits and sidebar edits of the open record — and shows a floating top-centre Undo/Redo pair whenever the page holds history; the unavailable direction is disabled, the pair hides while the freshness badge shows, and the history dies on any page change, reload or tab close. Undo/redo replay through the same editor endpoints with fresh version guards and refresh the stage in place; a failed write leaves the stage and pointer unchanged and reports the failure. (spec 310, ITEM-335)
 - **A grabbed reorder can be cancelled with Escape or the right mouse button.** While a service entry or song verse is being dragged to a new position, Escape or a right-button press puts it back where it was — order, numbers and stage restored, nothing saved — instead of finishing the move; an interrupted verse drag likewise restores instead of saving a half-dragged order. (spec 308, ITEM-332)
-- **Hymn verse lyrics editable by the signed-in owner.** While signed in at `/settings/`, a hymn song's verses can have their words corrected on the reading page — lyric only, never added, deleted or reordered — and the songs API no longer accepts hymn writes from anyone. (spec 303, ITEM-325)
+- **Hymn verse lyrics editable by the signed-in owner.** While signed in at `/settings/`, a hymn song's verses can have their words corrected on the reading page — lyric only, never added, deleted or reordered — and the songs API no longer accepts hymn writes from anyone. (spec 316, ITEM-347)
 - **The reading pages reworked for phones.** At phone width the toolbar carries the reading identity (Bible book/chapter and TB/SIM, Tata Ibadah name/date, song title and songbook) with the stage scrolling only below it, and browser Back unwinds the open drawers one level at a time; sidebar and Media Library rows drop their inline buttons for a tap/hold backdrop sheet, song verses tap to edit and hold to reorder by dragging, Tata Ibadah entries open their actions on tap with an explicit ＋ row per seam for adding, the chapter picker gains a labelled back button and a number grid, and every dropdown presents as a sheet or a grid with its own filter while the form field keeps the last pick. Entry editors fit the screen with the keyboard open (the large modal and nested dialogs scroll instead of overlapping), the Preview dialog's screen-break gaps take two taps and it gains a full-width Close footer, and the three empty views centre vertically. (spec 296, ITEM-318)
 - **Operator notes cue the next display.** A service order can now hold a one-line note entry written for the operator: it is a real step in the dock, stays blank on the projector stage and on the stream overlay, and shows its text in the projector's corner cue, so the operator at the projector knows what comes next and when to display it. (spec 287, ITEM-309)
 - **The screen before a congregational line is marked.** The projector's right-edge control now shows a bright speech-bubble mark immediately left of the keyboard-shortcuts button when the immediate next screen has a line the congregation speaks (`join`/`assembly`), so the operator sees the congregational moment coming without reading ahead; the projected screen is unchanged. (spec 288, ITEM-311)
-- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-307)
+- **Add a media file from a link.** The Media Library page gains an Add from link button: paste a YouTube, Google Drive, or direct file link, preview what the companion parses from it (declared name/type/size, or the video's title and automatically chosen format), and begin — the companion downloads it in the background under the same 200 MB limit, shows the job in Transfers with its service and source link, verifies the real content type from the bytes, and files supported files in the library like an upload. (spec 284, ITEM-346)
 
-- **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-305)
-- **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-340)
+- **Media Library rows preview on click.** A file row's Share and Remove buttons now sit side by side and appear only while the row is hovered or focused (always on touch), the row takes the hover fill, and clicking a row — or pressing Enter on it — opens that file in the Preview dialog; the list is one Tab stop walked with the arrow keys. (spec 282, ITEM-345)
+- **Preview the current value in a new/edit entry modal.** Every entry modal (text, passage, song and media, create and edit) carries a Preview control that opens the existing read-only preview built from the form's current values, so the operator sees the rendered text, passage, selected verses or media before saving; a file chosen but not yet saved is previewed from the browser's bytes, and uploaded or library slides preview their pages. (spec 281, ITEM-305)
 - **Errors answer a proper page, site-wide.** A wrong address, a refused request or a server error now shows a friendly page in the site's own design — the status, a plain heading, and a way back home — instead of Django's bare page, while machine requests (the API, the reading shell's fetches) keep their JSON answers and development keeps Django's technical pages. (spec 294, ITEM-316)
 - **Core public endpoints for probes, search engines, icon, and security.** The site now serves `/healthz` (zero-query liveness, Railway host-safe), `/status` (database readiness and version), staging-safe `/robots.txt` and dynamic `/sitemap.xml` covering public Bible, songbook, and song reading pages, a direct multi-size `/favicon.ico`, and an RFC 9116 `/.well-known/security.txt`. (spec 297, ITEM-319)
 - **Hidden owner settings console, content directories, and activity logs.** Added the unlinked, dual-authenticated `/settings/` owner console (6-digit TOTP with on-demand QR setup modal plus superuser password fallback, replacing the disabled `/admin/` route), read-only `Bible translations` and `Hymn books` directory tables (with backfilled testament labels and `Asia/Jakarta` timestamps), and chronological `Activity logs` tracking creates, edits, and deletes across songbooks, songs, song verses, services, service entries, and choice options with synchronized pagination and in-header multi-select filters. (spec 298, ITEM-320)
-- **Search results get a two-region layout with a corpus filter.** The search page and its pending placeholder now sit in a left main region beside a right-hand Bible/Songs/Tata Ibadah filter with match counts; the filter survives reload and Back/Forward in the URL, collapses to a Filter sheet on narrow screens, and the placeholder mirrors the settled layout within 1px. (spec 303, ITEM-338)
+- **Search results get a two-region layout with a corpus filter.** The search page and its pending placeholder now sit in a left main region beside a right-hand Bible/Songs/Tata Ibadah filter with match counts; the filter survives reload and Back/Forward in the URL, collapses to a Filter sheet on narrow screens, and the placeholder mirrors the settled layout within 1px. (spec 303, ITEM-325)
 
 ### Fixed
 
@@ -65,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Generate chooser's chosen accent curves with the row.** The chosen option's 3px accent
   is now the row's own left border on a full-size layer with the row's 10px radius, so it
   curves like the notification toast instead of a straight slab clipped by the corner;
-  unchosen rows draw nothing. (spec 278, ITEM-302)
+  unchosen rows draw nothing. (spec 278, ITEM-343)
 - **Scrollbars are softer.** Flat 3px bars (was 5px) with dimmer resting tones that morph
   bright while scrolling and snap bright while dragging; padded panes reserve the lane in
   their padding so content never jumps, the grab-assist strip absorbs near-misses beside
@@ -77,7 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Projector media screens show they are loading.** While an image, audio, video, PDF or slide
   entry loads or renders on the projector, a quiet ring now sits centred where the media will
   appear instead of blank canvas; it clears when the media paints, gives way to the missing-file
-  glyph on failure, and never shows on rests or while the display is off. (spec 280, ITEM-339)
+  glyph on failure, and never shows on rests or while the display is off. (spec 315, ITEM-344)
 - **Service media reaches the livestream.** A listen-only OBS media source shows the pointed-at
   image, PDF, deck or video in the media scenes (prepared in preview, revealed instantly), and
   the dock transport gained its page strip, fit toggle with D-pad pan, video transport with seek,

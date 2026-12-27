@@ -1,18 +1,18 @@
 ---
 id: ITEM-279
-status: backlog
+status: superseded
 title: 'A release deploys code whose migrations never ran'
 type: fix
 priority: P1
 effort: M
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 952
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Superseded by the Railway deploy — auto-deploy + pre-deploy migrate; the Cloud Run triggers are gone (docs/ARCHITECTURE.md records no repo deploy manifest).
 bump:
 release_version:
 ---

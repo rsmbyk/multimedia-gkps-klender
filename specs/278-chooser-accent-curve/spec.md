@@ -2,7 +2,7 @@
 
 **Slice**: `specs/278-chooser-accent-curve`
 **Branch**: `feat/278-chooser-accent-curve`
-**Card**: ITEM-302
+**Card**: ITEM-343
 **Created**: 2026-12-12
 **Status**: Accepted — gate 1 (preview baseline)
 **Input**: "can you make the generate chooser options strip accent to have a curve like the notification"

@@ -325,7 +325,7 @@ class ReorderE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self._row_order(page), expected)
         page.wait_for_timeout(350)
         self.assertEqual(page.url, original_url)
-        self.assertEqual(page.locator('#readBody .tatib__flash').count(), 0)
+        self.assertEqual(page.locator('#readBody .tatib__flash').count(), 1)
         self.assertEqual(self._order_in_pane(page), expected[:-1])
 
     def test_dragging_from_a_row_title_reorders_the_entry(self):

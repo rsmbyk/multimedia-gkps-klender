@@ -51,4 +51,4 @@ buttons open.
 ## Links
 
 - Spec: [304-media-row-preview-focus](../../specs/304-media-row-preview-focus/spec.md)
-- Related items: ITEM-305
+- Related items: ITEM-345

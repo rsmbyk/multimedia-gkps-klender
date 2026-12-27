@@ -1,18 +1,18 @@
 ---
 id: ITEM-294
-status: backlog
+status: superseded
 title: 'Use template leave confirmation does not appear on Escape'
 type: fix
 priority: P1
 effort: S
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 959
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

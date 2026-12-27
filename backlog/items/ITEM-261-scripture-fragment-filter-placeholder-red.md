@@ -1,18 +1,18 @@
 ---
 id: ITEM-261
-status: backlog
+status: superseded
 title: 'Scripture fragment test still expects the old book filter placeholder'
 type: fix
 priority: P1
 effort: S
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 944
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Test reference dead (sweep 2026-12-25)
 bump:
 release_version:
 ---

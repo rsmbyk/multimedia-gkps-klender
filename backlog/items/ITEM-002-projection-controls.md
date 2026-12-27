@@ -1,19 +1,21 @@
 ---
 id: ITEM-002
-status: backlog
+status: superseded
 title: Projection source as display + controls
 type: feat
 priority: P1
 effort: L
 created: 2026-09-30
-updated: 2026-09-30
+updated: 2026-12-25
 spec:
 branch:
 pr:
 archived_at:
 issue: 771
 archive_reason:
-bump: minor
+closed_at: 2026-12-25
+closed_reason: Obsolete — target page retired by spec 194 (→ /obs/blank) and the dock already carries the transport controls (2026-12-25)
+bump:
 release_version:
 ---
 

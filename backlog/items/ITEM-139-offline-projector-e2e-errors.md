@@ -1,18 +1,18 @@
 ---
 id: ITEM-139
-status: backlog
+status: superseded
 title: 'Three offline projector E2E tests error with ERR_INTERNET_DISCONNECTED'
 type: fix
 priority: P1
 effort: S
 created: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 899
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Test reference dead (sweep 2026-12-25)
 bump:
 release_version:
 ---

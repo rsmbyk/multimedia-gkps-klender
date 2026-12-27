@@ -1,18 +1,18 @@
 ---
 id: ITEM-185
-status: backlog
+status: superseded
 title: 'Three preview E2E tests cannot hover their entry after the viewport shrinks to 900×380'
 type: fix
 priority: P2
 effort: S
 created: 2026-10-29
-updated: 2026-10-30
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 916
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Red gone on develop (sweep 2026-12-25)
 bump:
 release_version:
 ---

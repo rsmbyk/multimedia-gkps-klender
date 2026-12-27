@@ -107,7 +107,7 @@ today (US3 Independent Test).
   on the owner's word (SDD-19, SDD-20).
 - [ ] T020 At Converged and Folded: pre-merge commit carries `VERSION` `1.37.24` and the
   `## [Unreleased]` changelog line against `bump: patch`, the typed delta into
-  `docs/spec/media-library.md` (R7), the card ITEM-287 moved to done, and the PR opened with
+  `docs/spec/media-library.md` (R7), the card ITEM-339 moved to done, and the PR opened with
   `Refs #686` — never `Closes` (VER-04, SDD-23, board rules).
 
 ## Phase 8 — Convergence

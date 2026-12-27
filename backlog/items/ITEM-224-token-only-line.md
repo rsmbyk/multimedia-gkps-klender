@@ -1,18 +1,18 @@
 ---
 id: ITEM-224
-status: backlog
+status: superseded
 title: 'A speaker token alone on its line is not read as a speaker'
 type: fix
 priority: P2
 effort: S
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-25
 spec:
 branch:
 pr:
 issue: 932
-closed_at:
-closed_reason:
+closed_at: 2026-12-25
+closed_reason: Test reference dead (sweep 2026-12-25)
 bump:
 release_version:
 ---

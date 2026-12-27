@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-section="tatib" data-ch-mode="song">
+<head>
+<meta charset="utf-8">
+<title>Spec 311 — only changed rows flash (static preview)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Preview chrome only. Rows and entries below use the product's real classes
+     and components.css; every cue class (row-flash, tatib__flash,
+     freshness-row-enter) is the shipped one. */
+  body { display: block; margin: 0; padding: 24px; max-width: 820px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { font-size: 13.5px; color: var(--head-ink); margin: 0 0 20px; }
+  .demo { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 16px 16px; margin: 0 0 18px; }
+  .demo h2 { font-size: 15px; margin: 0 0 4px; }
+  .demo p { font-size: 13px; margin: 0 0 10px; color: var(--head-ink); }
+  .demo__actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .demo button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--divider); background: var(--active-bg); color: var(--active-ink); cursor: pointer; }
+  .demo button.alt { background: transparent; color: var(--ink); }
+  .demo button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .demo__list { width: 340px; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+  .demo__list > li { position: relative; }
+  .demo__stage { width: 460px; max-width: 100%; padding: 0 10px; }
+  .demo__stage .tatib__item { padding: 8px 10px; border-radius: 9px; }
+  .demo__stage .read__sec { margin: 0 0 4px; font-size: 16px; }
+  .demo__stage .tatib__tx { margin: 0; font-size: 14px; }
+  .verdict { font-size: 12.5px; color: var(--head-ink); margin: 8px 0 0; min-height: 1.2em; }
+  .stage-add { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .stage-add h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--head-ink); margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<h1>Spec 311 — only changed rows flash</h1>
+<p class="lead">Static preview at <code>specs/311-in-place-changed-row-flash/preview/index.html</code>.
+Rows use the product's real markup and classes from <code>components.css</code>.
+“Before fix” replays the reported defect (every row flashes). “After fix” replays the
+wanted result (only the edited row flashes; renumbered or reordered rows stay calm and slide).</p>
+
+<section class="demo" id="demoSongs">
+  <h2>1 · Songbook sidebar — edit “Betapa Besar Kasih-Nya”</h2>
+  <p>The edited song moves to the top of last-modified order (<code>data-o</code> changes on
+  its neighbours). Cue: <code>row-flash</code>, 2.6s linear.</p>
+  <div class="demo__actions">
+    <button type="button" data-run="before">Save edit — before fix (all rows flash)</button>
+    <button type="button" data-run="after" class="alt">Save edit — after fix (only edited row)</button>
+    <button type="button" class="alt" data-reset>Reset</button>
+  </div>
+  <ul class="demo__list" id="songList"></ul>
+  <p class="verdict" data-verdict></p>
+</section>
+
+<section class="demo" id="demoEntries">
+  <h2>2 · Service stage — edit “Panggilan Beribadah”</h2>
+  <p>Stage entries use the same quiet refresh. Cue: <code>tatib__flash</code>, 1.3s
+  <code>var(--ease-timing)</code>.</p>
+  <div class="demo__actions">
+    <button type="button" data-run="before">Save edit — before fix (all entries flash)</button>
+    <button type="button" data-run="after" class="alt">Save edit — after fix (only edited entry)</button>
+    <button type="button" class="alt" data-reset>Reset</button>
+  </div>
+  <div class="demo__stage" id="entryList"></div>
+  <p class="verdict" data-verdict></p>
+</section>
+
+<section class="demo" id="demoStageAdd">
+  <h2>3 · Service stage — add “Pembacaan Alkitab”</h2>
+  <p>A new entry enters at its place with <code>freshness-row-enter</code> (180ms), then
+  flashes with <code>tatib__flash</code>; its new contents row enters, then flashes with
+  <code>row-flash</code>. Existing entries and the renumbered contents rows stay unflashed;
+  neighbours slide down.</p>
+  <div class="demo__actions">
+    <button type="button" data-run="before">Add entry — before fix (existing entries flash)</button>
+    <button type="button" data-run="after" class="alt">Add entry — after fix (only new row flashes)</button>
+    <button type="button" class="alt" data-reset>Reset</button>
+  </div>
+  <div class="stage-add">
+    <div>
+      <h3>Service stage</h3>
+      <div class="demo__stage" id="stageAddEntries"></div>
+    </div>
+    <div>
+      <h3>Contents list</h3>
+      <ul class="demo__list" id="stageAddToc"></ul>
+    </div>
+  </div>
+  <p class="verdict" data-verdict></p>
+</section>
+
+<section class="demo" id="demoToc">
+  <h2>4 · Contents list — add an entry (rows renumber)</h2>
+  <p>After an add, the following rows change only their number (<code>data-num</code> and
+  <code>.songrow__c</code>). The new row enters with <code>freshness-row-enter</code> (180ms),
+  then flashes with <code>row-flash</code>; renumbered rows stay unflashed.</p>
+  <div class="demo__actions">
+    <button type="button" data-run="before">Add entry — before fix (all rows flash)</button>
+    <button type="button" data-run="after" class="alt">Add entry — after fix (only new row flashes)</button>
+    <button type="button" class="alt" data-reset>Reset</button>
+  </div>
+  <div class="ch__body"><ul id="chList" class="demo__list"></ul></div>
+  <p class="verdict" data-verdict></p>
+</section>
+
+<script>
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function flash(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  function clearCues(root) {
+    root.querySelectorAll('.row-flash, .tatib__flash, .freshness-row-enter').forEach(function (el) {
+      el.classList.remove('row-flash', 'tatib__flash', 'freshness-row-enter');
+    });
+  }
+  function flip(list, mutate) {
+    var before = new Map();
+    list.querySelectorAll(':scope > li, :scope > section').forEach(function (el) {
+      before.set(el, el.getBoundingClientRect().top);
+    });
+    mutate();
+    if (reduced) return;
+    list.querySelectorAll(':scope > li, :scope > section').forEach(function (el) {
+      if (!before.has(el)) return;
+      var dy = before.get(el) - el.getBoundingClientRect().top;
+      if (!dy) return;
+      el.style.transform = 'translateY(' + dy + 'px)';
+      el.style.transition = 'none';
+      requestAnimationFrame(function () {
+        el.style.transition = 'transform 200ms cubic-bezier(.32,.72,.28,1)';
+        el.style.transform = '';
+      });
+    });
+  }
+  function verdict(el, text) { el.textContent = text; }
+  /* A new row enters (180ms), then flashes with its surface's cue. Under reduced
+     motion the enter is skipped and the flash colour still plays. */
+  function enterThenFlash(el, flashCls) {
+    if (reduced) { flash(el, flashCls); return; }
+    el.classList.remove(flashCls);
+    el.classList.add('freshness-row-enter');
+    setTimeout(function () {
+      el.classList.remove('freshness-row-enter');
+      flash(el, flashCls);
+    }, 190);
+  }
+
+  /* ---------- 1 · songbook sidebar ---------- */
+  function songRow(id, num, title, order) {
+    return '<li><a class="songrow" href="#" data-i="' + id + '" data-t="' + title.toLowerCase() + '"' +
+      ' data-o="' + order + '" data-m="2026-12-24T10:0' + id + '" data-num="' + num + '">' +
+      '<span class="songrow__c">' + num + '</span><span class="songrow__t">' + title + '</span></a></li>';
+  }
+  var songList = document.getElementById('songList');
+  var songVerdict = document.querySelector('#demoSongs [data-verdict]');
+  var songs = [
+    { id: 11, num: '11', title: 'Di Waktu Pagi', order: 0 },
+    { id: 12, num: '12', title: 'Betapa Besar Kasih-Nya', order: 1 },
+    { id: 13, num: '13', title: 'Ya Yesus, Kubersyukur', order: 2 }
+  ];
+  function renderSongs() {
+    clearCues(songList);
+    songList.innerHTML = songs.map(function (s) { return songRow(s.id, s.num, s.title, s.order); }).join('');
+    verdict(songVerdict, '');
+  }
+  function runSongs(mode) {
+    renderSongs();
+    var edited = { id: 12, num: '12', title: 'Betapa Besar Kasih-Nya (baru)', order: 0 };
+    var others = [{ id: 11, num: '11', title: 'Di Waktu Pagi', order: 1 },
+                  { id: 13, num: '13', title: 'Ya Yesus, Kubersyukur', order: 2 }];
+    flip(songList, function () {
+      songList.innerHTML = songRow(edited.id, edited.num, edited.title, edited.order) +
+        others.map(function (s) { return songRow(s.id, s.num, s.title, s.order); }).join('');
+    });
+    var rows = songList.querySelectorAll('.songrow');
+    if (mode === 'before') {
+      rows.forEach(function (r) { flash(r, 'row-flash'); });
+      verdict(songVerdict, 'Before: all 3 song rows carry row-flash.');
+    } else {
+      flash(songList.querySelector('.songrow[data-i="12"]'), 'row-flash');
+      verdict(songVerdict, 'After: only the edited row (data-i="12") carries row-flash; neighbours moved without a flash.');
+    }
+  }
+
+  /* ---------- 2 · stage entries ---------- */
+  var entryList = document.getElementById('entryList');
+  var entryVerdict = document.querySelector('#demoEntries [data-verdict]');
+  function entry(pk, title, line) {
+    return '<section class="tatib__item tatib__item--entry tatib__item--acts" id="ti-e' + pk + '"' +
+      ' data-anchor="e' + pk + '" data-entry-pk="' + pk + '">' +
+      '<h2 class="read__sec"><span>' + title + '</span></h2>' +
+      '<p class="tatib__tx">' + line + '</p></section>';
+  }
+  function renderEntries() {
+    clearCues(entryList);
+    entryList.innerHTML =
+      entry(101, 'Panggilan Beribadah', 'Marilah kita bangkit berdiri.') +
+      entry(102, 'Menyanyi', 'Ki 1 : 1-3') +
+      entry(103, 'Doa Syafaat', 'Doa oleh pengurus.');
+    verdict(entryVerdict, '');
+  }
+  function runEntries(mode) {
+    renderEntries();
+    entryList.innerHTML =
+      entry(101, 'Panggilan Beribadah (baru)', 'Marilah kita bangkit berdiri.') +
+      entry(102, 'Menyanyi', 'Ki 1 : 1-3') +
+      entry(103, 'Doa Syafaat', 'Doa oleh pengurus.');
+    var entries = entryList.querySelectorAll('[data-entry-pk]');
+    if (mode === 'before') {
+      entries.forEach(function (e) { flash(e, 'tatib__flash'); });
+      verdict(entryVerdict, 'Before: all 3 stage entries carry tatib__flash.');
+    } else {
+      flash(entryList.querySelector('[data-entry-pk="101"]'), 'tatib__flash');
+      verdict(entryVerdict, 'After: only the edited entry (data-entry-pk="101") carries tatib__flash.');
+    }
+  }
+
+  /* ---------- 3 · stage add entry ---------- */
+  var stageAddEntries = document.getElementById('stageAddEntries');
+  var stageAddToc = document.getElementById('stageAddToc');
+  var stageAddVerdict = document.querySelector('#demoStageAdd [data-verdict]');
+  function stageTocRow(anchor, n, label) {
+    return '<li data-num="' + n + '"><a class="songrow" href="#" data-i="' + anchor + '"' +
+      ' data-num="' + n + '" data-txt="' + label.toLowerCase() + '">' +
+      '<span class="songrow__c">' + n + '</span><span class="songrow__t">' + label + '</span></a></li>';
+  }
+  function renderStageAdd() {
+    clearCues(stageAddEntries);
+    clearCues(stageAddToc);
+    stageAddEntries.innerHTML =
+      entry(101, 'Panggilan Beribadah', 'Marilah kita bangkit berdiri.') +
+      entry(102, 'Menyanyi', 'Ki 1 : 1-3') +
+      entry(103, 'Doa Syafaat', 'Doa oleh pengurus.');
+    stageAddToc.innerHTML =
+      stageTocRow('e101', 1, 'Panggilan Beribadah') +
+      stageTocRow('e102', 2, 'Menyanyi') +
+      stageTocRow('e103', 3, 'Doa Syafaat');
+    verdict(stageAddVerdict, '');
+  }
+  function runStageAdd(mode) {
+    renderStageAdd();
+    flip(stageAddEntries, function () {
+      stageAddEntries.innerHTML =
+        entry(101, 'Panggilan Beribadah', 'Marilah kita bangkit berdiri.') +
+        entry(104, 'Pembacaan Alkitab', 'Mazmur 23:1-6') +
+        entry(102, 'Menyanyi', 'Ki 1 : 1-3') +
+        entry(103, 'Doa Syafaat', 'Doa oleh pengurus.');
+    });
+    flip(stageAddToc, function () {
+      stageAddToc.innerHTML =
+        stageTocRow('e101', 1, 'Panggilan Beribadah') +
+        stageTocRow('e104', 2, 'Pembacaan Alkitab') +
+        stageTocRow('e102', 3, 'Menyanyi') +
+        stageTocRow('e103', 4, 'Doa Syafaat');
+    });
+    var added = stageAddEntries.querySelector('[data-entry-pk="104"]');
+    var addedToc = stageAddToc.querySelector('.songrow[data-i="e104"]');
+    if (mode === 'before') {
+      if (!reduced) { added.classList.add('freshness-row-enter'); addedToc.classList.add('freshness-row-enter'); }
+      stageAddEntries.querySelectorAll('[data-entry-pk]').forEach(function (e) {
+        if (e.getAttribute('data-entry-pk') !== '104') flash(e, 'tatib__flash');
+      });
+      stageAddToc.querySelectorAll('.songrow').forEach(function (a) {
+        if (a.getAttribute('data-i') !== 'e101' && a.getAttribute('data-i') !== 'e104') flash(a, 'row-flash');
+      });
+      verdict(stageAddVerdict, 'Before: the existing stage entries flash tatib__flash and the renumbered contents rows flash row-flash; only the new entry and its contents row should flash.');
+    } else {
+      enterThenFlash(added, 'tatib__flash');
+      enterThenFlash(addedToc, 'row-flash');
+      verdict(stageAddVerdict, 'After: the new entry enters, then flashes tatib__flash; its contents row enters, then flashes row-flash. Existing entries and renumbered contents rows carry no flash.');
+    }
+  }
+
+  /* ---------- 4 · contents list add ---------- */
+  function tocRow(anchor, n, label) {
+    return '<li data-num="' + n + '" data-move-row><a class="songrow" href="#" data-i="' + anchor + '"' +
+      ' data-num="' + n + '" data-txt="' + label.toLowerCase() + '" draggable="false">' +
+      '<span class="songrow__c">' + n + '</span><span class="songrow__t">' + label + '</span></a>' +
+      '<button type="button" class="toc__grip" data-move-grip="' + anchor + '" aria-label="Reorder ' + label + '" title="Drag to reorder">' +
+      '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M7 5.5h.01M13 5.5h.01M7 10h.01M13 10h.01M7 14.5h.01M13 14.5h.01"/></svg></button></li>';
+  }
+  var chList = document.getElementById('chList');
+  var tocVerdict = document.querySelector('#demoToc [data-verdict]');
+  function renderToc() {
+    clearCues(chList);
+    chList.innerHTML = tocRow('e1', 1, 'Panggilan Beribadah') +
+      tocRow('e2', 2, 'Menyanyi') + tocRow('e3', 3, 'Doa Syafaat');
+    verdict(tocVerdict, '');
+  }
+  function runToc(mode) {
+    renderToc();
+    flip(chList, function () {
+      chList.innerHTML = tocRow('e1', 1, 'Panggilan Beribadah') +
+        tocRow('e9', 2, 'Pembacaan Alkitab') +
+        tocRow('e2', 3, 'Menyanyi') + tocRow('e3', 4, 'Doa Syafaat');
+    });
+    var rows = chList.querySelectorAll('.songrow');
+    if (mode === 'before') {
+      rows.forEach(function (r) { flash(r, 'row-flash'); });
+      verdict(tocVerdict, 'Before: every contents row carries row-flash, including renumbered rows.');
+    } else {
+      var added = chList.querySelector('.songrow[data-i="e9"]');
+      enterThenFlash(added, 'row-flash');
+      verdict(tocVerdict, 'After: the new row enters, then flashes row-flash; renumbered rows e2 (now 3) and e3 (now 4) carry no flash.');
+    }
+  }
+
+  var handlers = {
+    demoSongs: [runSongs, renderSongs],
+    demoEntries: [runEntries, renderEntries],
+    demoStageAdd: [runStageAdd, renderStageAdd],
+    demoToc: [runToc, renderToc]
+  };
+  document.querySelectorAll('.demo').forEach(function (demo) {
+    var pair = handlers[demo.id];
+    if (!pair) return;
+    demo.querySelectorAll('[data-run]').forEach(function (btn) {
+      btn.addEventListener('click', function () { pair[0](btn.getAttribute('data-run')); });
+    });
+    demo.querySelector('[data-reset]').addEventListener('click', pair[1]);
+  });
+
+  renderSongs();
+  renderEntries();
+  renderStageAdd();
+  renderToc();
+})();
+</script>
+</body>
+</html>

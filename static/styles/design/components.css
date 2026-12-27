@@ -741,6 +741,17 @@ body:has(#editorModal[open]) #generateModal {
    recipe (150ms, opacity + scale .97) before its node is removed; the lockout
    keeps its controls dead during the exit. */
 .row-exit { animation: modal-out 150ms cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
+/* Spec 311: a row that was added enters for 180ms and then flashes with its
+   surface cue. The enter rule sits on the row (li) while the sidebar flash sits
+   on the row link, so the delay is on the link; a stage entry carries both
+   classes on the section, so its two animations share one rule. */
+@media (prefers-reduced-motion: no-preference) {
+  .freshness-row-enter .row-flash { animation: tatibRowFlash 2.6s linear 180ms 1; }
+  .tatib__item.freshness-row-enter.tatib__flash {
+    animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both,
+      tatibFlash 1.3s var(--ease-timing) 180ms 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .row-exit, .freshness-row-enter { animation: none; }
 }
