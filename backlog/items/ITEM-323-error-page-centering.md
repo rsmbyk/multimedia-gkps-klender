@@ -14,7 +14,7 @@ issue: 759
 closed_at: 2026-12-16
 closed_reason: merged into develop via #760
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-323: Custom error page is not centred on the page

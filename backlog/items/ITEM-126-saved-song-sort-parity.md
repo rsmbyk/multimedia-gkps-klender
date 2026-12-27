@@ -14,7 +14,7 @@ issue: 894
 closed_at:
 closed_reason:
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-126: A saved hymn song page never shows the song sort control

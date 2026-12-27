@@ -14,7 +14,7 @@ archived_at:
 issue: 772
 archive_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-003: Local Docker Compose stack on low-conflict ports

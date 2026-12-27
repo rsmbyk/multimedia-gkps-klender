@@ -14,7 +14,7 @@ issue: 911
 closed_at: 2026-10-30
 closed_reason: merged into develop (#464)
 bump: patch
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-177: The dock fills whatever panel it is given

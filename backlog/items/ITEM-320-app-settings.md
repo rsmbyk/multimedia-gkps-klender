@@ -14,7 +14,7 @@ issue: 753
 closed_at: 2026-12-15
 closed_reason: merged into develop via #754
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-320: Hidden authenticated app settings page

@@ -14,7 +14,7 @@ issue: 958
 closed_at: 2026-12-11
 closed_reason: merged into develop (PR #697)
 bump: minor
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-291: Replace the file on a media entry

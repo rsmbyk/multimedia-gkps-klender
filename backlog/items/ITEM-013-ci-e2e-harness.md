@@ -14,7 +14,7 @@ archived_at:
 issue: 782
 archive_reason:
 bump: none
-release_version:
+release_version: 1.52.0
 ---
 
 # ITEM-013: Restore reliable CI and E2E execution
