@@ -14,7 +14,7 @@ issue: 506
 closed_at: 2026-11-15
 closed_reason: merged into develop (PR #508)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-196: The companion's page manages this computer's origins

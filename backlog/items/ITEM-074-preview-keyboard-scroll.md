@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/071-preview-keyboard-scroll/spec.md
 branch: fix/071-preview-keyboard-scroll
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/324
-archived_at:
+closed_at: 2026-10-13
 issue: 843
-archive_reason:
+closed_reason: merged into develop (PR #324)
 bump: patch
 release_version: 1.6.8
 ---

@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/076-search-clear-controls/spec.md
 branch: fix/076-search-clear-controls
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/330
-archived_at:
+closed_at: 2026-10-13
 issue: 848
-archive_reason:
+closed_reason: merged into develop (PR #330)
 bump: patch
 release_version: 1.9.2
 ---

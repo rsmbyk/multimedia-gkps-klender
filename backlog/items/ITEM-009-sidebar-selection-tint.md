@@ -8,9 +8,9 @@ effort: S
 spec: specs/008-sidebar-selection-tint/spec.md
 branch: feat/008-sidebar-selection-tint
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/264
-archived_at:
+closed_at: 2026-10-06
 issue: 778
-archive_reason:
+closed_reason: merged into develop (PR #264)
 bump: patch
 release_version: 0.11.1
 created: 2026-10-05

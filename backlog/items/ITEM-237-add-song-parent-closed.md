@@ -11,8 +11,8 @@ spec: 222-add-song-parent-closed
 branch: fix/222-add-song-parent-closed
 pr: 584
 issue: 583
-closed_at:
-closed_reason:
+closed_at: 2026-11-22
+closed_reason: merged into develop (PR #584)
 bump: patch
 release_version: 1.37.3
 ---

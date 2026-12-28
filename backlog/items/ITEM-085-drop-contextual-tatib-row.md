@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/082-drop-contextual-tatib-row/spec.md
 branch: fix/082-drop-contextual-tatib-row
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/336
-archived_at:
+closed_at: 2026-10-13
 issue: 854
-archive_reason:
+closed_reason: merged into develop (PR #336)
 bump: patch
 release_version: 1.10.3
 ---

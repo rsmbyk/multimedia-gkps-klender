@@ -10,9 +10,9 @@ updated: 2026-10-01
 spec: ../specs/003-maintenance-page/spec.md
 branch: feat/003-maintenance-page
 pr: 259
-archived_at:
+closed_at: 2026-10-01
 issue: 773
-archive_reason:
+closed_reason: merged into develop (PR #259)
 bump: minor
 release_version: 0.7.0
 ---

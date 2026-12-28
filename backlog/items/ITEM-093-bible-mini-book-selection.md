@@ -10,9 +10,9 @@ updated: 2026-10-14
 spec: ../../specs/090-bible-mini-book-selection/spec.md
 branch: fix/090-bible-mini-book-selection
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/345
-archived_at:
+closed_at: 2026-10-14
 issue: 862
-archive_reason:
+closed_reason: merged into develop (PR #345)
 bump: patch
 release_version: 1.10.11
 ---

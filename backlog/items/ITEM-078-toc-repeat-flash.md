@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/075-toc-repeat-flash/spec.md
 branch: fix/075-toc-repeat-flash
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/329
-archived_at:
+closed_at: 2026-10-13
 issue: 847
-archive_reason:
+closed_reason: merged into develop (PR #329)
 bump: patch
 release_version: 1.9.1
 ---

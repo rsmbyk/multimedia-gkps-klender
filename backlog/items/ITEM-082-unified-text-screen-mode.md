@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/079-unified-text-screen-mode/spec.md
 branch: feat/079-unified-text-screen-mode
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/333
-archived_at:
+closed_at: 2026-10-13
 issue: 851
-archive_reason:
+closed_reason: merged into develop (PR #333)
 bump: minor
 release_version: 1.10.0
 ---

@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/088-sidebar-state-guard-beyond-nav/spec.md
 branch: fix/088-sidebar-state-guard-beyond-nav
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/342
-archived_at:
+closed_at: 2026-10-14
 issue: 860
-archive_reason:
+closed_reason: merged into develop (PR #342)
 bump: patch
 release_version: 1.10.9
 ---

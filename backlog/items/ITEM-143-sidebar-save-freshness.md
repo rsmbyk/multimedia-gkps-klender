@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/397
 closed_at: 2026-10-26
 closed_reason: merged into develop via #398
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-143: Keep reading views current after sidebar edits

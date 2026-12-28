@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/468
 closed_at: 2026-10-30
 closed_reason: merged into develop (#469)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-179: A converted deck is drawn in a monospaced face and reflows every slide

@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: ../specs/058-built-in-projection-breaks/spec.md
 branch: feat/057-built-in-projection-breaks
 pr: 311
-archived_at:
+closed_at: 2026-10-12
 issue: 829
-archive_reason:
+closed_reason: merged into develop (PR #311)
 bump: minor
 release_version: 1.4.0
 ---

@@ -11,8 +11,8 @@ spec: specs/123-tatib-date-header-parity/spec.md
 branch: fix/123-tatib-date-header-parity
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/372
 issue: 892
-closed_at:
-closed_reason:
+closed_at: 2026-10-24
+closed_reason: merged into develop (PR #372)
 bump: patch
 release_version: 1.20.2
 ---

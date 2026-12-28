@@ -10,9 +10,9 @@ updated: 2026-10-07
 spec: specs/012-hide-songbook-fields/spec.md
 branch: feat/012-hide-songbook-fields
 pr: 272
-archived_at:
+closed_at: 2026-10-07
 issue: 783
-archive_reason:
+closed_reason: merged into develop (PR #272)
 bump: patch
 release_version: 0.11.4
 ---

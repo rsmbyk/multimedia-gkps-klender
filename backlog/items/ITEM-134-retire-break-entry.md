@@ -11,8 +11,8 @@ spec: specs/131-retire-break-entry/spec.md
 branch: feat/131-retire-break-entry
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/387
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/386
-closed_at:
-closed_reason:
+closed_at: 2026-10-25
+closed_reason: merged into develop (PR #387)
 bump: patch
 release_version: 1.20.9
 ---

@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/416
 closed_at: 2026-10-29
 closed_reason: merged into develop (420)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-155: A long transfer name ellipsizes instead of moving the icon column

@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: ../specs/004-public-site-revamp/spec.md
 branch: feat/004-public-site-revamp
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/261
-archived_at:
+closed_at: 2026-10-06
 issue: 774
-archive_reason:
+closed_reason: merged into develop (PR #261)
 bump: minor
 release_version: 0.8.0
 ---

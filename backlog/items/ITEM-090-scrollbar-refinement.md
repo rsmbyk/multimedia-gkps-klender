@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/087-scrollbar-refinement/spec.md
 branch: chore/087-scrollbar-refinement
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/341
-archived_at:
+closed_at: 2026-10-14
 issue: 859
-archive_reason:
+closed_reason: merged into develop (PR #341)
 bump: patch
 release_version: 1.10.8
 ---

@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/437
 closed_at: 2026-10-29
 closed_reason: merged into develop (#455)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-173: A small image or a PDF page fills the projector stage

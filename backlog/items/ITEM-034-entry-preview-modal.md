@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/032-entry-preview-modal/spec.md
 branch: feat/032-entry-preview-modal
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/283
-archived_at:
+closed_at: 2026-10-08
 issue: 803
-archive_reason:
+closed_reason: merged into develop (PR #283)
 bump: minor
 release_version: 1.3.0
 ---

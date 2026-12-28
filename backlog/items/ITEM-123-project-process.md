@@ -11,8 +11,8 @@ spec:
 branch: docs/project-process
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/371
 issue: 891
-closed_at:
-closed_reason:
+closed_at: 2026-10-24
+closed_reason: merged into develop (PR #371)
 bump: none
 release_version: 1.52.0
 ---

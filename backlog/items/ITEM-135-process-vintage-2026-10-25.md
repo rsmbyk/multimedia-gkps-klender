@@ -11,10 +11,10 @@ spec:
 branch: docs/process-vintage-2026-10-25
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/389
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/388
-closed_at:
-closed_reason:
+closed_at: 2026-10-25
+closed_reason: merged into develop (PR #389)
 bump: none
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-135: Carry the 2026-10-25 grammar vintage into the process page

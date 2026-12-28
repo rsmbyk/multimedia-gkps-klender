@@ -12,9 +12,9 @@ branch: feat/133-text-modal-large-frame
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/394
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/393
 closed_at: 2026-10-25
-closed_reason:
+closed_reason: merged into develop (PR #394)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-138: A text entry opens in the media modal's large frame

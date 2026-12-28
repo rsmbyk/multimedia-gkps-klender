@@ -14,7 +14,7 @@ issue: 409
 closed_at: 2026-10-27
 closed_reason: merged into develop (410)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-151: The stage's entry links read as text until hovered

@@ -10,9 +10,9 @@ updated: 2026-10-01
 spec: 002-local-docker-compose
 branch: chore/002-local-docker-compose
 pr: 258
-archived_at:
+closed_at: 2026-10-01
 issue: 772
-archive_reason:
+closed_reason: merged into develop (PR #258)
 bump: none
 release_version: 1.52.0
 ---

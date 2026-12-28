@@ -10,9 +10,9 @@ updated: 2026-10-16
 spec: 100
 branch: fix/100-sim-translation-abbreviations
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/350
-archived_at:
+closed_at: 2026-10-16
 issue: 869
-archive_reason:
+closed_reason: merged into develop (PR #350)
 bump: patch
 release_version: 1.13.2
 ---

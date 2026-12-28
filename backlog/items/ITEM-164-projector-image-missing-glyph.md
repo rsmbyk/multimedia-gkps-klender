@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/436
 closed_at: 2026-10-29
 closed_reason: merged into develop (PR #447)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-164: The projector paints its image-unavailable glyph beside every image

@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/417
 closed_at: 2026-10-28
 closed_reason: merged into develop via #421
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-158: The Media Library and the transfer history group by age

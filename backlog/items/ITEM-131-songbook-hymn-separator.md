@@ -11,10 +11,10 @@ spec: specs/128-songbook-hymn-separator/spec.md
 branch: feat/128-songbook-hymn-separator
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/380
 issue: 381
-closed_at:
-closed_reason:
+closed_at: 2026-10-25
+closed_reason: merged into develop (PR #380)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-131: Separate the hymn songbooks from the rest of the Kidung panel

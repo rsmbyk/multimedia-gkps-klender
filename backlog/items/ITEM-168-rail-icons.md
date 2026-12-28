@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/439
 closed_at: 2026-10-29
 closed_reason: merged into develop (#441)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-168: The rail names its sections with the marks the stage draws

@@ -10,9 +10,9 @@ updated: 2026-10-09
 spec: specs/045-custom-chapter-verse-dropdowns/spec.md
 branch: refactor/045-custom-chapter-verse-dropdowns
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/297
-archived_at:
+closed_at: 2026-10-09
 issue: 816
-archive_reason:
+closed_reason: merged into develop (PR #297)
 bump: patch
 release_version: 1.3.12
 ---

@@ -12,9 +12,9 @@ branch: feat/141-projector-window-reopen
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/408
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/407
 closed_at: 2026-10-27
-closed_reason:
+closed_reason: merged into develop (PR #408)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-150: A closed projector window cannot be reopened without stopping the projection

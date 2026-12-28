@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/027-remove-projection-note/spec.md
 branch: fix/027-remove-projection-note
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/276
-archived_at:
+closed_at: 2026-10-08
 issue: 798
-archive_reason:
+closed_reason: merged into develop (PR #276)
 bump: patch
 release_version: 1.0.1
 ---

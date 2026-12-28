@@ -14,7 +14,7 @@ issue: 471
 closed_at: 2026-10-30
 closed_reason: merged into develop (#472)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-180: The overlay reads by kind: a passage is a quotation card, a liturgy is a script panel

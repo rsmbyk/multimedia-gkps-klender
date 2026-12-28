@@ -10,9 +10,9 @@ updated: 2026-10-10
 spec: specs/053-entry-controls-height/spec.md
 branch: fix/053-entry-controls-height
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/306
-archived_at:
+closed_at: 2026-10-10
 issue: 824
-archive_reason:
+closed_reason: merged into develop (PR #306)
 bump: patch
 release_version: 1.3.19
 ---

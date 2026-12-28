@@ -14,7 +14,7 @@ issue: 452
 closed_at: 2026-10-29
 closed_reason: merged into develop (453)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-170: The song entry says "Pick a song first" when a song with no verses is already picked

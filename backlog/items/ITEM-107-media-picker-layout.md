@@ -10,9 +10,9 @@ updated: 2026-10-17
 spec: specs/107-media-picker-layout/spec.md
 branch: feat/104-media-picker-layout
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
-archived_at:
+closed_at: 2026-10-17
 issue: 876
-archive_reason:
+closed_reason: merged into develop (PR #359)
 bump: patch
 release_version: 1.14.1
 ---

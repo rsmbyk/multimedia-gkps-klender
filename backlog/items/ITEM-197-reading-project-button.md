@@ -14,7 +14,7 @@ issue: 507
 closed_at: 2026-11-14
 closed_reason: merged into develop (PR #510)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-197: Project button on the song and Bible pages

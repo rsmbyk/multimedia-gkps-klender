@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/035-section-break-separation/spec.md
 branch: chore/035-section-break-separation
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/287
-archived_at:
+closed_at: 2026-10-08
 issue: 806
-archive_reason:
+closed_reason: merged into develop (PR #287)
 bump: patch
 release_version: 1.3.3
 ---

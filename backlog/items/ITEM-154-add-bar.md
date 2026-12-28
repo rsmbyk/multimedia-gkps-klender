@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/413
 closed_at: 2026-10-28
 closed_reason: merged into develop (414)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-154: The add bar opens over the seam, and nothing moves

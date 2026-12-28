@@ -10,9 +10,9 @@ updated: 2026-10-16
 spec: 101
 branch: fix/101-goto-translation-flash
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/351
-archived_at:
+closed_at: 2026-10-17
 issue: 870
-archive_reason:
+closed_reason: merged into develop (PR #351)
 bump: patch
 release_version: 1.13.3
 ---

@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/431
 closed_at: 2026-10-29
 closed_reason: merged into develop (432)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-163: The audio preview splits its two times to the bar's ends

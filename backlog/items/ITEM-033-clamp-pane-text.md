@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/031-clamp-pane-text/spec.md
 branch: fix/031-clamp-pane-text
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/282
-archived_at:
+closed_at: 2026-10-08
 issue: 802
-archive_reason:
+closed_reason: merged into develop (PR #282)
 bump: patch
 release_version: 1.2.2
 ---

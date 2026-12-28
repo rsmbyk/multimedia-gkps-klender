@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/047-stabilise-flaky-e2e/spec.md
 branch: test/047-stabilise-flaky-e2e
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/284
-archived_at:
+closed_at: 2026-10-08
 issue: 818
-archive_reason:
+closed_reason: merged into develop (PR #284)
 bump: none
 release_version: 1.52.0
 ---

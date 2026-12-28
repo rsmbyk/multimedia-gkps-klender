@@ -12,9 +12,9 @@ branch: feat/148-media-library-refresh-flicker
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/424
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/423
 closed_at: 2026-10-28
-closed_reason:
+closed_reason: merged into develop (PR #424)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-183: The Media Library list jumps while it refreshes

@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: 062
 branch: feat/062-system-theme
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/315
-archived_at:
+closed_at: 2026-10-12
 issue: 834
-archive_reason:
+closed_reason: merged into develop (PR #315)
 bump: minor
 release_version: 1.6.0
 ---

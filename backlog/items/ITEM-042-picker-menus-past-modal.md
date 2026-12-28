@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/040-picker-menus-past-modal/spec.md
 branch: fix/040-picker-menus-past-modal
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/292
-archived_at:
+closed_at: 2026-10-08
 issue: 811
-archive_reason:
+closed_reason: merged into develop (PR #292)
 bump: patch
 release_version: 1.3.8
 ---

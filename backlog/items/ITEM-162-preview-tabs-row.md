@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/434
 closed_at: 2026-10-29
 closed_reason: merged into develop (#435)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-162: A song's verse tabs squeeze the preview title and take the dialog's first focus

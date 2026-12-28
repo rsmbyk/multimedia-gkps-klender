@@ -10,6 +10,8 @@ branch: feat/006-service-entries
 pr: 263
 bump: minor
 issue: 776
+closed_at: 2026-10-06
+closed_reason: merged into develop (PR #263)
 release_version: 0.10.0
 created: 2026-10-03
 updated: 2026-10-06

@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/489
 closed_at: 2026-11-03
 closed_reason: merged into develop (PR #488)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-188: The active Tata Ibadah survives a browser restart

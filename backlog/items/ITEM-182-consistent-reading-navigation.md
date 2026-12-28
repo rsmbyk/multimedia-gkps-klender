@@ -10,9 +10,9 @@ updated: 2026-10-30
 spec: specs/181-consistent-reading-navigation/spec.md
 branch: fix/119-online-navigation-freshness
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/368
-archived_at:
+closed_at: 2026-10-21
 issue: 914
-archive_reason:
+closed_reason: merged into develop (PR #368)
 bump: patch
 release_version: 1.19.1
 ---

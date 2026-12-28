@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: 313
 branch: chore/313-single-theme-button
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/317
-archived_at:
+closed_at: 2026-10-12
 issue: 835
-archive_reason:
+closed_reason: merged into develop (PR #317)
 bump: patch
 release_version: 1.6.2
 ---

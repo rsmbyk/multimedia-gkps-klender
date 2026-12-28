@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/072-sidebar-idle-collapse/spec.md
 branch: feat/072-sidebar-idle-collapse
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/325
-archived_at:
+closed_at: 2026-10-13
 issue: 844
-archive_reason:
+closed_reason: merged into develop (PR #325)
 bump: minor
 release_version: 1.8.0
 ---

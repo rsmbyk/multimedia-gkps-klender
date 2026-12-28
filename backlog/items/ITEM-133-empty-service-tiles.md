@@ -14,7 +14,7 @@ issue: 383
 closed_at: 2026-10-25
 closed_reason: merged into develop via #384
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-133: An empty Tata Ibadah quarter-centres its five add tiles

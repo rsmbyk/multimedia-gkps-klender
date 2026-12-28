@@ -10,6 +10,8 @@ branch: feat/007-service-order-editor
 pr: 265
 bump: minor
 issue: 777
+closed_at: 2026-10-06
+closed_reason: merged into develop (PR #265)
 release_version: 0.11.0
 created: 2026-10-04
 updated: 2026-10-06

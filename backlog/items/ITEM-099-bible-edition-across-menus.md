@@ -10,9 +10,9 @@ updated: 2026-10-16
 spec: 099
 branch: fix/099-bible-edition-across-menus-runtime
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/349
-archived_at:
+closed_at: 2026-10-16
 issue: 868
-archive_reason:
+closed_reason: merged into develop (PR #349)
 bump: patch
 release_version: 1.13.1
 ---

@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: 066
 branch: fix/066-stage-song-verse-line
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/319
-archived_at:
+closed_at: 2026-10-12
 issue: 838
-archive_reason:
+closed_reason: merged into develop (PR #319)
 bump: patch
 release_version: 1.6.4
 ---

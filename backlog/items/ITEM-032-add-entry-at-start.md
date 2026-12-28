@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/030-add-entry-at-start/spec.md
 branch: feat/030-add-entry-at-start
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/280
-archived_at:
+closed_at: 2026-10-08
 issue: 801
-archive_reason:
+closed_reason: merged into develop (PR #280)
 bump: minor
 release_version: 1.2.0
 ---
