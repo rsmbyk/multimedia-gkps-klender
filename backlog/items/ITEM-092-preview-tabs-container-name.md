@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/089-preview-tabs-container-name/spec.md
 branch: fix/089-preview-tabs-container-name
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/343
-archived_at:
+closed_at: 2026-10-14
 issue: 861
-archive_reason:
+closed_reason: merged into develop (PR #343)
 bump: patch
 release_version: 1.10.10
 ---

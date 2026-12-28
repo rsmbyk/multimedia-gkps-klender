@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/077-sidebar-filter-reset/spec.md
 branch: fix/077-sidebar-filter-reset
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/331
-archived_at:
+closed_at: 2026-10-13
 issue: 849
-archive_reason:
+closed_reason: merged into develop (PR #331)
 bump: patch
 release_version: 1.9.3
 ---

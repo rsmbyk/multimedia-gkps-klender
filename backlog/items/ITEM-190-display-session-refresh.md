@@ -11,8 +11,6 @@ spec: specs/186-display-session-refresh/spec.md
 branch: fix/186-display-session-refresh
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/492
 issue: 919
-archived_at:
-archive_reason:
 bump: patch
 release_version: 1.26.4
 closed_at: 2026-11-04

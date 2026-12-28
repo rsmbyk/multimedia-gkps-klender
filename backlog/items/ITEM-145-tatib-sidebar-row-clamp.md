@@ -12,9 +12,9 @@ branch: feat/135-tatib-sidebar-row-clamp
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/400
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/399
 closed_at: 2026-10-26
-closed_reason:
+closed_reason: merged into develop (PR #400)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-145: A Tata Ibadah sidebar row is three lines, ellipsized

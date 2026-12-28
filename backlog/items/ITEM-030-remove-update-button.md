@@ -10,9 +10,9 @@ updated: 2026-10-08
 spec: specs/028-remove-update-button/spec.md
 branch: fix/028-remove-update-button
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/278
-archived_at:
+closed_at: 2026-10-08
 issue: 799
-archive_reason:
+closed_reason: merged into develop (PR #278)
 bump: patch
 release_version: 1.0.2
 ---

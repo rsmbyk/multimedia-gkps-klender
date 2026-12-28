@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/395
 closed_at: 2026-10-26
 closed_reason: merged into develop via #396
 bump: none
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-142: Count a static page built from the real components as a preview

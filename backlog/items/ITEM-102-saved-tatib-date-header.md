@@ -10,9 +10,9 @@ updated: 2026-10-17
 spec: [102](../../specs/102-saved-tatib-date-header/spec.md)
 branch: fix/102-saved-tatib-date-header
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/352
-archived_at:
+closed_at: 2026-10-17
 issue: 871
-archive_reason:
+closed_reason: merged into develop (PR #352)
 bump: patch
 release_version: 1.13.4
 ---

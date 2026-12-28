@@ -14,7 +14,7 @@ issue: 440
 closed_at: 2026-10-29
 closed_reason: merged into develop via #444
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-167: The projector's empty notice stays under a Go To passage or song

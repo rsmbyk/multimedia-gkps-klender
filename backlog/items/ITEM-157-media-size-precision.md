@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/418
 closed_at: 2026-10-28
 closed_reason: merged into develop (419)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-157: A media size reads in the unit that still shows its number

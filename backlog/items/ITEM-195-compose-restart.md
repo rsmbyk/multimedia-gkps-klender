@@ -14,7 +14,7 @@ issue: 503
 closed_at: 2026-11-14
 closed_reason: merged into develop (PR #504)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-195: The local stack stays down after a reboot

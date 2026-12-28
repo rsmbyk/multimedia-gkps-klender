@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: specs/010-fast-pr-feedback-ci/spec.md
 branch: feat/010-fast-feedback-ci
 pr: 267
-archived_at:
+closed_at: 2026-10-06
 issue: 780
-archive_reason:
+closed_reason: merged into develop (PR #267)
 bump: none
 release_version: 1.52.0
 ---

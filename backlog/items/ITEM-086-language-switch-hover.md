@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/083-language-switch-hover/spec.md
 branch: fix/083-language-switch-hover
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/337
-archived_at:
+closed_at: 2026-10-13
 issue: 855
-archive_reason:
+closed_reason: merged into develop (PR #337)
 bump: patch
 release_version: 1.10.4
 ---

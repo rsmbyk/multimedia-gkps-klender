@@ -12,7 +12,7 @@ branch: feat/137-reading-text-wrap
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/404
 issue: 903
 closed_at: 2026-10-27
-closed_reason:
+closed_reason: merged into develop (PR #404)
 bump: patch
 release_version: 1.52.0
 ---

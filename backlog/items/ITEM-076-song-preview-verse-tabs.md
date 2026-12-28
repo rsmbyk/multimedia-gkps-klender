@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/073-song-preview-verse-tabs/spec.md
 branch: fix/073-song-preview-verse-tabs
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/327
-archived_at:
+closed_at: 2026-10-13
 issue: 845
-archive_reason:
+closed_reason: merged into develop (PR #327)
 bump: patch
 release_version: 1.8.1
 ---

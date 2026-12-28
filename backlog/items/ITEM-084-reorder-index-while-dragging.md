@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/081-reorder-index-while-dragging/spec.md
 branch: fix/081-reorder-index-while-dragging
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/335
-archived_at:
+closed_at: 2026-10-13
 issue: 853
-archive_reason:
+closed_reason: merged into develop (PR #335)
 bump: patch
 release_version: 1.10.2
 ---

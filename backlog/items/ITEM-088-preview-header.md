@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/085-preview-header/spec.md
 branch: fix/085-preview-header
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/339
-archived_at:
+closed_at: 2026-10-13
 issue: 857
-archive_reason:
+closed_reason: merged into develop (PR #339)
 bump: patch
 release_version: 1.10.6
 ---

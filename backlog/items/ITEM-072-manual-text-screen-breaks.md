@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/069-manual-text-screen-breaks/spec.md
 branch: feat/069-manual-text-screen-breaks
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/323
-archived_at:
+closed_at: 2026-10-13
 issue: 841
-archive_reason:
+closed_reason: merged into develop (PR #323)
 bump: minor
 release_version: 1.7.0
 ---

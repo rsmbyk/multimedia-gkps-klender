@@ -14,7 +14,7 @@ issue: 376
 closed_at: 2026-10-24
 closed_reason: merged into develop (PR #377)
 bump: none
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-128: Anchor board cards on GitHub Issues

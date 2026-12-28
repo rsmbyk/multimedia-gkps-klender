@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: specs/009-sidebar-tint-legibility/spec.md
 branch: feat/009-sidebar-tint-legibility
 pr: 266
-archived_at:
+closed_at: 2026-10-06
 issue: 779
-archive_reason:
+closed_reason: merged into develop (PR #266)
 bump: patch
 release_version: 0.11.2
 ---

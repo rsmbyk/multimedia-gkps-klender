@@ -14,7 +14,7 @@ issue: 426
 closed_at: 2026-10-28
 closed_reason: merged into develop (425)
 bump:
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-159: The Transfers list draws each boundary twice

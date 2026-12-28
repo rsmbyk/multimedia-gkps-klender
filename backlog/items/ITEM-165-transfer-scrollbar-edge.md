@@ -14,7 +14,7 @@ issue: 433
 closed_at: 2026-10-29
 closed_reason: merged into develop (446)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-165: The Transfers scrollbar floats inside the dialog and stops short of its bottom

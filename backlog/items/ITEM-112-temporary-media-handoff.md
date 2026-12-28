@@ -10,9 +10,9 @@ updated: 2026-10-18
 spec: specs/112-temporary-media-handoff/spec.md
 branch: feat/112-temporary-media-handoff
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/360
-archived_at:
+closed_at: 2026-10-18
 issue: 881
-archive_reason:
+closed_reason: merged into develop (PR #360)
 bump: minor
 release_version: 1.15.0
 ---

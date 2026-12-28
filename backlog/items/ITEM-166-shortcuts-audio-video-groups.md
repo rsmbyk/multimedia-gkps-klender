@@ -14,7 +14,7 @@ issue: 476
 closed_at: 2026-10-30
 closed_reason: merged into develop (PR #477)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-166: The shortcuts sheet names Audio and Video on their own

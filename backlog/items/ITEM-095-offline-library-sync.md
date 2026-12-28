@@ -10,9 +10,9 @@ updated: 2026-10-16
 spec: 092
 branch: feat/092-offline-library-sync
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/346
-archived_at:
+closed_at: 2026-10-16
 issue: 864
-archive_reason:
+closed_reason: merged into develop (PR #346)
 bump: minor
 release_version: 1.12.0
 ---

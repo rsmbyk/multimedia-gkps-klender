@@ -10,9 +10,9 @@ updated: 2026-10-11
 spec: specs/057-service-entry-quick-actions/spec.md
 branch: fix/057-service-entry-quick-actions
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/310
-archived_at:
+closed_at: 2026-10-12
 issue: 828
-archive_reason:
+closed_reason: merged into develop (PR #310)
 bump: patch
 release_version: 1.3.23
 ---

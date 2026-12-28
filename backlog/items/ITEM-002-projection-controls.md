@@ -10,9 +10,7 @@ updated: 2026-12-25
 spec:
 branch:
 pr:
-archived_at:
 issue: 771
-archive_reason:
 closed_at: 2026-12-25
 closed_reason: Obsolete — target page retired by spec 194 (→ /obs/blank) and the dock already carries the transport controls (2026-12-25)
 bump:

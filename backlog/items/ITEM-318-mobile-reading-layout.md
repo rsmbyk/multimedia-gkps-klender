@@ -11,6 +11,8 @@ spec: 296-mobile-reading-layout
 branch: feat/296-mobile-reading-layout
 pr: 761
 issue: 750
+closed_at: 2026-12-16
+closed_reason: merged into develop (PR #761)
 bump: minor
 release_version: 1.52.0
 ---

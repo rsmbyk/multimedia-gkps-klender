@@ -12,9 +12,9 @@ branch: fix/150-references-token-order
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/430
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/429
 closed_at: 2026-10-28
-closed_reason:
+closed_reason: merged into develop (PR #430)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-161: The Media Library's first refresh writes its references without the token

@@ -10,9 +10,9 @@ updated: 2026-10-11
 spec: specs/055-contained-entry-box/spec.md
 branch: fix/055-contained-entry-box
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/309
-archived_at:
+closed_at: 2026-10-11
 issue: 826
-archive_reason:
+closed_reason: merged into develop (PR #309)
 bump: patch
 release_version: 1.3.22
 ---

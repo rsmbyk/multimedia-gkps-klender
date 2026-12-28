@@ -11,8 +11,8 @@ spec: specs/127-site-name-tab/spec.md
 branch: fix/127-site-name-tab
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/378
 issue: 896
-closed_at:
-closed_reason:
+closed_at: 2026-10-24
+closed_reason: merged into develop (PR #378)
 bump: patch
 release_version: 1.20.5
 ---

@@ -10,9 +10,9 @@ updated: 2026-10-09
 spec: specs/050-song-picker-short-name-search/spec.md
 branch: fix/050-song-picker-short-name-search
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/301
-archived_at:
+closed_at: 2026-10-09
 issue: 821
-archive_reason:
+closed_reason: merged into develop (PR #301)
 bump: patch
 release_version: 1.3.16
 ---

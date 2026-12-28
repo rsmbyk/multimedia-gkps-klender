@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: 064
 branch: chore/064-tatib-date-project-alignment
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/320
-archived_at:
+closed_at: 2026-10-12
 issue: 836
-archive_reason:
+closed_reason: merged into develop (PR #320)
 bump: patch
 release_version: 1.6.5
 ---

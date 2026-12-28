@@ -10,9 +10,9 @@ updated: 2026-10-10
 spec: specs/051-song-picker-reference-search/spec.md
 branch: fix/051-song-picker-reference-search
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/302
-archived_at:
+closed_at: 2026-10-10
 issue: 822
-archive_reason:
+closed_reason: merged into develop (PR #302)
 bump: patch
 release_version: 1.3.17
 ---

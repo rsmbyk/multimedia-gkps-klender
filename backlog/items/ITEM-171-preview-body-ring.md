@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/457
 closed_at: 2026-10-29
 closed_reason: merged into develop (PR #456)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-171: Space paints the Preview dialog's focus ring when it plays or pauses

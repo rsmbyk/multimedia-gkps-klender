@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: specs/010-fast-pr-feedback-ci/spec.md
 branch: fix/013-ci-e2e-harness
 pr: 271
-archived_at:
+closed_at: 2026-10-06
 issue: 782
-archive_reason:
+closed_reason: merged into develop (PR #271)
 bump: none
 release_version: 1.52.0
 ---

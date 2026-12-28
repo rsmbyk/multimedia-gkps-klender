@@ -11,10 +11,10 @@ spec: specs/129-sidebar-empty-states/spec.md
 branch: fix/129-sidebar-empty-states
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/390
 issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/382
-closed_at:
-closed_reason:
+closed_at: 2026-10-25
+closed_reason: merged into develop (PR #390)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-132: Centre the sidebars' empty states, and say which nothing they are

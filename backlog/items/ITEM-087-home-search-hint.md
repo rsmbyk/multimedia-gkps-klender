@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/084-home-search-hint/spec.md
 branch: chore/084-home-search-hint
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/338
-archived_at:
+closed_at: 2026-10-13
 issue: 856
-archive_reason:
+closed_reason: merged into develop (PR #338)
 bump: patch
 release_version: 1.10.5
 ---

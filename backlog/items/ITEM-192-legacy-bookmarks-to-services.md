@@ -14,7 +14,7 @@ issue: 495
 closed_at: 2026-11-05
 closed_reason: merged into develop (PR #496)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-192: The old bookmarks stand as services

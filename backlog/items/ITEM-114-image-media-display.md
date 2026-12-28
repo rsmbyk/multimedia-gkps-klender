@@ -10,9 +10,9 @@ updated: 2026-10-18
 spec: specs/114-image-media-display/spec.md
 branch: feat/114-image-media-display
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/362
-archived_at:
+closed_at: 2026-10-18
 issue: 883
-archive_reason:
+closed_reason: merged into develop (PR #362)
 bump: minor
 release_version: 1.16.0
 ---

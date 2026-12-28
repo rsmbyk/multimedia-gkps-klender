@@ -11,8 +11,8 @@ spec:
 branch:
 pr: 256
 issue: 769
-closed_at:
-closed_reason:
+closed_at: 2026-09-30
+closed_reason: merged into main (PR #256)
 bump: none
 release_version: 1.52.0
 ---

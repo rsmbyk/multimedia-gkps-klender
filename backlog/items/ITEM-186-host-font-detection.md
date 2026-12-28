@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/482
 closed_at: 2026-11-01
 closed_reason: merged into develop (PR #483)
 bump: minor
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-186: A fresh clone starts on a machine with no HOME, and the converter uses the computer's own fonts

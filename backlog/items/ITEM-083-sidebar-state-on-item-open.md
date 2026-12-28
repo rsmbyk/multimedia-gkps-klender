@@ -10,9 +10,9 @@ updated: 2026-10-13
 spec: ../../specs/080-sidebar-state-on-item-open/spec.md
 branch: fix/080-sidebar-state-on-item-open
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/334
-archived_at:
+closed_at: 2026-10-13
 issue: 852
-archive_reason:
+closed_reason: merged into develop (PR #334)
 bump: patch
 release_version: 1.10.1
 ---

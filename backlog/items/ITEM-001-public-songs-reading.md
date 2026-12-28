@@ -10,9 +10,9 @@ updated: 2026-09-30
 spec: ../specs/001-public-songs-reading/spec.md
 branch: feat/001-public-songs-reading
 pr: 257
-archived_at:
+closed_at: 2026-09-30
 issue: 770
-archive_reason:
+closed_reason: merged into main (PR #257)
 bump: minor
 release_version: 0.6.0
 ---

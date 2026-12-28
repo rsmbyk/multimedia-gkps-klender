@@ -10,9 +10,9 @@ updated: 2026-10-12
 spec: 063
 branch: chore/062-toc-number-centering
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/316
-archived_at:
+closed_at: 2026-10-12
 issue: 833
-archive_reason:
+closed_reason: merged into develop (PR #316)
 bump: patch
 release_version: 1.6.1
 ---

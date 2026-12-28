@@ -10,9 +10,9 @@ updated: 2026-10-19
 spec: specs/115-audio-media-display/spec.md
 branch: feat/115-116-audio-video-display
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/364
-archived_at:
+closed_at: 2026-10-19
 issue: 884
-archive_reason:
+closed_reason: merged into develop (PR #364)
 bump: minor
 release_version: 1.17.0
 ---

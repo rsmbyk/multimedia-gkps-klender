@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/427
 closed_at: 2026-10-28
 closed_reason: merged into develop (428)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-160: A passage or a song carries its own kind mark

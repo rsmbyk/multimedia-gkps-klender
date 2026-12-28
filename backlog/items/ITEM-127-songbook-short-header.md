@@ -11,8 +11,8 @@ spec: specs/126-songbook-short-header/spec.md
 branch: feat/126-songbook-short-header
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/375
 issue: 895
-closed_at:
-closed_reason:
+closed_at: 2026-10-24
+closed_reason: merged into develop (PR #375)
 bump: patch
 release_version: 1.52.0
 ---

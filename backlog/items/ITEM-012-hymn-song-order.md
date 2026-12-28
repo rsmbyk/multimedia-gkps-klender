@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: specs/011-hymn-song-order/spec.md
 branch: fix/011-hymn-song-order
 pr: 270
-archived_at:
+closed_at: 2026-10-06
 issue: 781
-archive_reason:
+closed_reason: merged into develop (PR #270)
 bump: patch
 release_version: 0.11.3
 ---

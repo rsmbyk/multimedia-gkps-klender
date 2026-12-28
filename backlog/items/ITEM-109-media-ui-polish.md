@@ -10,9 +10,9 @@ updated: 2026-10-17
 spec: specs/109-media-ui-polish/spec.md
 branch: fix/107-media-ui-polish
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/359
-archived_at:
+closed_at: 2026-10-17
 issue: 878
-archive_reason:
+closed_reason: merged into develop (PR #359)
 bump: patch
 release_version: 1.14.4
 ---

@@ -10,9 +10,9 @@ updated: 2026-10-06
 spec: specs/005-sidebar-editors/spec.md
 branch: feat/005-sidebar-editors
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/262
-archived_at:
+closed_at: 2026-10-06
 issue: 775
-archive_reason:
+closed_reason: merged into develop (PR #262)
 bump: minor
 release_version: 0.9.0
 ---

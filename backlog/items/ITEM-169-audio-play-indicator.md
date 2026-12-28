@@ -14,7 +14,7 @@ issue: https://github.com/rsmbyk/multimedia-gkps-klender/issues/443
 closed_at: 2026-10-29
 closed_reason: merged into develop (448)
 bump: patch
-release_version:
+release_version: 1.32.0
 ---
 
 # ITEM-169: The audio projector screen shows its play/pause control

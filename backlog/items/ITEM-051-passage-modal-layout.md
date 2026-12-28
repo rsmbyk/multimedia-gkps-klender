@@ -10,9 +10,9 @@ updated: 2026-10-09
 spec: specs/049-passage-modal-layout/spec.md
 branch: fix/049-passage-modal-layout
 pr: https://github.com/rsmbyk/multimedia-gkps-klender/pull/300
-archived_at:
+closed_at: 2026-10-09
 issue: 820
-archive_reason:
+closed_reason: merged into develop (PR #300)
 bump: patch
 release_version: 1.3.15
 ---
