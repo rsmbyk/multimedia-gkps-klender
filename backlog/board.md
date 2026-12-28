@@ -35,6 +35,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-348](./items/ITEM-348-mini-bible-tile-alignment.md) | Mini Bible book and chapter tiles sit 3px out of register | Same-height 44px tiles in the mini book panel and chapter rail start 3px apart at rest: the chapter list keeps spec 223's 3px top reserve (`reading/R52`), the mini book list reserves 0px; give the mini book list the same reserve | fix | P2 | S | [317](../specs/317-mini-bible-tile-alignment/spec.md) | develop via #1017 | 2026-12-28 |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | feat | Implemented via 81a7f6a8 (spec 303), no PR | 2026-12-25 |
 | [ITEM-287](./items/ITEM-287-daynight-theme.md) | Day/night theme mode | Persists the day/night theme and applies it across the app | feat | P2 | M | [267](../specs/267-daynight-theme/spec.md) | develop via [#687](https://github.com/rsmbyk/multimedia-gkps-klender/pull/687) | 2026-12-06 |
 | [ITEM-341](./items/ITEM-341-picker-menu-backdrop.md) | Picker menus inside the entry modal get the modal's backdrop | Picker menus inside the entry modal use the modal's backdrop instead of the page's | fix | P2 | S | [277](../specs/277-picker-menu-backdrop/spec.md) | develop via [#711](https://github.com/rsmbyk/multimedia-gkps-klender/pull/711) | 2026-12-11 |

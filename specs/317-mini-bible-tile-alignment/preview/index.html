@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-nav="mini" data-ch="open" data-section="alkitab" data-ch-mode="chapter">
+<head>
+<meta charset="utf-8">
+<title>Spec 317 preview — mini Bible tile alignment</title>
+<!-- Real project stylesheets, by relative path from specs/317-…/preview/. -->
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<!--
+  PROPOSED CHANGE (spec 317, not yet in components.css).
+  This single override block is the whole proposal: the mini book list
+  gains the same 3px top reserve the chapter list already carries
+  (reading/R52). Toggle it off with the button below to see the current
+  production offset (+3px, chapter tiles lower) on this same page.
+-->
+<style id="proposed317">
+[data-nav="mini"] .panel__body { padding-top: 3px; }
+</style>
+<style>
+  .preview-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 60;
+    padding: 8px 14px; border: 1px solid var(--divider); border-radius: 9px;
+    background: var(--rail-bg); color: var(--ink); font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .preview-readout { position: fixed; left: calc(var(--rail-w) + var(--mini-w) + var(--ch-w) + 24px); top: 24px; z-index: 60;
+    max-width: 34rem; padding: 10px 14px; border: 1px solid var(--divider); border-radius: 9px;
+    background: var(--rail-bg); color: var(--ink); font: 400 13px/1.5 system-ui, sans-serif; }
+  .preview-readout code { font-weight: 700; }
+</style>
+</head>
+<body>
+<button class="preview-toggle" id="toggle317" type="button">See production (before)</button>
+<div class="preview-readout" id="readout317">Loading…</div>
+
+<!-- Structure copied from reading/base.html (panel + chapters asides)
+     and the Bible partials _books_panel.html / _chapters.html. -->
+<aside class="panel" id="panel">
+  <div class="panel__expand"><button class="rail__btn" type="button" aria-label="Expand Alkitab panel">≡</button></div>
+  <div class="panel__scrollwrap">
+    <button class="panel__ind" type="button" id="indUp" aria-label="Scroll up">^</button>
+    <div class="panel__body" id="panelBody" tabindex="0">
+      <section class="group" data-testament="ot">
+        <h3 class="group__head">Perjanjian Lama</h3>
+        <ul>
+          <li><a class="book" href="#" aria-current="true"><span class="book__n">Kejadian</span><span class="book__a">Kej</span></a></li>
+          <li><a class="book" href="#"><span class="book__n">Keluaran</span><span class="book__a">Kel</span></a></li>
+          <li><a class="book" href="#"><span class="book__n">Imamat</span><span class="book__a">Ima</span></a></li>
+          <li><a class="book" href="#"><span class="book__n">Bilangan</span><span class="book__a">Bil</span></a></li>
+          <li><a class="book" href="#"><span class="book__n">Ulangan</span><span class="book__a">Ula</span></a></li>
+        </ul>
+      </section>
+      <section class="group" data-testament="nt">
+        <h3 class="group__head">Perjanjian Baru</h3>
+        <ul>
+          <li><a class="book" href="#"><span class="book__n">Matius</span><span class="book__a">Mat</span></a></li>
+          <li><a class="book" href="#"><span class="book__n">Markus</span><span class="book__a">Mrk</span></a></li>
+        </ul>
+      </section>
+    </div>
+    <button class="panel__ind" type="button" id="indDown" aria-label="Scroll down">v</button>
+  </div>
+</aside>
+
+<aside class="chapters" id="chapters">
+  <h2 class="sr">Chapters</h2>
+  <div class="ch__top"><div class="ch__tools"></div><button class="ch__collapse" type="button" aria-label="Close chapter list">«</button></div>
+  <div class="ch__wrap">
+    <button class="ch__ind" type="button" id="chUp" aria-label="Scroll up">^</button>
+    <div class="ch__body" id="chBody" tabindex="0"><ul id="chList">
+      <li><a class="ch-num" href="#">1</a></li>
+      <li><a class="ch-num" href="#">2</a></li>
+      <li><a class="ch-num" href="#" aria-current="true">3</a></li>
+      <li><a class="ch-num" href="#">4</a></li>
+      <li><a class="ch-num" href="#">5</a></li>
+    </ul></div>
+    <button class="ch__ind" type="button" id="chDown" aria-label="Scroll down">v</button>
+  </div>
+</aside>
+
+<script>
+  // Live readout of the two first-tile tops and the delta between them.
+  function readout() {
+    var book = document.querySelector('[data-nav="mini"] .book').getBoundingClientRect();
+    var ch = document.querySelector('.ch-num').getBoundingClientRect();
+    var delta = Math.round((ch.top - book.top) * 10) / 10;
+    document.getElementById('readout317').innerHTML =
+      'First book tile top: <code>' + book.top + 'px</code> · first chapter tile top: <code>' + ch.top +
+      'px</code> · delta (chapter − book): <code>' + delta + 'px</code><br>' +
+      'Tile ' + book.width + '×' + book.height + 'px, pitch 60px. ' +
+      (delta === 0 ? 'Aligned — the proposal is applied.' : 'Production offset — chapter tiles sit ' + delta + 'px lower.');
+  }
+  var btn = document.getElementById('toggle317');
+  var style = document.getElementById('proposed317');
+  btn.addEventListener('click', function () {
+    style.disabled = !style.disabled;
+    btn.textContent = style.disabled ? 'Apply proposal (after)' : 'See production (before)';
+    requestAnimationFrame(readout);
+  });
+  requestAnimationFrame(readout);
+</script>
+</body>
+</html>

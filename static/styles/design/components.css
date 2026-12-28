@@ -453,7 +453,7 @@ body {
 [data-nav="mini"] .group__head { display: none; }
 [data-nav="mini"] .group + .group { margin-top: 8px; padding-top: 8px; }
 [data-nav="mini"] .panel__body {
-  padding: 0 0 8px;
+  padding: 3px 0 8px;   /* spec 317: same top reserve as .ch__body, so mini book tiles share the chapter tiles' row tops */
   scrollbar-width: none;
   scrollbar-gutter: auto;   /* spec 270: the hidden mini bar reserves no lane */
 }
