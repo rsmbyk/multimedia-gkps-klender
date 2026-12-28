@@ -20,6 +20,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-348](./items/ITEM-348-mini-bible-tile-alignment.md) | Mini Bible book and chapter tiles sit 3px out of register | Same-height 44px tiles in the mini book panel and chapter rail start 3px apart at rest: the chapter list keeps spec 223's 3px top reserve (`reading/R52`), the mini book list reserves 0px; give the mini book list the same reserve | fix | P2 | S | [317](../specs/317-mini-bible-tile-alignment/spec.md) | 2026-12-28 |
 
 ## Ready
 

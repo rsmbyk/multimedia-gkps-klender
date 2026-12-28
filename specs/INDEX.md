@@ -301,3 +301,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [314](314-obs-media-source/spec.md) | Show service media in the OBS media scenes | Accepted |
 | [315](315-projector-media-loading/spec.md) | Projector media screens show a loading indicator instead of blank | Accepted |
 | [316](316-hymn-verse-lyric-editing/spec.md) | Edit hymn-book verse lyrics for the signed-in owner | Accepted |
+| [317](317-mini-bible-tile-alignment/spec.md) | align the mini Bible book and chapter tiles | Accepted |
