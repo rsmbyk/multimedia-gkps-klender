@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mini Bible book and chapter tiles now line up.** With the book panel collapsed to its mini rail, the book tiles sat 3px above the chapter tiles beside them; both lists now reserve the same 3px above their first tile, so the rows share their tops. (spec 317, ITEM-348)
+
 ## [1.53.0] - 2026-12-27
 
 ### Added

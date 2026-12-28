@@ -1,6 +1,6 @@
 ---
 id: ITEM-348
-status: in-review
+status: done
 title: 'Mini Bible book and chapter tiles sit 3px out of register'
 type: fix
 priority: P2
@@ -11,8 +11,8 @@ spec: specs/317-mini-bible-tile-alignment
 branch: fix/317-mini-bible-tile-alignment
 pr: 1017
 issue: 1016
-closed_at:
-closed_reason:
+closed_at: 2026-12-28
+closed_reason: merged into develop via #1017
 bump: patch
 release_version:
 ---
