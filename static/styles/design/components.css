@@ -6323,3 +6323,41 @@ dialog.search-sheet::backdrop {
 #pvPh-results .result-row__meta { margin-top: 6px; }
 #pvPh-results .result-row__excerpt { display: block; margin-top: 8px; }
 #pvPh-results .result-row__excerpt .pv-ph-bar--line { width: 74%; margin-top: 7px; }
+
+
+/* ---------- selection map (spec 318) ----------------------------------------
+   The owner's list, region by region: the reading shell's chrome (main rail,
+   sidebar list, chapter rail and the phone Filter sheet dialog) selects nothing,
+   while the search fields inside them keep text selection; the reading header
+   selects only its eyebrow and title; the service's add-row labels and entry
+   action labels (and the phone action sheet's actions) select nothing; the entry
+   preview modal's break and screen-mode labels select nothing. The reading text,
+   the desktop filter panel (.search-aside), the search fields and the modal's
+   own text keep selecting. ---------------------------------------------------- */
+.rail, .panel, .chapters, .search-sheet {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.rail input, .rail textarea,
+.panel input, .panel textarea,
+.chapters input, .chapters textarea,
+.search-sheet input, .search-sheet textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.read__head {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.read__eyebrow, .read__title {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.entry__start, .entry__add, .slot__add-row, .entry__acts, .sheet__actions {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.preview__gap, .preview__screen-mode, .preview__mode-readonly {
+  -webkit-user-select: none;
+  user-select: none;
+}

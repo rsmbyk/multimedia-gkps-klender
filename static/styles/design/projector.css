@@ -45,6 +45,18 @@ body.projector {
   --display-ease: cubic-bezier(.32, .72, .28, 1);
 }
 
+/* Selection map (spec 318): the projector page is a display surface, so nothing on it
+   is selectable or copiable — except the two search fields (Service entries, Go To),
+   which keep text selection. */
+body.projector {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.projector input, body.projector textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* The projector stage keeps room at the edges for overscan and a 64px HUD band. */
 .projector__screen {
   height: 100%;
