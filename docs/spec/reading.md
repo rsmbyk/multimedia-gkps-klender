@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-28
-**slices**: `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-29
+**slices**: `319-escape-minimizes-bible-sidebar`, `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -551,34 +551,51 @@ beside the always-visible control. Every icon in the toolbar SHALL be drawn at o
 
 **Modified by spec 296 (2026-12-15)**: at ≤720px the books drawer's collapse control is not drawn (mini is a desktop state; the drawer closes via toolbar/backdrop/Escape); the chapter back control is a labelled full-width bar with a chapter number grid and no scroll chevrons (R89); a phone row's edit/delete controls are not drawn — holding the row opens the backdrop sheet (R87 supersedes the "edit control is visible without hover" clause above); and the toolbar carries the reading identity on Bible/Song/Tata Ibadah pages (R88), with the stage scrolling below it. The Tata Ibadah contents drawer remains unoffered at this width.
 
-### R20 — Above 1272px Escape closes the sidebar that holds keyboard focus
+### R20 — Above 1272px Escape closes, or minimizes the Bible's, the sidebar that holds keyboard focus
 
-Above 1272px the two sidebars are two levels, and Escape closes only the one that holds keyboard
-focus: the contents list when focus is inside it, the first list when focus is inside it, and
-neither when focus is on the stage, the body or the rail. The other sidebar stays open, and focus
-moves to the section's rail tile. A filter with text clears and closes nothing; an empty filter
-closes the list that holds it and leaves the other open. An open `<dialog>` owns Escape. Below
-1272px R14's whole-stack rule is unchanged.
+Above 1272px the two sidebars are two levels, and Escape acts only on the one that holds keyboard
+focus: the contents list when focus is inside it (it closes), the first list when focus is inside
+it, and neither when focus is on the stage, the body or the rail. On Alkitab the first list
+minimizes — `data-nav` becomes `mini`, keeping the selected book and its chapter list within
+reach; on Kidung and Tata Ibadah the first list closes, because those sections have no mini
+state. The other sidebar stays open, and focus moves to the section's rail tile. A filter with
+text clears and closes/minimizes nothing; an empty filter minimizes the Alkitab first list or
+closes the list that holds it and leaves the other open. From `mini`, Escape closes the first
+list. An open `<dialog>` owns Escape. Below 1272px R14's whole-stack rule is unchanged.
 
-#### Scenario: the focused sidebar closes
+#### Scenario: the focused contents list closes
 - WHEN focus is in the contents list and Escape is pressed above 1272px
 - THEN the contents list closes, the first list stays open, and focus moves to the section rail tile
 
-#### Scenario: the other sidebar stays open
-- WHEN focus is in the first list and Escape is pressed above 1272px
-- THEN the first list closes, the contents list stays open, and focus moves to the rail tile
+#### Scenario: the Alkitab first list minimizes
+- WHEN focus is in the Alkitab first list and Escape is pressed above 1272px while it is open
+- THEN the first list minimizes (`data-nav=mini`), the contents list stays open, and focus moves to the Alkitab rail tile
+
+#### Scenario: the minimized Alkitab first list closes
+- WHEN focus is in the minimized Alkitab first list and Escape is pressed above 1272px
+- THEN it closes (`data-nav=closed`), the contents list stays open, and focus moves to the Alkitab rail tile
+
+#### Scenario: another first list closes
+- WHEN focus is in a Kidung or Tata Ibadah first list and Escape is pressed above 1272px
+- THEN that first list closes, the contents list stays open, and focus moves to the section rail tile
 
 #### Scenario: no sidebar has focus
 - WHEN focus is on the stage, the body or a rail tile and Escape is pressed above 1272px
-- THEN no sidebar closes
+- THEN no sidebar closes or minimizes
 
 #### Scenario: a filter
 - WHEN a filter holds text and Escape is pressed
-- THEN the filter clears and no sidebar closes; when it is empty, the list that holds it closes and the other stays open
+- THEN the filter clears and no sidebar closes or minimizes; when it is empty, the Alkitab first list minimizes (or the list that holds it closes, on the other sections) and the other stays open
 
 #### Scenario: the drawer stack
 - WHEN the window is 1024px with a two-level stack open and Escape is pressed
 - THEN the whole stack closes, as R14 says
+
+**Modified by spec 319 (2026-12-29)**: the Alkitab first list now minimizes on Escape
+(`open` → `mini`) instead of closing; from `mini` the next Escape closes it. Kidung and Tata
+Ibadah first lists still close, the contents list still closes itself, and the below-1272 rule
+is unchanged. The filter's text branch is unchanged; its empty branch now minimizes the Alkitab
+first list.
 
 ### R15 — The landing page's search field sits on the window's middle
 

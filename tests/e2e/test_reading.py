@@ -407,6 +407,14 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         expect(page.locator('html')).to_have_attribute('data-nav', 'open')
         expect(page.locator('#railSearch[aria-current="page"]')).to_have_count(0)
         page.keyboard.press('Escape')
+        # The Alkitab book sidebar minimizes, it does not close; a mini sidebar
+        # still counts as open for the search rail.
+        expect(page.locator('html')).to_have_attribute('data-nav', 'mini')
+        expect(page.locator('#railSearch[aria-current="page"]')).to_have_count(0)
+        # With focus on a mini book row, the next Escape closes it and the search
+        # rail becomes current again.
+        page.locator('#panelBody .book').first.focus()
+        page.keyboard.press('Escape')
         expect(page.locator('html')).to_have_attribute('data-nav', 'closed')
         expect(page.locator('#railSearch[aria-current="page"]')).to_have_count(1)
 

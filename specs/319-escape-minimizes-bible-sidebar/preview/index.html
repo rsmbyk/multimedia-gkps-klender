@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-section="alkitab" data-nav="open" data-ch="open">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escape minimizes the Bible book sidebar — preview (spec 319)</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="Sections">
+      <button class="rail__btn" type="button" data-section-btn="alkitab" data-panel="alkitab"
+              aria-current="page" title="Alkitab" aria-label="Alkitab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/>
+          <path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/>
+        </svg>
+      </button>
+      <button class="rail__btn" type="button" data-section-btn="kidung" data-panel="kidung"
+              title="Kidung" aria-label="Kidung">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+      </button>
+      <button class="rail__btn" type="button" data-section-btn="tatib" data-panel="tatib"
+              title="Tata Ibadah" aria-label="Tata Ibadah">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>
+        </svg>
+      </button>
+    </aside>
+
+    <aside class="panel" id="panel" aria-label="Books — Alkitab">
+      <div class="panel__filter">
+        <input id="bookFilter" type="search" placeholder="Filter books..." autocomplete="off" spellcheck="false">
+        <button id="panelCollapse" class="ch__collapse" type="button" aria-label="Collapse Alkitab panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="panelExpand" class="rail__btn" type="button" aria-label="Expand Alkitab panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="panel__body" id="panelBody">
+        <button class="book" type="button">Genesis</button>
+        <button class="book" type="button">Exodus</button>
+        <button class="book" type="button">Leviticus</button>
+        <button class="book" type="button">Numbers</button>
+        <button class="book" type="button">Deuteronomy</button>
+      </div>
+    </aside>
+
+    <aside class="chapters" id="chapters" aria-label="Chapters">
+      <button id="chCollapse" class="ch__collapse" type="button" aria-label="Close chapters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div id="chList">
+        <button class="ch__row" type="button">1</button>
+        <button class="ch__row" type="button">2</button>
+        <button class="ch__row" type="button">3</button>
+        <button class="ch__row" type="button">4</button>
+        <button class="ch__row" type="button">5</button>
+      </div>
+    </aside>
+
+    <main id="read" class="stage" tabindex="0">
+      <h1>Genesis 1</h1>
+      <p>In the beginning God created the heavens and the earth.</p>
+      <p>The earth was without form and void, and darkness was upon the face of the deep.</p>
+    </main>
+  </div>
+
+  <div class="readout" id="readout" aria-live="polite"></div>
+
+  <div class="controls" role="group" aria-label="Preview states">
+    <button type="button" data-setup="reset">Reset (Alkitab open)</button>
+    <button type="button" data-setup="alkitab-open">Alkitab open + book row</button>
+    <button type="button" data-setup="mini">Mini + mini row</button>
+    <button type="button" data-setup="contents">Contents row</button>
+    <button type="button" data-setup="stage">Stage focus</button>
+    <button type="button" data-setup="kidung">Kidung + book row</button>
+    <button type="button" data-setup="tatib">Tata Ibadah + book row</button>
+    <button type="button" data-setup="narrow">Narrow + drawer stack</button>
+    <button type="button" data-setup="filter-text">Filter with text</button>
+    <button type="button" data-setup="filter-empty">Empty filter</button>
+    <button type="button" data-setup="dialog">Open dialog</button>
+    <button type="button" id="pressEscape">Press Escape</button>
+  </div>
+
+  <dialog id="previewDialog" aria-label="Preview dialog">
+    <p>This dialog owns Escape. The sidebars behind it must not close.</p>
+    <button type="button" id="closeDialog">Close</button>
+  </dialog>
+
+  <script src="preview.js"></script>
+</body>
+</html>
