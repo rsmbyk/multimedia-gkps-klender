@@ -17,6 +17,7 @@ from multimedia.songs import models as songs
 from multimedia.tatib import models as tatib
 
 try:
+    import greenlet  # noqa: F401  -- playwright's sync API needs it
     from playwright.sync_api import expect
     from tests.e2e.browser import sync_playwright
 
@@ -403,6 +404,34 @@ class InPlaceUpdatesE2ETests(StaticLiveServerTestCase):
                 page, f'#readBody .tatib__item--entry[data-entry-pk="{last_pk}"]'),
             'the unchanged stage entry was replaced by the save refresh')
 
+    def test_save_and_target_cues_share_one_computed_animation(self):
+        # Spec 320: a picked destination (target cue) and a saved entry and row
+        # (save cues) compute the same keyframe for the same time.
+        page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
+        self._open_service(page)
+        first = page.locator('#readBody .tatib__item--entry').filter(has_text='First').first
+        first_pk = first.get_attribute('data-entry-pk')
+        page.locator('#chList .songrow[data-i="e%s"]' % first_pk).click()
+        target_anim = page.evaluate(
+            "sel => { const s = getComputedStyle(document.querySelector(sel));"
+            "return {name: s.animationName, duration: s.animationDuration}; }",
+            '#ti-e' + first_pk)
+        self.assertEqual(target_anim['name'], 'targetFlash')
+        self.assertEqual(target_anim['duration'], '1.8s')
+        self._edit_text_entry(page, 'Last', 'Last Edited')
+        save_anim = page.evaluate(
+            "sel => { const s = getComputedStyle(document.querySelector(sel));"
+            "return {name: s.animationName, duration: s.animationDuration}; }",
+            '#readBody .tatib__item--entry.tatib__flash')
+        self.assertEqual(save_anim['name'], 'targetFlash')
+        self.assertEqual(save_anim['duration'], '1.8s')
+        row_anim = page.evaluate(
+            "sel => { const s = getComputedStyle(document.querySelector(sel));"
+            "return {name: s.animationName, duration: s.animationDuration}; }",
+            '#chList .songrow.row-flash')
+        self.assertEqual(row_anim['name'], 'targetFlash')
+        self.assertEqual(row_anim['duration'], '1.8s')
+
     def test_edited_entry_label_flashes_only_its_contents_row(self):
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         self._open_service(page)
@@ -459,14 +488,14 @@ class InPlaceUpdatesE2ETests(StaticLiveServerTestCase):
               return {name: s.animationName, delay: s.animationDelay};
             }""", f'#readBody .tatib__item--entry[data-entry-pk="{new_pk}"]')
         self.assertIn('freshness-row-in', entry_anim['name'])
-        self.assertIn('tatibFlash', entry_anim['name'])
+        self.assertIn('targetFlash', entry_anim['name'])
         self.assertIn('0.18s', entry_anim['delay'])
         link_anim = page.evaluate(
             """(sel) => {
               const s = getComputedStyle(document.querySelector(sel));
               return {name: s.animationName, delay: s.animationDelay};
             }""", f'#chList .songrow[data-i="e{new_pk}"]')
-        self.assertEqual(link_anim['name'], 'tatibRowFlash')
+        self.assertEqual(link_anim['name'], 'targetFlash')
         self.assertEqual(link_anim['delay'], '0.18s')
         self.assertEqual(self._entry_flash_pks(page), [new_pk],
                          'an unchanged stage entry was flashed on add')
@@ -480,6 +509,8 @@ class InPlaceUpdatesE2ETests(StaticLiveServerTestCase):
                         'the unchanged stage entry was replaced on add')
         self.assertTrue(self._named_probe_is_same_node(page, 'last_link', last_link),
                         'the renumbered contents row was replaced on add')
+        self.assertEqual(link_anim['name'], 'targetFlash',
+                         'the new contents row did not use the shared target flash')
         last_num = page.evaluate(
             "(sel) => document.querySelector(sel).dataset.num", last_link)
         self.assertEqual(last_num, '3', 'the last contents row did not renumber')

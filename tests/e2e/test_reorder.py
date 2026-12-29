@@ -391,8 +391,8 @@ class ReorderE2ETests(StaticLiveServerTestCase):
         row.click()
         target = page.locator('#ti-e%d' % self.second.pk)
         page.wait_for_function(
-            "document.getElementById('ti-e%d').classList.contains('tatib__flash')" % self.second.pk)
-        self.assertEqual(target.evaluate("el => el.classList.contains('tatib__flash')"), True)
+            "document.getElementById('ti-e%d').classList.contains('target-flash')" % self.second.pk)
+        self.assertEqual(target.evaluate("el => el.classList.contains('target-flash')"), True)
         self.assertEqual(page.evaluate('window.__rowClicks'), 1)
         self.assertEqual(self._row_order(page),
                          [self.first.pk, self.second.pk, self.third.pk, self.break_.pk])
