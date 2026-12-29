@@ -19,6 +19,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-351](./items/ITEM-351-consistent-target-cue.md) | One consistent target highlight cue for chosen entries and contents | Clicking a contents row, opening a Bible passage or song from an entry header, or opening a search-result target uses one reveal-and-flash cue that clears; no persistent tint or per-surface timing | feat | P2 | M | [320](../specs/320-consistent-target-cue/spec.md) | 2026-12-29 |
 
 ## Ready
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **One consistent target cue across the reading shell.** Choosing a Tata Ibadah contents row, opening a Bible passage or a song from an entry header, or opening a target from a search result now reveals the target the same way: it scrolls into view and flashes once with one shared soft cue (1.8 s, tint at full by 8%, held to 40%, transparent by 100%) that clears itself, with no persistent tint and no per-surface timing. A new pick during a flash releases the old one at once, a hidden or missing target opens without a flash, and a freshness refresh or unrelated save never replays the cue. The in-place save flashes now run the same shared cue with the same recipients as before. (spec 320, ITEM-351)
+
 ### Changed
 
 - **Text selection now follows the owner's map on the projector page and the reading pages.** The projector page selects nothing outside its two search fields (Service entries and Go To); on the reading pages the shell (rail, sidebar list, chapter rail, phone Filter sheet), the header's controls, the service's add-row and entry-action labels and the entry preview modal's break and screen-mode labels select nothing, while the reading text, the header's eyebrow and title, search (except the phone Filter sheet) and the search fields still select and copy; Ctrl+A pressed in a sidebar filter takes the reading stage's text and the filter itself paints no highlight, selecting by hand inside it as before. (spec 318, ITEM-349)

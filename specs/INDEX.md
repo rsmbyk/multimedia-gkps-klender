@@ -304,3 +304,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [317](317-mini-bible-tile-alignment/spec.md) | align the mini Bible book and chapter tiles | Accepted |
 | [318](318-projector-selection/spec.md) | The projector page and the reading page select only the texts the owner named | Accepted |
 | [319](319-escape-minimizes-bible-sidebar/spec.md) | Escape minimizes the Bible book sidebar | Accepted |
+| [320](320-consistent-target-cue/spec.md) | One consistent target highlight cue | Accepted |

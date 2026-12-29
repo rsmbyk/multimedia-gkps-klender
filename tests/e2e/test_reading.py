@@ -114,10 +114,14 @@ class ReadingE2ETests(StaticLiveServerTestCase):
                     abbreviation='X%02d' % n)
         if self._testMethodName in (
             'test_tatib_quicklink_flash_repeats_after_animation_ends',
-            'test_tatib_quicklink_during_flash_is_ignored_not_queued',
+            'test_tatib_quicklink_during_flash_retargets_to_newest_pick',
             'test_tatib_quicklink_flash_releases_when_stage_is_replaced',
             'test_tatib_quicklink_keyboard_activation_starts_flash',
             'test_tatib_quicklink_respects_reduced_motion_without_locking',
+            'test_tatib_quicklink_flash_uses_shared_soft_cue',
+            'test_new_target_during_save_flash_keeps_save_cue',
+            'test_same_url_reconcile_does_not_replay_the_target_cue',
+            'test_tata_ibadah_item_result_in_place_flashes_stage_entry',
         ):
             self.flash_first = tatib.ServiceEntry.objects.create(
                 tatib=self.service, kind=tatib.ServiceEntryKind.TEXT, order_number=2,
@@ -125,6 +129,54 @@ class ReadingE2ETests(StaticLiveServerTestCase):
             self.flash_second = tatib.ServiceEntry.objects.create(
                 tatib=self.service, kind=tatib.ServiceEntryKind.TEXT, order_number=3,
                 title='Second flash target', text='Second flash body')
+        if self._testMethodName in (
+            'test_song_entry_header_flashes_named_verses_and_scrolls_first',
+            'test_song_entry_header_without_named_verses_flashes_whole_lyric_body',
+            'test_song_entry_header_with_no_active_verses_opens_without_flash',
+            'test_song_search_result_opens_song_without_target_flash',
+        ):
+            # Spec 320 US3: a song long enough to need a scroll, its verses and
+            # three service song entries (named verses, legacy, empty song).
+            self.target_song = songs.Song.objects.create(
+                book=self.harian, title='Lagu Sasaran')
+            self.target_verses = [
+                songs.Verse.objects.create(
+                    song=self.target_song, number=n, lyric='Bait %d syukur' % n)
+                for n in range(1, 41)]
+            self.empty_song = songs.Song.objects.create(
+                book=self.harian, title='Lagu Kosong')
+            self.song_entry = tatib.ServiceEntry.objects.create(
+                tatib=self.service, kind=tatib.ServiceEntryKind.SONG,
+                order_number=2, song=self.target_song,
+                verses=[self.target_verses[19].pk, self.target_verses[20].pk])
+            self.song_entry_legacy = tatib.ServiceEntry.objects.create(
+                tatib=self.service, kind=tatib.ServiceEntryKind.SONG,
+                order_number=3, song=self.target_song, verses=[])
+            self.song_entry_empty = tatib.ServiceEntry.objects.create(
+                tatib=self.service, kind=tatib.ServiceEntryKind.SONG,
+                order_number=4, song=self.empty_song, verses=[])
+        if self._testMethodName in (
+            'test_bible_entry_header_flashes_target_verses_and_clears',
+            'test_bible_search_result_target_flashes_in_place',
+            'test_bible_target_already_in_view_flashes_without_scroll_leap',
+            'test_bible_hidden_edition_target_does_not_flash',
+            'test_stale_target_url_opens_without_flash_or_error',
+        ):
+            # Spec 320 US2: a passage entry whose verses sit partway down
+            # chapter 5 (25 verses), and a second edition hidden by default.
+            self.mat_tb = mat_tb
+            self.passage_entry = tatib.ServiceEntry.objects.create(
+                tatib=self.service, kind=tatib.ServiceEntryKind.SCRIPTURE,
+                order_number=2, book_translation=mat_tb, chapter=5,
+                verse_start=21, verse_end=22)
+            if self._testMethodName == 'test_bible_hidden_edition_target_does_not_flash':
+                sim_lang = bible.Language.objects.create(name='Simalungun')
+                sim_version = bible.Version.objects.create(
+                    lang=sim_lang, name='Simalungun', abbreviation='SIM')
+                sim_mat = bible.BookTranslation.objects.create(
+                    version=sim_version, book=self.mat, translation='Mateus',
+                    abbreviation='Mat')
+                self._verse(sim_mat, 5, 13, 'Garam ni dunia.')
         if self._testMethodName == 'test_the_tata_ibadah_panel_buckets_its_services_by_age':
             # One service per bucket boundary, dated from a pinned day (spec 132) so
             # all four buckets hold however the calendar reads; the test pins the
@@ -2219,7 +2271,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
               const rr = row.getBoundingClientRect();
               return {delta: Math.round((rr.top + rr.height / 2) - (b.top + b.height / 2)),
                       visible: rr.top >= b.top - 1 && rr.bottom <= b.bottom + 1,
-                      flashed: row.classList.contains('tatib__flash')};
+                      flashed: row.classList.contains('target-flash')}
             }""", [body_sel, row_sel, match])
 
     def test_song_result_centres_the_sidebar_row(self):
@@ -2250,7 +2302,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         if not self._at_edge(page, '#panelBody'):
             self.assertLessEqual(abs(state['delta']), 40, f'service row not centred: {state}')
 
-    def test_tata_ibadah_item_result_centres_and_flashes_the_contents_row(self):
+    def test_tata_ibadah_item_result_centres_contents_row_and_flashes_stage_entry(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-index'))
         self._search(page, 'Bagian 25')
@@ -2268,22 +2320,158 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         self.assertIsNotNone(target, 'no item-level Tata Ibadah result')
         target.click()
         expect(page.locator('html')).to_have_attribute('data-read', 'on')
+        self._wait_for_stage_flash(page, anchor)
         self._settle_reveal(page)
         state = self._row_state(page, '#chBody', '#chList .songrow', anchor)
         self.assertIsNotNone(state, f'contents row {anchor} not found')
-        self.assertTrue(state['flashed'], 'the contents quicklink was not flashed')
+        self.assertFalse(state['flashed'],
+                         'the contents quicklink flashed: spec 320 flashes the stage entry only')
         self.assertTrue(state['visible'], f'contents row not visible: {state}')
         if not self._at_edge(page, '#chBody'):
             self.assertLessEqual(abs(state['delta']), 30, f'contents row not centred: {state}')
         service = self._row_state(page, '#panelBody', '#panelBody .book')
         self.assertTrue(service['visible'], 'the service row was not revealed')
 
+    def test_tata_ibadah_item_result_in_place_flashes_stage_entry(self):
+        # Spec 320 (FR-006): an in-place arrival at an item anchor cues only the
+        # stage entry; the contents row is centred and never flashes.
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                  args=[self.service.pk]))
+        page.wait_for_function(
+            "document.querySelector('#readName')?.textContent.trim()"
+            + " === 'Ibadah Minggu III'", timeout=10000)
+        anchor = 'e%d' % self.flash_first.pk
+        url = (self.live_server_url
+               + reverse('web-tatib-service', args=[self.service.pk])
+               + '#ti-' + anchor)
+        page.evaluate("(u) => { window.gkpsNavigate(u, {kind: 'service'}); }", url)
+        self._wait_for_stage_flash(page, anchor)
+        self._settle_reveal(page)
+        state = self._row_state(page, '#chBody', '#chList .songrow', anchor)
+        self.assertIsNotNone(state, f'contents row {anchor} not found')
+        self.assertFalse(state['flashed'],
+                         'the contents quicklink flashed on an in-place arrival')
+        self.assertTrue(state['visible'], f'contents row not visible: {state}')
+
+    def test_tatib_quicklink_flash_uses_shared_soft_cue(self):
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                  args=[self.service.pk]))
+        page.wait_for_function(
+            "document.querySelector('#readName')?.textContent.trim()"
+            + " === 'Ibadah Minggu III'", timeout=10000)
+        anchor = 'e%d' % self.flash_first.pk
+        page.locator('#chList .songrow[data-i="%s"]' % anchor).click()
+        self._wait_for_stage_flash(page, anchor)
+        style = page.evaluate(
+            "sel => { const s = getComputedStyle(document.querySelector(sel));"
+            "return {name: s.animationName, duration: s.animationDuration,"
+            " timing: s.animationTimingFunction, fill: s.animationFillMode}; }",
+            '#ti-' + anchor)
+        self.assertEqual(style['name'], 'targetFlash')
+        self.assertEqual(style['duration'], '1.8s')
+        # Soft cue: 1.8 s with the shared easing, no linear 2.6 s hold.
+        self.assertNotEqual(style['duration'], '2.6s')
+        self.assertIn('cubic-bezier', style['timing'])
+
+    def test_new_target_during_save_flash_keeps_save_cue(self):
+        # Spec 320: a target cue and a save cue use the same animation but not
+        # the same class, so a new target pick during a save flash leaves the
+        # save cue running; a same-URL reconcile then adds no target cue (D008).
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                  args=[self.service.pk]))
+        page.wait_for_function(
+            "document.querySelector('#readName')?.textContent.trim()"
+            + " === 'Ibadah Minggu III'", timeout=10000)
+        first_pk = str(self.flash_first.pk)
+        second_anchor = 'e%d' % self.flash_second.pk
+        first_entry = page.locator(
+            '#readBody .tatib__item--entry[data-entry-pk="%s"]' % first_pk)
+        first_entry.hover()
+        page.wait_for_timeout(250)
+        first_entry.locator('[data-entry-edit]').click()
+        page.wait_for_selector('dialog[open]')
+        page.fill('[name=text]', 'First flash body edited')
+        page.click('.editor__save')
+        page.wait_for_function("!document.querySelector('dialog[open]')", timeout=10000)
+        page.wait_for_function(
+            "document.querySelector("
+            "'#readBody .tatib__item--entry.tatib__flash') !== null", timeout=10000)
+        save_anim = page.evaluate(
+            "sel => { const s = getComputedStyle(document.querySelector(sel));"
+            "return {name: s.animationName, duration: s.animationDuration}; }",
+            '#readBody .tatib__item--entry.tatib__flash')
+        self.assertEqual(save_anim['name'], 'targetFlash')
+        self.assertEqual(save_anim['duration'], '1.8s')
+        # A new target pick starts its own cue and keeps the save cue.
+        page.locator('#chList .songrow[data-i="%s"]' % second_anchor).click()
+        self.assertTrue(page.locator('#ti-' + second_anchor).evaluate(
+            "el => el.classList.contains('target-flash')"),
+            'the new target pick did not start the target cue')
+        self.assertTrue(page.locator(
+            '#readBody .tatib__item--entry[data-entry-pk="%s"]' % first_pk).evaluate(
+            "el => el.classList.contains('tatib__flash')"),
+            'the target pick cut the save cue short')
+        self._wait_for_stage_flash(page, second_anchor, active=False)
+        # A1 (D008): an unrelated save on the page that still carries the
+        # target URL re-renders the stage but adds no .target-flash.
+        page.evaluate(
+            "() => { window.gkpsNavigate(location.href,"
+            " {kind: 'refresh', quiet: true, backgroundRefresh: true,"
+            " skipHistory: true}); }")
+        page.wait_for_timeout(800)
+        self.assertEqual(page.evaluate(
+            "() => document.querySelectorAll('#readBody .target-flash').length"), 0,
+            'a same-URL reconcile replayed the target cue')
+
+    def test_same_url_reconcile_does_not_replay_the_target_cue(self):
+        # Spec 320 D008 (gate 2 finding A1): a target identity that is already
+        # on stage does not play the cue again on a same-URL arrival or on a
+        # freshness reconcile.
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                  args=[self.service.pk]))
+        page.wait_for_function(
+            "document.querySelector('#readName')?.textContent.trim()"
+            + " === 'Ibadah Minggu III'", timeout=10000)
+        anchor = 'e%d' % self.flash_first.pk
+        url = (self.live_server_url
+               + reverse('web-tatib-service', args=[self.service.pk])
+               + '#ti-' + anchor)
+        page.evaluate("(u) => { window.gkpsNavigate(u, {kind: 'service'}); }", url)
+        self._wait_for_stage_flash(page, anchor)
+        self._wait_for_stage_flash(page, anchor, active=False)
+        # The same target arrival again: same identity, so no replay.
+        page.evaluate("(u) => { window.gkpsNavigate(u, {kind: 'service'}); }", url)
+        page.wait_for_timeout(600)
+        self.assertFalse(page.locator('#ti-' + anchor).evaluate(
+            "el => el.classList.contains('target-flash')"),
+            'a same-URL arrival replayed the target cue')
+        # A freshness reconcile on the target URL adds no cue either.
+        page.evaluate(
+            "(u) => { window.gkpsNavigate(u, {kind: 'refresh',"
+            " quiet: true, backgroundRefresh: true, skipHistory: true}); }", url)
+        page.wait_for_timeout(800)
+        self.assertEqual(page.evaluate(
+            "() => document.querySelectorAll('#readBody .target-flash').length"), 0,
+            'a same-URL reconcile replayed the target cue')
+
     def _wait_for_stage_flash(self, page, anchor, active=True):
+        # Spec 320: every target cue computes the shared 1.8 s keyframe.
         page.wait_for_function(
             "([anchor, active]) => {"
             "const row = document.getElementById('ti-' + anchor);"
-            "return !!row && row.classList.contains('tatib__flash') === active;"
+            "return !!row && row.classList.contains('target-flash') === active;"
             "}", arg=[anchor, active], timeout=3500)
+        if active:
+            timing = page.evaluate(
+                "sel => { const s = getComputedStyle(document.querySelector(sel));"
+                "return {name: s.animationName, duration: s.animationDuration}; }",
+                '#ti-' + anchor)
+            self.assertEqual(timing['name'], 'targetFlash')
+            self.assertEqual(timing['duration'], '1.8s')
 
     def test_tatib_quicklink_flash_repeats_after_animation_ends(self):
         page = self._page()
@@ -2298,7 +2486,7 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         row.click()
         self._wait_for_stage_flash(page, anchor)
 
-    def test_tatib_quicklink_during_flash_is_ignored_not_queued(self):
+    def test_tatib_quicklink_during_flash_retargets_to_newest_pick(self):
         page = self._page()
         page.goto(self.live_server_url + reverse('web-tatib-service', args=[self.service.pk]))
         first_anchor = 'e%d' % self.flash_first.pk
@@ -2309,17 +2497,16 @@ class ReadingE2ETests(StaticLiveServerTestCase):
         first.click()
         self._wait_for_stage_flash(page, first_anchor)
         first.click()
+        # Spec 320 replaces the ignore rule: a pick during a flash retargets.
         second.click()
-        self.assertTrue(page.locator('#ti-' + first_anchor).evaluate(
-            "el => el.classList.contains('tatib__flash')"))
-        self.assertFalse(page.locator('#ti-' + second_anchor).evaluate(
-            "el => el.classList.contains('tatib__flash')"))
-
-        self._wait_for_stage_flash(page, first_anchor, active=False)
-        self.assertFalse(page.locator('#ti-' + second_anchor).evaluate(
-            "el => el.classList.contains('tatib__flash')"))
-        second.click()
+        self.assertFalse(page.locator('#ti-' + first_anchor).evaluate(
+            "el => el.classList.contains('target-flash')"))
+        self.assertTrue(page.locator('#ti-' + second_anchor).evaluate(
+            "el => el.classList.contains('target-flash')"))
         self._wait_for_stage_flash(page, second_anchor)
+        self._wait_for_stage_flash(page, second_anchor, active=False)
+        self.assertFalse(page.locator('#ti-' + first_anchor).evaluate(
+            "el => el.classList.contains('target-flash')"))
 
     def test_tatib_quicklink_flash_releases_when_stage_is_replaced(self):
         page = self._page()
@@ -2354,10 +2541,270 @@ class ReadingE2ETests(StaticLiveServerTestCase):
 
         row.click()
         self.assertFalse(page.locator('#ti-' + anchor).evaluate(
-            "el => el.classList.contains('tatib__flash')"))
+            "el => el.classList.contains('target-flash')"))
         page.emulate_media(reduced_motion='no-preference')
         row.click()
         self._wait_for_stage_flash(page, anchor)
+
+    def test_bible_entry_header_flashes_target_verses_and_clears(self):
+        # Spec 320 US2/FR-004: a passage entry header opens the chapter at its
+        # verse range, scrolls it into view, flashes the range once and clears.
+        page = self._page()
+        self._open_service_stage(page)
+        page.locator(
+            '#readBody .tatib__item--entry[data-entry-pk="%d"] a.entry__jump'
+            % self.passage_entry.pk).click()
+        page.wait_for_function(
+            "document.querySelector('#readBody .v.target-flash') !== null",
+            timeout=5000)
+        state = page.evaluate(
+            """() => {
+              const rows = [...document.querySelectorAll('#readBody .v[data-search-target="true"]')];
+              const s = getComputedStyle(rows[0]);
+              return {count: rows.length,
+                      flashed: document.querySelectorAll('#readBody .v.target-flash').length,
+                      numbers: rows.map(el => el.querySelector('.v__n').textContent.trim()),
+                      name: s.animationName, duration: s.animationDuration,
+                      scrollY: Math.round(window.scrollY)};
+            }""")
+        self.assertEqual(state['count'], 2)
+        self.assertEqual(state['flashed'], 2)
+        self.assertEqual(state['numbers'], ['21', '22'])
+        self.assertEqual(state['name'], 'targetFlash')
+        self.assertEqual(state['duration'], '1.8s')
+        self.assertGreater(state['scrollY'], 0)
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v.target-flash').length === 0",
+            timeout=4000)
+        cleared = page.evaluate(
+            """() => {
+              const el = document.querySelector('#readBody .v[data-search-target="true"]');
+              return {bg: getComputedStyle(el).backgroundColor,
+                      left: document.querySelectorAll('#readBody .v.target-flash').length};
+            }""")
+        self.assertEqual(cleared['left'], 0)
+        self.assertEqual(cleared['bg'], 'rgba(0, 0, 0, 0)')
+
+    def test_bible_target_already_in_view_flashes_without_scroll_leap(self):
+        # Spec 320 US2/AC2: a target already in view on arrival still flashes
+        # once and clears, without scrolling the page.
+        page = self._page()
+        url = (self.live_server_url
+               + reverse('web-bible-chapter', args=[self.mat.pk, 20])
+               + '?v=1&to=1')
+        page.goto(url)
+        page.wait_for_function(
+            "document.querySelector('#readBody .v.target-flash') !== null",
+            timeout=5000)
+        state = page.evaluate(
+            """() => {
+              const rows = [...document.querySelectorAll('#readBody .v[data-search-target="true"]')];
+              const s = getComputedStyle(rows[0]);
+              return {count: rows.length, name: s.animationName,
+                      duration: s.animationDuration, scrollY: Math.round(window.scrollY)};
+            }""")
+        self.assertEqual(state['count'], 1)
+        self.assertEqual(state['name'], 'targetFlash')
+        self.assertEqual(state['duration'], '1.8s')
+        self.assertLessEqual(state['scrollY'], 2)
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v.target-flash').length === 0",
+            timeout=4000)
+        self.assertEqual(page.evaluate(
+            "() => { const el = document.querySelector("
+            "'#readBody .v[data-search-target=\"true\"]');"
+            " return getComputedStyle(el).backgroundColor; }"),
+            'rgba(0, 0, 0, 0)')
+
+    def test_bible_search_result_target_flashes_in_place(self):
+        # Spec 320 US2/AC4 + D008: a passage search result cues the target
+        # verses in place; the same target arrival adds no cue; a new target does.
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-index'))
+        self._search(page, 'Kasih dan kasih 21')
+        rows = page.locator('.result-group[data-kind="bible"] .result-row')
+        expect(rows.first).to_be_visible()
+        hrefs = [rows.nth(i).get_attribute('href') or '' for i in range(rows.count())]
+        index = next(i for i, h in enumerate(hrefs) if 'v=21' in h)
+        self.assertIn('to=', hrefs[index])
+        rows.nth(index).click()
+        page.wait_for_function(
+            "document.querySelector('#readBody .v.target-flash') !== null",
+            timeout=5000)
+        anim = page.evaluate(
+            "() => { const s = getComputedStyle(document.querySelector("
+            "'#readBody .v.target-flash'));"
+            " return {name: s.animationName, duration: s.animationDuration}; }")
+        self.assertEqual(anim['name'], 'targetFlash')
+        self.assertEqual(anim['duration'], '1.8s')
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v.target-flash').length === 0",
+            timeout=4000)
+        # D008 (A1): the same target arrival again adds no .target-flash.
+        page.evaluate("(u) => { window.gkpsNavigate(u, {kind: 'result'}); }",
+                      page.url)
+        page.wait_for_timeout(600)
+        self.assertEqual(page.locator('#readBody .v.target-flash').count(), 0,
+                         'a same-URL arrival replayed the target cue')
+        # A real arrival with a different target still flashes once.
+        page.evaluate(
+            "(u) => { window.gkpsNavigate(u, {kind: 'result'}); }",
+            self.live_server_url + reverse('web-bible-chapter', args=[self.mat.pk, 5])
+            + '?v=22&to=22')
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v.target-flash').length === 1",
+            timeout=5000)
+
+    def test_bible_hidden_edition_target_does_not_flash(self):
+        # Spec 320 FR-007: a target that exists only in the hidden edition
+        # block flashes nothing and leaves no tint.
+        page = self._page()
+        url = (self.live_server_url
+               + reverse('web-bible-chapter', args=[self.mat.pk, 5])
+               + '?ed=sim&v=14&to=14')
+        page.goto(url)
+        page.wait_for_function(
+            "document.querySelector('#readBody .read__ed:not([hidden]) .v') !== null",
+            timeout=5000)
+        page.wait_for_timeout(400)
+        state = page.evaluate(
+            """() => {
+              const visible = document.querySelector('#readBody .read__ed:not([hidden])');
+              return {text: visible ? visible.innerText : '',
+                      visibleTargets: visible
+                        ? visible.querySelectorAll('.v[data-search-target="true"]').length : -1,
+                      flashed: document.querySelectorAll('#readBody .v.target-flash').length};
+            }""")
+        self.assertIn('Garam ni dunia.', state['text'])
+        self.assertEqual(state['visibleTargets'], 0)
+        self.assertEqual(state['flashed'], 0)
+
+    def test_stale_target_url_opens_without_flash_or_error(self):
+        # Spec 320 FR-007: an out-of-range verse target opens the chapter
+        # normally with no flash and no error.
+        page = self._page()
+        url = (self.live_server_url
+               + reverse('web-bible-chapter', args=[self.mat.pk, 5])
+               + '?v=99&to=99')
+        page.goto(url)
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v').length > 0", timeout=5000)
+        page.wait_for_timeout(400)
+        state = page.evaluate(
+            """() => ({
+              verses: document.querySelectorAll('#readBody .v').length,
+              marked: document.querySelectorAll('#readBody .v[data-search-target="true"]').length,
+              flashed: document.querySelectorAll('#readBody .target-flash').length,
+              text: document.getElementById('readBody')?.innerText || ''
+            })""")
+        self.assertEqual(state['verses'], 27)
+        self.assertEqual(state['marked'], 0)
+        self.assertEqual(state['flashed'], 0)
+        self.assertIn('Kasih dan kasih 1', state['text'])
+
+    def _open_service_stage(self, page):
+        page.goto(self.live_server_url + reverse('web-tatib-service',
+                                                  args=[self.service.pk]))
+        page.wait_for_function(
+            "document.querySelector('#readName')?.textContent.trim()"
+            + " === 'Ibadah Minggu III'", timeout=10000)
+
+    def _wait_for_song(self, page, song):
+        page.wait_for_function(
+            "(pk) => { const r = document.getElementById('read');"
+            "return !!r && r.dataset.pageKind === 'song'"
+            " && r.dataset.pageId === String(pk); }", arg=song.pk, timeout=10000)
+
+    def _click_song_entry(self, page, entry):
+        page.locator(
+            '#readBody .tatib__item--entry[data-entry-pk="%d"] a.entry__jump'
+            % entry.pk).click()
+
+    def test_song_entry_header_flashes_named_verses_and_scrolls_first(self):
+        # Spec 320 FR-005: a song entry opens at its first named verse and cues
+        # every named verse together once.
+        page = self._page()
+        self._open_service_stage(page)
+        self._click_song_entry(page, self.song_entry)
+        self._wait_for_song(page, self.target_song)
+        named = [self.target_verses[19].pk, self.target_verses[20].pk]
+        page.wait_for_function(
+            "(pks) => pks.every(pk => {"
+            "const el = document.querySelector('#readBody .v[data-verse=\"' + pk + '\"]');"
+            "return !!el && el.classList.contains('target-flash'); })",
+            arg=named, timeout=5000)
+        page.wait_for_function(
+            "(pk) => { const el = document.querySelector('#readBody .v[data-verse=\"' + pk + '\"]');"
+            "if (!el) return false; const top = el.getBoundingClientRect().top;"
+            "return top >= -5 && top <= 160 && window.scrollY > 0; }",
+            arg=self.target_verses[19].pk, timeout=3000)
+        state = page.evaluate(
+            """(pks) => {
+              const at = pk => document.querySelector('#readBody .v[data-verse="' + pk + '"]');
+              const first = at(pks[0]);
+              const s = getComputedStyle(first);
+              return {marked: pks.map(pk => at(pk).getAttribute('data-search-target')),
+                      neighbour: at(%d).getAttribute('data-search-target'),
+                      flashed: document.querySelectorAll('#readBody .v.target-flash').length,
+                      name: s.animationName, duration: s.animationDuration};
+            }""" % self.target_verses[18].pk, named)
+        self.assertEqual(state['marked'], ['true', 'true'])
+        self.assertIsNone(state['neighbour'])
+        self.assertEqual(state['flashed'], 2)
+        self.assertEqual(state['name'], 'targetFlash')
+        self.assertEqual(state['duration'], '1.8s')
+
+    def test_song_entry_header_without_named_verses_flashes_whole_lyric_body(self):
+        # Spec 320 FR-005: a legacy song entry names no verse IDs, so the whole
+        # lyric body is cued once with the shared cue.
+        page = self._page()
+        self._open_service_stage(page)
+        self._click_song_entry(page, self.song_entry_legacy)
+        self._wait_for_song(page, self.target_song)
+        page.wait_for_function(
+            "document.querySelectorAll('#readBody .v.target-flash').length === 40",
+            timeout=5000)
+        state = page.evaluate(
+            """() => {
+              const rows = [...document.querySelectorAll('#readBody .v')];
+              const s = getComputedStyle(rows[0]);
+              return {rows: rows.length,
+                      marked: rows.filter(el => el.getAttribute('data-search-target') === 'true').length,
+                      flashed: rows.filter(el => el.classList.contains('target-flash')).length,
+                      name: s.animationName, duration: s.animationDuration};
+            }""")
+        self.assertEqual(state['rows'], 40)
+        self.assertEqual(state['marked'], 40)
+        self.assertEqual(state['flashed'], 40)
+        self.assertEqual(state['name'], 'targetFlash')
+        self.assertEqual(state['duration'], '1.8s')
+
+    def test_song_entry_header_with_no_active_verses_opens_without_flash(self):
+        # Spec 320 FR-007: a song with no active verses opens with no flash.
+        page = self._page()
+        self._open_service_stage(page)
+        self._click_song_entry(page, self.song_entry_empty)
+        self._wait_for_song(page, self.empty_song)
+        page.wait_for_timeout(400)
+        self.assertIn('?verses=all', page.url)
+        self.assertEqual(page.locator('#readBody .v').count(), 0)
+        self.assertEqual(page.locator('#readBody .target-flash').count(), 0)
+
+    def test_song_search_result_opens_song_without_target_flash(self):
+        # Spec 320 FR-006: a song match carries no verse target, so it opens
+        # normally and no target flash runs.
+        page = self._page()
+        page.goto(self.live_server_url + reverse('web-index'))
+        self._search(page, 'Lagu Sasaran')
+        row = page.locator('.result-group[data-kind="songs"] .result-row').first
+        expect(row).to_contain_text('Lagu Sasaran')
+        row.click()
+        self._wait_for_song(page, self.target_song)
+        page.wait_for_timeout(400)
+        self.assertNotIn('verses=', page.url)
+        self.assertEqual(page.locator('#readBody .v.target-flash').count(), 0)
+        self.assertEqual(
+            page.locator('#readBody .v[data-search-target="true"]').count(), 0)
 
     def test_sidebar_open_centres_the_row_shown_on_stage(self):
         page = self._page()

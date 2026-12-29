@@ -2,7 +2,7 @@
 
 **capability**: `reading`
 **last folded**: 2026-12-29
-**slices**: `319-escape-minimizes-bible-sidebar`, `318-projector-selection`, `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**slices**: `320-consistent-target-cue`, `319-escape-minimizes-bible-sidebar`, `318-projector-selection`, `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -3041,9 +3041,13 @@ place under the same-page save refresh of R61. Rows and entries unchanged by the
 their live DOM nodes; a changed row SHALL reconcile in place wherever the reconciler's identity
 key (`data-i`, `data-name`, `data-entry-pk`) matches. A row or entry that appears SHALL enter at
 its correct sorted or grouped position with the 180ms enter motion, then flash with its surface
-cue. An edited row SHALL carry the `row-flash` cue (2.6s) in a sidebar and an edited stage entry
-the `tatib__flash` cue (1.3s); only a row whose own displayed content changed, or a row that
-appeared, SHALL receive a flash cue. Client-only presentation state (focus and Tab stops,
+cue. An edited row SHALL carry the `row-flash` cue in a sidebar, an edited stage entry the
+`tatib__flash` cue and an edited contents quicklink the `songrow.tatib__flash` cue, all
+running the shared soft flash of R100 — `targetFlash`, 1.8 s with `var(--ease-timing)`, the
+tint at full by 8% of the cycle, held to 40%, transparent by 100% — in place of the retired
+2.6 s linear row flash and 1.3 s stage flash, so save cues and target cues look and time the
+same; only a row whose own displayed content changed, or a row that appeared, SHALL receive
+a flash cue. Client-only presentation state (focus and Tab stops,
 keyboard-navigation markers, quiet-focus restoration, selection, earlier cue classes and inline
 motion styles, filter-hidden state) and order or position bookkeeping (a song row's order index,
 a contents row's position number after an add, delete or reorder) SHALL NOT count as a row
@@ -3056,7 +3060,8 @@ jump, and filter, sort choice, scroll offset and panel state SHALL survive as R5
 require. Under `prefers-reduced-motion: reduce` no row SHALL travel or fade out over time —
 changes apply instantly, an appearing row skips the enter motion, and only the flash colour may
 remain on rows whose content changed or that appeared. Navigation to a genuinely new destination
-keeps R61/R62 pending state. (spec 293; modified 2026-12-24 by `311-in-place-changed-row-flash`)
+keeps R61/R62 pending state. (spec 293; modified 2026-12-24 by `311-in-place-changed-row-flash`; modified 2026-12-29 by
+`320-consistent-target-cue`)
 
 #### Scenario: a song is edited
 - WHEN a song is edited and saved
@@ -3369,3 +3374,53 @@ and the existing shell behaviours (R50, R79, R80, R97) SHALL NOT change. (spec 3
 #### Scenario: the shell search fields select by hand; Ctrl+A takes the stage
 - WHEN the reader drags within `#bookFilter` or `#songFilter`, or presses `Ctrl+A` while one of them holds focus
 - THEN the drag selects and copies the dragged span (typing replaces it), `Ctrl+A` leaves the field and selects the reading stage's text instead of the field's value, and the unfocused filter paints no highlight
+### R100 — Every target opens with one shared soft flash cue
+
+When the reading shell opens a destination at a target — a Tata Ibadah contents row picked on the
+stage entry (`#ti-<anchor>`), a Bible passage target (`?v=<start>&to=<end>`) opened from an entry
+header or a search result, a song opened from a song entry at its named verses (`?verses=<ids>`), or
+an item-level Tata Ibadah search result (`#ti-<anchor>`) — the target SHALL be brought into view and
+SHALL receive one temporary `.target-flash` cue: the shared `targetFlash` animation of R85 (1.8 s
+with `var(--ease-timing)`, the tint at full by 8% of the cycle, held to 40%, transparent by 100%),
+ending with no class and no tint. At most one target cue runs at a time: a new pick during a running
+cue releases the previous target at once and gives the new target the full cue, and no pick is
+ignored or queued. A contents-row pick scrolls the stage entry smooth; a verse target scrolls the
+first target instant plus the settle timeout; only visible targets are cued — a target that is
+missing, out of range or only in a hidden edition block opens with no flash, no error and no lock.
+The target cue runs only when the stage arrives at a new target identity: a freshness poll, an
+unrelated save or any same-URL re-render of the same target adds no `.target-flash`; Back/Forward to
+the target URL and a fresh page load cue again. A song entry carries the verse IDs it names as
+`?verses=<ids>`; a legacy entry with none carries `?verses=all` and the whole lyric body is the
+target; a song with no active verses opens with no flash. An item-level Tata Ibadah result cues its
+stage entry only and centres its contents row without a flash; a song or whole-service search result
+adds no target cue. Under `prefers-reduced-motion: reduce` the reveal is instant and no
+`.target-flash` class is added. The cue is background-only: no focus lock, pointer block or overlay,
+and it ends on its own timeline. (spec 320)
+
+#### Scenario: a contents row picked
+- WHEN a Tata Ibadah contents row is clicked, and clicked again on another row while the first cue runs
+- THEN the stage entry scrolls into view, the first entry is released at once, the new entry flashes once with the shared cue for its full 1.8 s, and after the cue no class or tint remains
+
+#### Scenario: a Bible passage target
+- WHEN a passage entry header or a passage search result opens a chapter with `?v=<start>&to=<end>`
+- THEN the first target verse is brought into view (no scroll when already in view) and every visible target verse flashes once with the shared cue, on full load and in place, and clears after 1.8 s
+
+#### Scenario: a song entry opens its named verses
+- WHEN a song entry header opens a song with `?verses=<ids>`, a legacy song entry opens it with `?verses=all`, or a song with no active verses is opened from its entry
+- THEN the first named verse scrolls into view and every named verse flashes once, the legacy entry flashes the whole lyric body, and the song with no active verses opens with no flash
+
+#### Scenario: the same target reconciled, not arrived
+- WHEN the stage re-renders on the same target URL from a freshness poll, an unrelated save or a same-URL arrival of the same target
+- THEN no `.target-flash` is added, and a later arrival at a different target still flashes once
+
+#### Scenario: a new pick during a save cue
+- WHEN a new target is picked while a save cue is still running
+- THEN the save cue keeps its own cue and the new target gets the shared target cue, with no queue
+
+#### Scenario: hidden or missing target
+- WHEN the target URL names verses that are missing, out of range or only in a hidden edition block
+- THEN the destination opens normally with no flash, no error and no lock
+
+#### Scenario: reduced motion
+- WHEN `prefers-reduced-motion: reduce` is on
+- THEN the target is brought into view instantly and no `.target-flash` class is added

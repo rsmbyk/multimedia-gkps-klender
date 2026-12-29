@@ -321,9 +321,9 @@
      content marks it as changed. */
   var QUIET_IGNORED_ATTRS = ['tabindex', 'style', 'data-nav-group', 'data-list-nav',
     'aria-describedby', 'data-tip-open', 'aria-current'];
-  var QUIET_IGNORED_CLASSES = ['row-flash', 'tatib__flash', 'freshness-row-enter',
-    'row-exit', 'focus-restore-quiet', 'is-modal-origin', 'is-hidden',
-    'is-dragging', 'is-grabbing'];
+  var QUIET_IGNORED_CLASSES = ['row-flash', 'tatib__flash', 'target-flash',
+    'freshness-row-enter', 'row-exit', 'focus-restore-quiet', 'is-modal-origin',
+    'is-hidden', 'is-dragging', 'is-grabbing'];
   function quietRowSignature(rowEl, el) {
     var clone = rowEl.cloneNode(true);
     var contents = !!(el && el.hasAttribute && el.hasAttribute('data-txt'));
@@ -700,12 +700,62 @@
   function prefersReduce() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
-  function flashRow(row) {
-    if (!row) return;
-    row.classList.remove('tatib__flash');
-    void row.offsetWidth;                 /* restart a running flash */
-    row.classList.add('tatib__flash');
+
+  /* ---------- one target cue (spec 320) ----------
+     Every picked destination gets the same soft 1.8 s flash: the contents stage
+     entry, a Bible verse range, a song's named verses. One cue runs at a time;
+     a new pick releases the old one at once and starts the full cue. */
+  var activeTargetCue = null;
+  function releaseTargetCue() {
+    if (!activeTargetCue) return;
+    var cue = activeTargetCue;
+    activeTargetCue = null;
+    window.clearTimeout(cue.timer);
+    cue.els.forEach(function (el) {
+      el.removeEventListener('animationend', cue.onEnd);
+      el.removeEventListener('animationcancel', cue.onEnd);
+      el.classList.remove('target-flash');
+    });
   }
+  function startTargetCue(els) {
+    var targets = [].filter.call(els || [], function (el) { return !!el; });
+    releaseTargetCue();
+    if (!targets.length || prefersReduce()) return;
+    var cue = { els: targets, timer: 0, onEnd: null };
+    cue.onEnd = function (event) {
+      if (cue.els.indexOf(event.target) === -1) return;
+      if (event.animationName !== 'targetFlash') return;
+      releaseTargetCue();
+    };
+    activeTargetCue = cue;
+    targets.forEach(function (el) {
+      el.classList.remove('target-flash');
+      void el.offsetWidth;                 /* replay from the start */
+      el.classList.add('target-flash');
+      el.addEventListener('animationend', cue.onEnd);
+      el.addEventListener('animationcancel', cue.onEnd);
+    });
+    /* A hidden tab or a throttled timer can delay the animation event; the
+       fallback releases the cue so a stale class never blocks a later one. */
+    cue.timer = window.setTimeout(function () {
+      if (activeTargetCue === cue) releaseTargetCue();
+    }, 2000);
+  }
+
+  /* An arrival cue needs a new target identity (spec 320 D008): a freshness poll
+     or an unrelated save re-renders the same stage on the same URL and must not
+     replay the cue. Back or Forward to that URL is a new arrival. */
+  var lastTargetArrivalKey = null;
+  function targetArrivalKey(anchor) {
+    if (anchor) return 'ti:' + anchor;
+    return window.location.pathname + window.location.search + window.location.hash;
+  }
+  function isNewTargetArrival(key) {
+    if (key === lastTargetArrivalKey) return false;
+    lastTargetArrivalKey = key;
+    return true;
+  }
+  window.addEventListener('popstate', function () { lastTargetArrivalKey = null; });
   /* The reveal: centre a row in its scrollport. It belongs to the two
      "here you are" moments only -- opening a search result, or opening a
      sidebar on the page being read -- and it travels, so the rows just before
@@ -748,7 +798,6 @@
   }
   function revealRow(row, body, opts) {
     if (!row || !body) return;
-    if (opts && opts.flash) flashRow(row);
     if (prefersReduce()) {
       body.scrollTop = centerOf(row, body);
       return;
@@ -845,7 +894,7 @@
       chList.querySelectorAll('.songrow').forEach(function (x) {
         if (x.dataset.i === anchor) row = x;
       });
-      revealRow(row, chBody, { flash: true });
+      revealRow(row, chBody);
     }
   }
 
@@ -952,29 +1001,11 @@
   bindPanelTiles();
 
   /* ---------- Tata Ibadah contents: quicklinks that jump, never selected ---------- */
-  var activeTatibFlash = null;
-  function releaseTatibFlash() {
-    if (!activeTatibFlash) return;
-    activeTatibFlash.removeEventListener('animationend', onTatibFlashEnd);
-    activeTatibFlash.removeEventListener('animationcancel', onTatibFlashEnd);
-    activeTatibFlash.classList.remove('tatib__flash');
-    activeTatibFlash = null;
-  }
-  function onTatibFlashEnd(event) {
-    if (event.target !== activeTatibFlash || event.animationName !== 'tatibFlash') return;
-    releaseTatibFlash();
-  }
   function jumpTatibItem(anchor) {
     var target = document.getElementById(anchor);
     if (!target) return;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (activeTatibFlash && !activeTatibFlash.isConnected) releaseTatibFlash();
-    if (activeTatibFlash) return;
-    if (prefersReduce()) return;
-    activeTatibFlash = target;
-    target.addEventListener('animationend', onTatibFlashEnd);
-    target.addEventListener('animationcancel', onTatibFlashEnd);
-    target.classList.add('tatib__flash');
+    startTargetCue([target]);
   }
   function bindChRows() {
     if (chList.dataset.rowClicksBound) return;
@@ -2349,7 +2380,10 @@
          first-level panel has to bring its contents with it, and for a chapter or song
          opened from the list the arriving value already matches the live one (spec 088). */
       root.dataset.ch = opts.directBoot ? bootChState : fresh.ch;
-      releaseTatibFlash();
+      /* Spec 320: a stage swap replaces the nodes, so a cue on the old stage
+         node must go with it. A stage-only refresh (refreshStageOnly) keeps
+         the running cue; a swap releases it. */
+      releaseTargetCue();
       reconcileChildren(stage, doc.querySelector('.stage'));
       refreshStageRefs();
       if (kind === 'results' && fresh.home !== 'results' && searchQuery) {
@@ -2602,16 +2636,32 @@
       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
       if (kind === 'service') {
         /* An item-level Tata Ibadah result opens the service at its anchor
-           (#ti-<anchor>). The contents row is a quicklink that is never selected, so
-           centre it in its list and flash it, the way spec 004's reveal requires. */
+           (#ti-<anchor>). The contents row is a quicklink that is never selected:
+           centre it in its list, then cue the stage entry it points at (spec 320). */
         var itemAnchor = anchorFromUrl(url);
-        if (itemAnchor) revealCurrent(itemAnchor);
+        if (itemAnchor) {
+          revealCurrent(itemAnchor);
+          if (isNewTargetArrival(targetArrivalKey(itemAnchor))) {
+            jumpTatibItem('ti-' + itemAnchor);
+          }
+        }
+      }
+      if (kind === 'chapter' || kind === 'song') {
+        if (isNewTargetArrival(targetArrivalKey(null))) revealVerseTargets();
       }
     }
     if (kind === 'result') {
-      revealCurrent(anchorFromUrl(url) || stageAnchor());
-      var target = readBody ? readBody.querySelector('[data-search-target="true"]') : null;
-      if (target) revealSearchTarget(target);
+      var resultAnchor = anchorFromUrl(url);
+      revealCurrent(resultAnchor || stageAnchor());
+      if (resultAnchor) {
+        /* An item-level Tata Ibadah result carries #ti-<anchor>: cue the stage
+           entry it names, never its contents quicklink (spec 320 FR-006). */
+        if (isNewTargetArrival(targetArrivalKey(resultAnchor))) {
+          jumpTatibItem('ti-' + resultAnchor);
+        }
+      } else if (isNewTargetArrival(targetArrivalKey(null))) {
+        revealVerseTargets();
+      }
     }
     /* A deleted row hands focus to its neighbour itself (entries.js), so the
        restore here stays out of that path: deferFocus marks it. */
@@ -2893,7 +2943,8 @@
       var freshStage = doc.querySelector('.stage');
       if (!freshStage) return false;
       var quietSnap = snapshotQuietRows();
-      releaseTatibFlash();
+      /* Spec 320: a stage refresh keeps any target cue running; the target
+         controller, not the reconciler, owns it. */
       reconcileChildren(stage, freshStage);
       refreshStageRefs();
       if (quietSnap) applyQuietChanges(quietSnap);
@@ -3012,6 +3063,29 @@
                      rows);
     }
   });
+
+  /* The target verses of the stage: the edition block on screen for a chapter,
+     the lyric body for a song. A hidden edition has no visible target. */
+  function visibleTargets() {
+    if (!readBody) return [];
+    var scope = readBody;
+    var blocks = readBody.querySelectorAll('.read__ed');
+    if (blocks.length) {
+      scope = null;
+      [].forEach.call(blocks, function (block) {
+        if (!scope && !block.hidden) scope = block;
+      });
+      if (!scope) return [];
+    }
+    return [].slice.call(scope.querySelectorAll('[data-search-target="true"]'));
+  }
+  /* Bring a target range into view, then cue every visible target together. */
+  function revealVerseTargets() {
+    var targets = visibleTargets();
+    if (!targets.length) return;
+    revealSearchTarget(targets[0]);
+    startTargetCue(targets);
+  }
 
   /* ---------- reveal search targets ---------- */
   function revealSearchTarget(target) {
@@ -3486,11 +3560,9 @@
   focusLandingSearch();
   updateChInds();
   window.requestAnimationFrame(updateChInds);
-  var visibleBlock = null;
-  editionBlocks.forEach(function (block) { if (!block.el.hidden) visibleBlock = block.el; });
-  var searchTarget = visibleBlock
-    ? visibleBlock.querySelector('[data-search-target="true"]') : null;
-  if (searchTarget && root.dataset.read === 'on') revealSearchTarget(searchTarget);
+  if (root.dataset.read === 'on' && isNewTargetArrival(targetArrivalKey(null))) {
+    revealVerseTargets();
+  }
   if (window.location.hash.indexOf('#ti-') === 0) {
     jumpTatibItem(window.location.hash.slice(1));
   }
