@@ -1,6 +1,6 @@
 ---
 id: ITEM-351
-status: in-review
+status: done
 title: 'One consistent target highlight cue for chosen entries and contents'
 type: feat
 priority: P2
@@ -11,8 +11,8 @@ spec: 320-consistent-target-cue
 branch: feat/320-consistent-target-cue
 pr: 1026
 issue: 1025
-closed_at: —
-closed_reason: —
+closed_at: 2026-12-29
+closed_reason: merged into develop via #1026
 bump: minor
 release_version: —
 ---
@@ -52,6 +52,9 @@ consistent destination cue should mark every such target.
   rebased onto `origin/develop` (`VERSION` 1.53.3, next minor 1.54.0).
 - Push 2026-12-29: PR #1026 opened as a draft on `develop` with `Refs #1025`; the card
   moves to `In review` with the PR number (C-BOARD-GIT).
+- Done 2026-12-29: the pre-merge commit sets `Done` and the board's `Merged` cell;
+  the owner asked to merge PR #1026. CI jobs (dependency audit, PR anchor check)
+  failed to start because GitHub reported the account locked on a billing issue.
 
 ## Acceptance sketch
 
