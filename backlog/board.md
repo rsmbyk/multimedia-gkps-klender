@@ -10,7 +10,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-
 ## Speccing
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
@@ -35,6 +34,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Merged | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-349](./items/ITEM-349-projector-selection.md) | The projector page and the reading page select only the texts the owner named | Drag, double-click and Ctrl+A select nothing on the projector page, and on the reading page the shell (rail, sidebar list, chapter rail), the header's controls, the service's add-row and entry-action labels and the preview modal's break and screen-mode labels select nothing — Ctrl+A takes the stage alone (506/198/207 characters after, 684/400/640 before), search keeps selecting except the Filter sheet, the sidebar filters select by hand only (Ctrl+A in one takes the reading stage), the search fields and reading text keep selection and copy | feat | P2 | S | [318](../specs/318-projector-selection/spec.md) | develop via [#1024](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1024) | 2026-12-29 |
 | [ITEM-348](./items/ITEM-348-mini-bible-tile-alignment.md) | Mini Bible book and chapter tiles sit 3px out of register | Same-height 44px tiles in the mini book panel and chapter rail start 3px apart at rest: the chapter list keeps spec 223's 3px top reserve (`reading/R52`), the mini book list reserves 0px; give the mini book list the same reserve | fix | P2 | S | [317](../specs/317-mini-bible-tile-alignment/spec.md) | develop via #1017 | 2026-12-28 |
 | [ITEM-325](./items/ITEM-325-search-results-placeholder.md) | Search results layout, right-side corpus filter, and top-bar placeholder | feat | Implemented via 81a7f6a8 (spec 303), no PR | 2026-12-25 |
 | [ITEM-287](./items/ITEM-287-daynight-theme.md) | Day/night theme mode | Persists the day/night theme and applies it across the app | feat | P2 | M | [267](../specs/267-daynight-theme/spec.md) | develop via [#687](https://github.com/rsmbyk/multimedia-gkps-klender/pull/687) | 2026-12-06 |

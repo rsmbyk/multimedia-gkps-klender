@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="id" data-theme="light" data-theme-mode="daynight"
+      data-nav="open" data-ch="open" data-read="on" data-home="landing"
+      data-section="alkitab" data-ch-mode="chapter">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 318 preview — reading page text selection</title>
+<!-- Real project stylesheets, by relative path from specs/318-…/preview/. -->
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<link rel="stylesheet" href="../../../static/styles/design/generate.css">
+<!--
+  PROPOSED CHANGE (spec 318, not yet in components.css).
+  Reading shell: the sidebar list (aside.panel), the chapter rail (aside.chapters) and
+  the phone Filter sheet dialog (dialog.search-sheet) select nothing; the main rail
+  (aside.rail) and the topbar already carry that rule. The search fields inside them
+  (#bookFilter, #songFilter) keep text selection.
+
+  Reading header (header.read__head): only the eyebrow and the title select; everything
+  else in the header — the action buttons (Project, Add verse, Media files, Use
+  template), the edition switch (TB/SIM) and the edit history (Undo/Redo) — does not.
+
+  Search results: everything selects as today, including the desktop filter panel
+  (aside.search-aside); only the Filter sheet dialog (dialog.search-sheet) is
+  unselectable.
+
+  Reading content: the Bible, song and service text all keep selecting, EXCEPT the
+  service add-row button labels (.entry__start, .entry__add, .slot__add-row) and the
+  service entry action button labels (.entry__acts).
+
+  Entry preview modal (dialog.preview): everything keeps selecting, EXCEPT the break
+  labels (.preview__gap: Add break / Remove break) and the screen-mode labels
+  (.preview__screen-mode switch, .preview__mode-readonly footer text).
+
+  Sidebar filters (search fields): Ctrl+A in one takes the reading stage (reading.js
+  listener, mirrored in the preview script); while a filter is unfocused its value
+  and placeholder never paint a selection highlight (::selection transparent).
+
+  Toggle the block off with the "See production (before)" button to see today's
+  behaviour on the same page.
+-->
+<style id="proposed318">
+/* Spec 318 — the reading shell: sidebar list, chapter rail and Filter sheet. */
+.rail, .panel, .chapters, .search-sheet {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.rail input, .rail textarea,
+.panel input, .panel textarea,
+.chapters input, .chapters textarea,
+.search-sheet input, .search-sheet textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Spec 318 — the reading header: only the eyebrow and the title select. */
+.read__head {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.read__eyebrow, .read__title {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Spec 318 — the service add-row labels and entry action button labels, and their
+   phone form, the shared action sheet (#actionSheet .sheet__actions). */
+.entry__start, .entry__add, .slot__add-row, .entry__acts, .sheet__actions {
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* the sidebar filters select by hand only: Ctrl+A in one takes the reading stage
+   (static/web/reading.js), so while a filter is unfocused its value and placeholder
+   never paint a selection highlight — a drag inside the focused field still does */
+.panel input:not(:focus)::selection,
+.chapters input:not(:focus)::selection {
+  background: transparent;
+  color: inherit;
+}
+/* Spec 318 — the entry preview modal: break labels and screen-mode labels. */
+.preview__gap, .preview__screen-mode, .preview__mode-readonly {
+  -webkit-user-select: none;
+  user-select: none;
+}
+</style>
+<style>
+  /* Preview chrome only — not part of the product. */
+  .pv-bar { position: fixed; top: 12px; right: 12px; z-index: 60; display: flex; flex-direction: column;
+    gap: 6px; align-items: flex-end; font: 400 12px/1.35 system-ui, sans-serif; color: #2c2a25; }
+  .pv-group { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; background: #f4f1ea;
+    border: 1px solid #cfc8b8; border-radius: 8px; padding: 4px; max-width: 440px; }
+  .pv-bar button { padding: 5px 9px; border: 1px solid transparent; border-radius: 5px; background: none;
+    color: #4b463c; font: inherit; cursor: pointer; }
+  .pv-bar button:hover { background: #e6e1d5; color: #17150f; }
+  .pv-bar button[aria-pressed="true"] { background: #dcd5c5; color: #17150f; border-color: #b9b09a; }
+  .pv-readout { background: #f4f1ea; border: 1px solid #cfc8b8; border-radius: 8px; padding: 8px 10px;
+    max-width: 440px; }
+  .pv-readout b { color: #17150f; font-weight: 600; }
+  .pv-readout code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .pv-readout .pv-sel { font-size: 13px; color: #7a4b00; }
+  /* Preview only: the product reveals these on hover (or outright on a touch device);
+     the preview shows them outright so the labels can be seen and selected by hand. */
+  .entry__start-inner, .entry__add-inner, .entry__acts { opacity: 1; pointer-events: auto; }
+  .preview__gap span { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Structure copied from reading/base.html and its block templates (_books_panel, _songbooks_panel,
+     _tatib_panel, _chapters, _song_list, _toc, search.html, tatib.html's entries and add rows,
+     _entry_acts.html, and _preview_modal.html + _entry_preview_fragment.html for the entry preview
+     modal). The three states' panel groups and list rows sit in one list each and are swapped by
+     the preview script; the product renders one of them per page. -->
+
+<header class="topbar" aria-label="Toolbar">
+  <button class="topbar__control" id="drawerControl" type="button" data-glyph="menu"
+          aria-controls="rail panel chapters" aria-expanded="false" aria-label="Open the menu">
+    <svg class="topbar__icon topbar__icon--menu" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </svg>
+  </button>
+  <a class="topbar__logo" href="#" aria-label="GKPS Klender — home">
+    <img src="../../../static/assets/gkps.png" alt="" width="30" height="30">
+  </a>
+  <div class="topbar__id" id="topbarId" hidden>
+    <span class="topbar__name" id="topbarName">Matius 5</span>
+    <span class="topbar__sub" id="topbarSub">TB</span>
+  </div>
+  <button type="button" class="rail__btn topbar__codebtn" id="topbarLangBtn" hidden>TB</button>
+  <div class="topbar__actions" id="topbarActions"></div>
+</header>
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+<aside class="rail" aria-label="Main navigation">
+  <a class="rail__logo" href="#" aria-label="GKPS Klender — home">
+    <img src="../../../static/assets/gkps.png" alt="" width="40" height="40">
+  </a>
+  <ul class="rail__menu">
+    <li>
+      <a class="rail__btn" id="railSearch" href="#" data-tip="Search" aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+        </svg>
+        <span class="rail__name">Search</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" data-tip="Alkitab" aria-label="Alkitab" data-panel="alkitab"
+         aria-expanded="true" aria-controls="panel chapters" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/>
+          <path d="M12 9.6v10.4"/>
+          <path d="M12 2.6v4.6M10.1 4.5h3.8"/>
+        </svg>
+        <span class="rail__name">Alkitab</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" data-tip="Kidung" aria-label="Kidung" data-panel="kidung"
+         aria-expanded="false" aria-controls="panel chapters" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17.4V5.6l10.2-2v11.6"/>
+          <circle cx="6.7" cy="17.4" r="2.4"/>
+          <circle cx="16.9" cy="15.2" r="2.4"/>
+        </svg>
+        <span class="rail__name">Kidung</span>
+      </a>
+    </li>
+    <li>
+      <a class="rail__btn" data-tip="Tata Ibadah" aria-label="Tata Ibadah" data-panel="tatib"
+         aria-expanded="false" aria-controls="panel chapters" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/>
+          <rect x="8.6" y="1.9" width="6.8" height="3.4" rx="1.4"/>
+          <path d="M8.2 9.6h7.6M8.2 13h7.6M8.2 16.4h4.8"/>
+        </svg>
+        <span class="rail__name">Tata Ibadah</span>
+      </a>
+    </li>
+    <li><a class="rail__btn" id="railMediaLibrary" href="#" data-tip="Media Library" aria-label="Media Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7V5.8c0-1 .8-1.8 1.8-1.8h5.1l2 2h6.3c1 0 1.8.8 1.8 1.8v1.3"/><path d="M3.5 9.1h17l-1.5 10.1c-.1.6-.7 1.1-1.3 1.1H6.3c-.6 0-1.2-.5-1.3-1.1L3.5 9.1Z"/><path d="M8 13h8M8.7 16h6.6"/></svg><span class="rail__name">Media Library</span></a></li>
+  </ul>
+  <div class="rail__foot">
+    <button class="rail__btn rail__theme" type="button" id="themeBtn"
+            data-tip="Day/night mode" aria-label="Day/night mode">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.6 14.9A8.7 8.7 0 019.1 3.4a8.7 8.7 0 1011.5 11.5z"/>
+      </svg>
+      <svg class="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="13" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<aside class="panel" id="panel" role="region" aria-labelledby="panelTitle">
+  <h2 class="sr" id="panelTitle">Books — Alkitab</h2>
+
+  <div class="panel__filter">
+    <div class="filter-box">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/>
+      </svg>
+      <label class="sr" for="bookFilter">Filter books</label>
+      <!-- value pre-filled in the preview so the field can be dragged without typing -->
+      <input id="bookFilter" type="search" placeholder="Filter books..." value="Matius"
+             autocomplete="off" spellcheck="false">
+      <button class="field-clear" type="button" aria-label="Clear the filter" hidden>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>
+      </button>
+    </div>
+    <button class="ch__collapse" type="button" id="panelCollapse"
+            aria-controls="panel" aria-expanded="true" aria-label="Collapse Alkitab panel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m11.5 5.5-6.5 6.5 6.5 6.5"/>
+        <path d="m18 5.5-6.5 6.5 6.5 6.5"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="panel__expand">
+    <button class="rail__btn" type="button" id="panelExpand"
+            data-tip="Expand Alkitab panel" aria-label="Expand Alkitab panel"
+            aria-controls="panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.5 5.5h15M4.5 12h9M4.5 18.5h15"/>
+        <path d="M16.5 10l2.8 2 2.8-2v7.5l-2.8 2-2.8-2z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="panel__scrollwrap">
+    <button class="panel__ind" type="button" id="indUp" aria-label="Scroll up" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 14.5l6-6 6 6"/>
+      </svg>
+    </button>
+
+    <div class="panel__body" id="panelBody" tabindex="0">
+      <!-- Alkitab: reading/_books_panel.html -->
+      <section class="group" data-testament="ot" data-pv-show="bible">
+        <h3 class="group__head" data-label-tb="Perjanjian Lama" data-label-sim="Padan na Basaia">Perjanjian Lama</h3>
+        <ul>
+          <li><a class="book" href="#" data-name="Kejadian" aria-label="Kejadian"><span class="book__n">Kejadian</span><span class="book__a">Kej</span></a></li>
+          <li><a class="book" href="#" data-name="Mazmur" aria-label="Mazmur"><span class="book__n">Mazmur</span><span class="book__a">Mzm</span></a></li>
+          <li><a class="book" href="#" data-name="Yesaya" aria-label="Yesaya"><span class="book__n">Yesaya</span><span class="book__a">Yes</span></a></li>
+        </ul>
+      </section>
+      <section class="group" data-testament="nt" data-pv-show="bible">
+        <h3 class="group__head" data-label-tb="Perjanjian Baru" data-label-sim="Padan na Baru">Perjanjian Baru</h3>
+        <ul>
+          <li><a class="book" href="#" data-name="Matius" aria-label="Matius" aria-current="true"><span class="book__n">Matius</span><span class="book__a">Mat</span></a></li>
+          <li><a class="book" href="#" data-name="Markus" aria-label="Markus"><span class="book__n">Markus</span><span class="book__a">Mrk</span></a></li>
+          <li><a class="book" href="#" data-name="Lukas" aria-label="Lukas"><span class="book__n">Lukas</span><span class="book__a">Luk</span></a></li>
+          <li><a class="book" href="#" data-name="Yohanes" aria-label="Yohanes"><span class="book__n">Yohanes</span><span class="book__a">Yoh</span></a></li>
+        </ul>
+      </section>
+      <!-- Kidung: reading/_songbooks_panel.html -->
+      <section class="group" data-pv-show="song">
+        <ul>
+          <li><a class="book" href="#" data-name="NKB" aria-label="NKB"><span class="book__n">NKB</span><span class="book__s">NKB</span></a></li>
+          <li><a class="book" href="#" data-name="KJ" aria-label="KJ"><span class="book__n">KJ</span><span class="book__s">KJ</span></a></li>
+          <li><a class="book" href="#" data-name="PKJ" aria-label="PKJ"><span class="book__n">PKJ</span><span class="book__s">PKJ</span></a></li>
+        </ul>
+      </section>
+      <!-- Tata Ibadah: reading/_tatib_panel.html -->
+      <section class="group" data-pv-show="tatib">
+        <ul>
+          <li><a class="book" href="#" data-name="Ibadah Minggu" aria-label="Ibadah Minggu (28 Des 2026) — today" aria-current="true"><span class="book__n">Ibadah Minggu</span><span class="book__today">Today</span><span class="book__s">28 Des 2026</span></a></li>
+          <li><a class="book" href="#" data-name="Ibadah Natal" aria-label="Ibadah Natal (25 Des 2026)"><span class="book__n">Ibadah Natal</span><span class="book__s">25 Des 2026</span></a></li>
+          <li><a class="book" href="#" data-name="Ibadah Syukur" aria-label="Ibadah Syukur (20 Des 2026)"><span class="book__n">Ibadah Syukur</span><span class="book__s">20 Des 2026</span></a></li>
+        </ul>
+      </section>
+    </div>
+
+    <button class="panel__ind" type="button" id="indDown" aria-label="Scroll down" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9.5l6 6 6-6"/>
+      </svg>
+    </button>
+
+    <div class="listempty" id="panelEmpty" role="status" hidden
+         data-empty-title="No books yet." data-empty-hint="Add a Bible edition to start reading."
+         data-filter-title="No matching books." data-filter-hint="Try a different search.">
+      <p class="listempty__title">No books yet.</p>
+      <p class="listempty__hint">Add a Bible edition to start reading.</p>
+    </div>
+  </div>
+</aside>
+
+<aside class="chapters" id="chapters" role="region" aria-labelledby="chTitle">
+  <h2 class="sr" id="chTitle">Chapters</h2>
+
+  <div class="ch__top">
+    <div class="ch__tools">
+      <div class="ch__search" data-pv-show="song tatib">
+        <div class="filter-box">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/>
+          </svg>
+          <label class="sr" for="songFilter">Filter songs</label>
+          <!-- value pre-filled in the preview so the field can be dragged without typing -->
+          <input id="songFilter" type="search" placeholder="Filter songs..." value="Haleluya"
+                 autocomplete="off" spellcheck="false">
+          <button class="field-clear" type="button" aria-label="Clear the filter" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>
+          </button>
+        </div>
+        <button class="ch__sort" type="button" id="songSort" data-order="m"
+                aria-label="Sort: last modified — switch to alphabetical"
+                title="Sort: last modified — switch to alphabetical">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 5.5h14M5 10h10M8 14.5h4"/>
+          </svg>
+          <span class="ch__sort-mark" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <button class="ch__collapse" type="button" id="chCollapse"
+            aria-controls="chapters" aria-expanded="true" aria-label="Close chapter list">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m11.5 5.5-6.5 6.5 6.5 6.5"/>
+        <path d="m18 5.5-6.5 6.5 6.5 6.5"/>
+      </svg>
+      <span class="ch__collapse-label" aria-hidden="true">Back to books</span>
+    </button>
+  </div>
+
+  <div class="ch__wrap">
+    <button class="ch__ind" type="button" id="chUp" aria-label="Scroll up" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 14.5l6-6 6 6"/>
+      </svg>
+    </button>
+
+    <div class="ch__body" id="chBody" tabindex="0"><ul id="chList">
+      <!-- Alkitab: reading/_chapters.html -->
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="1" aria-label="Matius chapter 1" aria-current="true">1</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="2" aria-label="Matius chapter 2">2</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="3" aria-label="Matius chapter 3">3</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="4" aria-label="Matius chapter 4">4</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="5" aria-label="Matius chapter 5">5</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="6" aria-label="Matius chapter 6">6</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="7" aria-label="Matius chapter 7">7</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="8" aria-label="Matius chapter 8">8</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="9" aria-label="Matius chapter 9">9</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="10" aria-label="Matius chapter 10">10</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="11" aria-label="Matius chapter 11">11</a></li>
+      <li data-pv-show="bible"><a class="ch-num" href="#" data-n="12" aria-label="Matius chapter 12">12</a></li>
+      <!-- Kidung: reading/_song_list.html -->
+      <li data-pv-show="song"><a class="songrow" href="#" data-i="1" aria-current="true"><span class="songrow__c">1</span><span class="songrow__t">Haleluya, Pujilah Tuhan</span></a></li>
+      <li data-pv-show="song"><a class="songrow" href="#" data-i="2"><span class="songrow__c">2</span><span class="songrow__t">Pujilah Tuhan, Hai Jiwaku</span></a></li>
+      <li data-pv-show="song"><a class="songrow" href="#" data-i="3"><span class="songrow__c">3</span><span class="songrow__t">Bersyukurlah kepada-Nya</span></a></li>
+      <li data-pv-show="song"><a class="songrow" href="#" data-i="4"><span class="songrow__c">4</span><span class="songrow__t">Tuhan, Engkau Gembalaku</span></a></li>
+      <!-- Tata Ibadah: reading/_toc.html -->
+      <li data-num="1" data-pv-show="tatib"><a class="songrow" href="#ti-a"><span class="songrow__c">1</span><span class="songrow__t">Nyanyian Pembuka</span></a></li>
+      <li data-num="2" data-pv-show="tatib"><a class="songrow" href="#ti-b"><span class="songrow__c">2</span><span class="songrow__t songrow__t--song"><span class="songrow__heading"><span class="songrow__reference">NKB 2</span> <span class="songrow__title">Haleluya, Pujilah Tuhan</span></span><span class="songrow__verses">Bait 1</span></span></a></li>
+      <li data-num="3" data-pv-show="tatib"><a class="songrow" href="#ti-c"><span class="songrow__c">3</span><span class="songrow__t">Doa Umat</span></a></li>
+      <li data-num="4" data-pv-show="tatib"><a class="songrow" href="#ti-d"><span class="songrow__c">4</span><span class="songrow__t songrow__t--song"><span class="songrow__heading"><span class="songrow__reference">NKB 12</span> <span class="songrow__title">Tuhan, Engkau Gembalaku</span></span></span></a></li>
+    </ul></div>
+
+    <button class="ch__ind" type="button" id="chDown" aria-label="Scroll down" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9.5l6 6 6-6"/>
+      </svg>
+    </button>
+
+    <div class="listempty" id="chEmpty" role="status" hidden
+         data-empty-title="No chapters." data-empty-hint="This edition has no text in this book."
+         data-filter-title="No matching songs." data-filter-hint="Try a different search.">
+      <p class="listempty__title"></p>
+      <p class="listempty__hint"></p>
+    </div>
+  </div>
+</aside>
+
+<main class="stage" id="stage">
+ <div class="search-region">
+  <div class="search-layout" id="searchLayout">
+   <div class="search-main">
+    <section class="search-home" id="searchHome" aria-labelledby="searchHeading">
+      <div class="search-home__inner">
+        <h1 class="sr" id="searchHeading">Search GKPS Klender</h1>
+        <img class="search-home__logo" id="homeLogo" src="../../../static/assets/gkps.png" alt="GKPS Klender" width="96" height="96">
+        <form class="search-home__form" id="globalSearch" role="search" action="#" method="get">
+          <label class="sr" for="searchQuery">Search Alkitab, Kidung, and Tata Ibadah</label>
+          <input class="search-home__input" id="searchQuery" type="search" name="q" value="kasih"
+                 placeholder="Search Alkitab, Kidung, Tata Ibadah..." autocomplete="off" spellcheck="false">
+          <button class="field-clear" type="button" aria-label="Clear the filter" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>
+          </button>
+          <button class="search-home__submit" type="submit" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </section>
+    <section class="search-results" id="searchResults" aria-label="Search results" data-active-type="all">
+      <div class="search-results__bar">
+        <p class="search-results__intro" id="searchStatus" role="status">Results for “kasih”</p>
+      </div>
+      <section class="result-group" data-kind="bible">
+        <div class="result-group__head">
+          <h2 class="result-group__title">Alkitab</h2>
+          <span class="result-group__count">2 results</span>
+        </div>
+        <ul class="result-list">
+          <li><a class="result-row" data-kind="bible" href="#">
+            <span class="result-row__title">Matius 5:43–48</span>
+            <span class="result-row__meta">Matius 5 · TB</span>
+            <span class="result-row__excerpt">Kamu telah mendengar firman: Kasihilah sesamamu manusia dan bencilah musuhmu.</span>
+          </a></li>
+          <li><a class="result-row" data-kind="bible" href="#">
+            <span class="result-row__title">1 Korintus 13:4–7</span>
+            <span class="result-row__meta">1 Korintus 13 · TB</span>
+            <span class="result-row__excerpt">Kasih itu sabar; kasih itu murah hati; ia tidak cemburu.</span>
+          </a></li>
+        </ul>
+      </section>
+      <section class="result-group" data-kind="song">
+        <div class="result-group__head">
+          <h2 class="result-group__title">Kidung</h2>
+          <span class="result-group__count">1 result</span>
+        </div>
+        <ul class="result-list">
+          <li><a class="result-row" data-kind="song" href="#">
+            <span class="result-row__title">NKB 3 — Kasih Tuhan Tiada Taranya</span>
+            <span class="result-row__meta">NKB 3 · Bait 1</span>
+          </a></li>
+        </ul>
+      </section>
+    </section>
+   </div>
+   <aside class="search-aside" id="searchAside" aria-label="Search controls" data-active-type="all">
+     <div class="search-aside__card">
+       <h2 class="search-aside__title">Filter by section</h2>
+       <div class="search-aside__list" role="radiogroup" aria-label="Filter results by section">
+         <button type="button" class="search-aside__opt" data-corpus-filter="all" aria-pressed="true"><span>Semua</span><span class="search-aside__count">3</span></button>
+         <button type="button" class="search-aside__opt" data-corpus-filter="bible" aria-pressed="false"><span>Alkitab</span><span class="search-aside__count">2</span></button>
+         <button type="button" class="search-aside__opt" data-corpus-filter="song" aria-pressed="false"><span>Kidung</span><span class="search-aside__count">1</span></button>
+         <button type="button" class="search-aside__opt" data-corpus-filter="tatib" aria-pressed="false" disabled><span>Tata Ibadah</span><span class="search-aside__count">0</span></button>
+       </div>
+     </div>
+   </aside>
+  </div>
+ </div>
+
+ <article class="read" id="read" lang="id" tabindex="-1" data-kind="bible">
+  <header class="read__head" data-pv-show="bible">
+    <div class="read__head-top">
+      <p class="read__eyebrow" id="readEyebrow">Alkitab · Matius</p>
+      <!-- reading/base.html: the page's edit history (spec 310), shown here at rest -->
+      <div class="reading-history" id="readingHistory" role="group" aria-label="Edit history">
+        <button type="button" id="histUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+        <button type="button" id="histRedo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5 5 0 0 0 0 10h3"/></svg><span>Redo</span></button>
+      </div>
+    </div>
+    <div class="read__row">
+      <h1 class="read__title"><span id="readName">Matius</span> <span class="read__no" id="readNo">5</span></h1>
+      <div class="read__lang" role="group" aria-label="Choose reading translation" data-edition="tb">
+        <span class="read__lang-thumb" aria-hidden="true"></span>
+        <a id="langTb" href="#" aria-pressed="true" title="New Translation (Indonesian)">TB</a>
+        <a id="langSim" href="#" aria-pressed="false" title="Simalungun translation">SIM</a>
+      </div>
+      <!-- reading/bible.html: the Project control in the title row (spec 193) -->
+      <div class="read__project">
+        <button type="button" class="read__project-btn" data-project-goto aria-label="Project" title="Project">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.4" y="5.2" width="8.6" height="9" rx="1.6"/>
+            <circle cx="6.7" cy="9.7" r="1.7"/>
+            <path d="M12.4 7.6l4.4-2.1M12.4 9.7h5M12.4 11.8l4.4 2.1"/>
+          </svg>
+          <span>Project</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <header class="read__head" data-pv-show="song">
+    <div class="read__head-top">
+      <p class="read__eyebrow">NKB 2</p>
+      <!-- reading/song.html: Add verse and Project ride with the eyebrow -->
+      <div class="read__project">
+        <button type="button" class="verse-add__btn verse-add__btn--head" data-add-verse><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Add verse</span></button>
+        <button type="button" class="read__project-btn" data-project-goto aria-label="Project" title="Project">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.4" y="5.2" width="8.6" height="9" rx="1.6"/>
+            <circle cx="6.7" cy="9.7" r="1.7"/>
+            <path d="M12.4 7.6l4.4-2.1M12.4 9.7h5M12.4 11.8l4.4 2.1"/>
+          </svg>
+          <span>Project</span>
+        </button>
+      </div>
+    </div>
+    <div class="read__row">
+      <h1 class="read__title"><span>Haleluya, Pujilah Tuhan</span></h1>
+    </div>
+  </header>
+  <header class="read__head" data-pv-show="tatib">
+    <div class="read__head-top">
+      <p class="read__eyebrow">Tata Ibadah · Ibadah Minggu</p>
+      <!-- reading/tatib.html: Media files, the projector window and Project ride with the eyebrow.
+           Use template draws on a template page instead of that window/Project pair; the preview
+           shows all of the header's labels together. -->
+      <div class="read__project">
+        <button type="button" class="read__project-btn" aria-label="Media files">Media files</button>
+        <button type="button" class="read__project-btn read__project-btn--icon" data-project-window aria-label="Open projector window" title="Open projector window">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="6.6" width="9.6" height="9" rx="1.6"/>
+            <path d="M12.6 4.2h3.8v3.8M16.4 4.2 9.9 10.7"/>
+          </svg>
+        </button>
+        <button type="button" class="read__project-btn" data-project-open aria-label="Project" title="Project">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.4" y="5.2" width="8.6" height="9" rx="1.6"/>
+            <circle cx="6.7" cy="9.7" r="1.7"/>
+            <path d="M12.4 7.6l4.4-2.1M12.4 9.7h5M12.4 11.8l4.4 2.1"/>
+          </svg>
+          <span data-project-label>Project</span>
+        </button>
+        <button type="button" class="read__project-btn read__project-btn--primary" data-generate-open>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3.4" width="11.4" height="13.2" rx="1.8"/>
+            <path d="M6.2 6.8h5M6.2 9.6h5M6.2 12.4h3"/>
+            <path d="M16.2 10.2v5.6M13.4 13h5.6"/>
+          </svg>
+          <span>Use template</span>
+          <span class="read__draft-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <div class="read__row">
+      <h1 class="read__title"><span>Ibadah Minggu</span> <span class="read__no">28 Des 2026</span></h1>
+    </div>
+  </header>
+   <div class="read__body" id="readBody">
+     <div class="read__ed" data-ed="tb" data-pv-show="bible">
+       <h2 class="read__sec">Ucapan bahagia</h2>
+       <p class="v"><span class="v__n">1</span><span>Ketika Yesus melihat orang banyak itu, naiklah Ia ke atas bukit dan setelah Ia duduk, datanglah murid-murid-Nya kepada-Nya.</span></p>
+       <p class="v"><span class="v__n">2</span><span>Maka Yesus pun mulai berbicara dan mengajar mereka, kata-Nya: “Berbahagialah orang yang miskin di hadapan Allah, karena merekalah yang empunya Kerajaan Sorga.”</span></p>
+       <p class="v"><span class="v__n">3</span><span>Berbahagialah orang yang berdukacita, karena mereka akan dihibur.</span></p>
+       <h2 class="read__sec">Garam dunia dan terang dunia</h2>
+       <p class="v"><span class="v__n">13</span><span>Kamu adalah garam dunia. Jika garam itu menjadi tawar, dengan apakah ia diasinkan?</span></p>
+     </div>
+     <div data-pv-show="song">
+       <p class="v"><span class="v__n">1</span><span class="v__text">Haleluya, pujilah Tuhan, hai segala bangsa,<br>sebab kasih-Nya kekal selama-lamanya.</span></p>
+       <p class="v"><span class="v__n">2</span><span class="v__text">Pujilah Dia, hai semua yang takut akan Dia,<br>sebab kesetiaan-Nya tetap turun-temurun.</span></p>
+     </div>
+    <div data-pv-show="tatib">
+      <!-- reading/tatib.html: the add row at the start of the service (edit mode) -->
+      <div class="entry__start" role="group" aria-label="Add at the start of this Tata Ibadah">
+        <span class="entry__start-inner">
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Text</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Song</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Passage</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Media</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Note</span></button>
+          <span class="entry__add-sep" aria-hidden="true"></span>
+          <button type="button" class="entry__add-btn entry__add-btn--slot"><span class="entry__add-label">+ Fill-in</span></button>
+          <button type="button" class="entry__add-btn entry__add-btn--slot"><span class="entry__add-label">+ Choice</span></button>
+        </span>
+        <button type="button" class="entry__plus" aria-label="Add an entry at the start of this Tata Ibadah"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+      </div>
+      <section class="tatib__item tatib__item--entry tatib__item--acts" id="ti-a">
+        <h2 class="read__sec"><span>Nyanyian Pembuka</span></h2>
+        <p class="tatib__tx">Haleluya, pujilah Tuhan, hai segala bangsa.</p>
+        <!-- reading/_entry_acts.html: the entry's action buttons -->
+        <span class="entry__acts" role="group" aria-label="Entry actions">
+          <button type="button" class="entry__ctrl" data-preview-open aria-label="Preview this entry">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"/><circle cx="10" cy="10" r="2.1"/></svg>
+            <span class="entry__ctrl-label">Preview</span>
+          </button>
+          <button type="button" class="entry__ctrl" data-entry-edit aria-label="Edit entry">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-3z"/><path d="M11.6 5.4l3 3"/></svg>
+            <span class="entry__ctrl-label">Edit</span>
+          </button>
+          <button type="button" class="entry__ctrl entry__ctrl--danger" data-entry-delete aria-label="Delete entry">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>
+            <span class="entry__ctrl-label">Delete</span>
+          </button>
+        </span>
+      </section>
+      <!-- the seam add row after an item -->
+      <div class="entry__add" role="group" aria-label="Add after this item">
+        <span class="entry__add-inner">
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Text</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Song</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Passage</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Media</span></button>
+          <button type="button" class="entry__add-btn"><span class="entry__add-label">+ Note</span></button>
+        </span>
+        <button type="button" class="entry__plus" aria-label="Add an entry after this item"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+      </div>
+      <!-- a choice slot: the "+ Add option" row and its own actions -->
+      <section class="tatib__item tatib__item--slot tatib__item--choice tatib__item--acts" id="ti-b">
+        <p class="slot__kind">Doa</p>
+        <h3 class="read__sec"><span>Doa Umat</span></h3>
+        <p class="tatib__tx">Ya Tuhan, kami bersyukur atas kasih-Mu yang nyata dalam hidup kami hari ini.</p>
+        <p class="slot__add-row"><button type="button" class="entry__add-btn entry__add-btn--slot">+ Add option</button></p>
+        <span class="entry__acts" role="group" aria-label="Entry actions">
+          <button type="button" class="entry__ctrl" aria-label="Edit entry">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 3.6l3 3-8.6 8.6H4.4v-3z"/><path d="M11.6 5.4l3 3"/></svg>
+            <span class="entry__ctrl-label">Edit</span>
+          </button>
+          <button type="button" class="entry__ctrl entry__ctrl--danger" aria-label="Delete entry">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4m-8 3 1 14h10l1-14M10 11v6m4-6v6"/></svg>
+            <span class="entry__ctrl-label">Delete</span>
+          </button>
+        </span>
+      </section>
+    </div>
+   </div>
+ </article>
+</main>
+
+<!-- Phone form of the search controls aside (reading/base.html: dialog.search-sheet + search.html's
+     search_sheet block, R97 — the corpus filter collapses to this Filter sheet at ≤720px). -->
+<dialog class="search-sheet" id="searchFilterSheet" aria-label="Filter search results">
+  <div class="search-sheet__head">
+    <h2 class="search-sheet__title">Filter results</h2>
+    <button type="button" class="search-sheet__close" id="searchFilterSheetClose">Done</button>
+  </div>
+  <div class="search-sheet__list" role="radiogroup" aria-label="Filter results by section">
+    <button type="button" class="search-sheet__opt" data-corpus-filter="all" aria-pressed="true"><span>Semua</span><span class="search-aside__count">3</span></button>
+    <button type="button" class="search-sheet__opt" data-corpus-filter="bible" aria-pressed="false"><span>Alkitab</span><span class="search-aside__count">2</span></button>
+    <button type="button" class="search-sheet__opt" data-corpus-filter="song" aria-pressed="false"><span>Kidung</span><span class="search-aside__count">1</span></button>
+    <button type="button" class="search-sheet__opt" data-corpus-filter="tatib" aria-pressed="false" disabled><span>Tata Ibadah</span><span class="search-aside__count">0</span></button>
+  </div>
+</dialog>
+
+<!-- The entry preview modal: reading/_preview_modal.html with the editable-text fragment
+     (reading/_entry_preview_fragment.html) as its body — the preview__lines, the
+     Add break / Remove break gaps between them, the screen-mode switch footer and the
+     read-only mode label. The preview's own buttons open it with either footer. -->
+<dialog class="preview" id="previewModal" aria-label="Preview">
+  <div class="preview__body" id="previewContent" tabindex="0">
+    <div class="preview__split" data-screen-breaks="[1]" data-default-screen-mode="custom" data-can-edit="true">
+      <p class="preview__ref">Nyanyian Pembuka</p>
+      <div class="preview__rows">
+        <p class="preview__line preview__row">Haleluya, pujilah Tuhan, hai segala bangsa,</p>
+        <button type="button" class="preview__gap is-set" data-break-after="1" data-multi-boundary="true" aria-pressed="true" aria-label="Remove screen break after line 1"><span data-break-label>Remove break</span></button>
+        <p class="preview__line preview__row">sebab kasih-Nya kekal selama-lamanya.</p>
+        <button type="button" class="preview__gap" data-break-after="2" data-multi-boundary="true" aria-pressed="false" aria-label="Add screen break after line 2"><span data-break-label>Add break</span></button>
+        <p class="preview__line preview__row">Pujilah Dia, hai semua yang takut akan Dia,</p>
+      </div>
+    </div>
+  </div>
+  <div class="preview__foot" data-screen-mode-footer>
+    <div class="screen-mode preview__screen-mode" role="group" aria-label="Screen mode" data-preview-screen-mode data-selected="custom">
+      <span class="screen-mode__thumb" aria-hidden="true"></span>
+      <button type="button" data-preview-mode="multi_line" aria-pressed="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"/></svg>Multi-line
+      </button>
+      <span class="screen-mode__custom" data-preview-custom tabindex="0" role="status" aria-label="Custom breaks" title="Custom breaks">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M2.5 10h15"/></svg>
+      </span>
+      <button type="button" data-preview-mode="single_screen" aria-pressed="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M5.5 8h9M5.5 11h9"/></svg>Single-screen
+      </button>
+    </div>
+    <p class="preview__mode-readonly" data-mode-readonly hidden>Custom breaks</p>
+  </div>
+  <button type="button" class="preview__close" data-preview-close>Close</button>
+</dialog>
+
+<!-- The shared phone action sheet (reading/base.html: dialog.sheet#actionSheet, spec 296): at ≤720px
+     an entry's own action buttons (Open song / Preview / Edit / Delete) and a seam's add options
+     ride here as .sheet__action buttons; entries.js and reading.js fill #sheetActions. Same
+     labels as .entry__acts and the add rows, so they select nothing either. -->
+<dialog class="sheet" id="actionSheet" aria-labelledby="sheetTitle">
+  <div class="sheet__handle" aria-hidden="true"><span></span></div>
+  <h2 class="sheet__title" id="sheetTitle">Nyanyian Pembuka</h2>
+  <p class="sheet__sub" id="sheetSub" hidden></p>
+  <div class="sheet__actions" id="sheetActions">
+    <button type="button" class="sheet__action" data-sheet-action="jump"><span>Open song</span></button>
+    <button type="button" class="sheet__action" data-sheet-action="entry"><span>Preview</span></button>
+    <button type="button" class="sheet__action" data-sheet-action="entry"><span>Edit</span></button>
+    <button type="button" class="sheet__action sheet__action--danger" data-sheet-action="entry"><span>Delete</span></button>
+  </div>
+</dialog>
+
+<!-- Preview chrome: state and proposal switches plus a live selection readout. -->
+<div class="pv-bar">
+  <div class="pv-group" role="group" aria-label="Preview state">
+    <button type="button" data-pv-state="bible" aria-pressed="true">Bible chapter</button>
+    <button type="button" data-pv-state="song" aria-pressed="false">Song list</button>
+    <button type="button" data-pv-state="tatib" aria-pressed="false">Tata Ibadah</button>
+    <button type="button" data-pv-state="search" aria-pressed="false">Search results</button>
+  </div>
+  <div class="pv-group" role="group" aria-label="Preview dialogs">
+    <button type="button" id="pvSheetBtn" aria-pressed="false">Filter sheet (≤720px form)</button>
+    <button type="button" id="pvPreviewBtn" aria-pressed="false">Entry preview modal</button>
+    <button type="button" id="pvPreviewRoBtn" aria-pressed="false">Entry preview · read-only footer</button>
+    <button type="button" id="pvActionSheetBtn" aria-pressed="false">Action sheet (phone entry actions)</button>
+  </div>
+  <div class="pv-group">
+    <button type="button" id="pvToggle318" aria-pressed="true">See production (before)</button>
+  </div>
+  <div class="pv-readout" id="pvReadout">
+    <div class="pv-sel">Selection: <b id="pvSelChars">0</b> characters <span id="pvSelText"></span></div>
+    <div>Try Ctrl+A, a drag, or a double-click on the reading header, the main rail, the sidebar list, the chapter rail, the Filter sheet dialog, the service add rows and entry controls, and the entry preview modal. The eyebrow, the title, the reading text, the search fields and the search results (with their desktop filter panel) still select; the header's buttons, the add-row and entry-control labels, Add break / Remove break and the screen-mode labels do not. With the cursor in a sidebar filter (Filter books..., Filter songs..., Filter sections...), Ctrl+A selects the reading stage's text; the filter's own text selects only by dragging in it.</div>
+    <div>user-select: <code id="pvComputed">…</code></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var read = document.getElementById('read');
+  var bookFilter = document.getElementById('bookFilter');
+  var songFilter = document.getElementById('songFilter');
+  var songFilterLabel = document.querySelector('label[for="songFilter"]');
+  var stateButtons = Array.prototype.slice.call(document.querySelectorAll('[data-pv-state]'));
+  var STATES = {
+    bible: { nav: 'open', ch: 'open', chMode: 'chapter', read: 'on', home: 'landing', section: 'alkitab', kind: 'bible', filter: 'Filter books...', chFilter: 'Filter songs...', chLabel: 'Filter songs' },
+    song: { nav: 'open', ch: 'open', chMode: 'song', read: 'on', home: 'landing', section: 'kidung', kind: 'song', filter: 'Filter songbooks...', chFilter: 'Filter songs...', chLabel: 'Filter songs' },
+    tatib: { nav: 'open', ch: 'open', chMode: 'song', read: 'on', home: 'landing', section: 'tatib', kind: 'tatib', filter: 'Filter Tata Ibadah...', chFilter: 'Filter sections...', chLabel: 'Filter sections' },
+    search: { nav: 'closed', ch: 'closed', chMode: 'chapter', read: 'off', home: 'results', section: 'alkitab', kind: 'bible', filter: 'Filter books...', chFilter: 'Filter songs...', chLabel: 'Filter songs' }
+  };
+  function setState(name) {
+    var state = STATES[name] || STATES.bible;
+    root.dataset.nav = state.nav;
+    root.dataset.ch = state.ch;
+    root.dataset.chMode = state.chMode;
+    root.dataset.read = state.read;
+    root.dataset.home = state.home;
+    root.dataset.section = state.section;
+    read.dataset.kind = state.kind;
+    bookFilter.placeholder = state.filter;
+    songFilter.placeholder = state.chFilter;
+    songFilterLabel.textContent = state.chLabel;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pv-show]'), function (el) {
+      el.style.display = (el.dataset.pvShow.split(' ').indexOf(name) !== -1) ? '' : 'none';
+    });
+    stateButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.pvState === name));
+    });
+    readout();
+  }
+  stateButtons.forEach(function (button) {
+    button.addEventListener('click', function () { setState(button.dataset.pvState); });
+  });
+
+  var sheet = document.getElementById('searchFilterSheet');
+  var sheetBtn = document.getElementById('pvSheetBtn');
+  sheetBtn.addEventListener('click', function () {
+    if (sheet.open) { sheet.close(); } else { sheet.showModal(); }
+    sheetBtn.setAttribute('aria-pressed', String(sheet.open));
+    readout();
+  });
+  sheet.addEventListener('close', function () {
+    sheetBtn.setAttribute('aria-pressed', 'false');
+    readout();
+  });
+  document.getElementById('searchFilterSheetClose').addEventListener('click', function () { sheet.close(); });
+
+  var previewModal = document.getElementById('previewModal');
+  var previewBtn = document.getElementById('pvPreviewBtn');
+  var previewRoBtn = document.getElementById('pvPreviewRoBtn');
+  var previewMode = previewModal.querySelector('[data-preview-screen-mode]');
+  var previewRo = previewModal.querySelector('[data-mode-readonly]');
+  function setPreviewFooter(readonly) {
+    previewMode.hidden = readonly;
+    previewRo.hidden = !readonly;
+    previewBtn.setAttribute('aria-pressed', String(previewModal.open && !readonly));
+    previewRoBtn.setAttribute('aria-pressed', String(previewModal.open && readonly));
+    readout();
+  }
+  function openPreview(readonly) {
+    setPreviewFooter(readonly);
+    if (!previewModal.open) previewModal.showModal();
+    readout();
+  }
+  previewBtn.addEventListener('click', function () {
+    if (previewModal.open && !previewMode.hidden) { previewModal.close(); } else { openPreview(false); }
+  });
+  previewRoBtn.addEventListener('click', function () {
+    if (previewModal.open && previewMode.hidden) { previewModal.close(); } else { openPreview(true); }
+  });
+  previewModal.addEventListener('close', function () {
+    previewBtn.setAttribute('aria-pressed', 'false');
+    previewRoBtn.setAttribute('aria-pressed', 'false');
+    readout();
+  });
+  previewModal.addEventListener('click', function (event) {
+    if (event.target === previewModal) previewModal.close();
+  });
+  previewModal.querySelector('[data-preview-close]').addEventListener('click', function () { previewModal.close(); });
+
+  var actionSheet = document.getElementById('actionSheet');
+  var actionSheetBtn = document.getElementById('pvActionSheetBtn');
+  actionSheetBtn.addEventListener('click', function () {
+    if (actionSheet.open) { actionSheet.close(); } else { actionSheet.showModal(); }
+    actionSheetBtn.setAttribute('aria-pressed', String(actionSheet.open));
+    readout();
+  });
+  actionSheet.addEventListener('close', function () {
+    actionSheetBtn.setAttribute('aria-pressed', 'false');
+    readout();
+  });
+
+  var proposed = document.getElementById('proposed318');
+  var toggle = document.getElementById('pvToggle318');
+  toggle.addEventListener('click', function () {
+    proposed.disabled = !proposed.disabled;
+    toggle.setAttribute('aria-pressed', String(!proposed.disabled));
+    toggle.textContent = proposed.disabled ? 'Apply proposal (after)' : 'See production (before)';
+    readout();
+  });
+
+  var selChars = document.getElementById('pvSelChars');
+  var selText = document.getElementById('pvSelText');
+  function currentSelection() {
+    var active = document.activeElement;
+    if (active && active.tagName === 'INPUT' && active.selectionStart !== active.selectionEnd) {
+      return active.value.slice(active.selectionStart, active.selectionEnd);
+    }
+    var selection = window.getSelection();
+    return selection ? selection.toString() : '';
+  }
+  function readout() {
+    var text = currentSelection();
+    selChars.textContent = String(text.length);
+    selText.textContent = text ? '“' + text.replace(/\s+/g, ' ').slice(0, 44) + (text.length > 44 ? '…' : '') + '”' : '';
+    var parts = [
+      ['rail', document.querySelector('#railSearch .rail__name')],
+      ['.book__n', document.querySelector('.book__n')],
+      ['.group__head', document.querySelector('.group__head')],
+      ['.ch-num', document.querySelector('.ch-num')],
+      ['.songrow__t', document.querySelector('.songrow__t')],
+      ['.read__head', document.querySelector('.read__head')],
+      ['.read__eyebrow', document.querySelector('.read__eyebrow')],
+      ['.read__title', document.querySelector('.read__title')],
+      ['.read__project-btn', document.querySelector('.read__project-btn')],
+      ['.reading-history button', document.querySelector('.reading-history button')],
+      ['.entry__add-label', document.querySelector('.entry__add-label')],
+      ['.entry__ctrl-label', document.querySelector('.entry__ctrl-label')],
+      ['.sheet__action span', document.querySelector('.sheet__action span')],
+      ['.preview__gap span', document.querySelector('.preview__gap [data-break-label]')],
+      ['.preview__screen-mode button', document.querySelector('.preview__screen-mode button')],
+      ['.preview__mode-readonly', document.querySelector('.preview__mode-readonly')],
+      ['.preview__row', document.querySelector('.preview__row')],
+      ['.search-aside__title', document.querySelector('.search-aside__title')],
+      ['.search-sheet__title', document.querySelector('.search-sheet__title')],
+      ['#bookFilter', document.getElementById('bookFilter')],
+      ['#songFilter', document.getElementById('songFilter')],
+      ['#searchQuery', document.getElementById('searchQuery')],
+      ['.v__text', document.querySelector('.v__text')]
+    ];
+    document.getElementById('pvComputed').textContent = parts.map(function (part) {
+      return part[0] + ' ' + (part[1] ? getComputedStyle(part[1]).userSelect : '?');
+    }).join(' · ');
+  }
+  document.addEventListener('selectionchange', readout);
+  document.addEventListener('selectstart', function () { requestAnimationFrame(readout); });
+  document.addEventListener('mouseup', function () { requestAnimationFrame(readout); });
+  document.addEventListener('keyup', function () { requestAnimationFrame(readout); });
+
+  /* spec 318 refinement: Ctrl+A with the cursor in a sidebar filter (Filter books...,
+     Filter songs..., Filter sections...) leaves the field and selects the reading stage's
+     text; the filter's own text selects only by hand, dragging in it. Off in "before". */
+  document.addEventListener('keydown', function (event) {
+    if (proposed.disabled) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if ((event.key || '').toLowerCase() !== 'a') return;
+    var target = event.target;
+    if (!target || !target.matches || !target.matches('input, textarea')) return;
+    if (!target.closest('#panel, #chapters')) return;
+    event.preventDefault();
+    target.blur();
+    var selection = window.getSelection ? window.getSelection() : null;
+    if (selection) selection.removeAllRanges();
+    document.execCommand('selectAll');
+    readout();
+  });
+
+  setState('bible');
+  readout();
+})();
+</script>
+</body>
+</html>

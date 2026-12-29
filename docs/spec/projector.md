@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-12-13
-**slices**: `288-next-screen-cue`, `287-operator-note-entry`, `315-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-29
+**slices**: `318-projector-selection`, `288-next-screen-cue`, `287-operator-note-entry`, `315-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -701,3 +701,28 @@ ring and re-evaluate when the load ends. The projected screen SHALL NOT change. 
 #### Scenario: a Go To fetch is active
 - WHEN a Go To load is in flight
 - THEN the mark is hidden and the loading ring is the only loading signal; the mark re-evaluates when the load ends
+
+### R23 — The projector page selects nothing except its two search fields
+
+Outside an editable text field, no text on the projector page SHALL be selectable: a drag, a
+double-click, a triple-click, `Ctrl+A`/`Cmd+A` with focus not in a field, and the context menu's
+Select all SHALL each leave the selection empty, and a copy action with the selection empty SHALL
+NOT change the clipboard. The search field in the Service entries panel (`#entry-list-search`) and
+the search field in the Go To panel (`#projectorFindInput`) SHALL remain selectable and copyable —
+a drag within a field selects and copies the dragged span, `Ctrl+A`/`Cmd+A` in it selects and copies
+its whole value, and typing replaces the selection as today. The rule SHALL hold in every projector
+state — the service screen, the Service entries panel, the Go To panel, the shortcuts sheet, the Go To
+loading lock, the empty-service notice and a media screen — and the existing shortcuts, mouse zones,
+corner cue and field focus SHALL NOT change. (spec 318)
+
+#### Scenario: stage words do not select
+- WHEN the operator drags across the stage lines, double-clicks or triple-clicks a word, or presses `Ctrl+A` with focus outside a field
+- THEN the selection is empty and `Ctrl+C` leaves the clipboard unchanged
+
+#### Scenario: panels, cue and sheet do not select
+- WHEN the operator drags or double-clicks the corner cue, the Service entries heading and rows, the Go To label and result, the shortcuts sheet or the empty-service notice
+- THEN the selection is empty
+
+#### Scenario: the two search fields keep selecting
+- WHEN the operator drags within `#entry-list-search` or `#projectorFindInput`, or presses `Ctrl+A` in it
+- THEN the dragged span or the whole value is selected and copied, and typing replaces the selection
