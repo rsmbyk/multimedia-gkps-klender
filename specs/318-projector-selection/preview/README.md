@@ -157,7 +157,11 @@ The preview's own script carries the same `keydown` listener as `static/web/read
 (it is off while "See production (before)" is showing): with the cursor in `#bookFilter` or
 `#songFilter`, `Ctrl+A` blurs the field and runs the browser's Select All, so the readout
 shows the stage selection; dragging in the field still selects its text. In the product
-the listener lives in `static/web/reading.js`.
+the listener lives in `static/web/reading.js`. The `proposed318` block also carries
+`.panel input:not(:focus)::selection, .chapters input:not(:focus)::selection { background:
+transparent; color: inherit; }`: an unfocused sidebar filter paints no highlight over its
+value or placeholder after a Ctrl+A (Chromium paints the input even when the selection and
+clipboard exclude it — owner report 2026-12-29); a drag inside the focused field still paints.
 
 Accuracy notes:
 

@@ -14,7 +14,7 @@
 
 ## Drift guard
 
-- **Files changed in these capabilities**: `static/styles/design/projector.css` (the `body.projector` rule and the `input, textarea` re-allow), `static/styles/design/components.css` (the marked spec 318 block), `static/web/reading.js` (the sidebar-filter `Ctrl+A` listener — refinement after the owner tried the branch, see below), `multimedia/web/templates/reading/base.html` (cache-buster `reading.js?v=16`), `tests/e2e/test_projector_selection.py` (new), `tests/e2e/test_reading_selection.py` (new)
+- **Files changed in these capabilities**: `static/styles/design/projector.css` (the `body.projector` rule and the `input, textarea` re-allow), `static/styles/design/components.css` (the marked spec 318 block, including the `:not(:focus)::selection` paint rule), `static/web/reading.js` (the sidebar-filter `Ctrl+A` listener — refinement after the owner tried the branch, see below), `multimedia/web/templates/reading/base.html` (cache-buster `reading.js?v=16`), `tests/e2e/test_projector_selection.py` (new), `tests/e2e/test_reading_selection.py` (new)
 - **Declared no behaviour change**: no — a user-visible selection change, declared as `projector/R23` and `reading/R99` above; every changed file is covered by the delta
 - Counts: `projector` requirements 22 → 23; `reading` requirements 98 → 99
 
@@ -29,6 +29,14 @@ only, and `Ctrl+A` while one of them holds focus leaves the field and selects th
 stage's text. Implemented by one `keydown` listener in `static/web/reading.js`; the CSS rules
 are unchanged. `converge.md` pass 2 records the evidence; the spec's FR-013, US8, SC-012 and
 tables carry the same refinement.
+
+The follow-up (same day): "both the placeholder and the texts in the search filters still get
+selected when i ctrl+A" — the selection and clipboard excluded the filters, but Chromium still
+painted the highlight over an unfocused `<input>`'s value and placeholder. The spec 318 CSS block
+in `static/styles/design/components.css` now carries `.panel input:not(:focus)::selection,
+.chapters input:not(:focus)::selection { background: transparent; color: inherit; }` (a drag
+inside the focused field still paints). R99's sentence and scenario note that an unfocused filter
+paints no highlight; `converge.md` pass 2 (continued) records the 437 → 0 painted-pixel evidence.
 
 ## Collision recheck (analysis A1)
 

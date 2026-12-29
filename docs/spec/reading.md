@@ -3337,7 +3337,7 @@ The reading page SHALL keep its present selection and copy behaviour except in t
 named. The reading shell's chrome — the main rail (`aside.rail`, already unselectable), the sidebar list
 (`aside.panel`), the chapter rail (`aside.chapters`) and the phone Filter sheet dialog
 (`dialog.search-sheet`) — SHALL never enter a selection, while the search fields inside it
-(`#bookFilter`, `#songFilter`) SHALL be selectable only by hand inside the field — a drag within it selects and copies the dragged span, typing replaces the dragged selection as today — and `Ctrl+A`/`Cmd+A` pressed while one of them holds focus SHALL leave the field and select the reading stage's text instead of the field's value. The reading header
+(`#bookFilter`, `#songFilter`) SHALL be selectable only by hand inside the field — a drag within it selects and copies the dragged span, typing replaces the dragged selection as today — and `Ctrl+A`/`Cmd+A` pressed while one of them holds focus SHALL leave the field and select the reading stage's text instead of the field's value. While a filter is unfocused its value and placeholder SHALL paint no selection highlight, and a drag inside the focused field paints its selection as today. The reading header
 (`header.read__head`) SHALL be unselectable except its eyebrow (`.read__eyebrow`) and its title
 (`.read__title`); its action buttons, the Bible edition switch and the edit history SHALL NOT select.
 On the search-results page everything SHALL keep selecting — the results, the intro, the desktop
@@ -3368,4 +3368,4 @@ and the existing shell behaviours (R50, R79, R80, R97) SHALL NOT change. (spec 3
 
 #### Scenario: the shell search fields select by hand; Ctrl+A takes the stage
 - WHEN the reader drags within `#bookFilter` or `#songFilter`, or presses `Ctrl+A` while one of them holds focus
-- THEN the drag selects and copies the dragged span (typing replaces it), and `Ctrl+A` leaves the field and selects the reading stage's text instead of the field's value
+- THEN the drag selects and copies the dragged span (typing replaces it), `Ctrl+A` leaves the field and selects the reading stage's text instead of the field's value, and the unfocused filter paints no highlight

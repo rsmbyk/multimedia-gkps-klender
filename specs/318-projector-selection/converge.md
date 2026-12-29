@@ -184,3 +184,33 @@ green after: 13/13 in the module (was 12) plus the projector module 6/6.
 
 **Outcome**: converged on pass 2 — 0 gaps; the refinement is folded into R99 with no new
 requirement (R99 was added by this slice, not yet delivered).
+
+## Phase 2 (continued) — paint follow-up, 2026-12-29
+
+**Owner report**: "are you sure it is already been applied? both the placeholder and the texts in
+the search filters still get selected when i ctrl+A".
+
+**Cause**: the DOM selection (`getSelection()`) and the clipboard excluded the sidebar filters
+(measured: `r.intersectsNode(#bookFilter)` false, `Ctrl+A` selection = the stage text), but
+Chromium's native document Select All still **paints** the highlight over an `<input>`'s value and
+placeholder. Screenshot probes: blue over "Kej"/"Filter books…" after Ctrl+A from the stage and
+after the keydown handler; 437 pixels changed against the resting filter region (`Control+A` from
+the stage) without the rule.
+
+**Fix**: in the spec 318 CSS block in `static/styles/design/components.css`:
+`.panel input:not(:focus)::selection, .chapters input:not(:focus)::selection { background:
+transparent; color: inherit; }`. An unfocused filter paints nothing; a drag inside the focused
+field still paints its span (more than 20 pixels). The `Ctrl+A` listener in `static/web/reading.js`
+stays as written (it blurs the field before Select All, so its paint is also gone). The preview
+`reading.html` carries the same rule in its `proposed318` block.
+
+**Evidence**: new `tests.e2e.test_reading_selection.ReadingSelectionE2ETests::
+test_ctrl_a_paints_no_highlight_on_the_sidebar_filters` compares screenshots of the filter region
+(pixel diff beyond anti-alias threshold): red without the rule (`437 != 0` — Ctrl+A from the stage
+painted the typed filter); green with it — 0 pixels for Ctrl+A from the stage, Ctrl+A in the field
+and the empty placeholder; a manual drag inside the focused field paints (`> 20` pixels); the song
+filter 0 pixels. Module state: 14 tests (was 13) — the paint test, the Ctrl+A test and the fields
+test all green (3/3, 40 s); `converge` pass 2 updated, R99 sentence and scenario note the paint.
+
+**Outcome**: converged — 0 gaps. No requirement added; R99 refined in place (same slice, before
+delivery).

@@ -6345,6 +6345,14 @@ dialog.search-sheet::backdrop {
   -webkit-user-select: text;
   user-select: text;
 }
+/* the sidebar filters select by hand only: Ctrl+A in one takes the reading stage
+   (static/web/reading.js), so while a filter is unfocused its value and placeholder
+   never paint a selection highlight — a drag inside the focused field still does */
+.panel input:not(:focus)::selection,
+.chapters input:not(:focus)::selection {
+  background: transparent;
+  color: inherit;
+}
 .read__head {
   -webkit-user-select: none;
   user-select: none;

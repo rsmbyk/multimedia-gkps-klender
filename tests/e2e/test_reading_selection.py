@@ -13,7 +13,9 @@ inside it (`#bookFilter`, `#songFilter`) keep text selection.
 The rules are CSS (`static/styles/design/components.css`, spec 318 block), so
 the tests read computed `user-select` and drive real gestures through Chromium.
 """
+import struct
 import unittest
+import zlib
 from datetime import date
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
@@ -36,6 +38,70 @@ SENTINEL = 'GKPS318!'
 
 def selection(page):
     return page.evaluate("() => window.getSelection().toString()")
+
+
+def _decode_png(data):
+    """Minimal PNG reader for Playwright screenshots (8-bit RGB, non-interlaced)."""
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    pos, idat, width, height, colour = 8, b'', 0, 0, 0
+    while pos < len(data):
+        length = struct.unpack('>I', data[pos:pos + 4])[0]
+        tag = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if tag == b'IHDR':
+            width, height, _depth, colour = struct.unpack('>IIBB', chunk[:10])
+        elif tag == b'IDAT':
+            idat += chunk
+        elif tag == b'IEND':
+            break
+    raw = zlib.decompress(idat)
+    bpp = {2: 3, 6: 4}[colour]
+    stride = width * bpp
+    rows, prev, i = [], bytearray(stride), 0
+    for _ in range(height):
+        mode = raw[i]
+        i += 1
+        line = bytearray(raw[i:i + stride])
+        i += stride
+        if mode == 1:
+            for x in range(bpp, stride):
+                line[x] = (line[x] + line[x - bpp]) & 0xFF
+        elif mode == 2:
+            for x in range(stride):
+                line[x] = (line[x] + prev[x]) & 0xFF
+        elif mode == 3:
+            for x in range(stride):
+                left = line[x - bpp] if x >= bpp else 0
+                line[x] = (line[x] + ((left + prev[x]) >> 1)) & 0xFF
+        elif mode == 4:
+            for x in range(stride):
+                a = line[x - bpp] if x >= bpp else 0
+                bb = prev[x]
+                cc = prev[x - bpp] if x >= bpp else 0
+                p = a + bb - cc
+                pa, pb, pc = abs(p - a), abs(p - bb), abs(p - cc)
+                pr = a if (pa <= pb and pa <= pc) else (bb if pb <= pc else cc)
+                line[x] = (line[x] + pr) & 0xFF
+        rows.append(bytes(line))
+        prev = line
+    return width, height, bpp, rows
+
+
+def painted_pixels(a, b, threshold=12):
+    """Count pixels whose colour differs by more than `threshold` between two PNGs."""
+    w1, h1, bpp1, r1 = _decode_png(a)
+    w2, h2, bpp2, r2 = _decode_png(b)
+    assert (w1, h1) == (w2, h2) and bpp1 == bpp2
+    count = 0
+    for y in range(h1):
+        row_a, row_b = r1[y], r2[y]
+        for x in range(w1):
+            pa = row_a[x * bpp1:x * bpp1 + 3]
+            pb = row_b[x * bpp2:x * bpp2 + 3]
+            if pa != pb and max(abs(pa[k] - pb[k]) for k in range(3)) > threshold:
+                count += 1
+    return count
 
 
 def clear_selection(page):
@@ -659,6 +725,66 @@ class ReadingSelectionE2ETests(StaticLiveServerTestCase):
         page.locator('#searchQuery').fill('kasih')
         page.keyboard.press('Control+a')
         self.assertEqual(selection(page), 'kasih')
+
+    def test_ctrl_a_paints_no_highlight_on_the_sidebar_filters(self):
+        # the DOM selection and the clipboard excluded the filters already, but Chromium
+        # still painted the highlight over the filter's value and placeholder after a
+        # document-level Select All; the filter looks untouched while unfocused
+        page = self._bible_page()
+        box = page.locator('#bookFilter').bounding_box()
+        clip = {'x': box['x'] - 2, 'y': box['y'] - 2,
+                'width': box['width'] + 4, 'height': box['height'] + 4}
+
+        page.locator('#bookFilter').fill('Kej')
+        page.locator('.read__title').click()
+        page.wait_for_timeout(200)
+        before = page.screenshot(clip=clip)
+        page.keyboard.press('Control+a')
+        page.wait_for_timeout(200)
+        after = page.screenshot(clip=clip)
+        self.assertEqual(painted_pixels(before, after), 0, 'Ctrl+A from the stage painted the filter')
+
+        page.locator('#bookFilter').click()
+        page.keyboard.press('Control+a')
+        page.wait_for_timeout(200)
+        after_field = page.screenshot(clip=clip)
+        self.assertEqual(painted_pixels(before, after_field), 0,
+                         'Ctrl+A in the filter painted the filter')
+
+        page.locator('#bookFilter').fill('')
+        page.locator('.read__title').click()
+        page.wait_for_timeout(200)
+        before_empty = page.screenshot(clip=clip)
+        page.keyboard.press('Control+a')
+        page.wait_for_timeout(200)
+        after_empty = page.screenshot(clip=clip)
+        self.assertEqual(painted_pixels(before_empty, after_empty), 0,
+                         'Ctrl+A painted the filter placeholder')
+
+        # a hand drag inside the focused field still paints its selection
+        page.locator('#bookFilter').fill('Kejadian')
+        page.locator('#bookFilter').click()
+        box = page.locator('#bookFilter').bounding_box()
+        page.mouse.move(box['x'] + 4, box['y'] + box['height'] / 2)
+        page.mouse.down()
+        page.mouse.move(box['x'] + box['width'] * 0.3, box['y'] + box['height'] / 2, steps=6)
+        page.mouse.up()
+        page.wait_for_timeout(200)
+        dragged = page.screenshot(clip=clip)
+        self.assertGreater(painted_pixels(before, dragged), 20, 'a manual drag should paint its span')
+
+        page = self._song_page()
+        page.locator('#songFilter').fill('Doa')
+        page.locator('.read__title').click()
+        page.wait_for_timeout(200)
+        box = page.locator('#songFilter').bounding_box()
+        clip = {'x': box['x'] - 2, 'y': box['y'] - 2,
+                'width': box['width'] + 4, 'height': box['height'] + 4}
+        before = page.screenshot(clip=clip)
+        page.keyboard.press('Control+a')
+        page.wait_for_timeout(200)
+        after = page.screenshot(clip=clip)
+        self.assertEqual(painted_pixels(before, after), 0, 'song Ctrl+A painted the filter')
 
     def test_stage_text_drag_doubleclick_unchanged(self):
         page = self._bible_page()

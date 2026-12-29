@@ -33,6 +33,10 @@
   labels (.preview__gap: Add break / Remove break) and the screen-mode labels
   (.preview__screen-mode switch, .preview__mode-readonly footer text).
 
+  Sidebar filters (search fields): Ctrl+A in one takes the reading stage (reading.js
+  listener, mirrored in the preview script); while a filter is unfocused its value
+  and placeholder never paint a selection highlight (::selection transparent).
+
   Toggle the block off with the "See production (before)" button to see today's
   behaviour on the same page.
 -->
@@ -63,6 +67,14 @@
 .entry__start, .entry__add, .slot__add-row, .entry__acts, .sheet__actions {
   -webkit-user-select: none;
   user-select: none;
+}
+/* the sidebar filters select by hand only: Ctrl+A in one takes the reading stage
+   (static/web/reading.js), so while a filter is unfocused its value and placeholder
+   never paint a selection highlight — a drag inside the focused field still does */
+.panel input:not(:focus)::selection,
+.chapters input:not(:focus)::selection {
+  background: transparent;
+  color: inherit;
 }
 /* Spec 318 — the entry preview modal: break labels and screen-mode labels. */
 .preview__gap, .preview__screen-mode, .preview__mode-readonly {
