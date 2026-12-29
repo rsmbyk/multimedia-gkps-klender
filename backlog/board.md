@@ -30,6 +30,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-350](./items/ITEM-350-escape-minimizes-bible-sidebar.md) | Escape minimizes the Bible book sidebar | Escape on the Bible book list minimizes it (open → mini) instead of closing; other sections and the ≤1272px stack unchanged | fix | P2 | S | [319](../specs/319-escape-minimizes-bible-sidebar/spec.md) | [#1022](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1022) | 2026-12-29 |
 
 ## Done
 
