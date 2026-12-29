@@ -1,6 +1,6 @@
 ---
 id: ITEM-350
-status: in review
+status: done
 title: 'Escape minimizes the Bible book sidebar'
 type: fix
 priority: P2
@@ -11,10 +11,10 @@ spec: 319-escape-minimizes-bible-sidebar
 branch: fix/319-escape-minimizes-bible-sidebar
 pr: #1022
 issue: 1021
-closed_at: —
-closed_reason: —
-bump: —
-release_version: —
+closed_at: 2026-12-29
+closed_reason: merged into develop via #1022
+bump: patch
+release_version:
 ---
 
 # ITEM-350: Escape minimizes the Bible book sidebar

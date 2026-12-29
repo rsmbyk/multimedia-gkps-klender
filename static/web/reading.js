@@ -2770,6 +2770,24 @@
     }
   });
 
+  /* ---------- Ctrl+A in a sidebar filter selects the reading stage (spec 318) ----------
+     The sidebar filters (#bookFilter, #songFilter) select text only by hand inside
+     them: a drag selects and copies the dragged span, typing replaces it. Ctrl+A /
+     Cmd+A pressed while one of them holds focus leaves the field and takes the
+     reading stage's text instead — the same selection as Ctrl+A from the stage. */
+  document.addEventListener('keydown', function (event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if ((event.key || '').toLowerCase() !== 'a') return;
+    var target = event.target;
+    if (!target || !target.matches || !target.matches('input, textarea')) return;
+    if (!target.closest('#panel, #chapters')) return;
+    event.preventDefault();
+    target.blur();
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (sel) sel.removeAllRanges();
+    document.execCommand('selectAll');
+  });
+
   /* ---------- search: any non-empty query runs, in place ---------- */
   /* ---------- clear controls: one per search / filter field ----------
      Shown only while the field holds something; clearing fires the field's own
