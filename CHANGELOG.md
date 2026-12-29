@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Mini Bible book and chapter tiles now line up.** With the book panel collapsed to its mini rail, the book tiles sat 3px above the chapter tiles beside them; both lists now reserve the same 3px above their first tile, so the rows share their tops. (spec 317, ITEM-348)
 
+- **Escape minimizes the Bible book sidebar.** Pressing Escape on the open Alkitab book list now minimizes it (`data-nav=mini`) and leaves the chapter list open, with focus on the Alkitab rail tile; from `mini`, a second Escape closes it. Kidung/Tata Ibadah, the contents list and the ≤1272px stack are unchanged. (spec 319, ITEM-350)
+
 ## [1.53.0] - 2026-12-27
 
 ### Added

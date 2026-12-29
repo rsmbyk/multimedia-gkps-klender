@@ -158,8 +158,12 @@ class PaddedPaneReservationTests(SimpleTestCase):
         self.assertIn('padding-right: 18px; scrollbar-gutter: stable;', self.projector)  # find
 
     def test_the_mini_panel_reserves_no_lane_for_its_hidden_bar(self):
-        self.assertIn('[data-nav="mini"] .panel__body {\n  padding: 0 0 8px;\n'
-                      '  scrollbar-width: none;\n  scrollbar-gutter: auto;', self.css)
+        self.assertIn('[data-nav="mini"] .panel__body {\n'
+                      '  padding: 3px 0 8px;   /* spec 317: same top reserve as .ch__body, '
+                      'so mini book tiles share the chapter tiles\' row tops */\n'
+                      '  scrollbar-width: none;\n'
+                      '  scrollbar-gutter: auto;   /* spec 270: the hidden mini bar reserves no lane */',
+                      self.css)
 
 
 class MorphWiringTests(SimpleTestCase):

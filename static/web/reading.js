@@ -2751,13 +2751,21 @@
     }
     /* above 1272px the two sidebars are two levels and only the focused one
        closes (spec 290); the page keeps its other sidebar. A rail tile, the
-       stage or the body are navigation, not a sidebar. */
+       stage or the body are navigation, not a sidebar.
+       The Bible's book sidebar minimizes instead: Escape backs out one state,
+       open -> mini (spec 319), the same way its collapse chevron does. Other
+       sections' first lists have no mini state and still close. From mini the
+       next Escape closes it. */
     var sidebar = focusedSidebar();
     if (sidebar === 'chapters') {
       closeChapters(false);
       panelOwner().focus();
     } else if (sidebar === 'panel') {
-      closePanel();
+      if (activeSection === 'alkitab' && root.dataset.nav === 'open') {
+        miniPanel();
+      } else {
+        closePanel();
+      }
       panelOwner().focus();
     }
   });

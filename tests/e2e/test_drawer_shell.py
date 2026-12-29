@@ -324,6 +324,64 @@ class DrawerShellE2ETests(StaticLiveServerTestCase):
         self.assertTrue(self.focus_is_rail_tile(),
                         'focus must move to the section rail tile')
 
+    def test_escape_minimizes_the_bible_book_sidebar(self):
+        """The Bible book sidebar minimizes on Escape instead of closing.
+
+        The chapter list stays open: it is a separate sidebar (spec 290), and
+        mini plus an open chapter list is the normal state after selecting a
+        book (spec 090).
+        """
+        self.open('web-bible-chapter', self.book.pk, 1)
+        self.at(1440)
+        self.assertEqual((self.state()['nav'], self.state()['ch']), ('open', 'open'),
+                         'the Bible page opens with both lists')
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('mini', 'open'),
+                         'Escape in the book list minimizes it and leaves the chapter list open')
+        self.assertTrue(self.page.evaluate(
+            "() => document.activeElement === "
+            "document.querySelector('.rail [data-panel=\"alkitab\"]')"),
+            'focus must move to the Alkitab rail tile')
+
+    def test_escape_minimizes_the_bible_book_index(self):
+        """The book index lists every book and still opens its chapter list."""
+        self.open('web-bible-book', self.book.pk)
+        self.at(1440)
+        self.assertEqual((self.state()['nav'], self.state()['ch']), ('open', 'open'),
+                         'the book index opens the book list and its chapter list')
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('mini', 'open'),
+                         'Escape minimizes the book list and leaves the chapter list open')
+
+    def test_escape_with_an_empty_bible_filter_minimizes(self):
+        self.open('web-bible-chapter', self.book.pk, 1)
+        self.at(1440)
+        self.focus_first('#bookFilter')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('mini', 'open'),
+                         'an empty filter in the Bible book list minimizes it')
+
+    def test_escape_closes_a_minimized_bible_sidebar(self):
+        self.open('web-bible-chapter', self.book.pk, 1)
+        self.at(1440)
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_function("() => document.documentElement.dataset.nav === 'mini'")
+        self.focus_first('#panelBody .book')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(700)
+        state = self.state()
+        self.assertEqual((state['nav'], state['ch']), ('closed', 'open'),
+                         'the next Escape on a minimized Bible sidebar closes it')
+
     def test_escape_closes_the_first_list_and_leaves_contents_open(self):
         self.open('web-tatib-service', self.service.pk)
         self.at(1440)
