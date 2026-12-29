@@ -1,6 +1,6 @@
 ---
 id: ITEM-351
-status: in-progress
+status: in-review
 title: 'One consistent target highlight cue for chosen entries and contents'
 type: feat
 priority: P2
@@ -9,7 +9,7 @@ created: 2026-12-29
 updated: 2026-12-29
 spec: 320-consistent-target-cue
 branch: feat/320-consistent-target-cue
-pr: —
+pr: 1026
 issue: 1025
 closed_at: —
 closed_reason: —
@@ -50,6 +50,8 @@ consistent destination cue should mark every such target.
   (`312-undo-legacy-row-delete`), card ITEM-339
   (`ITEM-339-emf-table-cell-backgrounds`) and reading R97–R99; the slice was
   rebased onto `origin/develop` (`VERSION` 1.53.3, next minor 1.54.0).
+- Push 2026-12-29: PR #1026 opened as a draft on `develop` with `Refs #1025`; the card
+  moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 
