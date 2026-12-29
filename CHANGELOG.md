@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Text selection now follows the owner's map on the projector page and the reading pages.** The projector page selects nothing outside its two search fields (Service entries and Go To); on the reading pages the shell (rail, sidebar list, chapter rail, phone Filter sheet), the header's controls, the service's add-row and entry-action labels and the entry preview modal's break and screen-mode labels select nothing, while the reading text, the header's eyebrow and title, search (except the phone Filter sheet) and the search fields still select and copy; Ctrl+A pressed in a sidebar filter takes the reading stage's text and the filter itself paints no highlight, selecting by hand inside it as before. (spec 318, ITEM-349)
+
 ### Fixed
 
 - **Mini Bible book and chapter tiles now line up.** With the book panel collapsed to its mini rail, the book tiles sat 3px above the chapter tiles beside them; both lists now reserve the same 3px above their first tile, so the rows share their tops. (spec 317, ITEM-348)

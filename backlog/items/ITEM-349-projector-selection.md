@@ -1,6 +1,6 @@
 ---
 id: ITEM-349
-status: in-review
+status: done
 title: 'The projector page and the reading page select only the texts the owner named'
 type: feat
 priority: P2
@@ -11,8 +11,8 @@ spec: specs/318-projector-selection
 branch: feat/318-projector-selection
 pr: 1024
 issue: 1023
-closed_at:
-closed_reason:
+closed_at: 2026-12-29
+closed_reason: merged into develop via #1024
 bump: patch
 release_version:
 ---
