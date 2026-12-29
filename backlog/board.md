@@ -9,7 +9,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-349](./items/ITEM-349-projector-selection.md) | The projector page and the reading page select only the texts the owner named | Drag, double-click and Ctrl+A select nothing on the projector page, and on the reading page the shell (rail, sidebar list, chapter rail), the header's controls, the service's add-row and entry-action labels and the preview modal's break and screen-mode labels select nothing — Ctrl+A takes the stage alone (506/198/207 characters after, 684/400/640 before), search keeps selecting except the Filter sheet, the search fields and reading text keep selection and copy | feat | P2 | S | [318](../specs/318-projector-selection/spec.md) | 2026-12-29 |
 
 ## Speccing
 
@@ -30,6 +29,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-349](./items/ITEM-349-projector-selection.md) | The projector page and the reading page select only the texts the owner named | Drag, double-click and Ctrl+A select nothing on the projector page, and on the reading page the shell (rail, sidebar list, chapter rail), the header's controls, the service's add-row and entry-action labels and the preview modal's break and screen-mode labels select nothing — Ctrl+A takes the stage alone (506/198/207 characters after, 684/400/640 before), search keeps selecting except the Filter sheet, the sidebar filters select by hand only (Ctrl+A in one takes the reading stage), the search fields and reading text keep selection and copy | feat | P2 | S | [318](../specs/318-projector-selection/spec.md) | [#1024](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1024) | 2026-12-29 |
 
 ## Done
 
