@@ -163,16 +163,24 @@ class PendingConsistencyE2ETests(StaticLiveServerTestCase):
     def test_media_direct_matches_the_rail_skeleton(self):
         playwright, browser = self._start()
         page = browser.new_page(viewport={'width': 1440, 'height': 900})
+        # Hold the media companion's /v1 responses until the loading state is asserted;
+        # the CDP latency alone does not reliably hold the cross-origin fetch.
+        held_media = []
+        def hold_media_files(route):
+            held_media.append(route)
+        page.route('**/v1/**', hold_media_files)
         self._slow(page)
-        page.goto(self.live_server_url + '/media-library/')
+        page.goto(self.live_server_url + '/media-library/', wait_until='commit')
+        expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(3, timeout=10000)
         page.wait_for_load_state('domcontentloaded')
         rail = None
         try:
-            expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(3, timeout=3000)
             self.assertEqual(page.locator('#mediaResultCount').text_content().strip(), 'Loading files…')
             self.assertTrue(page.locator('#mediaEmpty').is_hidden())
             direct = page.locator('#mediaFileList .media-library__file[data-skeleton]').first
             direct_signature = direct.evaluate("el => { var clone = el.cloneNode(true); clone.removeAttribute('data-skeleton'); return clone.outerHTML; }")
+            for route in held_media:
+                route.continue_()
             expect(page.locator('#mediaFileList .media-library__file[data-skeleton]')).to_have_count(0, timeout=10000)
 
             rail = browser.new_page(viewport={'width': 1440, 'height': 900})

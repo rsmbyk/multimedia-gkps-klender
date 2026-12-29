@@ -312,7 +312,9 @@
   }
   function render() {
     var list = $('mediaFileList');
-    page.querySelectorAll('#mediaFileList [data-skeleton]').forEach(function (row) { row.remove(); });
+    /* Keep the server's skeleton rows until the file refresh resolves; removing them
+       on the first empty render flashed a blank list before the files arrived. */
+    if (loaded) page.querySelectorAll('#mediaFileList [data-skeleton]').forEach(function (row) { row.remove(); });
     var shown = files.filter(function (file) { return (!types.size || types.has(file.family)) && (!unusedOnly || uses && !(uses[file.sha256] || []).length); });
     shown.sort(function (a, b) { return sort.startsWith('size') ? (sort.endsWith('desc') ? b.size - a.size : a.size - b.size) : (sort.endsWith('desc') ? b.uploaded_at.localeCompare(a.uploaded_at) : a.uploaded_at.localeCompare(b.uploaded_at)); });
     $('mediaResultCount').textContent = shown.length + ' of ' + files.length + ' files shown';
@@ -624,7 +626,7 @@
       }).catch(function () { next.uses = null; next.protected = new Set(); });
     }).catch(function (error) { next.files = []; next.uses = null; next.status = null; next.ready = false; next.reason = error && error.message || ''; }).then(function () {
       files = next.files; uses = next.uses; protectedFiles = next.protected;
-      setStatus(next.status, next.reason); render(); loaded = true;
+      loaded = true; setStatus(next.status, next.reason); render();
       return next.ready;
     });
   }
