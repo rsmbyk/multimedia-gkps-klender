@@ -14,9 +14,21 @@
 
 ## Drift guard
 
-- **Files changed in these capabilities**: `static/styles/design/projector.css` (the `body.projector` rule and the `input, textarea` re-allow), `static/styles/design/components.css` (the marked spec 318 block), `tests/e2e/test_projector_selection.py` (new), `tests/e2e/test_reading_selection.py` (new)
+- **Files changed in these capabilities**: `static/styles/design/projector.css` (the `body.projector` rule and the `input, textarea` re-allow), `static/styles/design/components.css` (the marked spec 318 block), `static/web/reading.js` (the sidebar-filter `Ctrl+A` listener — refinement after the owner tried the branch, see below), `multimedia/web/templates/reading/base.html` (cache-buster `reading.js?v=16`), `tests/e2e/test_projector_selection.py` (new), `tests/e2e/test_reading_selection.py` (new)
 - **Declared no behaviour change**: no — a user-visible selection change, declared as `projector/R23` and `reading/R99` above; every changed file is covered by the delta
 - Counts: `projector` requirements 22 → 23; `reading` requirements 98 → 99
+
+## Refinement (2026-12-29, before delivery)
+
+After trying the local branch server the owner asked: "can you make the search filters on the
+sidebars only selectable if you select it manually in it? i mean, when i press ctrl+A, it only
+select everything outside the sidebars (or, in other ways, only texts on the reading stage)".
+`reading/R99`'s sidebar-filter sentence and its scenario were rewritten in place (the slice is
+not yet delivered): the two sidebar filter fields (`#bookFilter`, `#songFilter`) select by hand
+only, and `Ctrl+A` while one of them holds focus leaves the field and selects the reading
+stage's text. Implemented by one `keydown` listener in `static/web/reading.js`; the CSS rules
+are unchanged. `converge.md` pass 2 records the evidence; the spec's FR-013, US8, SC-012 and
+tables carry the same refinement.
 
 ## Collision recheck (analysis A1)
 

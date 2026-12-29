@@ -534,7 +534,7 @@ class ReadingSelectionE2ETests(StaticLiveServerTestCase):
 
     # ---------- controls: fields and stage keep selecting ----------
 
-    def _field_round_trip(self, page, selector, value, click_away):
+    def _field_round_trip(self, page, selector, value, click_away, ctrl_a_is_stage=False):
         field = page.locator(selector)
         field.fill(value)
         self.assertEqual(field.input_value(), value)
@@ -552,6 +552,28 @@ class ReadingSelectionE2ETests(StaticLiveServerTestCase):
         self.assertTrue(value.startswith(span), f'{selector}: {span!r}')
         page.keyboard.press('Control+c')
         self.assertEqual(page.evaluate("() => navigator.clipboard.readText()"), span, selector)
+
+        if ctrl_a_is_stage:
+            # a sidebar filter: a manual drag selects and copies its span, typing replaces
+            # the dragged span; Ctrl+A leaves the field and takes the reading stage
+            # instead of the field's value (spec 318 refinement)
+            page.keyboard.type('X')
+            self.assertEqual(field.input_value(), 'X' + value[dragged['end']:], selector)
+            field.fill(value)
+            page.keyboard.press('Control+a')
+            text = selection(page)
+            self.assertIn('Ketika Yesus' if selector == '#bookFilter' else 'Haleluya', text,
+                          f'{selector}: {text[:80]!r}')
+            self.assertNotEqual(page.evaluate("() => document.activeElement.id"),
+                                selector.lstrip('#'))
+            self.assertEqual(field.input_value(), value, selector)
+            page.keyboard.press('Control+c')
+            self.assertEqual(
+                page.evaluate("() => navigator.clipboard.readText()").replace('\r\n', '\n').lower(),
+                text.lower())
+            page.locator(click_away).first.click()
+            self.assertEqual(selection(page), '', selector)
+            return
 
         page.keyboard.press('Control+a')
         whole = page.evaluate("""(sel) => {
@@ -573,19 +595,70 @@ class ReadingSelectionE2ETests(StaticLiveServerTestCase):
 
     def test_search_fields_select_and_copy_on_the_reading_pages(self):
         page = self._bible_page()
-        self._field_round_trip(page, '#bookFilter', 'Matius', '.read__title')
+        self._field_round_trip(page, '#bookFilter', 'Matius', '.read__title',
+                               ctrl_a_is_stage=True)
 
         page = self._song_page()
         self.assertTrue(page.locator('#songFilter').is_visible())
-        self._field_round_trip(page, '#songFilter', 'Haleluya', '.read__title')
+        self._field_round_trip(page, '#songFilter', 'Haleluya', '.read__title',
+                               ctrl_a_is_stage=True)
 
         page = self._service_page()
         self.assertTrue(page.locator('#songFilter').is_visible())
-        self._field_round_trip(page, '#songFilter', 'Doa', '.read__title')
+        self._field_round_trip(page, '#songFilter', 'Doa', '.read__title',
+                               ctrl_a_is_stage=True)
 
         page = self._open('web-search', query='?q=kasih')
         page.wait_for_selector('#searchResults')
         self._field_round_trip(page, '#searchQuery', 'kasih', '.search-results__intro')
+
+    def test_ctrl_a_in_a_sidebar_filter_selects_the_reading_stage(self):
+        # spec 318 refinement: a sidebar filter's text is selectable only by hand inside
+        # it; Ctrl+A with focus in it takes the reading stage's text instead.
+        page = self._bible_page()
+        clear_selection(page)
+        page.keyboard.press('Control+a')
+        baseline = selection(page)
+        self.assertIn('Ketika Yesus', baseline)
+        page.locator('#bookFilter').fill('Kej')
+        self.assertEqual(page.evaluate("() => document.activeElement.id"), 'bookFilter')
+        page.keyboard.press('Control+a')
+        text = selection(page)
+        self.assertEqual(text, baseline)
+        self.assertNotIn('Kej', text)
+        self.assertEqual(page.locator('#bookFilter').input_value(), 'Kej')
+        self.assertEqual(page.evaluate("() => document.activeElement.id"), '')
+        page.keyboard.press('Control+c')
+        self.assertEqual(
+            page.evaluate("() => navigator.clipboard.readText()").replace('\r\n', '\n').lower(),
+            text.lower())
+        values = computed_user_select(page, ['#bookFilter'])
+        self.assertEqual(values, {'#bookFilter': 'text'})
+
+        page = self._song_page()
+        page.locator('#songFilter').fill('Doa')
+        page.keyboard.press('Control+a')
+        text = selection(page)
+        self.assertIn('Haleluya, pujilah Tuhan', text)
+        self.assertNotIn('Doa', text)
+        self.assertEqual(page.locator('#songFilter').input_value(), 'Doa')
+        self.assertEqual(page.evaluate("() => document.activeElement.id"), '')
+
+        page = self._service_page()
+        page.locator('#songFilter').fill('Kidung')
+        page.keyboard.press('Control+a')
+        text = selection(page)
+        self.assertIn('Haleluya, pujilah Tuhan', text)
+        self.assertNotIn('Kidung', text)
+        self.assertEqual(page.locator('#songFilter').input_value(), 'Kidung')
+
+        # the stage's own search field keeps the normal field behaviour: Ctrl+A in it
+        # selects its value (it is not one of the sidebars' filters)
+        page = self._open('web-search', query='?q=kasih')
+        page.wait_for_selector('#searchResults')
+        page.locator('#searchQuery').fill('kasih')
+        page.keyboard.press('Control+a')
+        self.assertEqual(selection(page), 'kasih')
 
     def test_stage_text_drag_doubleclick_unchanged(self):
         page = self._bible_page()

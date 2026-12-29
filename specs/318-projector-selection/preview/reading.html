@@ -710,7 +710,7 @@
   </div>
   <div class="pv-readout" id="pvReadout">
     <div class="pv-sel">Selection: <b id="pvSelChars">0</b> characters <span id="pvSelText"></span></div>
-    <div>Try Ctrl+A, a drag, or a double-click on the reading header, the main rail, the sidebar list, the chapter rail, the Filter sheet dialog, the service add rows and entry controls, and the entry preview modal. The eyebrow, the title, the reading text, the search fields and the search results (with their desktop filter panel) still select; the header's buttons, the add-row and entry-control labels, Add break / Remove break and the screen-mode labels do not.</div>
+    <div>Try Ctrl+A, a drag, or a double-click on the reading header, the main rail, the sidebar list, the chapter rail, the Filter sheet dialog, the service add rows and entry controls, and the entry preview modal. The eyebrow, the title, the reading text, the search fields and the search results (with their desktop filter panel) still select; the header's buttons, the add-row and entry-control labels, Add break / Remove break and the screen-mode labels do not. With the cursor in a sidebar filter (Filter books..., Filter songs..., Filter sections...), Ctrl+A selects the reading stage's text; the filter's own text selects only by dragging in it.</div>
     <div>user-select: <code id="pvComputed">…</code></div>
   </div>
 </div>
@@ -867,6 +867,24 @@
   document.addEventListener('selectstart', function () { requestAnimationFrame(readout); });
   document.addEventListener('mouseup', function () { requestAnimationFrame(readout); });
   document.addEventListener('keyup', function () { requestAnimationFrame(readout); });
+
+  /* spec 318 refinement: Ctrl+A with the cursor in a sidebar filter (Filter books...,
+     Filter songs..., Filter sections...) leaves the field and selects the reading stage's
+     text; the filter's own text selects only by hand, dragging in it. Off in "before". */
+  document.addEventListener('keydown', function (event) {
+    if (proposed.disabled) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if ((event.key || '').toLowerCase() !== 'a') return;
+    var target = event.target;
+    if (!target || !target.matches || !target.matches('input, textarea')) return;
+    if (!target.closest('#panel, #chapters')) return;
+    event.preventDefault();
+    target.blur();
+    var selection = window.getSelection ? window.getSelection() : null;
+    if (selection) selection.removeAllRanges();
+    document.execCommand('selectAll');
+    readout();
+  });
 
   setState('bible');
   readout();

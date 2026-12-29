@@ -142,15 +142,22 @@ The reading numbers (Chromium 159, 1440×900; phone rows at 390×844).
 | Entry preview modal read-only: double-click the "Custom breaks" footer | `Custom ` (7) | 0 |
 | Action sheet: double-click the first / last action; drag across the actions | `Open ` (5) / `Delete` (6); `Open song\nPreview\nEdit\nDelete` | 0 / 0; 0 |
 
-**Fields (identical before and after)**
+**Fields**
 
 | Measure | Result |
 | --- | --- |
 | `#bookFilter`: drag across `Mati` → copied | `Mati` (4) |
-| `#bookFilter`: `Ctrl+A` → copied | `Matius` (6) |
-| `#songFilter` (song list and Tata Ibadah): drag / `Ctrl+A` → copied | `Haleluy` (7) / `Haleluya` (8) |
-| `#searchQuery` (search landing field, on the stage): drag / `Ctrl+A` | `sih` (3) / `kasih` (5) |
-| typing after a selection in any of the three fields | replaces it (`X`) |
+| `#bookFilter`: `Ctrl+A` while focused in it | the reading stage's text alone — the same selection as `Ctrl+A` from the stage (6,421 characters on the live Matius 5 page; the filter's value absent), field value and range unchanged; before the refinement it selected the field's value (`Matius`, 6) |
+| `#songFilter` (song list and Tata Ibadah): drag → copied | `Haleluy` (7) |
+| `#songFilter`: `Ctrl+A` while focused in it | the reading stage's text alone (836 characters on the live song page, 450 on the Tata Ibadah page); before it selected `Haleluya` (8) |
+| `#searchQuery` (search landing field, on the stage): drag / `Ctrl+A` | `sih` (3) / `kasih` (5) — unchanged |
+| typing after a manual drag in a sidebar filter | replaces the dragged span (`X`) |
+
+The preview's own script carries the same `keydown` listener as `static/web/reading.js`
+(it is off while "See production (before)" is showing): with the cursor in `#bookFilter` or
+`#songFilter`, `Ctrl+A` blurs the field and runs the browser's Select All, so the readout
+shows the stage selection; dragging in the field still selects its text. In the product
+the listener lives in `static/web/reading.js`.
 
 Accuracy notes:
 

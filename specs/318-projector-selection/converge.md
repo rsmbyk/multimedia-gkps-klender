@@ -142,3 +142,45 @@ through the browser's own commands and remain for the owner's spot-check.
 ## Cap reached
 
 Not reached — converged on pass 1.
+
+## Phase 2: Convergence (Pass 2, 2026-12-29 — refinement after the owner tried the local branch server)
+
+**Owner instruction**: "can you make the search filters on the sidebars only selectable if you
+select it manually in it? i mean, when i press ctrl+A, it only select everything outside the
+sidebars (or, in other ways, only texts on the reading stage)".
+
+**Change**: `static/web/reading.js` gains one `keydown` listener — on `Ctrl+A`/`Cmd+A` (no Alt,
+no Shift) while `#bookFilter` or `#songFilter` (an `input`/`textarea` inside `#panel` or
+`#chapters`) holds focus it calls `preventDefault()`, blurs the field and runs the browser's
+Select All, so the selection is the reading stage's text alone; the filter text stays selectable
+by hand (drag; typing replaces the dragged span). `multimedia/web/templates/reading/base.html`
+bumps the script cache-buster `reading.js?v=15` → `?v=16`. The preview `reading.html` carries the
+same listener in its own script (off under "See production") and its readout text says so.
+`spec.md` FR-013, US8 and SC-012, the `## UI/UX` fields table, Assumptions and Clarifications
+were updated; `docs/spec/reading.md` R99's sidebar-filter sentence and scenario were refined
+(same slice, before delivery).
+
+**Evidence (live branch server, 127.0.0.1:63404, Chromium 161 via Playwright)**:
+
+- Before the change: `#bookFilter` focused with `Mat` and Ctrl+A selected `Matius`/`Kej` — the
+  field's value only (3 chars), the stage not selected. After: the field is blurred and the
+  selection is the stage text — 6,421 characters on `/bible/40/5/` (same as Ctrl+A from the
+  stage), 836 on `/songs/1329/`, 450 on `/tatib/1/`; the clipboard carries the stage text
+  (6,521 characters with CRLF); the field value and its selection range stay as they were.
+- Manual drag inside the field still selects `Mat` (3 characters) and copies it; typing after a
+  drag replaces the dragged span.
+- `#searchQuery` on the stage, the desktop filter panel and the projector are unchanged.
+
+**Tests**: `tests/e2e/test_reading_selection.py` — `_field_round_trip` now treats the sidebar
+fields as manual-only (drag, copy, type replaces the dragged span, Ctrl+A selects the stage) and
+`#searchQuery` as the normal stage field; a new
+`test_ctrl_a_in_a_sidebar_filter_selects_the_reading_stage` asserts Ctrl+A in `#bookFilter`,
+`#songFilter` (song list) and `#songFilter` (Tata Ibadah) selects the stage text alone, equals
+the Ctrl+A-from-stage baseline on the Bible page, excludes the filter value, leaves the value
+and `activeElement` changed as specified, copies the stage text (case-normalised: the clipboard
+keeps the DOM case while `getSelection()` reflects `text-transform: uppercase`), and that
+`#searchQuery` still selects its own value. Red before the change (`'Kej' != 'Matius 5\n…'`),
+green after: 13/13 in the module (was 12) plus the projector module 6/6.
+
+**Outcome**: converged on pass 2 — 0 gaps; the refinement is folded into R99 with no new
+requirement (R99 was added by this slice, not yet delivered).

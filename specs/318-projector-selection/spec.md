@@ -54,8 +54,11 @@ region by region what selects and what does not:
 So the shell chrome, the header's controls, the service's button labels and the modal's break and
 mode labels become `user-select: none`; every other word on the reading page keeps the selection it
 has today. No new `none` is placed on the reading content itself — only on the named service
-labels — so the "all the texts" of the owner's list stay selectable. This slice is still CSS-only:
-no copy handler, no `Ctrl+A` interception, no change to any pointer or keyboard behaviour.
+labels — so the "all the texts" of the owner's list stay selectable. The change is CSS plus one
+keydown listener: no copy handler, no change to any pointer or other keyboard behaviour; the one
+`Ctrl+A` refinement is that pressing it while a sidebar filter field holds focus leaves the field
+and selects the reading stage's text instead of the field's own value (owner, 2026-12-29, after
+trying the branch; the sidebar filter text stays selectable by hand, dragging in it).
 
 ## User Scenarios & Testing
 
@@ -265,27 +268,30 @@ read-only footer.
 **Why this priority**: the search fields are the owner's named exception in the shell, and the
 sidebar and chapter rail carry the only two inside the named regions.
 **Independent Test**: type into the sidebar's search field, drag over part of its value and copy;
-press `Ctrl+A` there and copy; repeat in the chapter rail's filter field in the song list and on a
-Tata Ibadah page; repeat in `#searchQuery` on the search landing.
+press `Ctrl+A` in it (the reading stage is selected, not the field's value); repeat in the chapter
+rail's filter field in the song list and on a Tata Ibadah page; press `Ctrl+A` in `#searchQuery` on
+the search landing.
 
 **Acceptance scenarios**
 
 1. **Given** the sidebar search field (`#bookFilter`) holding `Matius` **When** the operator drags
    across `Mati` **Then** `Mati` (4 characters) is highlighted and `Ctrl+C` copies it; **When** the
-   field is focused and `Ctrl+A` is pressed **Then** `Matius` (6 characters) is selected and copied
-   alone, no page text — both identical before and after; computed `user-select` `auto` before,
-   `text` after (the field sits inside the sidebar list's `none`).
+   field is focused and `Ctrl+A` is pressed **Then** the field is left and the reading stage's text
+   is selected (the same selection as `Ctrl+A` from the stage) — `Matius` is not selected, the
+   field's value and selection are unchanged — and the copy carries the stage's text; computed
+   `user-select` `auto` before, `text` after (the field sits inside the sidebar list's `none`).
 2. **Given** the chapter rail's filter field (`#songFilter`, labelled "Filter songs" on the song
    list and "Filter sections" on Tata Ibadah) holding `Haleluya` **When** the operator drags across
-   `Haleluy`, or presses `Ctrl+A` in it **Then** `Haleluy` (7 characters) and `Haleluya` (8
-   characters) respectively are selected and copied — in both states and both modes, identical
-   before and after.
+   `Haleluy` **Then** `Haleluy` (7 characters) is selected and copied — in both states and both
+   modes, identical before and after; **When** `Ctrl+A` is pressed in the field **Then** the reading
+   stage's text is selected instead of `Haleluya`, as in scenario 1.
 3. **Given** the search landing's own field (`#searchQuery`, on the stage) **When** the operator
    drags `sih` or presses `Ctrl+A` **Then** `sih` (3) and `kasih` (5) are selected and copied —
    identical before and after; the field is not inside any unselectable region.
-4. **Given** a field with its value selected **When** the operator types a character **Then** it
-   replaces the selection as in any text field (measured `X` replacing the value, before and after,
-   in all three fields).
+4. **Given** a sidebar filter field holding a value **When** the operator drags across part of it and
+   types a character **Then** the dragged selection is replaced as in any text field (measured `X`
+   replacing the dragged span, before and after); in `#searchQuery` `Ctrl+A` then typing replaces
+the whole value as before.
 5. **Given** focus in a field **When** the operator clicks or drags on the sidebar list, a chapter
    tile, the header or the filter panel's title **Then** the field's selection clears and the
    chrome still behaves as specified.
@@ -363,7 +369,7 @@ the search landing's own field.
 | FR-010 | The Bible and song reading text SHALL keep its present selection and copy behaviour: every reading text selects and copies as today, by drag, double-click and `Ctrl+A` outside a field; the existing unselectable verse number (`.v__n`) and the ≤720px verse rule are not changed. | `new: reading/R99` |
 | FR-011 | The Tata Ibadah (service) reading text SHALL keep selecting as today, except the add-row button labels (the start bar, the seam add rows and the "+ Add option" slot rows: "+ Text", "+ Song", "+ Passage", "+ Media", "+ Note", "+ Add option") and the service entry action button labels (Preview, Edit, Delete — and their ≤720px form, the shared action sheet's actions), which SHALL never enter a selection, on the same terms as FR-007. | `new: reading/R99` |
 | FR-012 | In the entry preview modal (`dialog.preview`), the entry text and its reference SHALL keep selecting as today, except the break labels (`.preview__gap`: "Add break" / "Remove break") and the break-mode labels (the `.preview__screen-mode` switch: "Multi-line" / "Single-screen", and the "Custom breaks" footer text, `.preview__mode-readonly`, shown where the switch is replaced), which SHALL never enter a selection, on the same terms as FR-007. | `new: reading/R99` |
-| FR-013 | The search fields inside the reading shell — `#bookFilter` in the sidebar list and `#songFilter` in the chapter rail — SHALL remain selectable and copyable: a drag within a field selects and copies the dragged span, `Ctrl+A`/`Cmd+A` in it selects and copies its whole value alone, and typing replaces the selection as today. | `new: reading/R99` |
+| FR-013 | The search filters inside the reading shell — `#bookFilter` in the sidebar list and `#songFilter` in the chapter rail — SHALL be selectable only by hand inside the field: a drag within a field selects and copies the dragged span, typing replaces the dragged selection as today, and `Ctrl+A`/`Cmd+A` pressed while one of them holds focus SHALL NOT select the field's value — it SHALL leave the field and select the reading stage's text instead (the same selection as `Ctrl+A` from the stage, FR-014/FR-015). The stage's own search field (`#searchQuery`) keeps its normal field behaviour: `Ctrl+A` in it selects and copies its whole value. | `new: reading/R99` |
 | FR-014 | Copy on the reading page SHALL carry only what was selected: after `Ctrl+A` with focus outside a text field and `Ctrl+C`/`Cmd+C`, the clipboard SHALL hold the stage's selected text alone on a Bible chapter, song list or Tata Ibadah page, and the stage's text with the desktop filter panel on search results; it SHALL never carry the shell's, the header controls', the service labels' or the modal labels' words. | `new: reading/R99` |
 | FR-015 | The reading stage SHALL keep its present selection and copy behaviour: article, song, Tata Ibadah, search-results and results-intro text SHALL select and copy by drag, double-click and (outside a field) `Ctrl+A` as today, and the search landing's own field (`#searchQuery`, on the stage) keeps its selection and typing. | `new: reading/R99`; `reading/R50` (guard) |
 | FR-016 | No existing reading-shell behaviour SHALL change: the rail's single Tab stop and arrow walk (R79), each sidebar list's single Tab stop and row action ring (R80), the sidebar and chapter filters' filtering, the corpus filter's selection, URL state and ≤720px sheet (R97), the search landing's typing readiness (R50), the existing unselectable verse number (`.v__n`) and the ≤720px verse rule stay as today; no list row, filter chip, header control or field changes its pointer or keyboard behaviour. | `reading/R50`, `reading/R79`, `reading/R80`, `reading/R97` (guards) |
@@ -405,7 +411,7 @@ the search landing's own field.
 | SC-009 | Search results select as today; only the Filter sheet selects nothing | `Ctrl+A` 427 (464 copied) before and after, "Semua" (the desktop filter panel's chip) in both; filter panel title double-click `FILTER ` (7) and title→last-chip drag the same before and after; Filter sheet open: `Ctrl+A` 64 → 0 with the clipboard unchanged (77 copied → sentinel), drag 62 → 0, double-clicks `Filter ` (7) / `Semua` (5) → 0 / 0; computed `.search-sheet__*` `none` after |
 | SC-010 | Bible, song and service text select as today except the service's button labels | verse and Tata Ibadah text double-clicks and drags identical before and after (`Ketika `, `Haleluya`, `Nyanyian `, `DOA`; the same drag spans); `Ctrl+A` on Tata Ibadah excludes "+ Text", "+ Song", "+ Add option", "Preview", "Edit", "Delete" after (640 → 207); action sheet `Ctrl+A` 51 → 17 ("Nyanyian Pembuka" kept; "Open song", "Preview", "Edit", "Delete" gone), double-clicks `Open ` / `Delete` and the drag → 0; computed `.entry__add-label`, `.entry__ctrl-label`, `.slot__add-row`, `.entry__acts`, `.sheet__action span` `none` after |
 | SC-011 | The entry preview modal's break and mode labels select nothing; its text still selects | editable modal `Ctrl+A` 194 → 145 (Remove break, Add break, Multi-line, Single-screen gone; 205 → 151 copied); read-only footer 183 → 145 ("Custom breaks" gone); double-clicks `Remove ` (7), `Add ` (4), `Multi` (5), `Single` (7), `Custom ` (7) → 0; drags across the gaps and the switch → 0; `Haleluya` (8) double-click and its drag span unchanged; computed `.preview__gap*`, `.preview__screen-mode*`, `.preview__mode-readonly` `none` after, `.preview__row` / `.preview__ref` `auto` both |
-| SC-012 | Both reading search fields — and only those inside the chrome — still select and copy; `#searchQuery` unchanged | `#bookFilter`: drag selects 4 of 6 characters (`Mati`) and copies them, `Ctrl+A` selects and copies all 6 (`Matius`); `#songFilter` (song list and Tata Ibadah): drag `Haleluy` (7 of 8) and `Ctrl+A` `Haleluya` (8); `#searchQuery`: `sih` (3) and `kasih` (5); typing replaces a selection — identical before and after |
+| SC-012 | The reading sidebar filters select by hand only; `Ctrl+A` in them takes the reading stage; `#searchQuery` unchanged | `#bookFilter`: drag selects 4 of 6 characters (`Mati`) and copies them; `Ctrl+A` while focused in it leaves the field and selects the stage text alone (the same selection as `Ctrl+A` from the stage; the filter's own value — `Matius`, `Kej` — absent), the field's value and selection range unchanged, the clipboard carrying the stage text; `#songFilter` (song list and Tata Ibadah): drag `Haleluy` (7 of 8); `Ctrl+A` in it selects the stage; `#searchQuery`: `Ctrl+A` selects and copies its whole value `kasih`; typing after a drag replaces the dragged span — manual selection identical before and after |
 | SC-013 | The reading stage still selects and copies, and the phone width follows the same map | stage drags and double-clicks unchanged (Bible verse drag `Ketika Yesus melihat orang banyak itu, naiklah Ia ke atas bukit dan setelah Ia duduk, datang`, song drag `Haleluya, pujilah Tuhan, hai segala ban`, Tata Ibadah drag `Haleluya, pujilah Tuhan, hai se`; results intro `Results `); at 390×844 Bible `Ctrl+A` 143 → 73 ("TB", "SIM", "Undo" gone) and Tata Ibadah 378 → 207; `.v__text` at ≤720px `none` both, `.v__n` `none` both |
 | SC-014 | No reading keyboard or pointer behaviour regresses | the reading E2E suites pass (`tests/e2e/test_reading.py`, `tests/e2e/test_reading_history.py`, `tests/e2e/test_reading_project.py`, `tests/e2e/test_live_reading_freshness.py`, `tests/e2e/test_targeted_reading_updates.py`) |
 
@@ -503,15 +509,16 @@ pairs across the shell and the content); both live outside the repo.
 | Entry preview modal read-only: double-click the "Custom breaks" footer | `Custom ` (7) | 0 |
 | Action sheet: double-click the first / last action; drag across the actions | `Open ` (5) / `Delete` (6); `Open song\nPreview\nEdit\nDelete` | 0 / 0; 0 |
 
-**Fields (identical before and after)**
+**Fields**
 
 | Measure | Result |
 | --- | --- |
 | `#bookFilter`: drag across `Mati` → copied | `Mati` (4) |
-| `#bookFilter`: `Ctrl+A` → copied | `Matius` (6) |
-| `#songFilter` (song list and Tata Ibadah): drag / `Ctrl+A` → copied | `Haleluy` (7) / `Haleluya` (8) |
-| `#searchQuery` (search landing field, on the stage): drag / `Ctrl+A` | `sih` (3) / `kasih` (5) |
-| typing after a selection in any of the three fields | replaces it (`X`) |
+| `#bookFilter`: `Ctrl+A` while focused in it | the reading stage's text alone — the same selection as `Ctrl+A` from the stage (`Matius 5\nUcapan bahagia\nKetika …`, 6,421 characters on the live Matius 5 page; `Kej`/`Mat` absent), field value and range unchanged; before the refinement it selected the field's value (`Matius`, 6) |
+| `#songFilter` (song list and Tata Ibadah): drag → copied | `Haleluy` (7) |
+| `#songFilter`: `Ctrl+A` while focused in it | the reading stage's text alone (836 characters on the live song page, 450 on the Tata Ibadah page); before it selected `Haleluya` (8) |
+| `#searchQuery` (search landing field, on the stage): drag / `Ctrl+A` | `sih` (3) / `kasih` (5) — unchanged |
+| typing after a manual drag in a sidebar filter | replaces the dragged span (`X`) |
 
 Accuracy notes:
 
@@ -625,10 +632,15 @@ keeps selecting (FR-009). Implementation (Plan) moves these into `components.css
   .drawer-backdrop`, written for a long press on the rail controls); this slice adds the search
   field re-allow inside its region and does not change the existing rule's coverage of the rail
   and topbar.
-- No copy-event handler and no `Ctrl+A` interception on either page: with the named regions
+- No copy-event handler and no `Ctrl+A` interception on the projector page; on the reading pages one
+  small `keydown` listener in `static/web/reading.js` handles exactly the owner's refinement: a
+  `Ctrl+A`/`Cmd+A` (no Alt, no Shift) pressed while `#bookFilter` or `#songFilter` — the sidebar
+  filters, inside `#panel`/`#chapters` — holds focus calls `preventDefault()`, blurs the field and
+  runs the browser's own Select All, so the selection is the reading stage's text alone (the same
+  selection `Ctrl+A` gives from the stage). With that exception, with the named regions
   unselectable, a copy leaves the clipboard holding only what was selected and `Ctrl+A` outside a
-  field selects only what the map allows — measured. This keeps the change CSS-only and leaves
-  every existing key shorthand and pointer zone untouched.
+  field selects only what the map allows — measured. This leaves every existing key shorthand and
+  pointer zone untouched.
 - The rules use `user-select: none` with the `-webkit-user-select: none` prefix and restore
   `user-select: text` on `input` and `textarea` inside the regions and on `.read__eyebrow` /
   `.read__title` (the projector rule on the page root; the reading rules on the named regions —
@@ -639,6 +651,10 @@ keeps selecting (FR-009). Implementation (Plan) moves these into `components.css
 - The OBS dock, the overlay and any other surface the owner has not yet named are outside this
   revision — the owner asked to wait until they name the whole set of selectable and copiable
   texts; a further surface joins this Draft (still pre-gate-1) or becomes its own slice.
+- The sidebar-filter `Ctrl+A` refinement (owner, 2026-12-29) is read as covering the two sidebar
+  filter fields only (`#bookFilter`, `#songFilter`): the stage's own search field (`#searchQuery`)
+  and the desktop search filter panel (`aside.search-aside`) keep their accepted behaviour, and a
+  context-menu Select all opened inside a sidebar filter keeps the browser's field behaviour.
 - `bump: patch` is expected (a user-visible behaviour change); the level is declared at Plan and
   reviewed at gate 2.
 - No `[NEEDS CLARIFICATION]` markers: every default above is recorded here for the owner to strike
@@ -679,3 +695,18 @@ keeps selecting (FR-009). Implementation (Plan) moves these into `components.css
   is accepted as written; the defaults above stand uncorrected. Plan begins (SDD-09: Accept is
   permission to plan, not permission to implement); whether the card leaves Backlog is the owner's
   board move (BRD-04).
+
+### Session 2026-12-29 — refinement after Fold (owner testing the local branch server)
+
+- Q: sidebar filters and `Ctrl+A` → owner: "can you make the search filters on the sidebars only
+  selectable if you select it manually in it? i mean, when i press ctrl+A, it only select
+  everything outside the sidebars (or, in other ways, only texts on the reading stage)".
+- A (implemented, same slice): the two sidebar filter fields (`#bookFilter`, `#songFilter`) are
+  selectable only by hand inside the field (drag; typing replaces the dragged span), and a
+  `Ctrl+A`/`Cmd+A` pressed while one of them holds focus leaves the field and selects the reading
+  stage's text instead of the field's value — the same selection `Ctrl+A` gives from the stage.
+  FR-013, US8 and SC-012 were updated; the rules stay CSS, with one `keydown` listener in
+  `static/web/reading.js` for the Ctrl+A path (measured: field-focused Ctrl+A selected the field's
+  value before — `Matius`, `Kej` — and the stage text after: 6,421 characters on the live Matius 5
+  page). The stage's own search field (`#searchQuery`) and the desktop search filter panel
+  (`aside.search-aside`) are unchanged.
