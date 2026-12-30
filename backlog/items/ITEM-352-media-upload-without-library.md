@@ -1,16 +1,16 @@
 ---
 id: ITEM-352
-status: backlog
+status: in-review
 title: 'A media entry can be uploaded while the local library is unavailable'
 type: fix
 priority: P2
 effort: M
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 spec: specs/321-upload-progress-and-cancel
 branch: feat/321-upload-progress-and-cancel
-pr:
-issue:
+pr: 1031
+issue: 1028
 closed_at:
 closed_reason:
 bump:
@@ -47,6 +47,8 @@ before a file is chosen, and the configured fallback should work end to end.
   → import → save creates the entry and files the bytes.
 - The companion is reachable on this computer again since 2026-12-29 (host NAT
   forward 63174 and the host-network proxy container `gkps-media-hostproxy`).
+
+- Push 2026-12-30: PR #1031 opened as a draft on `develop` with `Refs #1028`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 

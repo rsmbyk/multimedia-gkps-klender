@@ -1,16 +1,16 @@
 ---
 id: ITEM-353
-status: backlog
+status: in-review
 title: 'Live saving progress on the Save button while a media entry saves, with the save non-cancellable and the file non-replaceable'
 type: feat
 priority: P2
 effort: S
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 spec: specs/321-upload-progress-and-cancel
 branch: feat/321-upload-progress-and-cancel
-pr:
-issue:
+pr: 1031
+issue: 1029
 closed_at:
 closed_reason:
 bump:
@@ -67,6 +67,8 @@ picker or media library picker)".
   (`[data-media-choose]`), the hidden file input (`[data-media-file]`), a drop
   and the Media Library picker rows (`[data-media-library-list] [data-media-hash]`)
   all stay live while `uploadState.busy` is true.
+
+- Push 2026-12-30: PR #1031 opened as a draft on `develop` with `Refs #1029`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 

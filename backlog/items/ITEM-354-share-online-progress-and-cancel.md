@@ -1,16 +1,16 @@
 ---
 id: ITEM-354
-status: backlog
+status: in-review
 title: 'Share online answers at once and its upload can be cancelled'
 type: fix
 priority: P2
 effort: S
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 spec: specs/321-upload-progress-and-cancel
 branch: feat/321-upload-progress-and-cancel
-pr:
-issue:
+pr: 1031
+issue: 1030
 closed_at:
 closed_reason:
 bump:
@@ -48,6 +48,8 @@ cancel should stop the upload and answer at once.
   after the block in flight has been written to the socket; a cancel probe with
   a 5 MB file stopped after 2 blocks and the transfer ended `cancelled`.
 - Transfers dialog's stop button already cancels a transfer in the same way.
+
+- Push 2026-12-30: PR #1031 opened as a draft on `develop` with `Refs #1030`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 
