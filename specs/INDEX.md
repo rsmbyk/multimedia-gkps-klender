@@ -303,3 +303,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [316](316-hymn-verse-lyric-editing/spec.md) | Edit hymn-book verse lyrics for the signed-in owner | Accepted |
 | [317](317-mini-bible-tile-alignment/spec.md) | align the mini Bible book and chapter tiles | Accepted |
 | [318](318-projector-selection/spec.md) | The projector page and the reading page select only the texts the owner named | Accepted |
+| [320](320-upload-progress-and-cancel/spec.md) | Upload progress and control for media entries and the Media Library | Accepted |

@@ -535,3 +535,38 @@ class MediaHandoffTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['deleted'], 2)
         cleanup.assert_called_once()
+
+
+class CloudConfigTests(TestCase):
+    """Whether this server can share online (spec 320, FR-013)."""
+
+    def _unconfigured_environment(self):
+        clean = {key: value for key, value in os.environ.items() if not key.startswith('GKPS_R2_')}
+        return clean
+
+    def test_cloud_config_reports_unconfigured_when_values_are_missing(self):
+        with patch.dict(os.environ, self._unconfigured_environment(), clear=True):
+            response = self.client.get(reverse('web-media-cloud-config'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'configured': False})
+
+    def test_cloud_config_reports_configured_when_all_values_are_set(self):
+        values = {'GKPS_R2_ACCOUNT_ID': 'acct', 'GKPS_R2_BUCKET': 'bucket',
+                  'GKPS_R2_ACCESS_KEY_ID': 'key', 'GKPS_R2_SECRET_ACCESS_KEY': 'secret'}
+        with patch.dict(os.environ, values):
+            response = self.client.get(reverse('web-media-cloud-config'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'configured': True})
+
+    def test_cloud_config_refuses_other_methods_and_names_no_secret(self):
+        values = {'GKPS_R2_ACCOUNT_ID': 'acct-id-value', 'GKPS_R2_BUCKET': 'bucket-name-value',
+                  'GKPS_R2_ACCESS_KEY_ID': 'key-id-value', 'GKPS_R2_SECRET_ACCESS_KEY': 'secret-value'}
+        with patch.dict(os.environ, values):
+            response = self.client.get(reverse('web-media-cloud-config'))
+            posted = self.client.post(reverse('web-media-cloud-config'))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        for value in values.values():
+            self.assertNotIn(value, body)
+        self.assertNotIn('GKPS_R2', body)
+        self.assertEqual(posted.status_code, 405)

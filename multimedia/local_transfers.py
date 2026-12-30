@@ -245,16 +245,21 @@ class TransferManager:
             connection.putheader('Content-Type', 'application/octet-stream')
             connection.endheaders()
             sent = 0
+            reported = 0
             with (self.library.files_dir / sha).open('rb') as stream:
                 while True:
                     if event.is_set():
                         raise Cancelled()
-                    block = stream.read(1024 * 1024)
+                    block = stream.read(64 * 1024)
                     if not block:
                         break
                     connection.send(block)
                     sent += len(block)
-                    self._progress(job_id, sent)
+                    # The cancel check runs per 64 KB block; the progress row keeps
+                    # today's one-megabyte cadence so the SQLite writes do not grow.
+                    if sent == size or sent - reported >= 1024 * 1024:
+                        reported = sent
+                        self._progress(job_id, sent)
             response = connection.getresponse()
             if response.status not in (200, 201, 204):
                 raise IOError(f'R2 upload returned HTTP {response.status}.')

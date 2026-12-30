@@ -42,6 +42,7 @@ urlpatterns = [
     path('media-library/cloud/status/', reading_views.media_cloud_status, name='web-media-cloud-status'),
     path('media-library/cloud/manifest/', reading_views.media_manifest, name='web-media-manifest'),
     path('media-library/cloud/cleanup/', reading_views.media_cleanup, name='web-media-cleanup'),
+    path('media-library/cloud/config/', reading_views.media_cloud_config, name='web-media-cloud-config'),
     path('media-library/cloud/<str:sha>/download/', reading_views.media_download, name='web-media-download'),
     path('media-library/cloud/<str:sha>/complete/', reading_views.media_complete, name='web-media-complete'),
     path('media-library/cloud/<str:sha>/<str:operation>/', reading_views.media_share, name='web-media-share'),
