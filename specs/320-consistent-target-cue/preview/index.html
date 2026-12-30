@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en" data-section="tatib" data-ch-mode="song">
+<head>
+<meta charset="utf-8">
+<title>Spec 320 — one consistent highlight cue (static preview)</title>
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<style>
+  /* Preview chrome only. Every row, verse and entry below uses the product's
+     real classes and components.css; every old cue class (tatib__flash,
+     row-flash, data-search-target) is the shipped one. The proposed new cue
+     (target-flash-demo) is defined here with the product's own tokens; its
+     final class name is decided in Plan. */
+  body { display: block; margin: 0 auto; padding: 24px; max-width: 980px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { font-size: 13.5px; color: var(--head-ink); margin: 0 0 12px; max-width: 760px; }
+  .bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border: 1px solid var(--divider); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; font-size: 13px; }
+  .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .demo { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 16px 16px; margin: 0 0 18px; }
+  .demo h2 { font-size: 15px; margin: 0 0 4px; }
+  .demo p { font-size: 13px; margin: 0 0 10px; color: var(--head-ink); }
+  .demo__actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+  .demo button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--divider); background: var(--active-bg); color: var(--active-ink); cursor: pointer; }
+  .demo button.alt { background: transparent; color: var(--ink); }
+  .demo button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .demo__grid { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .demo__panel { flex: 1 1 280px; min-width: 250px; }
+  .demo__panel h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--head-ink); margin: 0 0 6px; }
+  .demo__list { margin: 0; padding: 0; list-style: none; }
+  .demo__list > li { position: relative; }
+  .demo__scroll { max-height: 240px; overflow: auto; border: 1px solid var(--divider); border-radius: 8px; padding: 8px 12px; background: var(--canvas); }
+  .demo__scroll--short { max-height: 150px; }
+  .demo__scroll .v { margin: 2px 0; }
+  .demo__stage .tatib__item { padding: 8px 10px; border-radius: 9px; }
+  .demo__stage .read__sec { margin: 0 0 4px; font-size: 16px; }
+  .demo__stage .tatib__tx { margin: 0; font-size: 14px; }
+  .entry-line { font-size: 13px; margin: 0 0 10px; color: var(--ink); }
+  .entry-line .entry__jump { cursor: pointer; }
+  .verdict { font-size: 12.5px; color: var(--head-ink); margin: 10px 0 0; min-height: 2.4em; }
+  .demo__panel h3.demo__sub { margin-top: 12px; }
+  .demo__log { font-size: 12.5px; color: var(--head-ink); margin: 10px 0 0; padding: 0; list-style: none; min-height: 2.4em; }
+  .demo__log li { margin: 2px 0; }
+  .note { font-size: 12.5px; color: var(--head-ink); border: 1px solid var(--divider); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; }
+  /* Proposed shared cue: the target and save flash, 1.8 s with the product's
+     existing ease curve. 0% transparent, 8% (~144 ms) full tint, 40% (~720 ms)
+     held, 100% transparent. */
+  @keyframes targetFlashDemo {
+    0% { background-color: transparent; }
+    8% { background-color: var(--active-flash); }
+    40% { background-color: var(--active-flash); }
+    100% { background-color: transparent; }
+  }
+  .target-flash-demo { animation: targetFlashDemo 1.8s var(--ease-timing) 1; }
+  .target-flash-static { background-color: var(--active-flash); }
+  @media (prefers-reduced-motion: reduce) {
+    .target-flash-demo { animation: none; }
+  }
+</style>
+</head>
+<body>
+<h1>Spec 320 — one consistent highlight cue</h1>
+<p class="lead">Static preview at <code>specs/320-consistent-target-cue/preview/index.html</code>.
+Rows, verses and entries use the product's real markup, classes, tokens and
+<code>components.css</code>. The proposed shared cue is the 1.8 s soft flash
+(<code>--active-flash</code>, <code>var(--ease-timing)</code>) defined in the preview-only style
+block above. “Old” replays today's shipped cue; “New” replays the unified cue.</p>
+<div class="bar">
+  <label><input type="checkbox" id="simReduce"> Simulate reduced motion (preview only)</label>
+  <span>Normal mode: click rows and entry headers directly after choosing a mode button.</span>
+</div>
+
+<section class="demo" id="demo1">
+  <h2>1 · Tata Ibadah contents row → stage entry</h2>
+  <p>Old: <code>tatib__flash</code>, 1.3 s hold; a second click during the flash is ignored.
+  New: soft 1.8 s flash; a second click during the flash releases the old cue and
+  retargets the newest pick at once.</p>
+  <div class="demo__actions">
+    <button type="button" data-d1-mode="old">Replay old: 1.3 s hold, click ignored</button>
+    <button type="button" class="alt" data-d1-mode="new">Replay new: soft 1.8 s, retargets</button>
+    <button type="button" class="alt" data-d1-reset>Reset</button>
+  </div>
+  <div class="demo__grid">
+    <div class="demo__panel">
+      <h3>Contents</h3>
+      <ul class="demo__list" id="d1Contents">
+        <li><a class="songrow" href="#ti-e101" data-i="e101"><span class="songrow__c">1</span><span class="songrow__t">Panggilan Beribadah</span></a></li>
+        <li><a class="songrow" href="#ti-e102" data-i="e102"><span class="songrow__c">2</span><span class="songrow__t">Pembacaan Alkitab</span></a></li>
+        <li><a class="songrow" href="#ti-e103" data-i="e103"><span class="songrow__c">3</span><span class="songrow__t">Nyanyian Pujian</span></a></li>
+      </ul>
+    </div>
+    <div class="demo__panel">
+      <h3>Stage</h3>
+      <div class="demo__scroll demo__stage" id="d1Stage">
+        <section class="tatib__item tatib__item--entry" id="ti-e101" data-anchor="e101" data-entry-pk="101">
+          <h2 class="read__sec">Panggilan Beribadah</h2>
+          <p class="tatib__tx">Marilah kita beribadah kepada Tuhan.</p>
+        </section>
+        <section class="tatib__item tatib__item--entry" id="ti-e102" data-anchor="e102" data-entry-pk="102">
+          <h2 class="read__sec"><a class="entry__jump" href="#demo2" data-d2-jump>Matius 5:13–14</a></h2>
+          <p class="tatib__tx">Kamu adalah garam dunia.</p>
+        </section>
+        <section class="tatib__item tatib__item--entry" id="ti-e103" data-anchor="e103" data-entry-pk="103">
+          <h2 class="read__sec">Nyanyian Pujian</h2>
+          <p class="tatib__tx">Di waktu pagi aku bersyukur.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+  <p class="verdict" id="d1Verdict" aria-live="polite"></p>
+</section>
+
+<section class="demo" id="demo2">
+  <h2>2 · Entry header → Bible passage target</h2>
+  <p>Old: target verses keep <code>data-search-target="true"</code> and a persistent
+  <code>--active-flash</code> tint. New: verses 13–14 flash together with the soft 1.8 s
+  cue and clear afterwards.</p>
+  <div class="demo__actions">
+    <button type="button" data-d2-mode="old">Replay old: persistent tint</button>
+    <button type="button" class="alt" data-d2-mode="new">Replay new: soft 1.8 s, then clear</button>
+    <button type="button" class="alt" data-d2-reset>Reset</button>
+  </div>
+  <p class="entry-line">Service entry header: <a class="entry__jump" href="#demo2" data-d2-jump>Matius 5:13–14</a></p>
+  <div class="demo__scroll demo__stage" id="d2Chapter">
+    <p class="v"><span class="v__n">11</span><span>Contoh ayat sebelas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">12</span><span>Contoh ayat dua belas untuk pasal ini.</span></p>
+    <p class="v" id="d2v13"><span class="v__n">13</span><span>Kamu adalah garam dunia. Jika garam itu menjadi tawar, dengan apakah ia diasinkan?</span></p>
+    <p class="v" id="d2v14"><span class="v__n">14</span><span>Kamu adalah terang dunia. Kota yang terletak di atas gunung tidak mungkin tersembunyi.</span></p>
+    <p class="v"><span class="v__n">15</span><span>Contoh ayat lima belas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">16</span><span>Contoh ayat enam belas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">17</span><span>Contoh ayat tujuh belas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">18</span><span>Contoh ayat delapan belas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">19</span><span>Contoh ayat sembilan belas untuk pasal ini.</span></p>
+    <p class="v"><span class="v__n">20</span><span>Contoh ayat dua puluh untuk pasal ini.</span></p>
+  </div>
+  <p class="verdict" id="d2Verdict" aria-live="polite"></p>
+</section>
+
+<section class="demo" id="demo3">
+  <h2>3 · Entry header → song's selected verses</h2>
+  <p>The service entry names verses 4 and 6. Old: the song page has no stage cue; only the
+  sidebar song row is selected. New: all named verses flash together with the soft 1.8 s
+  cue, the first named verse scrolls into view, unnamed verses stay clear, and the sidebar
+  row keeps its selected state.</p>
+  <div class="demo__actions">
+    <button type="button" data-d3-mode="old">Replay old: no stage cue</button>
+    <button type="button" class="alt" data-d3-mode="new">Replay new: selected verses flash</button>
+    <button type="button" class="alt" data-d3-reset>Reset</button>
+  </div>
+  <p class="entry-line">Service entry header: <a class="entry__jump" href="#demo3" data-d3-jump>Di Waktu Pagi (NKB 12)</a> — verses 4 and 6 selected</p>
+  <div class="demo__grid">
+    <div class="demo__panel">
+      <h3>Sidebar</h3>
+      <ul class="demo__list" id="d3Sidebar">
+        <li><a class="songrow" href="#demo3" data-i="11"><span class="songrow__c">11</span><span class="songrow__t">Bersyukurlah</span></a></li>
+        <li><a class="songrow" href="#demo3" data-i="12" aria-current="true"><span class="songrow__c">12</span><span class="songrow__t">Di Waktu Pagi</span></a></li>
+      </ul>
+    </div>
+    <div class="demo__panel">
+      <h3>Song stage</h3>
+      <div class="demo__scroll demo__stage" id="d3Song">
+        <p class="v" id="d3v1" data-verse="101" data-verse-number="1"><span class="v__n">1</span><span class="v__text">Di waktu pagi aku bersyukur.</span></p>
+        <p class="v" id="d3v2" data-verse="102" data-verse-number="2"><span class="v__n">2</span><span class="v__text">Bait kedua dari lagu contoh ini.</span></p>
+        <p class="v" id="d3v3" data-verse="103" data-verse-number="3"><span class="v__n">3</span><span class="v__text">Bait ketiga dari lagu contoh ini.</span></p>
+        <p class="v" id="d3v4" data-verse="104" data-verse-number="4"><span class="v__n">4</span><span class="v__text">Bait keempat yang dipilih entri ibadah.</span></p>
+        <p class="v" id="d3v5" data-verse="105" data-verse-number="5"><span class="v__n">5</span><span class="v__text">Bait kelima dari lagu contoh ini.</span></p>
+        <p class="v" id="d3v6" data-verse="106" data-verse-number="6"><span class="v__n">6</span><span class="v__text">Bait keenam yang dipilih entri ibadah.</span></p>
+        <p class="v" id="d3v7" data-verse="107" data-verse-number="7"><span class="v__n">7</span><span class="v__text">Bait ketujuh dari lagu contoh ini.</span></p>
+        <p class="v" id="d3v8" data-verse="108" data-verse-number="8"><span class="v__n">8</span><span class="v__text">Bait kedelapan dari lagu contoh ini.</span></p>
+      </div>
+    </div>
+  </div>
+  <p class="verdict" id="d3Verdict" aria-live="polite"></p>
+</section>
+
+<section class="demo" id="demo4">
+  <h2>4 · Item-level Tata Ibadah search result → stage entry only</h2>
+  <p>Old: the contents row is centred and flashes 2.6 s linear; the stage entry gets no cue
+  on the in-page path. New: the stage entry scrolls into view and flashes with the soft
+  1.8 s cue; the contents row is centred without a flash and never becomes
+  <code>aria-current</code>.</p>
+  <div class="demo__actions">
+    <button type="button" data-d4-mode="old">Replay old: contents row flash</button>
+    <button type="button" class="alt" data-d4-mode="new">Replay new: stage entry only</button>
+    <button type="button" class="alt" data-d4-reset>Reset</button>
+  </div>
+  <div class="demo__grid">
+    <div class="demo__panel">
+      <h3>Contents sidebar</h3>
+      <div class="demo__scroll demo__scroll--short" id="d4Contents">
+        <ul class="demo__list">
+          <li><a class="songrow" href="#ti-e101" data-i="e101"><span class="songrow__c">1</span><span class="songrow__t">Panggilan Beribadah</span></a></li>
+          <li><a class="songrow" href="#ti-e102" data-i="e102"><span class="songrow__c">2</span><span class="songrow__t">Pembacaan Alkitab</span></a></li>
+          <li><a class="songrow" href="#ti-e103" data-i="e103"><span class="songrow__c">3</span><span class="songrow__t">Nyanyian Pujian</span></a></li>
+          <li><a class="songrow" href="#ti-e104" data-i="e104"><span class="songrow__c">4</span><span class="songrow__t">Renungan</span></a></li>
+          <li><a class="songrow" href="#ti-e105" data-i="e105"><span class="songrow__c">5</span><span class="songrow__t">Doa Syafaat</span></a></li>
+          <li><a class="songrow" href="#ti-e106" data-i="e106"><span class="songrow__c">6</span><span class="songrow__t">Pengutusan</span></a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="demo__panel">
+      <h3>Stage</h3>
+      <div class="demo__scroll demo__stage" id="d4Stage">
+        <section class="tatib__item tatib__item--entry" id="ti-e101" data-anchor="e101"><h2 class="read__sec">Panggilan Beribadah</h2><p class="tatib__tx">Isi ibadah satu.</p></section>
+        <section class="tatib__item tatib__item--entry" id="ti-e102" data-anchor="e102"><h2 class="read__sec">Pembacaan Alkitab</h2><p class="tatib__tx">Isi ibadah dua.</p></section>
+        <section class="tatib__item tatib__item--entry" id="ti-e103" data-anchor="e103"><h2 class="read__sec">Nyanyian Pujian</h2><p class="tatib__tx">Isi ibadah tiga.</p></section>
+        <section class="tatib__item tatib__item--entry" id="ti-e104" data-anchor="e104"><h2 class="read__sec">Renungan</h2><p class="tatib__tx">Isi ibadah empat.</p></section>
+        <section class="tatib__item tatib__item--entry" id="ti-e105" data-anchor="e105"><h2 class="read__sec">Doa Syafaat</h2><p class="tatib__tx">Isi ibadah lima.</p></section>
+        <section class="tatib__item tatib__item--entry" id="ti-e106" data-anchor="e106"><h2 class="read__sec">Pengutusan</h2><p class="tatib__tx">Isi ibadah enam.</p></section>
+      </div>
+    </div>
+  </div>
+  <p class="verdict" id="d4Verdict" aria-live="polite"></p>
+</section>
+
+<section class="demo" id="demo5">
+  <h2>5 · In-place save flash → one soft cue on every surface</h2>
+  <p>Only the changed row/entry flashes. Old: sidebar and contents rows use
+  <code>row-flash</code> (2.6 s linear) and the stage entry uses <code>tatib__flash</code>
+  (1.3 s hold). New: all three use the same soft 1.8 s target cue; unchanged neighbours
+  stay calm.</p>
+  <div class="demo__actions">
+    <button type="button" data-d5-mode="old">Replay old save cues</button>
+    <button type="button" class="alt" data-d5-mode="new">Replay new: one soft cue</button>
+    <button type="button" class="alt" data-d5-reset>Reset</button>
+  </div>
+  <div class="demo__grid">
+    <div class="demo__panel">
+      <h3>Sidebar songs</h3>
+      <ul class="demo__list" id="d5Sidebar">
+        <li><a class="songrow" href="#demo5" data-save="sidebar"><span class="songrow__c">12</span><span class="songrow__t">Betapa Besar Kasih-Nya</span></a></li>
+        <li><a class="songrow" href="#demo5" data-save="sidebar-calm"><span class="songrow__c">13</span><span class="songrow__t">Kasih Setia-Mu</span></a></li>
+      </ul>
+    </div>
+    <div class="demo__panel">
+      <h3>Contents row</h3>
+      <ul class="demo__list" id="d5Contents">
+        <li><a class="songrow" href="#demo5" data-save="contents"><span class="songrow__c">2</span><span class="songrow__t">Pembacaan Alkitab</span></a></li>
+        <li><a class="songrow" href="#demo5" data-save="contents-calm"><span class="songrow__c">3</span><span class="songrow__t">Nyanyian Pujian</span></a></li>
+      </ul>
+    </div>
+    <div class="demo__panel">
+      <h3>Stage entries</h3>
+      <div class="demo__stage" id="d5Stage">
+        <section class="tatib__item tatib__item--entry" id="d5Entry" data-entry-pk="201"><h2 class="read__sec">Pembacaan Alkitab</h2><p class="tatib__tx">Isi baru yang disimpan.</p></section>
+        <section class="tatib__item tatib__item--entry" data-save="entry-calm" data-entry-pk="202"><h2 class="read__sec">Nyanyian Pujian</h2><p class="tatib__tx">Isi yang tidak berubah.</p></section>
+      </div>
+    </div>
+  </div>
+  <p class="verdict" id="d5Verdict" aria-live="polite"></p>
+</section>
+
+<section class="demo" id="demo6">
+  <h2>6 · New flash triggers while active flash(es) are running</h2>
+  <p>A save flashes several surfaces at once (sidebar row, contents row and stage entry), and a
+  target can flash several elements at once. New: a new pick while a target flash runs releases
+  the old target flash at once and starts the full 1.8 s cue on the newest pick; running save
+  flashes keep their own timeline and are not cut short. Old: a pick during the 1.3 s target
+  flash is ignored, and the save cues use the 2.6 s linear and 1.3 s hold timings.</p>
+  <div class="demo__actions">
+    <button type="button" data-d6-mode="old">Replay old: pick during flash ignored</button>
+    <button type="button" class="alt" data-d6-mode="new">Replay new: retarget while save + target flashes run</button>
+    <button type="button" class="alt" data-d6-pick="e101">Pick e101 now</button>
+    <button type="button" class="alt" data-d6-pick="e102">Pick e102 now</button>
+    <button type="button" class="alt" data-d6-reset>Reset</button>
+  </div>
+  <div class="demo__grid">
+    <div class="demo__panel">
+      <h3>Sidebar song (save)</h3>
+      <ul class="demo__list">
+        <li><a class="songrow" href="#demo6" id="d6SidebarRow"><span class="songrow__c">12</span><span class="songrow__t">Betapa Besar Kasih-Nya</span></a></li>
+      </ul>
+      <h3 class="demo__sub">Contents (pick rows + save row 3)</h3>
+      <ul class="demo__list" id="d6Contents">
+        <li><a class="songrow" href="#demo6" data-i="e101"><span class="songrow__c">1</span><span class="songrow__t">Panggilan Beribadah</span></a></li>
+        <li><a class="songrow" href="#demo6" data-i="e102"><span class="songrow__c">2</span><span class="songrow__t">Pembacaan Alkitab</span></a></li>
+        <li><a class="songrow" href="#demo6" data-i="e103"><span class="songrow__c">3</span><span class="songrow__t">Nyanyian Pujian</span></a></li>
+      </ul>
+    </div>
+    <div class="demo__panel">
+      <h3>Stage</h3>
+      <div class="demo__scroll demo__stage" id="d6Stage">
+        <section class="tatib__item tatib__item--entry" id="d6-e101" data-anchor="e101"><h2 class="read__sec">Panggilan Beribadah</h2><p class="tatib__tx">Isi ibadah satu.</p></section>
+        <section class="tatib__item tatib__item--entry" id="d6-e102" data-anchor="e102"><h2 class="read__sec">Pembacaan Alkitab</h2><p class="tatib__tx">Isi ibadah dua.</p></section>
+        <section class="tatib__item tatib__item--entry" id="d6-e103" data-anchor="e103"><h2 class="read__sec">Nyanyian Pujian</h2><p class="tatib__tx">Isi ibadah tiga.</p></section>
+      </div>
+    </div>
+  </div>
+  <ul class="demo__log" id="d6Log" aria-live="polite"></ul>
+</section>
+
+<p class="note"><strong>What this static preview cannot show:</strong> real server
+response, route navigation between the service, chapter and song pages, the real
+target-resolution code and the final production class names. Those are checked after
+gate 2 by the E2E cases named in the spec.</p>
+
+<script>
+(function () {
+  var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var sim = document.getElementById('simReduce');
+  function reduce() { return sim.checked || mqReduce.matches; }
+  function scrollOpts(block) {
+    return { behavior: reduce() ? 'auto' : 'smooth', block: block };
+  }
+  function softFlashGroup(els, onEnd) {
+    if (!els.length) { if (onEnd) onEnd(); return null; }
+    els.forEach(function (el) {
+      el.classList.remove('target-flash-demo');
+      void el.offsetWidth;
+      el.classList.add('target-flash-demo');
+    });
+    var done = false;
+    function finish(ev) {
+      if (ev && ev.target !== els[0]) return;
+      if (done) return;
+      done = true;
+      els.forEach(function (el) { el.classList.remove('target-flash-demo'); });
+      els[0].removeEventListener('animationend', finish);
+      els[0].removeEventListener('animationcancel', finish);
+      clearTimeout(timer);
+      if (onEnd) onEnd();
+    }
+    els[0].addEventListener('animationend', finish);
+    els[0].addEventListener('animationcancel', finish);
+    var timer = setTimeout(function () { finish(); }, 2200);
+    return finish;
+  }
+  function oldFlash(els, cls, ms, onEnd) {
+    if (!els.length) return null;
+    els.forEach(function (el) {
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    });
+    var done = false;
+    function finish(ev) {
+      if (ev && ev.target !== els[0]) return;
+      if (done) return;
+      done = true;
+      els.forEach(function (el) { el.classList.remove(cls); });
+      els[0].removeEventListener('animationend', finish);
+      els[0].removeEventListener('animationcancel', finish);
+      clearTimeout(timer);
+      if (onEnd) onEnd();
+    }
+    els[0].addEventListener('animationend', finish);
+    els[0].addEventListener('animationcancel', finish);
+    var timer = setTimeout(function () { finish(); }, ms + 250);
+    return finish;
+  }
+
+  /* ---------- 1: Tata Ibadah contents ---------- */
+  var d1 = { mode: 'new', oldBusy: false, release: null };
+  var d1Verdict = document.getElementById('d1Verdict');
+  function d1Reset() {
+    document.querySelectorAll('#d1Stage .tatib__item').forEach(function (el) {
+      el.classList.remove('target-flash-demo', 'tatib__flash');
+    });
+    if (d1.release) { d1.release(); d1.release = null; }
+    d1.oldBusy = false;
+    d1Verdict.textContent = '';
+  }
+  function d1Run(anchor) {
+    var target = document.getElementById('ti-' + anchor);
+    if (!target) return;
+    if (reduce()) {
+      d1Reset();
+      target.scrollIntoView(scrollOpts('start'));
+      d1Verdict.textContent = 'Reduced motion: entry ' + anchor + ' brought into view instantly with no flash and no lock.';
+      return;
+    }
+    if (d1.mode === 'old') {
+      if (d1.oldBusy) {
+        d1Verdict.textContent = 'Old behavior: click during the 1.3 s flash ignored — ' + anchor + ' is not queued.';
+        return;
+      }
+      if (d1.release) { d1.release(); d1.release = null; }
+      d1.oldBusy = true;
+      target.scrollIntoView(scrollOpts('start'));
+      oldFlash([target], 'tatib__flash', 1300, function () {
+        d1.oldBusy = false;
+        d1Verdict.textContent = 'Old behavior: 1.3 s flash ended.';
+      });
+      d1Verdict.textContent = 'Old behavior: 1.3 s hold flash on ' + anchor + '. Click another row quickly — it is ignored.';
+    } else {
+      if (d1.release) { d1.release(); d1.release = null; }
+      target.scrollIntoView(scrollOpts('start'));
+      d1.release = softFlashGroup([target], function () {
+        d1.release = null;
+        d1Verdict.textContent = 'New behavior: soft 1.8 s flash ended — no class or tint remains.';
+      });
+      d1Verdict.textContent = 'New behavior: soft 1.8 s flash on ' + anchor + '. Click another row quickly — it retargets at once.';
+    }
+  }
+  document.querySelectorAll('#d1Contents .songrow').forEach(function (row) {
+    row.addEventListener('click', function (ev) { ev.preventDefault(); d1Run(row.dataset.i); });
+  });
+  document.querySelectorAll('[data-d1-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d1Reset();
+      d1.mode = btn.getAttribute('data-d1-mode');
+      d1Run('e101');
+    });
+  });
+  document.querySelector('[data-d1-reset]').addEventListener('click', d1Reset);
+
+  /* ---------- 2: Bible passage ---------- */
+  var d2 = { mode: 'new', release: null };
+  var d2Verdict = document.getElementById('d2Verdict');
+  function d2Targets() { return [document.getElementById('d2v13'), document.getElementById('d2v14')]; }
+  function d2Reset() {
+    if (d2.release) { d2.release(); d2.release = null; }
+    d2Targets().forEach(function (el) {
+      el.classList.remove('target-flash-demo');
+      el.removeAttribute('data-search-target');
+    });
+    d2Verdict.textContent = '';
+  }
+  function d2Run() {
+    var targets = d2Targets();
+    d2Reset();
+    targets[0].scrollIntoView(scrollOpts('start'));
+    if (reduce()) {
+      d2Verdict.textContent = 'Reduced motion: verses 13–14 brought into view instantly with no flash and no persistent tint.';
+      return;
+    }
+    if (d2.mode === 'old') {
+      targets.forEach(function (el) { el.setAttribute('data-search-target', 'true'); });
+      d2Verdict.textContent = 'Old behavior: verses 13–14 keep the persistent --active-flash tint until the page changes.';
+    } else {
+      d2.release = softFlashGroup(targets, function () {
+        d2.release = null;
+        d2Verdict.textContent = 'New behavior: flash ended — no persistent tint or class remains on verses 13–14.';
+      });
+      d2Verdict.textContent = 'New behavior: verses 13–14 flash together with the soft 1.8 s cue, then clear.';
+    }
+  }
+  document.querySelector('[data-d2-jump]').addEventListener('click', function (ev) { ev.preventDefault(); d2Run(); });
+  document.querySelectorAll('[data-d2-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d2Reset();
+      d2.mode = btn.getAttribute('data-d2-mode');
+      d2Run();
+    });
+  });
+  document.querySelector('[data-d2-reset]').addEventListener('click', d2Reset);
+
+  /* ---------- 3: Song selected verses ---------- */
+  var d3 = { mode: 'new', release: null };
+  var d3Verdict = document.getElementById('d3Verdict');
+  function d3Targets() { return [document.getElementById('d3v4'), document.getElementById('d3v6')]; }
+  function d3Reset() {
+    if (d3.release) { d3.release(); d3.release = null; }
+    document.querySelectorAll('#d3Song .v').forEach(function (el) { el.classList.remove('target-flash-demo'); });
+    d3Verdict.textContent = '';
+  }
+  function d3Run() {
+    var targets = d3Targets();
+    d3Reset();
+    targets[0].scrollIntoView(scrollOpts('start'));
+    if (reduce()) {
+      d3Verdict.textContent = 'Reduced motion: verse 4 brought into view instantly with no flash; the sidebar song row keeps its selected state.';
+      return;
+    }
+    if (d3.mode === 'old') {
+      d3Verdict.textContent = 'Old behavior: no stage cue on the song page — only the sidebar song row is selected (aria-current="true" stays).';
+    } else {
+      d3.release = softFlashGroup(targets, function () {
+        d3.release = null;
+        d3Verdict.textContent = 'New behavior: flash ended — verses 4 and 6 return to rest; unnamed verses never flashed; the sidebar row stays selected.';
+      });
+      d3Verdict.textContent = 'New behavior: selected verses 4 and 6 flash together (soft 1.8 s); verse 4 is in view; unnamed verses stay clear.';
+    }
+  }
+  document.querySelector('[data-d3-jump]').addEventListener('click', function (ev) { ev.preventDefault(); d3Run(); });
+  document.querySelectorAll('[data-d3-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d3Reset();
+      d3.mode = btn.getAttribute('data-d3-mode');
+      d3Run();
+    });
+  });
+  document.querySelector('[data-d3-reset]').addEventListener('click', d3Reset);
+
+  /* ---------- 4: Item-level search result ---------- */
+  var d4 = { mode: 'new', release: null };
+  var d4Verdict = document.getElementById('d4Verdict');
+  var d4Row = document.querySelector('#d4Contents .songrow[data-i="e106"]');
+  var d4Entry = document.getElementById('ti-e106');
+  function d4Reset() {
+    if (d4.release) { d4.release(); d4.release = null; }
+    d4Row.classList.remove('tatib__flash', 'target-flash-demo');
+    d4Row.removeAttribute('aria-current');
+    d4Entry.classList.remove('tatib__flash', 'target-flash-demo');
+    d4Verdict.textContent = '';
+  }
+  function d4Run() {
+    d4Reset();
+    d4Row.scrollIntoView(scrollOpts('center'));
+    if (reduce()) {
+      d4Entry.scrollIntoView(scrollOpts('start'));
+      d4Verdict.textContent = 'Reduced motion: contents row centred, stage entry in view, no flash; contents row never becomes aria-current.';
+      return;
+    }
+    if (d4.mode === 'old') {
+      oldFlash([d4Row], 'tatib__flash', 2600, function () {
+        d4Verdict.textContent = 'Old behavior: contents row flash ended.';
+      });
+      d4Verdict.textContent = 'Old behavior: contents row flashes 2.6 s linear (in-page result path); stage entry gets no cue.';
+    } else {
+      d4Entry.scrollIntoView(scrollOpts('start'));
+      d4.release = softFlashGroup([d4Entry], function () {
+        d4.release = null;
+        d4Verdict.textContent = 'New behavior: flash ended — stage entry at rest; contents row centred with no flash; still never aria-current.';
+      });
+      d4Verdict.textContent = 'New behavior: stage entry flashes soft 1.8 s; contents row is centred with no flash and never becomes aria-current.';
+    }
+  }
+  document.querySelectorAll('[data-d4-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d4Reset();
+      d4.mode = btn.getAttribute('data-d4-mode');
+      d4Run();
+    });
+  });
+  document.querySelector('[data-d4-reset]').addEventListener('click', d4Reset);
+
+  /* ---------- 5: In-place save flash ---------- */
+  var d5 = { mode: 'new', release: null };
+  var d5Verdict = document.getElementById('d5Verdict');
+  var d5Sidebar = document.querySelector('#d5Sidebar .songrow[data-save="sidebar"]');
+  var d5Contents = document.querySelector('#d5Contents .songrow[data-save="contents"]');
+  var d5Entry = document.getElementById('d5Entry');
+  var d5Calm = document.querySelectorAll('#demo5 .songrow[data-save$="-calm"], #demo5 [data-save="entry-calm"]');
+  function d5Clear() {
+    if (d5.release) { d5.release(); d5.release = null; }
+    [d5Sidebar, d5Contents, d5Entry].forEach(function (el) {
+      el.classList.remove('row-flash', 'tatib__flash', 'target-flash-demo', 'target-flash-static');
+    });
+    d5Calm.forEach(function (el) { el.classList.remove('row-flash', 'tatib__flash', 'target-flash-demo'); });
+    d5Verdict.textContent = '';
+  }
+  function d5Run() {
+    d5Clear();
+    if (reduce()) {
+      if (d5.mode === 'old') {
+        d5Verdict.textContent = 'Reduced motion: old cues are shown for comparison only.';
+        return;
+      }
+      [d5Sidebar, d5Contents, d5Entry].forEach(function (el) { el.classList.add('target-flash-static'); });
+      d5Verdict.textContent = 'Reduced motion (R85): changed rows keep the flash colour with no enter, exit or slide travel; unchanged neighbours stay clear. Press Reset to clear.';
+      return;
+    }
+    if (d5.mode === 'old') {
+      oldFlash([d5Sidebar, d5Contents], 'row-flash', 2600);
+      oldFlash([d5Entry], 'tatib__flash', 1300);
+      d5Verdict.textContent = 'Old save cues: sidebar and contents rows flash 2.6 s linear; stage entry flashes 1.3 s hold. Unchanged neighbours stay calm.';
+    } else {
+      d5.release = softFlashGroup([d5Sidebar, d5Contents, d5Entry], function () {
+        d5.release = null;
+        d5Verdict.textContent = 'New save cue ended — every changed surface returned to rest; unchanged neighbours never flashed.';
+      });
+      d5Verdict.textContent = 'New save cue: sidebar row, contents row and stage entry all flash with the same soft 1.8 s cue; unchanged neighbours stay calm.';
+    }
+  }
+  document.querySelectorAll('[data-d5-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d5Clear();
+      d5.mode = btn.getAttribute('data-d5-mode');
+      d5Run();
+    });
+  });
+  document.querySelector('[data-d5-reset]').addEventListener('click', d5Clear);
+
+  /* ---------- 6: new flash while active flash(es) run ---------- */
+  var d6 = { mode: 'new', timers: [], releases: [], targetRelease: null, targetAnchor: null, saveRelease: null, oldBusy: false, token: 0 };
+  var d6LogEl = document.getElementById('d6Log');
+  var d6SidebarRow = document.getElementById('d6SidebarRow');
+  var d6ContentsRow = document.querySelector('#d6Contents .songrow[data-i="e103"]');
+  function d6Entry(anchor) { return document.getElementById('d6-' + anchor); }
+  function d6Log(msg) {
+    var li = document.createElement('li');
+    li.textContent = msg;
+    d6LogEl.appendChild(li);
+  }
+  function d6After(ms, fn) {
+    d6.timers.push(setTimeout(fn, ms));
+  }
+  function d6Clear() {
+    d6.timers.forEach(function (id) { clearTimeout(id); });
+    d6.timers = [];
+    d6.token++;
+    d6.saveRelease = null;
+    if (d6.targetRelease) {
+      var oldTargetRelease = d6.targetRelease;
+      d6.targetRelease = null;
+      oldTargetRelease();
+    }
+    d6.releases.splice(0).forEach(function (release) { if (release) release(); });
+    d6.oldBusy = false;
+    d6.targetAnchor = null;
+    document.querySelectorAll('#demo6 .songrow, #demo6 .tatib__item').forEach(function (el) {
+      el.classList.remove('row-flash', 'tatib__flash', 'target-flash-demo', 'target-flash-static');
+    });
+    d6LogEl.innerHTML = '';
+  }
+  function d6SaveEls() {
+    return [d6SidebarRow, d6ContentsRow, d6Entry('e103')];
+  }
+  function d6StartSave() {
+    var els = d6SaveEls();
+    if (reduce()) {
+      if (d6.mode === 'new') els.forEach(function (el) { el.classList.add('target-flash-static'); });
+      return;
+    }
+    if (d6.mode === 'old') {
+      d6.releases.push(oldFlash([els[0], els[1]], 'row-flash', 2600));
+      d6.releases.push(oldFlash([els[2]], 'tatib__flash', 1300));
+      return;
+    }
+    var release;
+    release = softFlashGroup(els, function () {
+      if (d6.saveRelease === release) {
+        d6.saveRelease = null;
+        d6Log('~1800 ms · Save flash ended on its own timeline — not cut short by either target pick.');
+      }
+    });
+    d6.saveRelease = release;
+    d6.releases.push(release);
+  }
+  function d6Pick(anchor) {
+    var target = d6Entry(anchor);
+    if (!target) return;
+    if (reduce()) {
+      if (d6.targetRelease) { d6.targetRelease(); d6.targetRelease = null; }
+      target.scrollIntoView(scrollOpts('start'));
+      d6Log('Reduced motion · ' + anchor + ' revealed instantly; no target flash; save rows keep the flash colour.');
+      return;
+    }
+    if (d6.mode === 'old') {
+      if (d6.oldBusy) {
+        d6Log('Old behavior · pick ' + anchor + ' ignored — the earlier 1.3 s target flash is still running; nothing is queued.');
+        return;
+      }
+      d6.oldBusy = true;
+      target.scrollIntoView(scrollOpts('start'));
+      var oldToken = ++d6.token;
+      d6.releases.push(oldFlash([target], 'tatib__flash', 1300, function () {
+        d6.oldBusy = false;
+        if (d6.token === oldToken) d6Log('Old · 1.3 s hold flash on ' + anchor + ' ended.');
+      }));
+      d6Log('Old behavior · 1.3 s hold flash starts on ' + anchor + '.');
+      return;
+    }
+    var prev = d6.targetAnchor;
+    if (d6.targetRelease) {
+      d6.token++;
+      var previousRelease = d6.targetRelease;
+      d6.targetRelease = null;
+      previousRelease();
+    }
+    target.scrollIntoView(scrollOpts('start'));
+    d6.targetAnchor = anchor;
+    var token = ++d6.token;
+    var release = softFlashGroup([target], function () {
+      if (d6.targetRelease === release) { d6.targetRelease = null; d6.targetAnchor = null; }
+      if (d6.token === token) d6Log('New · 1.8 s flash on ' + anchor + ' ended; no class or tint remains.');
+    });
+    d6.targetRelease = release;
+    if (prev) d6Log('New behavior · pick ' + anchor + ' retargets at once: ' + prev + ' target flash released; full 1.8 s cue starts on ' + anchor + '.');
+    else d6Log('New behavior · full 1.8 s target flash starts on ' + anchor + '.');
+  }
+  function d6Run(mode) {
+    d6Clear();
+    d6.mode = mode;
+    if (reduce()) {
+      d6Log('Reduced motion · old cues skipped; new save rows show the flash colour and picks reveal instantly with no lock.');
+      if (mode === 'new') d6StartSave();
+      return;
+    }
+    if (mode === 'old') {
+      d6Log('0 ms · Old save cues start: sidebar and contents rows 2.6 s linear; stage entry 1.3 s hold.');
+      d6StartSave();
+      d6After(500, function () {
+        d6Log('500 ms · Pick e101 arrives while the save cue is running.');
+        d6Pick('e101');
+      });
+      d6After(1100, function () {
+        d6Log('1100 ms · Pick e102 arrives while e101 is still flashing.');
+        d6Pick('e102');
+      });
+      d6After(2900, function () {
+        d6Log('~2900 ms · Old cues ended; e102 never flashed.');
+      });
+      return;
+    }
+    d6Log('0 ms · Save flash starts on sidebar row, contents row e103 and stage entry e103 (3 active flash elements).');
+    d6StartSave();
+    d6After(500, function () {
+      d6Log('500 ms · Pick e101 arrives while the save flash is active.');
+      d6Pick('e101');
+    });
+    d6After(1100, function () {
+      d6Log('1100 ms · Pick e102 arrives while the e101 target flash and the save flash are both running.');
+      d6Pick('e102');
+    });
+  }
+  document.querySelectorAll('#d6Contents .songrow').forEach(function (row) {
+    row.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var anchor = row.dataset.i;
+      if (anchor === 'e103') {
+        d6Log('e103 is the changed save row in this demo — press a mode button to replay, or Reset to clear.');
+        return;
+      }
+      d6Log('Manual pick · row ' + anchor + ' clicked.');
+      d6Pick(anchor);
+    });
+  });
+  document.querySelectorAll('[data-d6-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d6Run(btn.getAttribute('data-d6-mode'));
+    });
+  });
+  document.querySelectorAll('[data-d6-pick]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      d6Pick(btn.getAttribute('data-d6-pick'));
+    });
+  });
+  document.querySelector('[data-d6-reset]').addEventListener('click', d6Clear);
+
+  /* Preview-only reduced-motion simulation resets every demo. */
+  function resetAll() {
+    d1Reset(); d2Reset(); d3Reset(); d4Reset(); d5Clear(); d6Clear();
+  }
+  sim.addEventListener('change', resetAll);
+  if (mqReduce.addEventListener) mqReduce.addEventListener('change', resetAll);
+})();
+</script>
+</body>
+</html>

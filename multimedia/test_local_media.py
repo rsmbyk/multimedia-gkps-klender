@@ -449,7 +449,7 @@ class SlowUploadConnection:
 
 
 class UploadCancelTests(TestCase):
-    """The upload loop's cancel granularity and its progress writes (spec 320, FR-010)."""
+    """The upload loop's cancel granularity and its progress writes (spec 321, FR-010)."""
 
     def setUp(self):
         from multimedia.local_transfers import TransferManager

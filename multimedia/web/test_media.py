@@ -538,7 +538,7 @@ class MediaHandoffTests(TestCase):
 
 
 class CloudConfigTests(TestCase):
-    """Whether this server can share online (spec 320, FR-013)."""
+    """Whether this server can share online (spec 321, FR-013)."""
 
     def _unconfigured_environment(self):
         clean = {key: value for key, value in os.environ.items() if not key.startswith('GKPS_R2_')}

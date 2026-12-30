@@ -8,7 +8,7 @@
   var endpoint = 'http://127.0.0.1:63174/v1';
   var familyNames = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
   var files = [], uses = null, protectedFiles = new Set(), cloud = {}, jobs = [], token = '', retention = '30', connected = false, refusal = '', loaded = false;
-  /* spec 320: a Share online click before the transfer appears, and a cancelled upload
+  /* spec 321: a Share online click before the transfer appears, and a cancelled upload
      the companion has acknowledged (its row shows Share online at once). */
   var sharing = {}, dismissed = {};
   var types = new Set(), unusedOnly = false, sort = 'date-desc', pendingRemove = null,
@@ -106,7 +106,7 @@
       + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="3"/><path d="M13 15h22M13 33h22M17 25l5-5 4 4 5-5M12 5l27 38"/></svg><span>PowerPoint unavailable on this computer</span></div></div>';
     return '<p class="preview__ref">' + title + '</p>';
   }
-  /* spec 320: Share online answers at once — the pending ring shows until the transfer
+  /* spec 321: Share online answers at once — the pending ring shows until the transfer
      appears in jobs (the determinate ring) or the share settles. */
   function startShare(file) {
     if (!window.gkpsMediaHandoff || sharing[file.sha256]) return;
@@ -132,7 +132,7 @@
     button.title = 'Cancelling upload';
     button.setAttribute('aria-label', 'Cancelling upload of ' + file.name);
     write('/transfers/' + job.id, 'DELETE').then(function () {
-      /* spec 320: the companion acknowledged the cancel — the row shows Share online now. */
+      /* spec 321: the companion acknowledged the cancel — the row shows Share online now. */
       dismissed[job.id] = true;
       render();
       if (window.gkpsMediaHandoff && window.gkpsMediaHandoff.poll) window.gkpsMediaHandoff.poll();
@@ -207,7 +207,7 @@
       cancel.title = 'Cancel upload'; cancel.setAttribute('aria-label', 'Cancel upload of ' + file.name + ', ' + percent + '% complete');
       cancel.addEventListener('click', function () { cancelUpload(upload, cancel, file, percent); }); cloudControl.appendChild(cancel);
     } else if (sharing[file.sha256]) {
-      /* spec 320: the share was clicked and the transfer has not appeared yet. */
+      /* spec 321: the share was clicked and the transfer has not appeared yet. */
       var pending = node('button', 'media-library__cloud-button media-handoff__ring media-handoff__ring--pending');
       pending.type = 'button'; pending.disabled = true;
       pending.title = 'Sharing online…';
@@ -391,7 +391,9 @@
     reconcileSharing();
     reconcileDismissed();
     var list = $('mediaFileList');
-    page.querySelectorAll('#mediaFileList [data-skeleton]').forEach(function (row) { row.remove(); });
+    /* Keep the server's skeleton rows until the file refresh resolves; removing them
+       on the first empty render flashed a blank list before the files arrived. */
+    if (loaded) page.querySelectorAll('#mediaFileList [data-skeleton]').forEach(function (row) { row.remove(); });
     var shown = files.filter(function (file) { return (!types.size || types.has(file.family)) && (!unusedOnly || uses && !(uses[file.sha256] || []).length); });
     shown.sort(function (a, b) { return sort.startsWith('size') ? (sort.endsWith('desc') ? b.size - a.size : a.size - b.size) : (sort.endsWith('desc') ? b.uploaded_at.localeCompare(a.uploaded_at) : a.uploaded_at.localeCompare(b.uploaded_at)); });
     $('mediaResultCount').textContent = shown.length + ' of ' + files.length + ' files shown';
@@ -704,7 +706,7 @@
       }).catch(function () { next.uses = null; next.protected = new Set(); });
     }).catch(function (error) { next.files = []; next.uses = null; next.status = null; next.ready = false; next.reason = error && error.message || ''; }).then(function () {
       files = next.files; uses = next.uses; protectedFiles = next.protected;
-      setStatus(next.status, next.reason); render(); loaded = true;
+      loaded = true; setStatus(next.status, next.reason); render();
       return next.ready;
     });
   }

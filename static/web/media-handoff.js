@@ -221,7 +221,7 @@
        seen (spec 285); a registered identity simply agrees with it. */
     const permission = await post('/media-library/cloud/' + sha + '/begin/',
       file ? { sha256: sha, size: file.size, family: file.family, name: file.name } : undefined);
-    /* spec 320: answer what the share started — {online: true} when the file is
+    /* spec 321: answer what the share started — {online: true} when the file is
        already online, else the transfer's job id — so the row can show its ring
        until the transfer appears. */
     if (permission.online) { lastCloudAt = 0; poll(); return { online: true }; }

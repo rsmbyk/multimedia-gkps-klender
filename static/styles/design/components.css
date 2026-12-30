@@ -639,7 +639,10 @@ li:hover > .row-delete,
 .row-delete:focus-visible { opacity: 1; pointer-events: auto; }
 .row-delete:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .focus-restore-quiet:focus-visible { outline: none !important; outline-offset: 0; }
-.row-flash { animation: tatibRowFlash 2.6s linear 1; }
+/* Spec 320: one soft flash for every target and save cue. `.row-flash` marks a
+   changed sidebar row, `.tatib__flash` a stage entry, `.target-flash` a picked
+   destination; all three run the same 1.8 s animation. */
+.row-flash { animation: targetFlash 1.8s var(--ease-timing) 1; }
 
 /* the modal: a native dialog, so the focus trap and Escape come for free */
 .editor {
@@ -746,10 +749,10 @@ body:has(#editorModal[open]) #generateModal {
    on the row link, so the delay is on the link; a stage entry carries both
    classes on the section, so its two animations share one rule. */
 @media (prefers-reduced-motion: no-preference) {
-  .freshness-row-enter .row-flash { animation: tatibRowFlash 2.6s linear 180ms 1; }
+  .freshness-row-enter .row-flash { animation: targetFlash 1.8s var(--ease-timing) 180ms 1; }
   .tatib__item.freshness-row-enter.tatib__flash {
     animation: freshness-row-in 180ms cubic-bezier(.2,.8,.2,1) both,
-      tatibFlash 1.3s var(--ease-timing) 180ms 1;
+      targetFlash 1.8s var(--ease-timing) 180ms 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1714,10 +1717,10 @@ dialog[open],
   font: 400 clamp(1.06rem, 1rem + .3vw, 1.18rem)/1.78 ui-serif, Georgia, 'Times New Roman', serif;
   padding: 1.6px 0;
 }
+/* Spec 320: the marker keeps only its scroll margin; the tint is painted by the
+   temporary `.target-flash` cue, so a target never keeps a highlight. */
 .v[data-search-target="true"] {
   scroll-margin-top: 24px;
-  background: var(--active-flash);
-  border-radius: 3px;
 }
 .v__n {
   font: 590 11px/2.2 ui-sans-serif, system-ui, sans-serif;
@@ -1847,20 +1850,24 @@ dialog[open],
 /* heading-less items read as continuation of the section above: the TOC
    quotes their first line, dimmed + italic so they look like prose, not nav */
 .songrow--cont .songrow__t { color: var(--head-ink); font-style: italic; }
-.tatib__flash {
-  animation: tatibFlash 1.3s var(--ease-timing) 1;
-}
-@keyframes tatibFlash {
-  0%, 30% { background: var(--active-flash); }
+/* Spec 320: one cue for every target and save flash -- fade in to the tint by
+   8% (~150 ms), hold to 40% (~720 ms), clear at 1.8 s. It ends transparent, so
+   no surface keeps a highlight. */
+@keyframes targetFlash {
+  0% { background: transparent; }
+  8% { background: var(--active-flash); }
+  40% { background: var(--active-flash); }
   100% { background: transparent; }
 }
-/* A contents quicklink is never "current", so a reveal flashes it instead of
-   selecting it. The row tint holds long enough to be noticed before it fades;
-   the short-lived reading-stage flash keeps its own timing above. */
-.songrow.tatib__flash { animation: tatibRowFlash 2.6s linear 1; }
-@keyframes tatibRowFlash {
-  0%, 50% { background: var(--active-flash); }
-  100% { background: transparent; }
+.target-flash { animation: targetFlash 1.8s var(--ease-timing) 1; }
+.tatib__flash { animation: targetFlash 1.8s var(--ease-timing) 1; }
+/* A picked destination gets the cue without becoming "current": the contents
+   quicklink, the verse range and the song lyric body all use `.target-flash`. */
+.songrow.tatib__flash { animation: targetFlash 1.8s var(--ease-timing) 1; }
+.v.target-flash { border-radius: 3px; }
+/* A picked destination is revealed without the animation under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .target-flash { animation: none; }
 }
 /* contents rail: END_OF_SECTION shows as a short rule, not a row */
 .toc__eos { display: flex; align-items: center; padding: 6px 18px; }
@@ -6370,7 +6377,7 @@ dialog.search-sheet::backdrop {
   user-select: none;
 }
 
-/* spec 320 — the Media Library row's Share online answers at once: an indefinite ring in
+/* spec 321 — the Media Library row's Share online answers at once: an indefinite ring in
    the share slot until the transfer appears, then the determinate ring; the cancel control
    answers the press at once. */
 .media-handoff__ring--pending { background: none; cursor: default; }

@@ -849,7 +849,7 @@ def media_cloud_status(request):
 
 
 def media_cloud_config(request):
-    """Whether this server can share online (spec 320, FR-013): a boolean, never a value."""
+    """Whether this server can share online (spec 321, FR-013): a boolean, never a value."""
     if request.method != 'GET':
         return HttpResponseNotAllowed(['GET'])
     try:
@@ -1958,7 +1958,12 @@ def _entry_jump(entry):
             url += f'&to={entry.verse_end}'
         return url
     if entry.kind == tatib_models.ServiceEntryKind.SONG and entry.song_id:
-        return reverse('web-song', args=[entry.song_id])
+        url = reverse('web-song', args=[entry.song_id])
+        # Spec 320: carry the verses the entry names so the song can cue them;
+        # `all` marks a legacy entry that names no verse IDs (whole lyric body).
+        verse_ids = [pk for pk in (entry.verses or []) if pk]
+        url += '?verses=' + (','.join(str(pk) for pk in verse_ids) if verse_ids else 'all')
+        return url
     return ''
 
 
@@ -3060,6 +3065,27 @@ class BookDetailView(TemplateView):
         return context
 
 
+def _song_target_verse_ids(request, verse_rows):
+    """The song verses a `?verses=` arrival names as its target (spec 320).
+
+    `all` marks every active verse (a legacy entry that names none); a numeric
+    list marks only those IDs that belong to this song. A missing, malformed or
+    unmatched value marks nothing, so no cue runs.
+    """
+    raw = request.GET.get('verses')
+    if raw is None:
+        return set()
+    if raw == 'all':
+        return {verse.pk for verse in verse_rows}
+    wanted = set()
+    for part in raw.split(','):
+        try:
+            wanted.add(int(part))
+        except (TypeError, ValueError):
+            return set()
+    return {verse.pk for verse in verse_rows if verse.pk in wanted}
+
+
 @method_decorator(ensure_csrf_cookie, name='dispatch')
 class SongDetailView(TemplateView):
     """A song on stage with its songbook list restored beside it."""
@@ -3107,6 +3133,7 @@ class SongDetailView(TemplateView):
             'ch_title': f'Song list — {book.name}',
             'verses': verses,
             'verse_rows': verse_rows,
+            'target_verse_ids': _song_target_verse_ids(self.request, verse_rows),
             'song': song,
             'can_edit_verses': can_edit,
             'can_edit_hymn_lyrics': can_edit_hymn_lyrics,

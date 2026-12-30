@@ -1979,7 +1979,7 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.assertEqual(form.locator('[data-media-hash]').count(), 0)
 
     def test_a_save_in_flight_cannot_be_cancelled_and_still_saves(self):
-        """Spec 320: a media entry save is not cancellable — Cancel is disabled, a click,
+        """Spec 321: a media entry save is not cancellable — Cancel is disabled, a click,
         Escape and the backdrop do nothing, no confirmation opens, and the save runs to
         its end (the entry is created)."""
         page = self.offline_page(self.service_url())
@@ -2005,8 +2005,8 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         self.assertEqual(self.put_bodies.get(sha), self.JPEG)
 
     def test_closing_during_the_offline_check_closes_and_abandons_it(self):
-        """Spec 320: while a file is identified in the page (companion unreachable), closing
-        the dialog closes it at once — as before spec 320 — and abandons the check: no entry,
+        """Spec 321: while a file is identified in the page (companion unreachable), closing
+        the dialog closes it at once — as before spec 321 — and abandons the check: no entry,
         no error."""
         page = self.offline_page(self.service_url())
         page.evaluate("""() => {

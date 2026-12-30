@@ -87,6 +87,10 @@ class TextScreenBreakE2ETests(StaticLiveServerTestCase):
         expect(modal.locator('[data-preview-screen-mode]')).to_have_attribute('data-selected', 'custom')
         expect(gap2).not_to_have_class('preview__gap is-set')
         expect(modal.locator('[data-break-after="4"]')).to_have_class('preview__gap is-set')
+        # The gap click above starts a save; its busy lock hides the mode switch until the
+        # save releases, so wait for the lock out before switching modes (the save can take
+        # longer than the click's 30s under suite load).
+        expect(modal).not_to_have_attribute('aria-busy', 'true', timeout=60000)
         modal.locator('[data-preview-mode="multi_line"]').click()
         modal.locator('[data-confirm-accept]').click()
         context.close()

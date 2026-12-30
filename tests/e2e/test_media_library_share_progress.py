@@ -1,4 +1,4 @@
-"""Browser acceptance for the Media Library row's Share online and upload cancel (spec 320).
+"""Browser acceptance for the Media Library row's Share online and upload cancel (spec 321).
 
 Share online answers at once with an indefinite ring in the share slot and turns
 into the determinate ring when the companion reports the transfer active; the

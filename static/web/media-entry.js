@@ -10,7 +10,7 @@
   function askCancelUpload() {
     if (!cancelConfirmDialog || !editorDialog || !editorDialog._gkpsMediaBusyUpload ||
         !editorDialog._gkpsMediaBusyUpload()) return false;
-    /* spec 320: a media entry save is not cancellable — no confirmation opens for it. */
+    /* spec 321: a media entry save is not cancellable — no confirmation opens for it. */
     if (editorDialog._gkpsMediaSaving && editorDialog._gkpsMediaSaving()) return false;
     if (!cancelConfirmDialog.open) cancelConfirmDialog.showModal();
     return true;
@@ -31,7 +31,7 @@
       editorDialog.classList.add('media-closing');
       setTimeout(function () { nativeClose(returnValue); editorDialog.classList.remove('media-closing'); }, 150);
     };
-    /* Escape is intercepted here (capture) while a media transfer runs, so\n       the editor's own Escape handler never closes the dialog under the\n       confirmation; with the confirmation open, Escape is left to it. While a\n       media entry is saving (spec 320) Escape does nothing at all. */
+    /* Escape is intercepted here (capture) while a media transfer runs, so\n       the editor's own Escape handler never closes the dialog under the\n       confirmation; with the confirmation open, Escape is left to it. While a\n       media entry is saving (spec 321) Escape does nothing at all. */
     editorDialog.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape') return;
       if (cancelConfirmDialog && cancelConfirmDialog.open) return;
@@ -40,7 +40,7 @@
       }
       if (askCancelUpload()) { event.preventDefault(); event.stopPropagation(); }
     }, true);
-    /* spec 320: while a media entry saves, the Cancel button and the modal's
+    /* spec 321: while a media entry saves, the Cancel button and the modal's
        backdrop do nothing — no leave prompt, no cancel confirmation. */
     editorDialog.addEventListener('click', function (event) {
       if (!editorDialog._gkpsMediaSaving || !editorDialog._gkpsMediaSaving()) return;
@@ -145,7 +145,7 @@
     var active = 'upload';
     var files = [];
     var uploadState = { xhr: null, cancelled: false, busy: false, saving: false, checking: '', check: null };
-    /* spec 320: the server's answer whether it can share online, read only when the
+    /* spec 321: the server's answer whether it can share online, read only when the
        companion cannot be reached (null until then). */
     var onlineConfig = null;
     /* A settled fill-in reopened for editing arrives with its file already
@@ -174,7 +174,7 @@
       }
       save.textContent = 'Save';
     }
-    /* spec 320: the Save button's own label carries the save's progress. */
+    /* spec 321: the Save button's own label carries the save's progress. */
     function setSaveLabel(text) { save.textContent = text; }
     function setCancelDisabled(disabled) {
       var cancel = form.querySelector('.editor__cancel');
@@ -348,7 +348,7 @@
           unavailableHelper.textContent = 'Local library unavailable on this computer. Upload a file instead — it will be shared online for seven days.';
           unavailable.append(unavailableHeading, unavailableHelper);
           libraryList.appendChild(unavailable);
-          /* spec 320: the library is gone — ask the server whether online sharing is
+          /* spec 321: the library is gone — ask the server whether online sharing is
              configured, and say so before a file is chosen when it is not. */
           fetch('/media-library/cloud/config/', { credentials: 'same-origin', cache: 'no-store' })
             .then(function (response) { return response.json(); })
@@ -366,7 +366,7 @@
     }
     async function choose(file) {
       if (!file) return;
-      if (uploadState.saving) return;   /* spec 320: the file cannot be replaced while saving */
+      if (uploadState.saving) return;   /* spec 321: the file cannot be replaced while saving */
       if (file.size > 200000000) return showError('File too large', 'The maximum file size is 200 MB. Choose a smaller file.');
       if (!file.size) return showError('File not supported', 'Choose a non-empty image, audio, video, PDF, or PPT/PPTX file.');
       cancelUpload();
@@ -376,7 +376,7 @@
       uploadState.busy = true;
       uploadState.checking = file.name;
       save.disabled = true;
-      sync();                          /* spec 320: the drop area shows Checking… at once */
+      sync();                          /* spec 321: the drop area shows Checking… at once */
       try {
         var local = await status();
         if (uploadState.check !== ticket) return;
@@ -421,7 +421,7 @@
     async function identifyLocal(file) {
       return window.gkpsMediaIdentify.identify(file, function () { return uploadState.cancelled; });
     }
-    /* spec 320: the companion import as an XHR, so the browser reports the bytes it sends. */
+    /* spec 321: the companion import as an XHR, so the browser reports the bytes it sends. */
     function putImport(token, file) {
       return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest();
@@ -595,7 +595,7 @@
         if (item.sourceFile) {
           if (item.online) {
             if (onlineConfig === false) {
-              /* spec 320: the server cannot share online — refuse at once, no request. */
+              /* spec 321: the server cannot share online — refuse at once, no request. */
               var unconfigured = new Error('Online sharing is not configured.');
               unconfigured.unconfigured = true;
               throw unconfigured;

@@ -27,7 +27,7 @@
 {% block read_body %}
 {% if verse_rows %}
   {% for v in verse_rows %}
-  <p class="v" data-verse="{{ v.pk }}" data-verse-number="{{ v.number }}">
+  <p class="v" data-verse="{{ v.pk }}" data-verse-number="{{ v.number }}"{% if v.pk in target_verse_ids %} data-search-target="true"{% endif %}>
     <span class="v__n">{{ v.number }}</span>
     <span class="v__text">{{ v.lyric|linebreaksbr }}</span>
     {% if can_edit_verses or can_edit_hymn_lyrics %}

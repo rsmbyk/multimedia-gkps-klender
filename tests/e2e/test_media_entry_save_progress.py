@@ -1,4 +1,4 @@
-"""Browser acceptance for the media entry save (spec 320).
+"""Browser acceptance for the media entry save (spec 321).
 
 The Save button's own label carries the save's progress from the press, a chosen
 file shows ``Checking…`` while it is inspected, and the save cannot be cancelled
@@ -838,7 +838,7 @@ class MediaEntrySaveProgressE2ETests(StaticLiveServerTestCase):
         self.assertEqual(self.media_entry_count(), 1)
 
     def test_closing_the_dialog_during_the_check_asks_for_confirmation(self):
-        """Spec 320: the companion-path check is still cancellable — closing asks first,
+        """Spec 321: the companion-path check is still cancellable — closing asks first,
         Keep returns, and confirming abandons the check without an entry."""
         page = self.companion_page()
         form = self.open_create(page)

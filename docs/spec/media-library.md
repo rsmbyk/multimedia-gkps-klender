@@ -2,7 +2,7 @@
 
 **capability**: `media-library`
 **last folded**: 2026-12-29
-**slices**: `320-upload-progress-and-cancel`, `304-media-row-preview-focus`, `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
+**slices**: `321-upload-progress-and-cancel`, `304-media-row-preview-focus`, `293-in-place-list-updates`, `285-share-unregistered-media`, `284-media-link-download`, `283-library-poll-blink`, `282-media-row-hover-preview`, `273-upload-media-without-companion`, `270-softer-scrollbars`, `265-emf-cell-backgrounds`, `239-media-filter-pill-hover`, `182-host-font-detection`, `152-transfer-scrollbar-edge`, `149-transfer-separator-seam`, `166-slides-render-fidelity`
 
 The local Media Library and the companion's transfer dialog. This file starts at spec 149: no
 media-library capability existed while the slices that built the surface landed (113, 117, 118), so
@@ -95,7 +95,7 @@ revision SHALL still key it. (spec 166)
 
 ### R8 — A media entry's file can be uploaded when the companion is unavailable
 
-Closing the dialog while a file is being checked after choosing (the companion's `/v1/inspect`, or the in-page identification above) asks for confirmation first; confirming cancels the operation and saves nothing, declining keeps it running. A media entry **save** is not cancellable (modified 2026-12-29 by `320-upload-progress-and-cancel`): from the Save press until the save ends the dialog's Cancel button is disabled, a click on the modal's backdrop and Escape do nothing, and `#mediaCancelUploadDialog` is not opened for it; when the save ends — success closes the modal; failure returns it editable with `Save` on the button — Cancel is enabled again and the dialog's normal closing rules return. When the companion is unreachable and this server has online sharing unconfigured, the dialog SHALL say so in the Upload tab before a file is chosen rather than promising the seven-day share, and a save attempt SHALL be refused with that cause, making no upload request and creating no entry; `GET /media-library/cloud/config/` answers `{"configured": bool}` (a boolean, never a value) for that check. (spec 273; modified 2026-12-29 by `320-upload-progress-and-cancel`)
+Closing the dialog while a file is being checked after choosing (the companion's `/v1/inspect`, or the in-page identification above) asks for confirmation first; confirming cancels the operation and saves nothing, declining keeps it running. A media entry **save** is not cancellable (modified 2026-12-29 by `321-upload-progress-and-cancel`): from the Save press until the save ends the dialog's Cancel button is disabled, a click on the modal's backdrop and Escape do nothing, and `#mediaCancelUploadDialog` is not opened for it; when the save ends — success closes the modal; failure returns it editable with `Save` on the button — Cancel is enabled again and the dialog's normal closing rules return. When the companion is unreachable and this server has online sharing unconfigured, the dialog SHALL say so in the Upload tab before a file is chosen rather than promising the seven-day share, and a save attempt SHALL be refused with that cause, making no upload request and creating no entry; `GET /media-library/cloud/config/` answers `{"configured": bool}` (a boolean, never a value) for that check. (spec 273; modified 2026-12-29 by `321-upload-progress-and-cancel`)
 
 **Scenarios**
 
@@ -104,8 +104,8 @@ Closing the dialog while a file is being checked after choosing (the companion's
 - **Given** the companion is unreachable and online sharing is unconfigured, **When** the operator saves, **Then** the refusal names the missing configuration, the dialog stays open with the file chosen, and no entry is created.
 - **Given** a companion-free upload no companion fetches within seven days, **When** the temporary copy expires, **Then** the entry shows the existing missing-file state, and uploading the same bytes again restores it.
 - **Given** a file being checked after choosing, **When** the operator tries to close the dialog, **Then** a confirmation asks first; confirming abandons the check and saves nothing, declining keeps it running.
-- **Given** a media entry save in flight, **When** the operator clicks Cancel, clicks the modal's backdrop or presses Escape, **Then** nothing happens — Cancel is disabled, no confirmation opens and the save runs to its end; once it ends the dialog closes (success) or returns editable with `Save` on the button (failure). (modified 2026-12-29 by `320-upload-progress-and-cancel`)
-- **Given** the companion is unreachable and online sharing unconfigured, **When** the New media dialog opens, **Then** the Upload tab names the missing configuration before a file is chosen, no upload request is made and no entry is created; with online sharing configured the fallback above still runs unchanged. (modified 2026-12-29 by `320-upload-progress-and-cancel`)
+- **Given** a media entry save in flight, **When** the operator clicks Cancel, clicks the modal's backdrop or presses Escape, **Then** nothing happens — Cancel is disabled, no confirmation opens and the save runs to its end; once it ends the dialog closes (success) or returns editable with `Save` on the button (failure). (modified 2026-12-29 by `321-upload-progress-and-cancel`)
+- **Given** the companion is unreachable and online sharing unconfigured, **When** the New media dialog opens, **Then** the Upload tab names the missing configuration before a file is chosen, no upload request is made and no entry is created; with online sharing configured the fallback above still runs unchanged. (modified 2026-12-29 by `321-upload-progress-and-cancel`)
 
 ### R4 — The converter draws the faces the computer has, and the folder an operator adds
 
@@ -235,7 +235,7 @@ focus, while a keyboard-opened Preview returns visible focus to the row itself w
 buttons painted (modified 2026-12-16 by `304-media-row-preview-focus`). A hovered row SHALL take the `--icon-hover-bg` fill; an
 unused row SHALL keep its 3px left border while hovered. The available-online glyph and its
 days SHALL stay painted at rest. A protected file's remove button SHALL stay hidden and
-disabled, hovered or not. The cloud control's box SHALL also carry the upload states (modified 2026-12-29 by `320-upload-progress-and-cancel`): a Share online click shows an indefinite ring in that slot at once, the determinate cancel ring follows when the transfer is active, and a pressed cancel shows a disabled cancelling ring until the companion acknowledges the cancel — each in the same 40×40 box as the ring, with the row's height unchanged.
+disabled, hovered or not. The cloud control's box SHALL also carry the upload states (modified 2026-12-29 by `321-upload-progress-and-cancel`): a Share online click shows an indefinite ring in that slot at once, the determinate cancel ring follows when the transfer is active, and a pressed cancel shows a disabled cancelling ring until the companion acknowledges the cancel — each in the same 40×40 box as the ring, with the row's height unchanged.
 
 Clicking a row outside its buttons and service-use links, or pressing Enter/Space on the
 focused row, SHALL open the entry Preview dialog (`#previewModal`) with that file's payload —
@@ -280,7 +280,7 @@ The handoff polls the companion every 2 seconds and dispatches `media:status` on
 cycle. The Media Library SHALL redraw its file list on such an event only when the event's
 `online`, `transfers`, or `files` payload differs (by serialized value) from the payload the rows
 were last drawn from. An unchanged poll SHALL leave the row DOM nodes, keyboard focus and
-hover exactly as they are — no rebuild, no blink. A poll that only advances an active upload's `bytes_done` SHALL update that row's ring in place (its `--progress` and aria-label) without rebuilding the row, so the cancel control under the pointer stays the same element (modified 2026-12-29 by `320-upload-progress-and-cancel`). A changed payload (a file coming
+hover exactly as they are — no rebuild, no blink. A poll that only advances an active upload's `bytes_done` SHALL update that row's ring in place (its `--progress` and aria-label) without rebuilding the row, so the cancel control under the pointer stays the same element (modified 2026-12-29 by `321-upload-progress-and-cancel`). A changed payload (a file coming
 online, a file arriving in the inventory, transfer progress advancing or finishing) SHALL
 redraw as before. Refresh
 actions (initial load, Share, Remove, Save setting) are unaffected and still draw the
@@ -293,7 +293,7 @@ SHALL be rebuilt in its place, a new row SHALL enter at its sorted or grouped po
 over 150ms with its controls dead before its node goes. Neighbours of an entered or leaving file
 SHALL slide with a 200ms transform-only FLIP rather than jump, and under
 `prefers-reduced-motion: reduce` a removal applies instantly with no fade or slide.
-(spec 283; modified 2026-12-14 by `293-in-place-list-updates`; modified 2026-12-29 by `320-upload-progress-and-cancel`)
+(spec 283; modified 2026-12-14 by `293-in-place-list-updates`; modified 2026-12-29 by `321-upload-progress-and-cancel`)
 
 **Scenarios**
 
@@ -303,7 +303,7 @@ SHALL slide with a 200ms transform-only FLIP rather than jump, and under
   list redraws and the row shows its available-online glyph.
 - **Given** an active upload, **When** a poll's transfer bytes advance, **Then** that row's
   ring progress updates in place and the cancel control stays the same element, without a
-  rebuild of the row (modified 2026-12-29 by `320-upload-progress-and-cancel`).
+  rebuild of the row (modified 2026-12-29 by `321-upload-progress-and-cancel`).
 - **Given** Share, Remove or Save setting, **When** the refresh completes, **Then** the
   list is drawn exactly once; only the affected row changes, and untouched rows keep their
   nodes (a removed row's neighbours slide, per the paragraph above).
@@ -391,7 +391,7 @@ through Django. (spec 284)
 
 ### R13 — A media entry save shows its progress on the Save button, checks the chosen file visibly, and cannot be cancelled or have its file replaced while it runs
 
-While a media entry save moves bytes (companion import or online store) or registers the identity, the Save button of the entry modal SHALL be disabled and its own label SHALL show the saving state — no separate dialog, overlay or progress bar is added to the modal. From the moment Save is pressed, before any request is awaited, the label SHALL change to a working label that names the current phase until the dialog closes and SHALL NOT read `Save` again while the save runs: `Uploading… N%` (whole-number percentage of bytes sent against the file size) while the browser reports bytes against a total — on the companion import as on the online path — and `Saving…` for every phase without a total. After a file is chosen or dropped, while it is checked (the companion's `/v1/inspect`, or the in-page identification when the companion is unreachable), the drop area SHALL show that file's name with a `Checking…` state instead of the idle prompt and Save SHALL stay disabled until the check answers; the check SHALL stay cancellable and replaceable. While the save runs no control that replaces the chosen file SHALL respond: the Choose another file buttons, the file input and the Media Library picker rows SHALL be disabled, a dropped file SHALL be ignored, and switching tabs SHALL stay possible; those controls SHALL be enabled again when the save ends (success closes the modal; failure returns it editable with the chosen file intact). On failure the button SHALL read `Save` and be enabled, the error dialog SHALL name the cause, and the modal SHALL keep the chosen file; on success the modal SHALL close with the entry appearing as today. The progress SHALL show on both the new and the replace-file save, and a save that moves no bytes (a settled fill-in saved unchanged) SHALL NOT relabel the button. (spec 320)
+While a media entry save moves bytes (companion import or online store) or registers the identity, the Save button of the entry modal SHALL be disabled and its own label SHALL show the saving state — no separate dialog, overlay or progress bar is added to the modal. From the moment Save is pressed, before any request is awaited, the label SHALL change to a working label that names the current phase until the dialog closes and SHALL NOT read `Save` again while the save runs: `Uploading… N%` (whole-number percentage of bytes sent against the file size) while the browser reports bytes against a total — on the companion import as on the online path — and `Saving…` for every phase without a total. After a file is chosen or dropped, while it is checked (the companion's `/v1/inspect`, or the in-page identification when the companion is unreachable), the drop area SHALL show that file's name with a `Checking…` state instead of the idle prompt and Save SHALL stay disabled until the check answers; the check SHALL stay cancellable and replaceable. While the save runs no control that replaces the chosen file SHALL respond: the Choose another file buttons, the file input and the Media Library picker rows SHALL be disabled, a dropped file SHALL be ignored, and switching tabs SHALL stay possible; those controls SHALL be enabled again when the save ends (success closes the modal; failure returns it editable with the chosen file intact). On failure the button SHALL read `Save` and be enabled, the error dialog SHALL name the cause, and the modal SHALL keep the chosen file; on success the modal SHALL close with the entry appearing as today. The progress SHALL show on both the new and the replace-file save, and a save that moves no bytes (a settled fill-in saved unchanged) SHALL NOT relabel the button. (spec 321)
 
 **Scenarios**
 
@@ -404,7 +404,7 @@ While a media entry save moves bytes (companion import or online store) or regis
 
 ### R14 — Share online answers at once and turns into the transfer's own ring
 
-Clicking Share online SHALL replace the row's share button with an indefinite upload progress indicator before any network answer arrives; the indicator SHALL occupy the same control slot and the same box as the determinate ring it becomes (`.media-handoff__ring`, 40×40 in the shipped stylesheet), take no row height, keep the row's hover and focus rules, and ignore further clicks while it shows. When the companion reports the transfer for that file as `active`, the indicator SHALL become the determinate progress ring driven by the transfer's `bytes_done` against its size. When the share is refused or fails, the row SHALL return to the Share online button and the existing alert SHALL name the cause. The handoff's `share()` SHALL return what it started — `{online: true}` when the server reported the file already online, else the transfer's job id — so the row can keep its pending state until the transfer appears. (spec 320)
+Clicking Share online SHALL replace the row's share button with an indefinite upload progress indicator before any network answer arrives; the indicator SHALL occupy the same control slot and the same box as the determinate ring it becomes (`.media-handoff__ring`, 40×40 in the shipped stylesheet), take no row height, keep the row's hover and focus rules, and ignore further clicks while it shows. When the companion reports the transfer for that file as `active`, the indicator SHALL become the determinate progress ring driven by the transfer's `bytes_done` against its size. When the share is refused or fails, the row SHALL return to the Share online button and the existing alert SHALL name the cause. The handoff's `share()` SHALL return what it started — `{online: true}` when the server reported the file already online, else the transfer's job id — so the row can keep its pending state until the transfer appears. (spec 321)
 
 **Scenarios**
 
@@ -414,7 +414,7 @@ Clicking Share online SHALL replace the row's share button with an indefinite up
 
 ### R15 — Cancelling an upload answers at once and stops it
 
-Pressing an upload's cancel control (the ring in the row, or the stop button in the Transfers dialog) SHALL cancel the transfer in the companion, which SHALL observe the cancellation after sending at most 64 KB more of the file (the upload loop checks its cancel event per 64 KB block; its progress row keeps a one-megabyte write cadence) and mark the transfer `cancelled`. The cancel control SHALL answer the press at once (disabled, a cancelling state), and the row SHALL show the Share online button again as soon as the cancellation is acknowledged, without waiting for the next two-second poll; when the cancel request fails, the control SHALL return to its active state and the failure SHALL be named. A poll that advances an active upload's `bytes_done` SHALL update the ring in place without rebuilding the row. The companion's transfer endpoints, the poll cadence and the Transfers dialog's drawing and behaviour SHALL NOT change; its stop button cancels as the row does. (spec 320)
+Pressing an upload's cancel control (the ring in the row, or the stop button in the Transfers dialog) SHALL cancel the transfer in the companion, which SHALL observe the cancellation after sending at most 64 KB more of the file (the upload loop checks its cancel event per 64 KB block; its progress row keeps a one-megabyte write cadence) and mark the transfer `cancelled`. The cancel control SHALL answer the press at once (disabled, a cancelling state), and the row SHALL show the Share online button again as soon as the cancellation is acknowledged, without waiting for the next two-second poll; when the cancel request fails, the control SHALL return to its active state and the failure SHALL be named. A poll that advances an active upload's `bytes_done` SHALL update the ring in place without rebuilding the row. The companion's transfer endpoints, the poll cadence and the Transfers dialog's drawing and behaviour SHALL NOT change; its stop button cancels as the row does. (spec 321)
 
 **Scenarios**
 
@@ -424,7 +424,7 @@ Pressing an upload's cancel control (the ring in the row, or the stop button in 
 
 ### R16 — The server answers whether it can share online
 
-`GET /media-library/cloud/config/` SHALL answer `200 {"configured": true}` when the server has online sharing configured and `200 {"configured": false}` when it has not, `405` for any other method, and SHALL name no variable, value or secret. The media entry dialog SHALL read it only when the companion cannot be reached (never on the reachable local path), and SHALL use it for R8's unconfigured wording. (spec 320)
+`GET /media-library/cloud/config/` SHALL answer `200 {"configured": true}` when the server has online sharing configured and `200 {"configured": false}` when it has not, `405` for any other method, and SHALL name no variable, value or secret. The media entry dialog SHALL read it only when the companion cannot be reached (never on the reachable local path), and SHALL use it for R8's unconfigured wording. (spec 321)
 
 **Scenarios**
 

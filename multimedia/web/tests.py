@@ -2086,6 +2086,75 @@ class ServiceEntryViewTests(TestCase):
         self.assertEqual(self.client.get(self.new_url('text')).status_code, 403)
         self.assertEqual(self.client.post(self.save_new_url(), {'kind': tatib.ServiceEntryKind.TEXT}).status_code, 403)
 
+    # --- the song entry's target verses (spec 320) ---
+
+    def _entry_jump_href(self, title):
+        # The page prints a song entry as 'KJ 152 — <song title>' and puts its
+        # jump link in the same section, so take the link from that section.
+        section = re.search(r'<section[^>]*data-entry-pk="[0-9]+"[^>]*>.*?</section>',
+                           self.html(), re.S)
+        if not section:
+            self.fail('the service page has no entry sections')
+        # The page prints a song entry as 'KJ 152 — <song title>' and puts its
+        # jump link in the same section, so take the link from that section.
+        if len(section.groups()):
+            self.fail('unexpected capture groups')
+        match = re.search(r'<a class="entry__jump" href="([^"]*)"[^>]*>',
+                         section.group(0))
+        if not match:
+            self.fail(f'the service page has no jump link for {title!r}')
+        return match.group(1)
+
+    def test_song_entry_jump_carries_named_verse_ids(self):
+        verses = [self.song.verse_set.get(number=n).pk for n in (1, 3)]
+        self.make(kind=tatib.ServiceEntryKind.SONG, song=self.song,
+                  verses=verses, title='Opening Song')
+        self.assertEqual(
+            self._entry_jump_href('Opening Song'),
+            reverse('web-song', args=[self.song.pk])
+            + '?verses=%d,%d' % (verses[0], verses[1]))
+
+    def test_song_entry_jump_without_named_verses_targets_whole_body(self):
+        self.make(kind=tatib.ServiceEntryKind.SONG, song=self.song, title='Legacy Song')
+        self.assertEqual(
+            self._entry_jump_href('Legacy Song'),
+            reverse('web-song', args=[self.song.pk]) + '?verses=all')
+
+    def test_song_detail_marks_only_target_verses(self):
+        first, third = (self.song.verse_set.get(number=n) for n in (1, 3))
+        response = self.client.get(reverse('web-song', args=[self.song.pk]),
+                                   {'verses': f'{first.pk},{third.pk}'})
+        self.assertEqual(response.context['target_verse_ids'], {first.pk, third.pk})
+        self.assertEqual(
+            re.findall(r'data-verse="(\d+)"[^>]*data-search-target="true"',
+                       response.content.decode()),
+            [str(first.pk), str(third.pk)])
+
+    def test_song_detail_marks_all_verses_for_whole_body_target(self):
+        response = self.client.get(reverse('web-song', args=[self.song.pk]),
+                                   {'verses': 'all'})
+        expected = [str(verse.pk) for verse in
+                    self.song.verse_set.filter(is_deleted=False).order_by('number')]
+        self.assertEqual(
+            re.findall(r'data-verse="(\d+)"[^>]*data-search-target="true"',
+                       response.content.decode()), expected)
+
+    def test_song_detail_ignores_unknown_or_deleted_target_verses(self):
+        deleted_pk = self.song.verse_set.get(number=2).pk
+        self.song.verse_set.get(number=2).delete()
+        for raw in ('999999', 'nonsense', str(deleted_pk), '1,,2'):
+            response = self.client.get(reverse('web-song', args=[self.song.pk]),
+                                       {'verses': raw})
+            self.assertEqual(response.context['target_verse_ids'], set(), raw)
+            self.assertNotContains(response, 'data-search-target="true"', msg_prefix=raw)
+        plain = self.client.get(reverse('web-song', args=[self.song.pk]))
+        self.assertEqual(plain.context['target_verse_ids'], set())
+
+    def test_song_search_result_url_has_no_verse_target(self):
+        html = self.client.get(reverse('web-search'), {'q': 'bait'}).content.decode()
+        self.assertIn(reverse('web-song', args=[self.song.pk]), html)
+        self.assertNotIn('verses=', html)
+
     # --- what the pickers need ---------------------------------------------
 
     def test_a_deleted_saved_song_remains_available_when_editing_its_existing_entry(self):
