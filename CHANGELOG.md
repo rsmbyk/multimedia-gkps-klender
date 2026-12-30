@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Media entry saves now show their progress on the Save button, and the save cannot be cancelled or have its file replaced while it runs.** Pressing Save changes the button's own label in the same frame — `Saving…`, then `Uploading… N%` while the bytes move (the companion import and the online upload alike), then `Saving…` again while the identity registers — and after a file is chosen the drop area shows its name with `Checking…` until the companion has inspected it. While the save runs the Cancel button is disabled, the modal's backdrop and Escape do nothing, the cancel-upload confirmation no longer opens, and the Choose another file buttons, the file input and the Media Library picker rows are disabled (a dropped file is ignored); a failed save puts `Save` back on the enabled button and names the cause. (spec 321, ITEM-353)
+
 - **One consistent target cue across the reading shell.** Choosing a Tata Ibadah contents row, opening a Bible passage or a song from an entry header, or opening a target from a search result now reveals the target the same way: it scrolls into view and flashes once with one shared soft cue (1.8 s, tint at full by 8%, held to 40%, transparent by 100%) that clears itself, with no persistent tint and no per-surface timing. A new pick during a flash releases the old one at once, a hidden or missing target opens without a flash, and a freshness refresh or unrelated save never replays the cue. The in-place save flashes now run the same shared cue with the same recipients as before. (spec 320, ITEM-351)
 
 ### Changed
@@ -16,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text selection now follows the owner's map on the projector page and the reading pages.** The projector page selects nothing outside its two search fields (Service entries and Go To); on the reading pages the shell (rail, sidebar list, chapter rail, phone Filter sheet), the header's controls, the service's add-row and entry-action labels and the entry preview modal's break and screen-mode labels select nothing, while the reading text, the header's eyebrow and title, search (except the phone Filter sheet) and the search fields still select and copy; Ctrl+A pressed in a sidebar filter takes the reading stage's text and the filter itself paints no highlight, selecting by hand inside it as before. (spec 318, ITEM-349)
 
 ### Fixed
+
+- **Share online now answers at once, and cancelling an upload stops it.** Clicking Share online replaces the button with an indefinite upload ring at once and turns into the determinate cancel ring when the transfer starts; pressing that ring (or the Transfers stop) disables it at once, the companion's upload loop checks its cancel event every 64 KB block (was once per megabyte) and the transfer ends `cancelled`, and the row shows Share online again as soon as the cancel is acknowledged without waiting for the next poll. A progress poll moves the ring in place. (spec 321, ITEM-354)
+
+- **A media entry upload with the local library unavailable now tells the truth.** When the companion cannot be reached and this server has no online sharing configured, the dialog says so in the Upload tab before a file is chosen instead of promising a seven-day share, and a save attempt is refused naming the missing configuration, making no upload request and creating no entry; with sharing configured the existing fallback still uploads. `GET /media-library/cloud/config/` answers `{"configured": bool}` for that check. (spec 321, ITEM-352)
 
 - **Mini Bible book and chapter tiles now line up.** With the book panel collapsed to its mini rail, the book tiles sat 3px above the chapter tiles beside them; both lists now reserve the same 3px above their first tile, so the rows share their tops. (spec 317, ITEM-348)
 

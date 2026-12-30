@@ -1,6 +1,6 @@
 ---
 id: ITEM-353
-status: in-review
+status: done
 title: 'Live saving progress on the Save button while a media entry saves, with the save non-cancellable and the file non-replaceable'
 type: feat
 priority: P2
@@ -11,9 +11,9 @@ spec: specs/321-upload-progress-and-cancel
 branch: feat/321-upload-progress-and-cancel
 pr: 1031
 issue: 1029
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-30
+closed_reason: merged into develop via #1031
+bump: patch
 release_version:
 ---
 
