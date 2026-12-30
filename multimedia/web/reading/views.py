@@ -848,6 +848,16 @@ def media_cloud_status(request):
                                     for row in shares}})
 
 
+def media_cloud_config(request):
+    """Whether this server can share online (spec 321, FR-013): a boolean, never a value."""
+    if request.method != 'GET':
+        return HttpResponseNotAllowed(['GET'])
+    try:
+        media_handoff.config()
+    except media_handoff.CloudUnavailable:
+        return JsonResponse({'configured': False})
+    return JsonResponse({'configured': True})
+
 def media_manifest(request):
     """Missing online identities needed by a service today or later."""
     if request.method != 'GET':

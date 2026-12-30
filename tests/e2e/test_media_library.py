@@ -1753,12 +1753,12 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         super().setUp()
         self.service = TataIbadah.objects.create(
             name='Ibadah Minggu', date=date(2026, 10, 18), is_active=True)
-        self.put_bodies = {}
-        bodies = self.put_bodies
         _SLOW_PUT_STATE['started'] = threading.Event()
         _SLOW_PUT_STATE['done'] = threading.Event()
         _SLOW_PUT_STATE['enabled'] = False
         _SLOW_PUT_STATE['bodies'] = {}
+        self.put_bodies = _SLOW_PUT_STATE['bodies']
+        bodies = self.put_bodies
         server_url = self.live_server_url
 
         class FakeR2:
@@ -1978,7 +1978,10 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         expect(form.locator('[data-media-library-list]')).to_contain_text('Upload a file instead')
         self.assertEqual(form.locator('[data-media-hash]').count(), 0)
 
-    def test_cancel_during_online_upload_aborts_without_saving(self):
+    def test_a_save_in_flight_cannot_be_cancelled_and_still_saves(self):
+        """Spec 321: a media entry save is not cancellable — Cancel is disabled, a click,
+        Escape and the backdrop do nothing, no confirmation opens, and the save runs to
+        its end (the entry is created)."""
         page = self.offline_page(self.service_url())
         _SLOW_PUT_STATE['enabled'] = True
         form = self.open_create(page)
@@ -1986,46 +1989,39 @@ class MediaEntryWithoutCompanionTests(StaticLiveServerTestCase):
         expect(form.locator('.editor__save')).to_be_enabled()
         form.locator('.editor__save').click()
         self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
-        form.locator('[data-editor-close]').click()
-        page.wait_for_selector('#mediaCancelUploadDialog[open]')
-        page.locator('#mediaCancelUploadYes').click()
+        cancel = form.locator('[data-editor-close]')
+        expect(cancel).to_be_disabled()
+        cancel.dispatch_event('click')
+        page.keyboard.press('Escape')
+        page.mouse.click(5, 5)
+        page.wait_for_timeout(200)
+        self.assertEqual(page.locator('#mediaCancelUploadDialog[open]').count(), 0)
+        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
         page.wait_for_function("() => !document.querySelector('#editorModal').open")
         self.wait_put_done(page)  # the held PUT has run its course by now
         self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)
-        self.assertEqual(self.media_entry_count(), 0)
-
-        # A fresh attempt with the same file starts over and saves cleanly.
-        _SLOW_PUT_STATE['enabled'] = False
-        form = self.open_create(page)
-        self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
-        expect(form.locator('.editor__save')).to_be_enabled()
-        form.locator('.editor__save').click()
-        page.wait_for_function("() => !document.querySelector('#editorModal').open")
         self.assertEqual(self.media_entry_count(), 1)
         sha = hashlib.sha256(self.JPEG).hexdigest()
         self.assertEqual(self.put_bodies.get(sha), self.JPEG)
 
-    def test_closing_during_online_upload_asks_for_confirmation(self):
+    def test_closing_during_the_offline_check_closes_and_abandons_it(self):
+        """Spec 321: while a file is identified in the page (companion unreachable), closing
+        the dialog closes it at once — as before spec 321 — and abandons the check: no entry,
+        no error."""
         page = self.offline_page(self.service_url())
-        _SLOW_PUT_STATE['enabled'] = True
+        page.evaluate("""() => {
+            const original = window.gkpsMediaIdentify.identify.bind(window.gkpsMediaIdentify);
+            window.gkpsMediaIdentify.identify = (file, cancelled) => new Promise((resolve, reject) => {
+                window.__gkpsReleaseIdentify = () => original(file, cancelled).then(resolve, reject);
+            });
+        }""")
         form = self.open_create(page)
         self.choose(page, 'choir.jpg', self.JPEG, 'image/jpeg')
-        expect(form.locator('.editor__save')).to_be_enabled()
-        form.locator('.editor__save').click()
-        self.wait_put_started(page)  # PUT in flight (slow endpoint holds it 10s)
-
+        page.wait_for_function('() => typeof window.__gkpsReleaseIdentify === "function"')
+        expect(form.locator('[data-media-checking]')).to_be_visible()
         form.locator('[data-editor-close]').click()
-        page.wait_for_selector('#mediaCancelUploadDialog[open]')
-        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
-
-        page.locator('#mediaCancelUploadKeep').click()
-        self.assertEqual(page.locator('#mediaCancelUploadDialog[open]').count(), 0)
-        self.assertTrue(page.locator('#editorModal').evaluate('modal => modal.open'))
-
-        page.keyboard.press('Escape')
-        page.wait_for_selector('#mediaCancelUploadDialog[open]')
-        page.locator('#mediaCancelUploadYes').click()
         page.wait_for_function("() => !document.querySelector('#editorModal').open")
-        self.wait_put_done(page)  # the held PUT has run its course by now
+        page.evaluate('void window.__gkpsReleaseIdentify()')
+        page.wait_for_timeout(300)
         self.assertEqual(self.media_entry_count(), 0)
         self.assertEqual(page.locator('#mediaErrorDialog[open]').count(), 0)

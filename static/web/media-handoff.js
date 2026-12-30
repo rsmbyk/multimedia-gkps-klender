@@ -221,9 +221,14 @@
        seen (spec 285); a registered identity simply agrees with it. */
     const permission = await post('/media-library/cloud/' + sha + '/begin/',
       file ? { sha256: sha, size: file.size, family: file.family, name: file.name } : undefined);
-    if (!permission.online) await write('/transfers', 'POST', Object.assign({ direction: 'upload' }, permission));
+    /* spec 321: answer what the share started — {online: true} when the file is
+       already online, else the transfer's job id — so the row can show its ring
+       until the transfer appears. */
+    if (permission.online) { lastCloudAt = 0; poll(); return { online: true }; }
+    const started = await write('/transfers', 'POST', Object.assign({ direction: 'upload' }, permission));
     lastCloudAt = 0;
     poll();
+    return { jobId: started && started.job_id };
   }
   function open(sourceName) {
     source = sourceName; const dialog = $('mediaTransfersDialog'); if (!dialog) return;

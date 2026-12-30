@@ -6376,3 +6376,18 @@ dialog.search-sheet::backdrop {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* spec 321 — the Media Library row's Share online answers at once: an indefinite ring in
+   the share slot until the transfer appears, then the determinate ring; the cancel control
+   answers the press at once. */
+.media-handoff__ring--pending { background: none; cursor: default; }
+.media-handoff__ring--pending::after {
+  content: ''; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--divider); border-top-color: var(--focus);
+  animation: media-handoff-spin 800ms linear infinite;
+}
+@keyframes media-handoff-spin { to { transform: rotate(360deg); } }
+.media-handoff__ring[disabled] { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .media-handoff__ring--pending::after { animation: none; }
+}

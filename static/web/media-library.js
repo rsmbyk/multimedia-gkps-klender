@@ -8,6 +8,9 @@
   var endpoint = 'http://127.0.0.1:63174/v1';
   var familyNames = { image: 'Image', audio: 'Audio', video: 'Video', pdf: 'PDF', slides: 'PowerPoint' };
   var files = [], uses = null, protectedFiles = new Set(), cloud = {}, jobs = [], token = '', retention = '30', connected = false, refusal = '', loaded = false;
+  /* spec 321: a Share online click before the transfer appears, and a cancelled upload
+     the companion has acknowledged (its row shows Share online at once). */
+  var sharing = {}, dismissed = {};
   var types = new Set(), unusedOnly = false, sort = 'date-desc', pendingRemove = null,
       pendingRemoveButton = null;
   function lockRemoveButton(file) {
@@ -103,6 +106,71 @@
       + '<div class="preview__pdf-unavailable" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="3"/><path d="M13 15h22M13 33h22M17 25l5-5 4 4 5-5M12 5l27 38"/></svg><span>PowerPoint unavailable on this computer</span></div></div>';
     return '<p class="preview__ref">' + title + '</p>';
   }
+  /* spec 321: Share online answers at once — the pending ring shows until the transfer
+     appears in jobs (the determinate ring) or the share settles. */
+  function startShare(file) {
+    if (!window.gkpsMediaHandoff || sharing[file.sha256]) return;
+    sharing[file.sha256] = { jobId: null };
+    render();
+    window.gkpsMediaHandoff.share(file.sha256, file).then(function (started) {
+      var entry = sharing[file.sha256];
+      if (!entry) return;
+      if (started && started.online) delete sharing[file.sha256];
+      else if (started && started.jobId != null) entry.jobId = started.jobId;
+      else delete sharing[file.sha256];
+      render();
+    }).catch(function (error) {
+      delete sharing[file.sha256];
+      render();
+      window.alert(error.message);
+    });
+  }
+  function cancelUpload(job, button, file, percent) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.classList.add('media-handoff__ring--cancelling');
+    button.title = 'Cancelling upload';
+    button.setAttribute('aria-label', 'Cancelling upload of ' + file.name);
+    write('/transfers/' + job.id, 'DELETE').then(function () {
+      /* spec 321: the companion acknowledged the cancel — the row shows Share online now. */
+      dismissed[job.id] = true;
+      render();
+      if (window.gkpsMediaHandoff && window.gkpsMediaHandoff.poll) window.gkpsMediaHandoff.poll();
+    }).catch(function (error) {
+      button.disabled = false;
+      button.classList.remove('media-handoff__ring--cancelling');
+      button.title = 'Cancel upload';
+      button.setAttribute('aria-label', 'Cancel upload of ' + file.name + ', ' + percent + '% complete');
+      window.alert(error.message);
+    });
+  }
+  /* A poll that only advanced bytes_done keeps the live row: its ring moves in place. */
+  function applyUploadRing(rowEl) {
+    var job = jobs.find(function (candidate) {
+      return candidate.sha256 === rowEl.dataset.sha && candidate.direction === 'upload' && candidate.status === 'active';
+    });
+    if (!job || dismissed[job.id]) return;
+    var ring = rowEl.querySelector('.media-handoff__ring');
+    if (!ring) return;
+    var file = files.find(function (candidate) { return candidate.sha256 === rowEl.dataset.sha; });
+    var name = file ? file.name : (job.name || '');
+    var percent = Math.min(100, 100 * job.bytes_done / Math.max(1, job.size));
+    ring.style.setProperty('--progress', percent + '%');
+    ring.setAttribute('aria-label', 'Cancel upload of ' + name + ', ' + Math.round(percent) + '% complete');
+  }
+  function reconcileSharing() {
+    Object.keys(sharing).forEach(function (sha) {
+      var entry = sharing[sha];
+      if (!entry || entry.jobId == null) return;
+      if (jobs.some(function (job) { return job.id === entry.jobId; })) delete sharing[sha];
+    });
+  }
+  function reconcileDismissed() {
+    Object.keys(dismissed).forEach(function (id) {
+      var job = jobs.find(function (candidate) { return String(candidate.id) === String(id); });
+      if (!job || job.status !== 'active') delete dismissed[id];
+    });
+  }
   function row(file) {
     var el = node('div', 'media-library__file' + (uses && !(uses[file.sha256] || []).length ? ' is-unused' : ''));
     var icon = node('div', 'media-library__file-icon'); icon.innerHTML = window.gkpsMediaIcon ? window.gkpsMediaIcon(file.family) : ''; el.appendChild(icon);
@@ -132,18 +200,26 @@
     acts.setAttribute('aria-label', 'File actions');
     var cloudControl = node('div', 'media-library__cloud');
     var upload = jobs.find(function (job) { return job.sha256 === file.sha256 && job.direction === 'upload' && job.status === 'active'; });
-    if (upload) {
+    if (upload && !dismissed[upload.id]) {
+      var percent = Math.round(100 * upload.bytes_done / Math.max(1, upload.size));
       var cancel = node('button', 'media-library__cloud-button media-handoff__ring', '×'); cancel.type = 'button';
       cancel.style.setProperty('--progress', Math.min(100, 100 * upload.bytes_done / Math.max(1, upload.size)) + '%');
-      cancel.title = 'Cancel upload'; cancel.setAttribute('aria-label', 'Cancel upload of ' + file.name + ', ' + Math.round(100 * upload.bytes_done / Math.max(1, upload.size)) + '% complete');
-      cancel.addEventListener('click', function () { write('/transfers/' + upload.id, 'DELETE').then(refresh); }); cloudControl.appendChild(cancel);
+      cancel.title = 'Cancel upload'; cancel.setAttribute('aria-label', 'Cancel upload of ' + file.name + ', ' + percent + '% complete');
+      cancel.addEventListener('click', function () { cancelUpload(upload, cancel, file, percent); }); cloudControl.appendChild(cancel);
+    } else if (sharing[file.sha256]) {
+      /* spec 321: the share was clicked and the transfer has not appeared yet. */
+      var pending = node('button', 'media-library__cloud-button media-handoff__ring media-handoff__ring--pending');
+      pending.type = 'button'; pending.disabled = true;
+      pending.title = 'Sharing online…';
+      pending.setAttribute('aria-label', 'Sharing ' + file.name + ' online…');
+      cloudControl.appendChild(pending);
     } else if (cloud[file.sha256]) {
       var available = node('span', 'media-library__cloud-available'); available.innerHTML = window.gkpsMediaHandoff ? window.gkpsMediaHandoff.glyph('cloudCheck') : '☁'; available.title = 'Available online'; available.setAttribute('role', 'img'); available.setAttribute('aria-label', 'Available online'); cloudControl.appendChild(available);
       var remaining = Math.max(1, Math.ceil((new Date(cloud[file.sha256]) - new Date()) / 86400000));
       cloudControl.appendChild(node('small', '', remaining + (remaining === 1 ? ' day' : ' days')));
     } else {
       var share = node('button', 'media-library__cloud-button'); share.type = 'button'; share.innerHTML = window.gkpsMediaHandoff ? window.gkpsMediaHandoff.glyph('cloudUp') : '↑'; share.title = 'Share online'; share.setAttribute('aria-label', 'Share ' + file.name + ' online');
-      share.addEventListener('click', function () { if (window.gkpsMediaHandoff) window.gkpsMediaHandoff.share(file.sha256, file).then(refresh).catch(function (error) { window.alert(error.message); }); });
+      share.addEventListener('click', function () { startShare(file); });
       cloudControl.appendChild(share);
     }
     acts.appendChild(cloudControl);
@@ -238,7 +314,8 @@
       file.name, file.family, file.size, file.uploaded_at, file.delete_at,
       uses && uses[file.sha256] || [], protectedFiles.has(file.sha256),
       cloud[file.sha256] || null,
-      upload ? [upload.id, upload.bytes_done, upload.size, upload.status] : null
+      upload ? [upload.id, upload.size, upload.status, dismissed[upload.id] ? 1 : 0] : null,
+      sharing[file.sha256] ? 1 : 0
     ]);
     return el;
   }
@@ -311,6 +388,8 @@
     el._gkpsExitTimer = window.setTimeout(finalise, 220);
   }
   function render() {
+    reconcileSharing();
+    reconcileDismissed();
     var list = $('mediaFileList');
     /* Keep the server's skeleton rows until the file refresh resolves; removing them
        on the first empty render flashed a blank list before the files arrived. */
@@ -360,6 +439,7 @@
         if (live && live._gkpsExitCancel) live._gkpsExitCancel();
         if (live && live._gkpsSignature === item.node._gkpsSignature) {
           placed = live;
+          applyUploadRing(live);
         } else if (live) {
           /* Changed row: rebuilt in place; focus it held is handed to the
              same stop on the replacement once placed. */

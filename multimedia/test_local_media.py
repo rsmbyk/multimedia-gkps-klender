@@ -407,6 +407,110 @@ class TransferPlanTests(TestCase):
         self.assertGreater(datetime.fromisoformat(plan['next_attempt']), now())
 
 
+class SlowUploadConnection:
+    """A stand-in for the R2 connection: bytes trickle, and the cancel event fires mid-block."""
+
+    def __init__(self, manager, job_id, trigger, piece=16 * 1024):
+        self.manager = manager
+        self.job_id = job_id
+        self.trigger = trigger
+        self.piece = piece
+        self.sent = 0
+        self.after_cancel = 0
+        self.status = 200
+
+    def putrequest(self, *args, **kwargs):
+        pass
+
+    def putheader(self, *args, **kwargs):
+        pass
+
+    def endheaders(self):
+        pass
+
+    def send(self, block):
+        event = self.manager.cancel_events.get(self.job_id)
+        view = memoryview(block)
+        for start in range(0, len(view), self.piece):
+            chunk = view[start:start + self.piece]
+            if event is not None and not event.is_set() and self.sent >= self.trigger:
+                event.set()
+            self.sent += len(chunk)
+            if event is not None and event.is_set():
+                self.after_cancel += len(chunk)
+
+    def getresponse(self):
+        class _Response:
+            status = self.status
+        return _Response()
+
+    def close(self):
+        pass
+
+
+class UploadCancelTests(TestCase):
+    """The upload loop's cancel granularity and its progress writes (spec 321, FR-010)."""
+
+    def setUp(self):
+        from multimedia.local_transfers import TransferManager
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.library = LocalLibrary(Path(self.temp.name))
+        self.manager = TransferManager.__new__(TransferManager)
+        self.manager.library = self.library
+        self.manager.lock = threading.RLock()
+        self.manager.cancel_events = {}
+        self.manager.app_origins = ()
+        self.url = 'https://account.r2.cloudflarestorage.com/bucket/file?sig=1'
+
+    def _big_pdf(self, size):
+        marker = b'%%EOF'
+        payload = b'%PDF-1.7\n' + b'x' * (size - 9 - len(marker)) + marker
+        return self.library.import_bytes('big.pdf', payload)
+
+    def _wait_for_status(self, sha, timeout=10):
+        import time
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            row = self.manager.list()['transfers'][0]
+            if row['sha256'] == sha and row['status'] != 'active':
+                return row
+            time.sleep(0.02)
+        self.fail(f'The upload of {sha} is still active after {timeout} s.')
+
+    def test_upload_sends_at_most_64_kb_after_the_cancel_event_is_set(self):
+        item = self._big_pdf(2 * 1024 * 1024)
+        job_id, created = self.manager._insert('upload', item['sha256'], item['name'], item['size'])
+        self.assertTrue(created)
+        connection = SlowUploadConnection(self.manager, job_id, trigger=32 * 1024)
+        with patch('multimedia.local_transfers.http.client.HTTPSConnection', return_value=connection):
+            self.manager._run(job_id, 'upload', item['sha256'], item['name'], item['size'],
+                              self.url, False)
+            row = self._wait_for_status(item['sha256'])
+        self.assertEqual(row['status'], 'cancelled')
+        self.assertLessEqual(
+            connection.after_cancel, 64 * 1024,
+            f"{connection.after_cancel} bytes were sent after the cancel event was set")
+
+    def test_upload_progress_writes_are_no_more_than_once_per_megabyte(self):
+        item = self._big_pdf(2 * 1024 * 1024)
+        job_id, created = self.manager._insert('upload', item['sha256'], item['name'], item['size'])
+        self.assertTrue(created)
+        written = []
+        original = self.manager._progress
+        self.manager._progress = lambda job, count: (written.append(count), original(job, count))
+        event = threading.Event()
+        self.manager.cancel_events[job_id] = event
+        connection = SlowUploadConnection(self.manager, job_id, trigger=float('inf'))
+        with patch('multimedia.local_transfers.http.client.HTTPSConnection', return_value=connection):
+            self.manager._upload(job_id, item['sha256'], item['size'], self.url, event)
+        self.assertEqual(connection.sent, item['size'])
+        self.assertTrue(written, 'the progress was never written')
+        self.assertLessEqual(len(written), 2,
+                             f'{len(written)} progress writes for a 2 MB file: {written}')
+        self.assertEqual(written[-1], item['size'])
+
+
 class OriginStoreTests(TestCase):
     """The recorded origin set: add/edit/delete with the exact-origin grammar, persisted (spec 192)."""
 
