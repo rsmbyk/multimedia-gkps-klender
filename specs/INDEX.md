@@ -307,3 +307,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [320](320-consistent-target-cue/spec.md) | One consistent target highlight cue | Accepted |
 | [321](321-upload-progress-and-cancel/spec.md) | Upload progress and control for media entries and the Media Library | Accepted |
 | [322](322-projector-entry-position-memory/spec.md) | The projector remembers where each PDF, deck, text, song, and passage entry was left | Accepted |
+| [323](323-dock-download-progress/spec.md) | The dock shows each media entry's download state and updates its list in place | Draft |

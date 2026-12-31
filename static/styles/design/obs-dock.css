@@ -1534,3 +1534,61 @@ html.win-focus .navbtn.is-key-pressed:not(:disabled) {
 }
 .mediaprompt__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .mediaprompt .tbtn { padding: 0 14px; font: 650 11px/1 var(--font-sans); letter-spacing: .08em; }
+
+/* ---------- spec 323: the media download-state mark -------------------------------
+   The mark sits in a media entry's header row, trailing: one 20x20 box 10 px left of
+   the 16 px kind mark (it takes the row's one auto margin, the kind mark gives it up).
+   Approved preview numbers: 16 px glyph, row height 38 px unchanged. */
+.entrydl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  align-self: center;
+  color: var(--head-ink);
+  pointer-events: none;
+}
+.entrydl + .entryicon { margin-left: 0; }
+.entrydl svg { width: 16px; height: 16px; display: block; }
+.entryrow[aria-current="true"] .entrydl { color: var(--ink); }
+.entrydl--failed { color: var(--danger); }
+/* downloading: a ring whose arc is the transfer's progress (--progress 0..1), 14 px,
+   2 px stroke; indeterminate (size 0 / retrying) spins a quarter arc. */
+.entrydl__ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--progress, 0) * 1turn),
+                             color-mix(in srgb, currentColor 22%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+}
+.entrydl--downloading.is-indeterminate .entrydl__ring {
+  background: conic-gradient(currentColor .25turn, color-mix(in srgb, currentColor 22%, transparent) 0);
+  animation: entrydlSpin 800ms linear infinite;
+}
+@keyframes entrydlSpin { to { transform: rotate(1turn); } }
+
+/* The shared soft flash (reading R100 / spec 320 numbers) — the dock's own copy: the
+   dock loads tokens.css and this sheet only, not components.css. */
+@keyframes targetFlash {
+  0% { background: transparent; }
+  8% { background: var(--active-flash); }
+  40% { background: var(--active-flash); }
+  100% { background: transparent; }
+}
+.entryrow.entryflash { animation: targetFlash 1.8s var(--ease-timing) 1; }
+
+/* A newly added row enters at its ordered position (the shipped freshness-row-in
+   numbers; instant under reduced motion). */
+@keyframes entryIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.entryli.is-entering > .entryrow { animation: entryIn 180ms cubic-bezier(.2, .8, .2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .entryrow.entryflash { animation: none; }
+  .entrydl__ring { animation: none !important; }
+  .entryli.is-entering > .entryrow { animation: none; }
+}

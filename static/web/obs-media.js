@@ -73,6 +73,8 @@
     return fallback || 'This media could not be shown on this computer.';
   }
   var cache = {};            /* service id -> {screens, entries} */
+  var lastPaint = null;      /* the payload the stage was last painted from (spec 323 FR-013) */
+  var lastIndex = null;      /* the resolved screen index of that paint {service, index} */
   var pending = {};          /* service id -> callbacks */
   var held = null;           /* {key, sha, family} currently painted */
   var host = null;           /* .media-host element */
@@ -298,7 +300,8 @@
       if (st.goto || !st.on || !st.service) return false;
       var data = cache[st.service];
       if (!data) return true;              /* not resolved yet: assume still on it */
-      var screen = data.screens[st.screen] || null;
+      var at = lastIndex && lastIndex.service === st.service ? lastIndex.index : st.screen;
+      var screen = data.screens[at] || null;
       var entry = screen && screen.entry_index != null
         ? data.entries[screen.entry_index] || null : null;
       var media = mediaOf(screen);
@@ -556,7 +559,16 @@
       if (!data) return;
       var latest = readState();
       if (latest.goto || latest.service !== state.service) return;
-      var screen = data.screens[Math.max(0, latest.screen)] || null;
+      var index = Math.max(0, Number(latest.screen) || 0);
+      /* Spec 323 FR-013: resolve through the shared decision against the payload the
+         stage was last painted from — never the raw stored number into a fresh set. */
+      if (lastPaint && lastPaint.service === state.service && window.GKPSDisplayTransitions) {
+        index = Math.max(0, Number(window.GKPSDisplayTransitions.decide(
+          lastPaint, {entries: data.entries, screens: data.screens}, index)) || 0);
+      }
+      lastPaint = {service: state.service, entries: data.entries, screens: data.screens};
+      lastIndex = {service: state.service, index: index};
+      var screen = data.screens[index] || null;
       var entry = screen && screen.entry_index != null
         ? data.entries[screen.entry_index] || null : null;
       var media = mediaOf(screen);
