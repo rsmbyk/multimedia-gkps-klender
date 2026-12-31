@@ -91,6 +91,224 @@
   var pdfPage = 1;
   var pdfEnterFromEnd = false;
 
+  /* ---------- remembered entry positions (spec 322) --------------------------
+     Page-only view state: the map lives in this closure for the open projector page
+     and is never written to storage or the server (FR-004, FR-012). Keyed by
+     service id, then by the stable entry key rendered as data-entry-key. Rest and
+     blank screens are never stored; Go To has its own position and is untouched. */
+  var positions = {};
+
+  function validScreenIndex(index) {
+    return index >= 0 && index < screenData.length;
+  }
+  function entryForScreenIndex(index) {
+    if (!validScreenIndex(index)) return null;
+    var data = screenData[index];
+    var at = data && data.entry_index != null ? Number(data.entry_index) : -1;
+    if (!(at >= 0 && at < entries.length)) {
+      var node = screens()[index];
+      at = node ? Number(node.dataset.entry) : -1;
+    }
+    return entries[at] || null;
+  }
+  function positionKind(entry) {
+    if (!entry) return '';
+    if (entry.type === 'media') {
+      var media = screens()[entry.start];
+      return media && media.querySelector('[data-media-pdf], [data-media-slides]') ? 'page' : '';
+    }
+    if (entry.type === 'text') {
+      var text = screenData[entry.start] || {};
+      return Number(text.split_total) > 1 ? 'screen' : '';
+    }
+    if (entry.type === 'song') {
+      for (var i = entry.start; i <= entry.end; i += 1) {
+        var sung = screenData[i];
+        if (sung && !sung.blank && sung.verse != null) return 'song';
+      }
+      return '';
+    }
+    if (entry.type === 'passage') {
+      var verses = 0;
+      for (var j = entry.start; j <= entry.end; j += 1) {
+        var read = screenData[j];
+        if (read && !read.blank && read.verse != null) verses += 1;
+      }
+      return verses > 1 ? 'verse' : '';
+    }
+    return '';
+  }
+  function positionKey(entry) {
+    if (!entry) return '';
+    /* Media entries carry the screen payload name as their key (e.g. pdf_sha256),
+       shared by every PDF in a service; the row primary key keeps two such entries
+       apart while staying stable across reorder and title-only edits. */
+    return String(entry.key || '') + '#' + String(entry.pk != null ? entry.pk : '');
+  }
+  function rememberedFor(entry) {
+    var bag = positions[String(service)];
+    return bag && entry ? bag[positionKey(entry)] || null : null;
+  }
+  function storeRemembered(entry, record) {
+    if (!entry || !entry.key) return;
+    var id = String(service);
+    if (!positions[id]) positions[id] = {};
+    positions[id][positionKey(entry)] = record;
+  }
+  function dropRemembered(entry) {
+    var bag = positions[String(service)];
+    if (bag && entry && entry.key) delete bag[positionKey(entry)];
+  }
+  function landingForEntry(entry) {
+    if (!entry) return 0;
+    var kind = positionKind(entry);
+    var record = rememberedFor(entry);
+    if (!kind || !record) return entry.start;
+    var i;
+    if (kind === 'page') return entry.start;
+    if (kind === 'screen') {
+      if (record.kind !== 'screen') return entry.start;
+      var offset = Number(record.offset) || 0;
+      var screen = entry.start + offset;
+      if (screen >= entry.start && screen <= entry.end && screenData[screen] &&
+          !screenData[screen].blank && entryForScreenIndex(screen) === entry) return screen;
+      return entry.start;
+    }
+    if (kind === 'song') {
+      if (record.kind !== 'song') return entry.start;
+      var wantVerse = Number(record.verse);
+      var wantSplit = Number(record.split) || 1;
+      var first = -1;
+      var count = 0;
+      for (i = entry.start; i <= entry.end; i += 1) {
+        var each = screenData[i];
+        if (!each || each.blank || Number(each.verse) !== wantVerse) continue;
+        count += 1;
+        if (first < 0) first = i;
+        if ((Number(each.split) || 1) === wantSplit) return i;
+      }
+      if (first < 0) return entry.start;
+      var clamped = Math.min(Math.max(wantSplit, 1), count);
+      for (i = entry.start; i <= entry.end; i += 1) {
+        var other = screenData[i];
+        if (other && !other.blank && Number(other.verse) === wantVerse &&
+            (Number(other.split) || 1) === clamped) return i;
+      }
+      return first;
+    }
+    if (kind === 'verse') {
+      if (record.kind !== 'verse') return entry.start;
+      for (i = entry.start; i <= entry.end; i += 1) {
+        var passage = screenData[i];
+        if (passage && !passage.blank && Number(passage.verse) === Number(record.verse)) return i;
+      }
+      return entry.start;
+    }
+    return entry.start;
+  }
+  function entryLanding(index) {
+    return landingForEntry(entries[index]);
+  }
+  function landingForScreen(index) {
+    if (!validScreenIndex(index)) return Math.max(0, Number(index) || 0);
+    var data = screenData[index];
+    var entry = entryForScreenIndex(index);
+    if (!entry || (data && data.blank) || !positionKind(entry)) return index;
+    return landingForEntry(entry);
+  }
+  function rememberCurrent() {
+    if (detour || !showing || !entries.length || !validScreenIndex(current)) return;
+    var entry = entryForScreenIndex(current);
+    if (!entry) return;
+    var kind = positionKind(entry);
+    if (!kind) return;
+    var data = screenData[current] || {};
+    if (kind === 'page') {
+      var node = screens()[current];
+      var host = node && node.querySelector('[data-media-pdf], [data-media-slides]');
+      if (!host || host !== pdfHost || !pdfDocument) return;
+      var total = Math.max(1, Number(pdfDocument.numPages) || 1);
+      storeRemembered(entry, {kind: 'page',
+        page: Math.min(Math.max(Number(pdfPage) || 1, 1), total)});
+      return;
+    }
+    if (data.blank) return;
+    if (kind === 'screen') {
+      storeRemembered(entry, {kind: 'screen', offset: current - entry.start});
+    } else if (kind === 'song') {
+      var verse = Number(data.verse);
+      var split = Number(data.split) || 1;
+      if (!isFinite(verse) || verse <= 0 || split < 1) return;
+      storeRemembered(entry, {kind: 'song', verse: verse, split: split});
+    } else if (kind === 'verse') {
+      var number = Number(data.verse);
+      if (!isFinite(number) || number <= 0) return;
+      storeRemembered(entry, {kind: 'verse', verse: number});
+    }
+  }
+  function entryWithKey(list, key) {
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i] && positionKey(list[i]) === key) return list[i];
+    }
+    return null;
+  }
+  function passageHasVerse(list, entry, verse) {
+    for (var i = entry.start; i <= entry.end && i < list.length; i += 1) {
+      var data = list[i];
+      if (data && !data.blank && Number(data.verse) === Number(verse)) return true;
+    }
+    return false;
+  }
+  function songScreenCount(list, entry, verse) {
+    var count = 0;
+    for (var i = entry.start; i <= entry.end && i < list.length; i += 1) {
+      var data = list[i];
+      if (data && !data.blank && Number(data.verse) === Number(verse)) count += 1;
+    }
+    return count;
+  }
+  function songVerseLyric(list, entry, verse) {
+    var lines = [];
+    for (var i = entry.start; i <= entry.end && i < list.length; i += 1) {
+      var data = list[i];
+      if (data && !data.blank && Number(data.verse) === Number(verse)) {
+        (data.lines || []).forEach(function (line) { lines.push(line.text); });
+      }
+    }
+    return lines.join('\n');
+  }
+  function reconcilePositions(oldEntries, oldScreens, newEntries, newScreens, serviceId) {
+    var id = String(serviceId);
+    var oldBag = positions[id];
+    if (!oldBag) return;
+    var newBag = {};
+    Object.keys(oldBag).forEach(function (key) {
+      var record = oldBag[key];
+      var oldEntry = entryWithKey(oldEntries, key);
+      var newEntry = entryWithKey(newEntries, key);
+      if (!record || !oldEntry || !newEntry) return;
+      if (record.kind === 'page' || record.kind === 'screen') {
+        if (newEntry.type === oldEntry.type && newEntry.content === oldEntry.content) {
+          newBag[key] = record;
+        }
+      } else if (record.kind === 'verse') {
+        if (newEntry.type === 'passage' && passageHasVerse(newScreens, newEntry, record.verse)) {
+          newBag[key] = record;
+        }
+      } else if (record.kind === 'song') {
+        if (newEntry.type === 'song') {
+          var count = songScreenCount(newScreens, newEntry, record.verse);
+          if (count > 0 && songVerseLyric(oldScreens, oldEntry, record.verse) ===
+              songVerseLyric(newScreens, newEntry, record.verse)) {
+            newBag[key] = {kind: 'song', verse: record.verse,
+              split: Math.min(Math.max(Number(record.split) || 1, 1), count)};
+          }
+        }
+      }
+    });
+    positions[id] = newBag;
+  }
+
   /* ---------- fitting a media screen to the stage (spec 158) ------------------
      The fit is the smaller of the stage's two ratios, above 1 as well as below; `T`
      takes the other ratio instead, and the excess either leaves is panned by dragging
@@ -493,8 +711,17 @@
     loading.then(function (document) {
       if (signal.aborted || token !== pdfToken || host !== pdfHost) { document.destroy(); return; }
       pdfDocument = document;
-      pdfPage = pdfEnterFromEnd ? document.numPages : 1;
+      var entry = active && active.dataset.entry != null
+        ? entries[Number(active.dataset.entry)] : entryAt(current);
+      var record = entry ? rememberedFor(entry) : null;
+      var remembered = record && record.kind === 'page' ? Number(record.page) : 0;
+      pdfPage = remembered >= 1 && remembered <= document.numPages
+        ? remembered
+        : (pdfEnterFromEnd ? document.numPages : 1);
       pdfEnterFromEnd = false;
+      if (entry && positionKind(entry) === 'page') {
+        storeRemembered(entry, {kind: 'page', page: pdfPage});
+      }
       paintPDFScreen();
     }).catch(function () {
       if (signal.aborted || token !== pdfToken || host !== pdfHost) return;
@@ -760,6 +987,7 @@
       window.setTimeout(function () { previous.classList.remove('is-out'); }, 260);
     }
 
+    rememberCurrent();
     renderImageScreen(active);
     renderAudioScreen(active);
     renderVideoScreen(active);
@@ -780,16 +1008,37 @@
     if (detour) { stepGoto(step, 'plain'); return; }
     if (pdfHost && pdfDocument && pdfPage + step >= 1 && pdfPage + step <= pdfDocument.numPages) {
       pdfPage += step;
+      rememberCurrent();
       paintPDFScreen();
       renderCue();
       return;
     }
     var next = current + step;
     if (next < 0 || next > screens().length - 1) return;
-    pdfEnterFromEnd = step < 0 && Boolean(screens()[next].querySelector('[data-media-pdf], [data-media-slides]'));
+    var fromEntry = entryAt(current);
+    var toEntry = entryAt(next);
+    var currentData = screenData[current] || {};
+    /* Only advancing normally from an entry's trailing rest into the next entry
+       completes the entry (FR-011); reaching the rest, direct jumps and stepping
+       inside the entry never clear the remembered position. */
+    if (step > 0 && fromEntry && toEntry && fromEntry !== toEntry &&
+        fromEntry.end === current && currentData.blank && positionKind(fromEntry) &&
+        next > fromEntry.end) {
+      dropRemembered(fromEntry);
+    }
+    var target = next;
+    if (step < 0 && fromEntry && toEntry === fromEntry && fromEntry.end === current &&
+        currentData.blank && positionKind(fromEntry)) {
+      target = landingForEntry(fromEntry);
+    } else if (toEntry && toEntry !== fromEntry && screenData[next] &&
+        !screenData[next].blank && positionKind(toEntry)) {
+      target = landingForEntry(toEntry);
+    }
+    pdfEnterFromEnd = step < 0 && Boolean(screens()[target] &&
+      screens()[target].querySelector('[data-media-pdf], [data-media-slides]'));
     direction = step;
-    if (entryAt(next) !== entryAt(current)) translation = '';
-    current = next;
+    if (entryAt(target) !== entryAt(current)) translation = '';
+    current = target;
     showing = true;
     render();
   }
@@ -928,8 +1177,9 @@
   }
   function moveEntry(offset) {
     if (detour) { if (detour.kind === 'passage') stepGoto(offset, 'ctrl'); return; }
-    var next = entries[entryIndex() + offset];
-    if (next && next.start <= next.end) moveTo(next.start);
+    var nextIndex = entryIndex() + offset;
+    var next = entries[nextIndex];
+    if (next && next.start <= next.end) moveTo(entryLanding(nextIndex));
   }
   function moveToBait(index) {
     var entry = entryAt(current);
@@ -951,8 +1201,8 @@
     var entry = entryAt(current);
     if (!entry) return;
     if (modifier === 'ctrl') {
-      var target = entries[last ? entries.length - 1 : 0];
-      if (target) moveTo(target.start);
+      var targetIndex = last ? entries.length - 1 : 0;
+      if (entries[targetIndex]) moveTo(entryLanding(targetIndex));
       return;
     }
     if (entry.type === 'song' && entry.baits.length) {
@@ -1259,7 +1509,7 @@
   function chooseEntryList(index) {
     if (audioPlaying()) return;
     if (!entries[index]) return;
-    leaveDetour(); moveTo(entries[index].start);
+    leaveDetour(); moveTo(entryLanding(index));
     setEntryListOpen(false);
   }
   entryListSearch.addEventListener('input', function () {
@@ -2065,7 +2315,7 @@
           /* Spec 119: the projector adopts the service the dock names — the same
              page, a new service, no navigation and no step-aside. */
           adoptService(target, Number(message.screen) || 0, function (index) {
-            current = index;
+            current = landingForScreen(index);
             /* The sender's flag rides the message (spec 275); absent means shown. */
             showing = message.on !== false;
             translation = '';
@@ -2073,7 +2323,7 @@
           });
           return;
         }
-        current = Number(message.screen != null ? message.screen : current);
+        current = landingForScreen(Number(message.screen != null ? message.screen : current));
         showing = message.on !== false;
         render(true);
       } else if (message.type === 'hide') {
@@ -2147,9 +2397,12 @@
         }
         var nextEntries = JSON.parse(freshEntries.textContent) || [];
         var nextScreens = JSON.parse(freshScreens.textContent) || [];
+        var oldEntries = entries;
+        var oldScreens = screenData;
         var next = window.GKPSDisplayTransitions.decide(
-          {entries: entries, screens: screenData},
+          {entries: oldEntries, screens: oldScreens},
           {entries: nextEntries, screens: nextScreens}, current);
+        reconcilePositions(oldEntries, oldScreens, nextEntries, nextScreens, service);
         stage.innerHTML = fresh.innerHTML;
         stage.appendChild(detourNode);
         entries = nextEntries;
@@ -2204,7 +2457,7 @@
         stage.appendChild(detourNode);
         entries = JSON.parse(freshEntries.textContent) || [];
         screenData = JSON.parse(freshScreens.textContent) || [];
-        current = Math.max(0, Number(screenIndex) || 0);
+        current = landingForScreen(Math.max(0, Number(screenIndex) || 0));
         previousIndex = current;
         syncEmptyNotice();
         if (done) done(current);
@@ -2218,7 +2471,16 @@
   var stored = read();
   var adoptId = Number(body.dataset.adopt || 0);
   function settle(screenIndex, on) {
-    current = Math.max(0, Number(screenIndex) || 0);
+    var index = Math.max(0, Number(screenIndex) || 0);
+    var entry = entryForScreenIndex(index);
+    /* A new page remembers nothing: a stored content screen inside a positioned
+       entry starts the entry at its first position (FR-012); a stored rest stays
+       the rest screen it is. */
+    if (entry && validScreenIndex(index) && screenData[index] && !screenData[index].blank &&
+        positionKind(entry)) {
+      index = entry.start;
+    }
+    current = index;
     showing = on === true;
     translation = '';
     render(true);
@@ -2305,7 +2567,7 @@
     }
     detour = null;
     detourNode.classList.remove('is-active');
-    current = Math.max(0, Number(stored.screen) || 0);
+    current = landingForScreen(Math.max(0, Number(stored.screen) || 0));
     previousIndex = current;
     showing = stored.on === true;
     translation = stored.translation || '';
