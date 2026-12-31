@@ -19,6 +19,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-355](./items/ITEM-355-projector-entry-position-memory.md) | The projector remembers where each PDF, deck, text, song, and passage entry was left | Turning the display off/on, jumping away and back (Ctrl+Arrow, entry list), Go To + Back, or switching service and back resets PDF/deck entries to page 1, text/song entries to their first screen and passages to their first verse; resume the last position shown in the entry while the window stays open, reset it once the operator advances normally past the entry's trailing rest into the next entry (reaching the rest itself keeps the last position), and reset it to the first position when the projector window is closed or reloaded | fix | P2 | S | [322](../specs/322-projector-entry-position-memory/spec.md) | 2026-12-31 |
 
 ## Ready
 

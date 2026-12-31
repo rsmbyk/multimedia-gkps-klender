@@ -306,3 +306,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [319](319-escape-minimizes-bible-sidebar/spec.md) | Escape minimizes the Bible book sidebar | Accepted |
 | [320](320-consistent-target-cue/spec.md) | One consistent target highlight cue | Accepted |
 | [321](321-upload-progress-and-cancel/spec.md) | Upload progress and control for media entries and the Media Library | Accepted |
+| [322](322-projector-entry-position-memory/spec.md) | The projector remembers where each PDF, deck, text, song, and passage entry was left | Accepted |
