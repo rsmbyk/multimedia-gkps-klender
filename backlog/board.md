@@ -15,7 +15,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-360](./items/ITEM-360-freshness-updates-the-page-in-place.md) | A page that changed elsewhere updates itself in place instead of going stale | When another computer edits the open service, template or song page, the page goes stale (dialogs close, controls disable, badge) and waits for a Reload press; the page should fetch and swap the fresh content in place by itself | feat | P2 | M | [324](../specs/324-freshness-in-place/spec.md) | 2026-12-31 |
 
 ## In progress
 
@@ -31,6 +30,7 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-360](./items/ITEM-360-freshness-updates-the-page-in-place.md) | A page that changed elsewhere updates itself in place instead of going stale | When another computer edits the open service, template or song page, the page goes stale (dialogs close, controls disable, badge) and waits for a Reload press; the page should fetch and swap the fresh content in place by itself | feat | P2 | M | [324](../specs/324-freshness-in-place/spec.md) | [#1039](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1039) | 2026-12-31 |
 
 ## Done
 

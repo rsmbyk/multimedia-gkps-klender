@@ -1,6 +1,6 @@
 ---
 id: ITEM-360
-status: speccing
+status: in-review
 title: 'A page that changed elsewhere updates itself in place instead of going stale'
 type: feat
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-31
 updated: 2026-12-31
 spec: specs/324-freshness-in-place
 branch: feat/324-freshness-in-place
-pr:
-issue:
+pr: 1039
+issue: 1038
 closed_at:
 closed_reason:
 bump:
@@ -49,6 +49,8 @@ operator keeps working on the current page and simply sees the new content.
   rewrite them and any sentence that names the stale badge (target cue, undo pill, history).
 - Scope: service, template and song reading pages — the three kinds `/freshness/page/` tracks
   (`TRACKABLE_KINDS`). Sidebars already reconcile in place (`reading/R73`) and are untouched.
+
+- Push 2026-12-31: PR #1039 opened as a draft on `develop` with `Refs #1038`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 
