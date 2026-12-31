@@ -2962,6 +2962,11 @@
   /* A sidebar editor saved something: re-render the page's regions in place, so
      every list, the panel selection and the reading stage agree again. */
   document.addEventListener('editor:saved', function (event) {
+    /* Spec 323 FR-015: a saved change here reaches the same-browser surfaces at once —
+       the update message the reorder drag already sends (dock/R13, spec 195). */
+    if (window.gkpsDisplay && window.gkpsDisplay.changed) {
+      try { window.gkpsDisplay.changed(); } catch (e) { /* no display module on this page */ }
+    }
     /* A generate slot is validated, not saved (spec 167): nothing on the page changed,
        and re-reading it would replace the modal the operator is working in. */
     if (event.detail && event.detail.slotEntry) return;

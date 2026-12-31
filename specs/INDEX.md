@@ -306,3 +306,4 @@ Every slice folder, sorted by spec number. Duplicate numbers are the historical 
 | [319](319-escape-minimizes-bible-sidebar/spec.md) | Escape minimizes the Bible book sidebar | Accepted |
 | [320](320-consistent-target-cue/spec.md) | One consistent target highlight cue | Accepted |
 | [321](321-upload-progress-and-cancel/spec.md) | Upload progress and control for media entries and the Media Library | Accepted |
+| [323](323-dock-download-progress/spec.md) | The dock shows each media entry's download state and updates its list in place | Draft |

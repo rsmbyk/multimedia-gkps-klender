@@ -1,8 +1,8 @@
 # dock
 
 **capability**: `dock`
-**last folded**: 2026-12-13
-**slices**: `287-operator-note-entry`, `275-dock-item-click-keeps-hidden`, `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
+**last folded**: 2026-12-31
+**slices**: `323-dock-download-progress`, `287-operator-note-entry`, `275-dock-item-click-keeps-hidden`, `259-live-display-transitions`, `248-dock-top-pin-early`, `250-dock-entry-kind-icons`, `242-dock-top-pin`, `208-dock-stuck-corner`, `204-dock-entry-open-reset`, `205-dock-centre-pace`, `203-dock-long-word-wrap`, `200-dock-centre-triggers`, `198-dock-entry-toggle`, `195-hotfix-batch`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`
 
 The OBS dock — the operator's surface for running a Tata Ibadah from inside OBS. Its earlier
 behaviour (spec 119's runner and picker, spec 132's buckets, spec 164's fluid width) is recorded in
@@ -620,6 +620,18 @@ cadence as the projector; the same-browser `update` message SHALL refresh it imm
 rows that changed SHALL be repainted, and the dock's current view and browsing position SHALL be
 kept. (spec 259)
 
+On fresh data the dock SHALL reconcile the runner list in place by entry key (`data-entry-key`):
+an unchanged row SHALL keep its DOM node, its hover and focus, and take no cue; a changed header
+SHALL update in place and wear the shared soft flash (`targetFlash`, 1.8 s); an entry whose
+screens changed SHALL rebuild only its block's screen rows; an added entry SHALL enter at its
+ordered position and a removed one SHALL leave — while the live row, hand-opened blocks, the
+scroll offset, the pinned strips and a Go To block's rows stay as they were. A re-read of the
+service the dock shows SHALL land in place in the browsing state too (the shown service not on
+air) and SHALL write no display state then. The shared decision SHALL treat a text entry whose
+text is unchanged but whose screen layout changed as a layout change: the live place lands on the
+new screen that holds the first line of the screen that was on air (a rest stays a rest), never
+on the trailing rest by a carried offset. (modified 2026-12-31 by `323-dock-download-progress`)
+
 The 10 s poll was paused briefly in 1.37.19 and restored in 1.37.20 (ITEM-282 retracted): the
 reported freeze came from the projector's empty stage, not from either surface.
 
@@ -635,6 +647,22 @@ reported freeze came from the projector's empty stage, not from either surface.
 - WHEN the live entry's content changes or the entry disappears
 - THEN the dock starts that entry at its first screen or falls back to the previous projectable
   entry, exactly as the projector does
+
+#### Scenario: a title is edited elsewhere
+- WHEN one entry's title is edited and the dock re-reads
+- THEN that header row updates in place and flashes with the shared soft flash, every other row
+  keeps its DOM node and no unchanged row flashes
+
+#### Scenario: the same data is re-read
+- WHEN the re-read brings the same service data while a row is hovered and a block is open
+- THEN every row keeps its DOM node, the block stays open, hover stays, the scroll offset is
+  unchanged and no row flashes
+
+#### Scenario: a text entry's screens are merged
+- WHEN screens 1 and 2 of a text entry are merged and the dock (or the projector) re-reads
+- THEN the dock's screen rows show the merged screen and the removed screen's row is gone, the
+  entry's header row keeps its node, and the projector on that entry lands on the screen that
+  holds the lines that were on air
 
 ### R22 — A note is a real step in the runner
 
@@ -657,3 +685,49 @@ remains the only projection path from its block, keeping the eye's flag on an it
 #### Scenario: the header is not a projection
 - WHEN a non-live note's header is clicked
 - THEN only its block toggles, and the display state does not change
+
+
+### R23 — A media entry tells whether its file is here, downloads without being live, and the sweep of stale screens
+
+Every media entry in the dock runner SHALL carry a download-state mark in its header row, live or
+not, trailing beside its 16 px kind mark: **available** (the file is in this computer's companion
+library), **available online** (not local, listed by the cloud manifest), **not available**
+(neither), **downloading** (an active transfer or a pending automatic download — with the
+transfer's percentage when its size is known, indeterminate when it is 0), **failed** (the last
+transfer failed with no retry pending, the error in its title), and **unknown** while the
+companion has not answered or is unreachable — never not available then. The mark's glyph SHALL
+be `aria-hidden`; its state in words SHALL be the mark's accessible name and title. A poll that
+advances the transfer's `bytes_done` SHALL move the mark in place, the row never rebuilt;
+completion SHALL turn it available without a refresh, and a cancelled transfer SHALL return it to
+its previous state. The dock SHALL auto-download every media entry's file of the open service
+regardless of which entry is live: the manifest's whole hash set synced to the companion
+(`/v1/auto-downloads/sync`), each non-local eligible file's download permission fetched
+(`/media-library/cloud/<sha>/download/`) and an automatic companion transfer started once; the
+companion's own scheduler retries until the file is in the library or is no longer available
+online. The marks' companion poll SHALL run at 2 s only while a media entry is unsettled (a
+download active or retrying, or unknown) and SHALL NOT run while the page is hidden; the picker
+carries no mark. The overlay and the media source SHALL resolve what they paint through the
+shared decision against the payload they last painted, never by indexing the fresh screens with
+the stored screen number; the reading shell SHALL broadcast the same-browser `update` message on
+every save (an entry, a screen-break or mode save, a verse edit); and a surface that corrects
+the live screen SHALL write the corrected screen to the browser-local state. (spec 323)
+
+#### Scenario: a media entry at rest
+- WHEN a media entry's file is in the companion library, or only online, or in neither, or the companion is unreachable
+- THEN its header row shows available, available online, not available, or unknown respectively
+
+#### Scenario: the download advances
+- WHEN a poll advances the transfer's `bytes_done`
+- THEN the mark's ring and its label move in place on the same row node
+
+#### Scenario: every media entry downloads
+- WHEN the open service holds several media entries, none local, all online, and none is live
+- THEN each file's automatic download is asked of the companion once and the marks read downloading
+
+#### Scenario: screens merge while a surface is on a removed screen
+- WHEN a text entry's screens are merged while the overlay (or the media source) is on air on a removed screen
+- THEN it paints through the shared decision — never the screen the raw index now names
+
+#### Scenario: a reading save reaches the same-browser surfaces
+- WHEN the reading shell saves a change to the on-air service
+- THEN the `update` message is broadcast at once and the surfaces re-read without waiting for the poll

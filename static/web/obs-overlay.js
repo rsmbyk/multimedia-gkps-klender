@@ -19,6 +19,7 @@
   var CHANNEL = 'gkps-service-display';
   var stage = document.getElementById('overlayStage');
   var cache = {};        /* service id -> {screens, entries} */
+  var lastPaint = null;  /* the payload the stage was last painted from (spec 323 FR-013) */
   var pending = {};      /* service id -> callbacks waiting on the fetch */
   var painted = '';      /* signature of what is on screen, to avoid repainting */
 
@@ -405,9 +406,17 @@
       /* The state may have moved on while the fetch was in the air. */
       var latest = readState();
       if (latest.service !== state.service) return;
-      var screen = data.screens[Math.max(0, latest.screen)] || null;
+      var index = Math.max(0, Number(latest.screen) || 0);
+      /* Spec 323 FR-013: paint through the shared decision against the payload the
+         stage was last painted from — never the raw stored number into a fresh set. */
+      if (lastPaint && lastPaint.service === state.service && window.GKPSDisplayTransitions) {
+        index = Math.max(0, Number(window.GKPSDisplayTransitions.decide(
+          lastPaint, {entries: data.entries, screens: data.screens}, index)) || 0);
+      }
+      var screen = data.screens[index] || null;
       var entry = screen && screen.entry_index != null
         ? data.entries[screen.entry_index] || null : null;
+      lastPaint = {service: state.service, entries: data.entries, screens: data.screens};
       paint(modelOf(screen, entry, latest.translation));
     });
   }

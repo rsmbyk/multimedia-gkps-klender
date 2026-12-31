@@ -62,6 +62,45 @@
     return lines.join('\n');
   }
 
+  /* Spec 323 FR-014: the screen lines of an entry, as text, for a layout compare. */
+  function entryLines(screens, entry) {
+    var out = [];
+    for (var i = entry.start; i <= entry.end && i < screens.length; i += 1) {
+      var lines = (screens[i] && screens[i].lines) || [];
+      out.push(lines.map(function (line) { return String(line.text == null ? line : line.text); }).join('\n'));
+    }
+    return out;
+  }
+
+  function layoutChanged(oldScreens, oldEntry, newScreens, newEntry) {
+    var a = entryLines(oldScreens, oldEntry);
+    var b = entryLines(newScreens, newEntry);
+    if (a.length !== b.length) return true;
+    for (var i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return true;
+    return false;
+  }
+
+  /* A re-laid-out entry lands on the new screen that holds the first line of the
+     screen that was on air; a rest stays a rest; nothing found lands on the start. */
+  function textLayoutLanding(oldScreens, oldEntry, newScreens, newEntry, current) {
+    var oldScreen = oldScreens[current] || null;
+    var lines = (oldScreen && oldScreen.lines) || [];
+    var first = '';
+    for (var i = 0; i < lines.length; i += 1) {
+      var text = String(lines[i].text == null ? lines[i] : lines[i].text).trim();
+      if (text) { first = text; break; }
+    }
+    if (!first) return newEntry.end;
+    for (var s = newEntry.start; s <= newEntry.end && s < newScreens.length; s += 1) {
+      var fresh = (newScreens[s] && newScreens[s].lines) || [];
+      for (var j = 0; j < fresh.length; j += 1) {
+        var t = String(fresh[j].text == null ? fresh[j] : fresh[j].text).trim();
+        if (t === first) return s;
+      }
+    }
+    return newEntry.start;
+  }
+
   function decide(oldData, newData, current) {
     var oldScreens = oldData.screens || [];
     var newScreens = newData.screens || [];
@@ -108,6 +147,11 @@
       return Math.min(group.last, group.first + Math.max(0, offset));
     }
 
+    if (oldEntry && oldEntry.type !== 'passage' && oldEntry.type !== 'song' &&
+        oldEntry.content === newEntry.content &&
+        layoutChanged(oldScreens, oldEntry, newScreens, newEntry)) {
+      return textLayoutLanding(oldScreens, oldEntry, newScreens, newEntry, current);
+    }
     if (oldEntry && oldEntry.title !== newEntry.title &&
         oldEntry.content === newEntry.content) {
       return Math.min(newEntry.end, newEntry.start + Math.max(0, offset));

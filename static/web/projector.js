@@ -2161,6 +2161,15 @@
         previousIndex = current;
         syncEmptyNotice();
         render(true);
+        /* Spec 323 FR-016: a corrected screen is written back so every reader in
+           this browser agrees with what the stage holds; a Go To detour keeps the
+           state's own screen (display-state R2). */
+        var held = read();
+        if (held && held.service === service && !detour && Number(held.screen) !== current) {
+          write({service: service, screen: current, on: showing,
+                 translation: translation || null, at: Date.now()});
+          post(showing ? {type: 'show', service: service, screen: current} : {type: 'hide'});
+        }
       })
       .catch(function () { /* keep showing what we have */ })
       .then(function () { if (done) done(); });

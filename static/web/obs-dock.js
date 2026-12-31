@@ -239,6 +239,7 @@
     var label = String(entry.label || '').trim();
     if (label) {
       row.appendChild(el('span', 'entryrow__t', label));
+      if (entry.type === 'media') row.appendChild(markFor276(markState276(entry)));
       return row;
     }
 
@@ -252,6 +253,7 @@
       });
     }
     row.appendChild(linesWrap);
+    if (entry.type === 'media') row.appendChild(markFor276(markState276(entry)));
     return row;
   }
 
@@ -270,6 +272,113 @@
       if (screen[MEDIA_KINDS[i][0]]) return MEDIA_KINDS[i][1];
     }
     return '';
+  }
+
+  /* ---------- spec 323: the download-state mark on every media entry ---------- */
+
+  /* One glyph per settled state; downloading is the ring span (obs-dock.css). */
+  var DL_GLYPHS276 = {
+    available: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.1"/><path d="M5.2 8.3l1.9 1.9 3.7-3.9"/></svg>',
+    online:    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 11.6h6.9a2.4 2.4 0 0 0 .5-4.75 3.3 3.3 0 0 0-6.4-.7A2.7 2.7 0 0 0 4.6 11.6z"/></svg>',
+    missing:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 11.6h6.9a2.4 2.4 0 0 0 .5-4.75 3.3 3.3 0 0 0-6.4-.7A2.7 2.7 0 0 0 4.6 11.6z"/><path d="M2.6 2.6l10.8 10.8"/></svg>',
+    failed:    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l6 10.6H2z"/><path d="M8 6.4v3.2"/><circle cx="8" cy="11.2" r=".65" fill="currentColor" stroke="none"/></svg>',
+    unknown:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.1"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.75c-.6.3-.9.7-.9 1.3"/><circle cx="8" cy="11.2" r=".65" fill="currentColor" stroke="none"/></svg>'
+  };
+
+  function entryMedia276(entry) {
+    for (var s = entry.start; s <= entry.end; s++) {
+      var m = mediaFamilyOfScreen276(dock.screens[s]);
+      if (m) return m;
+    }
+    return null;
+  }
+
+  function dlLabel276(state) {
+    if (!state) return '';
+    if (state.state === 'available') return 'Available on this computer';
+    if (state.state === 'online') return 'Available online';
+    if (state.state === 'missing') return 'Not available on this computer or online';
+    if (state.state === 'failed') return 'Download failed' + (state.error ? ': ' + state.error : '');
+    if (state.state === 'unknown') return 'Local library unavailable';
+    if (state.state === 'downloading') {
+      if (state.retrying) return 'Downloading (retrying)';
+      if (state.progress === null || state.progress === undefined) return 'Downloading';
+      return 'Downloading ' + Math.round(state.progress * 100) + '%';
+    }
+    return '';
+  }
+
+  /* The mark's state, by the precedence of spec 323 research D002. */
+  function markState276(entry) {
+    var m = entryMedia276(entry);
+    if (!m) return null;
+    var src = mediaComp276;
+    if (!src.answered || !src.reachable || !src.manifestAnswered) return {state: 'unknown', sha: m.sha};
+    if (src.files[m.sha]) return {state: 'available', sha: m.sha};
+    var t = null;
+    (src.transfers || []).forEach(function (row) {
+      if (row.sha256 === m.sha && row.direction === 'download') {
+        if (!t || Number(row.id) > Number(t.id)) t = row;
+      }
+    });
+    if (t && t.status === 'active') {
+      var size = Number(t.size) || 0;
+      var progress = size > 0
+        ? Math.max(0, Math.min(1, (Number(t.bytes_done) || 0) / size)) : null;
+      return {state: 'downloading', sha: m.sha, progress: progress};
+    }
+    if ((src.retrying || []).some(function (row) { return row.sha256 === m.sha; })) {
+      return {state: 'downloading', sha: m.sha, progress: null, retrying: true};
+    }
+    if (t && t.status === 'failed') return {state: 'failed', sha: m.sha, error: t.error || ''};
+    if ((src.manifest || {})[m.sha]) return {state: 'online', sha: m.sha};
+    return {state: 'missing', sha: m.sha};
+  }
+
+  function markFor276(state) {
+    var mark = el('span', 'entrydl');
+    applyMark276(mark, state);
+    return mark;
+  }
+
+  /* Fill one mark node in place — a poll never replaces the node (spec 323 FR-003). */
+  function applyMark276(mark, state) {
+    if (!mark || !state) return;
+    mark.dataset.state = state.state;
+    mark.setAttribute('role', 'img');
+    var label = dlLabel276(state);
+    mark.setAttribute('aria-label', label);
+    mark.title = label;
+    mark.classList.toggle('entrydl--failed', state.state === 'failed');
+    mark.classList.toggle('entrydl--downloading', state.state === 'downloading');
+    if (state.state === 'downloading') {
+      var indeterminate = state.progress === null || state.progress === undefined;
+      mark.classList.toggle('is-indeterminate', indeterminate);
+      mark.dataset.progress = indeterminate ? 'indeterminate' : Math.round(state.progress * 100) + '%';
+      if (indeterminate) mark.style.removeProperty('--progress');
+      else mark.style.setProperty('--progress', String(state.progress));
+      if (!mark.querySelector('.entrydl__ring')) mark.replaceChildren(el('span', 'entrydl__ring'));
+      mark.dataset.glyph = '';
+    } else {
+      mark.classList.remove('is-indeterminate');
+      delete mark.dataset.progress;
+      mark.style.removeProperty('--progress');
+      if (mark.dataset.glyph !== state.state || !mark.querySelector('svg')) {
+        mark.innerHTML = DL_GLYPHS276[state.state] || '';
+      }
+      mark.dataset.glyph = state.state;
+    }
+  }
+
+  /* Repaint every media row's mark from the companion/manifest data, in place. */
+  function paintMarks276() {
+    if (!entryList) return;
+    Array.prototype.forEach.call(entryList.querySelectorAll('.entryli'), function (li) {
+      var entry = dock.entries[Number(li.dataset.index)];
+      if (!entry || entry.type !== 'media') return;
+      var mark = li.querySelector('.entryrow .entrydl');
+      if (mark) applyMark276(mark, markState276(entry));
+    });
   }
 
   function screenRow(index) {
@@ -380,41 +489,47 @@
     return entryLabel(entry);
   }
 
+  /* Spec 323: one entry row (header + block) as a fresh node — the builder the
+     full render and the in-place reconcile share. */
+  function buildEntryLi276(entry, index) {
+    var item = el('li', 'entryli');
+    item.dataset.index = String(index);
+    item.dataset.entryKey = entry.key || '';
+    item.appendChild(entryRowContent(entry, index));
+    var inner = buildInner(entry, index);
+    var kindIcon = entryKindIcon(entry);
+    if (kindIcon) item.querySelector('.entryrow').appendChild(kindIcon);
+    if (inner) {
+      item.appendChild(inner);
+      /* The header names its block (FR-008). An entry with no inner — a break,
+         an empty block — never gets the pair: there is nothing to expand. */
+      var row = item.querySelector('.entryrow');
+      if (row) {
+        row.setAttribute('aria-controls', inner.id);
+        /* ...and shows its state (FR-001, research D007): one stroked chevron,
+           trailing in the header line, aria-hidden because the row's own name
+           carries the entry. Only a header that got an inner gets one — a
+           break or an empty block renders nothing to point with (FR-010). */
+        var chev = el('span', 'entrychev');
+        chev.setAttribute('aria-hidden', 'true');
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 20 20');
+        var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        poly.setAttribute('points', '7 4 13 10 7 16');
+        svg.appendChild(poly);
+        chev.appendChild(svg);
+        row.appendChild(chev);
+      }
+    }
+    return item;
+  }
+
   function renderList() {
     entryList.replaceChildren();
     /* Spec 242: the top pin's slot leads the list; the two bottom slots trail it. */
     entryList.appendChild(topBandSlot);
     dock.entries.forEach(function (entry, index) {
-      var item = el('li', 'entryli');
-      item.dataset.index = String(index);
-      item.dataset.entryKey = entry.key || '';
-      item.appendChild(entryRowContent(entry, index));
-      var inner = buildInner(entry, index);
-      var kindIcon = entryKindIcon(entry);
-      if (kindIcon) item.querySelector('.entryrow').appendChild(kindIcon);
-      if (inner) {
-        item.appendChild(inner);
-        /* The header names its block (FR-008). An entry with no inner — a break,
-           an empty block — never gets the pair: there is nothing to expand. */
-        var row = item.querySelector('.entryrow');
-        if (row) {
-          row.setAttribute('aria-controls', inner.id);
-          /* ...and shows its state (FR-001, research D007): one stroked chevron,
-             trailing in the header line, aria-hidden because the row's own name
-             carries the entry. Only a header that got an inner gets one — a
-             break or an empty block renders nothing to point with (FR-010). */
-          var chev = el('span', 'entrychev');
-          chev.setAttribute('aria-hidden', 'true');
-          var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          svg.setAttribute('viewBox', '0 0 20 20');
-          var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-          poly.setAttribute('points', '7 4 13 10 7 16');
-          svg.appendChild(poly);
-          chev.appendChild(svg);
-          row.appendChild(chev);
-        }
-      }
-      entryList.appendChild(item);
+      entryList.appendChild(buildEntryLi276(entry, index));
     });
     /* The two pinned slots live at the list's end, after every entry (spec 208):
        the NEXT band at the edge, the live header's pin directly above it. */
@@ -422,6 +537,90 @@
     entryList.appendChild(liveBandSlot);
     runNote.hidden = dock.entries.length > 0;
     if (!dock.entries.length) runNote.textContent = 'This Tata Ibadah has no entries yet.';
+  }
+
+  /* The signature of a header row's own displayed content — client-only state
+     (classes, aria-current, aria-expanded, the hidden chevron, inline style)
+     stripped, so only a real content change reads as changed (spec 323 FR-007). */
+  function rowSig276(row) {
+    if (!row) return '';
+    var clone = row.cloneNode(true);
+    Array.prototype.forEach.call([clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*'))), function (node) {
+      if (node.classList && node.classList.contains('entrychev')) node.removeAttribute('hidden');
+      ['style', 'aria-current', 'aria-expanded', 'aria-controls', 'class'].forEach(function (name) {
+        node.removeAttribute(name);
+      });
+    });
+    return clone.innerHTML;
+  }
+
+  /* Reconcile the runner list to dock.entries in place (spec 323 FR-007, FR-009,
+     FR-010): unchanged rows keep their DOM nodes; a changed header repaints in
+     place and wears the shared soft flash; an entry whose screens changed rebuilds
+     only its block body; added rows enter in order; removed rows leave. The pinned
+     slots are never rebuilt and the scroll offset is kept. */
+  function reconcileList276() {
+    var live = {};
+    Array.prototype.forEach.call(entryList.querySelectorAll('.entryli'), function (li) {
+      var key = li.dataset.entryKey || '';
+      if (key && !live[key]) live[key] = li;
+    });
+    var seen = {};
+    var ordered = [];
+    var scroll = runBody ? runBody.scrollTop : 0;
+    dock.entries.forEach(function (entry, index) {
+      var key = entry.key || '';
+      var fresh = buildEntryLi276(entry, index);
+      var li = (key && !seen[key] && live[key]) ? live[key] : null;
+      var entering = false;
+      if (!li) {
+        li = fresh;
+        entering = true;
+      } else {
+        seen[key] = true;
+        li.dataset.index = String(index);
+        var row = li.querySelector('.entryrow');
+        var freshRow = fresh.querySelector('.entryrow');
+        if (row && freshRow) {
+          var changed = rowSig276(row) !== rowSig276(freshRow);
+          if (freshRow.hasAttribute('aria-controls')) row.setAttribute('aria-controls', freshRow.getAttribute('aria-controls'));
+          else row.removeAttribute('aria-controls');
+          row.replaceChildren.apply(row, Array.prototype.slice.call(freshRow.childNodes));
+          if (changed) {
+            row.classList.remove('entryflash');
+            void row.offsetWidth;
+            row.classList.add('entryflash');
+          }
+        }
+        var inner = li.querySelector('.entryinner');
+        var freshInner = fresh.querySelector('.entryinner');
+        if (inner && freshInner) {
+          var body = inner.querySelector('.entryinner__body');
+          var freshBody = freshInner.querySelector('.entryinner__body');
+          if (body && freshBody && body.innerHTML !== freshBody.innerHTML) {
+            body.replaceChildren.apply(body, Array.prototype.slice.call(freshBody.childNodes));
+          }
+        } else if (!inner && freshInner) {
+          li.appendChild(freshInner);
+        } else if (inner && !freshInner) {
+          inner.remove();
+        }
+      }
+      if (entering) {
+        li.classList.add('is-entering');
+        window.setTimeout(function () { li.classList.remove('is-entering'); }, 220);
+      }
+      ordered.push(li);
+    });
+    /* Drop the rows whose entry is gone. */
+    Array.prototype.forEach.call(entryList.querySelectorAll('.entryli'), function (li) {
+      if (ordered.indexOf(li) === -1) li.remove();
+    });
+    /* Place the rows in order before the NEXT band (the pinned slots stay put). */
+    ordered.forEach(function (li) { entryList.insertBefore(li, nextBandSlot); });
+    runNote.hidden = dock.entries.length > 0;
+    if (!dock.entries.length) runNote.textContent = 'This Tata Ibadah has no entries yet.';
+    if (runBody && scroll) runBody.scrollTop = scroll;
   }
 
   /* ---------- views and focus ----------------------------------------------- */
@@ -533,6 +732,7 @@
       buildStops();
       renderList();
       sync(gkpsDisplay.read());
+      refreshMarks276();
       /* Opening the on-air service is a return to the live show: centre once,
          after its rows are painted, as part of this same open. */
       if (centreOnOpen) {
@@ -549,17 +749,24 @@
   function applyFreshData(id, data) {
     if (!data) return;
     var state = gkpsDisplay.read();
-    if (state.service !== id) return;
-    var next = window.GKPSDisplayTransitions.decide(
-      {entries: dock.entries, screens: dock.screens}, data, state.screen);
+    var onAir = state.service === id;
+    var next = onAir ? window.GKPSDisplayTransitions.decide(
+      {entries: dock.entries, screens: dock.screens}, data, state.screen) : null;
     dock.entries = data.entries;
     dock.screens = data.screens;
     lastLoad = {id: id, json: JSON.stringify(data)};
     buildStops();
-    renderList();
-    var freshState = Object.assign({}, state, {screen: Math.max(0, Number(next) || 0)});
-    sync(freshState);
-    if (state.screen !== freshState.screen) unguardedMedia(function () { gkpsDisplay.screen(freshState.screen); });
+    reconcileList276();
+    if (onAir) {
+      var freshState = Object.assign({}, state, {screen: Math.max(0, Number(next) || 0)});
+      sync(freshState);
+      if (state.screen !== freshState.screen) unguardedMedia(function () { gkpsDisplay.screen(freshState.screen); });
+    } else {
+      /* Spec 323 FR-011: a browsing dock (the shown service is not the one on air)
+         applies the re-read in place too and writes no display state. */
+      sync(state);
+    }
+    refreshMarks276();
   }
 
   function refreshService() {
@@ -1394,17 +1601,24 @@
     });
   }
 
+  var lastBlockSig276 = '';
   function renderBlock(state) {
-    if (!state.goto) { offBlock.hidden = true; entryList.hidden = false; return; }
+    if (!state.goto) { offBlock.hidden = true; entryList.hidden = false; lastBlockSig276 = ''; return; }
     entryList.hidden = true;
     offBlock.hidden = false;
     fetchGoto(state);
     offLabel.textContent = gotoLabelOf(state);
-    offBody.replaceChildren();
     if (!shown.payload) return;
     var rows = shown.payload.kind === 'song' ? songRows(shown.payload)
       : passageRows(shown.payload);
     var current = state.goto.kind === 'song' ? state.goto.index : state.goto.verse;
+    /* Spec 323 US3/AC5: a re-read that changes nothing leaves the block's rows alone. */
+    var blockSig = (offLabel.textContent || '') + '|' +
+      rows.map(function (row) { return row.kind + ':' + row.pos + ':' + row.label; }).join('\n') +
+      '|' + current;
+    if (blockSig === lastBlockSig276 && offBody.children.length) return;
+    lastBlockSig276 = blockSig;
+    offBody.replaceChildren();
     rows.forEach(function (row) {
       if (row.kind === 'head') {
         offBody.appendChild(el('div', 'baithead', row.label));
@@ -2549,8 +2763,10 @@
 
   /* ---------- companion byte state + reconcile (FR-006, D006) ---------- */
 
-  var mediaComp276 = {token: '', files: {}, transfers: [], busy: false, reachable: false};
-  var mediaByteTimer276 = null;
+  var mediaComp276 = {token: '', files: {}, transfers: [], retrying: [], manifest: {},
+                      manifestSig: '', manifestAnswered: false, answered: false,
+                      reachable: false, asked: {}, syncedSig: '', busy: false};
+  var mediaMarkTimer276 = null;
   function companion276(path, options) {
     options = options || {};
     options.mode = 'cors';
@@ -2564,7 +2780,9 @@
       return Promise.all([companion276('/transfers'), companion276('/files')]);
     }).then(function (res) {
       mediaComp276.reachable = true;
+      mediaComp276.answered = true;
       mediaComp276.transfers = res[0].transfers || [];
+      mediaComp276.retrying = res[0].retrying || [];
       mediaComp276.files = {};
       (res[1].files || []).forEach(function (f) { mediaComp276.files[f.sha256] = f; });
       return mediaComp276;
@@ -2572,65 +2790,127 @@
       mediaComp276.reachable = false;
       mediaComp276.files = {};
       mediaComp276.transfers = [];
+      mediaComp276.retrying = [];
       return mediaComp276;
     });
   }
-  /* Byte state is not narrated in the transport row (owner call): the
-     reconcile below fetches silently and the source's own placeholders
-     (loading/error) are the feedback. */
-  function startMediaBytePoll276() {
-    if (mediaByteTimer276) return;
-    mediaByteTimer276 = setInterval(function () {
-      var m = liveMediaEntry();
-      if (!m || mediaComp276.files[m.sha]) {
-        clearInterval(mediaByteTimer276);
-        mediaByteTimer276 = null;
-        paintMediaTransport();
-        return;
-      }
-      refreshCompanion276().then(function () { paintMediaTransport(); });
-    }, 2000);
+  /* Spec 323: the cloud manifest names the files eligible online for the services
+     today or later; the marks and the auto-download reconcile read it. */
+  function refreshManifest276() {
+    return fetch('/media-library/cloud/manifest/', {credentials: 'same-origin', cache: 'no-store'})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (man) {
+        if (!man) return mediaComp276;
+        var map = {};
+        (man.files || []).forEach(function (f) { map[f.sha256] = f; });
+        var sig = Object.keys(map).sort().join(',');
+        if (mediaComp276.manifestAnswered && sig !== mediaComp276.manifestSig) mediaComp276.asked = {};
+        mediaComp276.manifest = map;
+        mediaComp276.manifestSig = sig;
+        mediaComp276.manifestAnswered = true;
+        return mediaComp276;
+      })
+      .catch(function () { return mediaComp276; });
   }
-  function maybeReconcile276(m) {
-    if (!m || mediaComp276.busy || mediaComp276.files[m.sha]) return;
-    var now = Date.now();
-    if (mediaComp276.lastTry && now - mediaComp276.lastTry < 5000) return;
-    mediaComp276.lastTry = now;
+  function mediaEntries276() {
+    return (dock.entries || []).filter(function (entry) { return entry.type === 'media'; });
+  }
+  function marksNeedPoll276() {
+    var unsettled = false;
+    mediaEntries276().forEach(function (entry) {
+      if (unsettled) return;
+      var st = markState276(entry);
+      if (st && (st.state === 'unknown' || st.state === 'downloading')) unsettled = true;
+    });
+    return unsettled;
+  }
+  /* The 2 s companion poll runs only while a media entry is unsettled (FR-006). */
+  function ensureMarksPoll276() {
+    if (marksNeedPoll276()) {
+      if (!mediaMarkTimer276) {
+        mediaMarkTimer276 = setInterval(function () {
+          if (document.hidden) return;
+          refreshCompanion276().then(refreshManifest276).then(function () {
+            paintMarks276();
+            reconcileAutoDownloads276();
+            ensureMarksPoll276();
+            paintMediaTransport();
+          });
+        }, 2000);
+      }
+    } else if (mediaMarkTimer276) {
+      clearInterval(mediaMarkTimer276);
+      mediaMarkTimer276 = null;
+    }
+  }
+  /* The manifest's whole hash set goes to the companion's prune-and-sync endpoint
+     (sending only the open service's hashes would delete other services' retry rows). */
+  function syncManifestHashes276() {
+    var hashes = Object.keys(mediaComp276.manifest || {});
+    var sig = hashes.slice().sort().join(',');
+    if (mediaComp276.syncedSig === sig) return Promise.resolve();
+    var headers = {'Content-Type': 'application/json', 'X-GKPS-Media-Token': mediaComp276.token};
+    return fetch('http://127.0.0.1:63174/v1/auto-downloads/sync',
+                 {method: 'POST', mode: 'cors', headers: headers,
+                  body: JSON.stringify({hashes: hashes})})
+      .then(function () { mediaComp276.syncedSig = sig; })
+      .catch(function () { /* the transfer below still starts it */ });
+  }
+  function askAutoDownload276(sha) {
+    var file = (mediaComp276.manifest || {})[sha];
+    if (!file) return Promise.resolve();
+    var headers = {'Content-Type': 'application/json', 'X-GKPS-Media-Token': mediaComp276.token};
+    return fetch('/media-library/cloud/' + sha + '/download/',
+                 {credentials: 'same-origin', cache: 'no-store'})
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('download permission')); })
+      .then(function (perm) {
+        var body = {direction: 'download', automatic: true, eligible_until: file.eligible_until};
+        Object.keys(perm).forEach(function (k) { body[k] = perm[k]; });
+        return fetch('http://127.0.0.1:63174/v1/transfers',
+                     {method: 'POST', mode: 'cors', headers: headers, body: JSON.stringify(body)});
+      })
+      .then(function (r) { return r.ok ? true : Promise.reject(new Error('transfer refused')); });
+  }
+  /* Ask the companion for an automatic download of every media entry's file of the
+     open service that is not local and is eligible online (spec 323 FR-005, D003). */
+  function reconcileAutoDownloads276() {
+    if (!mediaComp276.reachable || !mediaComp276.manifestAnswered) return;
+    var todo = [];
+    mediaEntries276().forEach(function (entry) {
+      var m = entryMedia276(entry);
+      if (!m) return;
+      if (mediaComp276.files[m.sha]) return;
+      if (!(mediaComp276.manifest || {})[m.sha]) return;
+      if (mediaComp276.asked[m.sha]) return;
+      if (todo.indexOf(m.sha) === -1) todo.push(m.sha);
+    });
+    if (!todo.length) return;
     mediaComp276.busy = true;
-    refreshCompanion276().then(function () {
-      if (mediaComp276.files[m.sha]) { mediaComp276.busy = false; paintMediaTransport(); return null; }
-      return fetch('/media-library/cloud/manifest/', {credentials: 'same-origin', cache: 'no-store'})
-        .then(function (r) { return r.ok ? r.json() : {files: []}; })
-        .then(function (man) {
-          var file = null;
-          (man.files || []).forEach(function (f) { if (f.sha256 === m.sha) file = f; });
-          if (!file) { mediaComp276.busy = false; paintMediaTransport(); return null; }
-          var headers = {'Content-Type': 'application/json', 'X-GKPS-Media-Token': mediaComp276.token};
-          return fetch('http://127.0.0.1:63174/v1/auto-downloads/sync',
-                       {method: 'POST', mode: 'cors', headers: headers,
-                        body: JSON.stringify({hashes: (man.files || []).map(function (f) { return f.sha256; })})})
-            .catch(function () { /* the transfer below still starts it */ })
-            .then(function () {
-              return fetch('/media-library/cloud/' + m.sha + '/download/',
-                           {credentials: 'same-origin', cache: 'no-store'});
-            })
-            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('download permission')); })
-            .then(function (perm) {
-              var body = {direction: 'download', automatic: true, eligible_until: file.eligible_until};
-              Object.keys(perm).forEach(function (k) { body[k] = perm[k]; });
-              return fetch('http://127.0.0.1:63174/v1/transfers',
-                           {method: 'POST', mode: 'cors', headers: headers, body: JSON.stringify(body)});
-            })
-            .then(function () {
-              mediaComp276.busy = false;
-              return refreshCompanion276();
-            })
-            .then(function () {
-              paintMediaTransport();
-              startMediaBytePoll276();
-            });
-        });
-    }).catch(function () { mediaComp276.busy = false; });
+    syncManifestHashes276().then(function () {
+      return Promise.all(todo.map(function (sha) {
+        return askAutoDownload276(sha).then(function () {
+          mediaComp276.asked[sha] = true;
+        }).catch(function () { /* a later poll retries */ });
+      }));
+    }).then(function () {
+      mediaComp276.busy = false;
+      return refreshCompanion276();
+    }).then(function () {
+      paintMarks276();
+      ensureMarksPoll276();
+      paintMediaTransport();
+    }).catch(function () {
+      mediaComp276.busy = false;
+    });
+  }
+  /* Spec 323: the marks' data at boot and on every service re-read. */
+  function refreshMarks276() {
+    return refreshCompanion276().then(refreshManifest276).then(function () {
+      paintMarks276();
+      reconcileAutoDownloads276();
+      ensureMarksPoll276();
+      return mediaComp276;
+    });
   }
 
   /* ---------- paint the transport's media slot --------------------------- */
@@ -2734,7 +3014,7 @@
       });
     }
     if (m && (m.family === 'pdf' || m.family === 'slides')) paintPageChips276(m, info, cmd);
-    if (m && !mediaComp276.files[m.sha]) maybeReconcile276(m);
+    if (m && !mediaComp276.files[m.sha]) reconcileAutoDownloads276();
     var padOpen = !!((fitOn && info && info.entry_key === m.key && info.overflow &&
                      (info.overflow.x > 2 || info.overflow.y > 2)) || isVideo276);
     elMediaPadRow276.classList.toggle('is-open', padOpen);
@@ -2966,7 +3246,7 @@
     }, true);
   })();
 
-  refreshCompanion276().then(function () { paintMediaTransport(); });
+  refreshMarks276().then(function () { paintMediaTransport(); });
 
   /* A refresh lands where the operator already is (FR-016): the service on air opens
      in the runner — or, when the go to stands alone, the runner holding its block.

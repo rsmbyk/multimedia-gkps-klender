@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="id" data-theme="dark" data-theme-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 323 preview — dock download state and in-place list updates</title>
+<link rel="shortcut icon" type="image/png" href="../../../static/assets/gkps.png">
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/obs-dock.css">
+<style id="proposed323">
+/* ---------- spec 323 specimen: the media download-state mark ----------------
+   The same box seat beside the 16 px kind mark (dock/R20), 20×20 with a 16×16
+   glyph, 8 px clear of the kind mark. No new row, no text label. */
+.entrydl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;                 /* the trailing pair: mark, kind mark, chevron */
+  align-self: center;
+  color: var(--head-ink);
+  pointer-events: none;
+}
+.entrydl + .entryicon { margin-left: 0; }   /* the mark takes the one auto margin */
+.entrydl svg { width: 16px; height: 16px; display: block; }
+.entryrow[aria-current="true"] .entrydl { color: var(--ink); }
+.entrydl--failed { color: var(--danger); }
+
+/* downloading: a ring whose arc is the transfer's progress (--progress 0..1);
+   a 2px stroke, 14×14, centred in the 20×20 box. `is-indeterminate` (size 0)
+   spins a quarter arc instead. */
+.entrydl__ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--progress, 0) * 1turn),
+                             color-mix(in srgb, currentColor 22%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+}
+.entrydl--downloading.is-indeterminate .entrydl__ring {
+  background: conic-gradient(currentColor .25turn, color-mix(in srgb, currentColor 22%, transparent) 0);
+  animation: entrydlSpin 800ms linear infinite;
+}
+@keyframes entrydlSpin { to { transform: rotate(1turn); } }
+
+/* the shared soft flash (reading/R100, spec 320) — the dock's copy, same numbers */
+@keyframes targetFlash {
+  0% { background: transparent; }
+  8% { background: var(--active-flash); }
+  40% { background: var(--active-flash); }
+  100% { background: transparent; }
+}
+.entryrow.entryflash { animation: targetFlash 1.8s var(--ease-timing) 1; }
+
+/* enter (the shipped freshness-row-in numbers), exit and slide for the in-place demo */
+@keyframes entryIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.entryli.is-entering > .entryrow { animation: entryIn 180ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes entryOut { to { opacity: 0; transform: scale(.97); } }
+.entryli.is-leaving > .entryrow { animation: entryOut 150ms cubic-bezier(.2, .8, .2, 1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .entryrow.entryflash { animation: none; }
+  .entrydl__ring { animation: none !important; }
+  .entryli.is-entering > .entryrow, .entryli.is-leaving > .entryrow { animation: none; }
+}
+</style>
+<style id="pvchrome">
+/* Preview chrome only — not product CSS. */
+html, body.obs-dock { height: 100%; }
+body.obs-dock {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  padding-top: 64px;
+  background: #000;
+}
+.dock.pv-dock { width: min(420px, 100%); height: 100%; }
+.pvbar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px;
+  background: #111; color: #ddd;
+  font: 400 12px/1.3 system-ui, sans-serif;
+  border-bottom: 1px solid #333;
+}
+.pvbar button {
+  font: 600 11.5px/1 system-ui, sans-serif;
+  padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
+  background: #1d1d1d; color: #eee; cursor: pointer;
+}
+.pvbar button:hover { border-color: #888; }
+.pvbar button.is-on { background: #f5f3ee; color: #111; border-color: #f5f3ee; }
+.pvbar .pv-sep { width: 1px; height: 18px; background: #444; margin: 0 4px; }
+.pvbar .pv-out { margin-left: auto; opacity: .8; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body class="obs-dock">
+
+<div class="pvbar" id="pvbar">
+  <strong style="margin-right:4px">Spec 323</strong>
+  <button type="button" data-dl="available">Available</button>
+  <button type="button" data-dl="online">Online</button>
+  <button type="button" data-dl="missing">Not available</button>
+  <button type="button" data-dl="downloading" data-progress="0">Downloading 0%</button>
+  <button type="button" data-dl="downloading" data-progress="0.25">25%</button>
+  <button type="button" data-dl="downloading" data-progress="0.6">60%</button>
+  <button type="button" data-dl="downloading" data-progress="indeterminate">indeterminate</button>
+  <button type="button" data-dl="failed">Failed</button>
+  <button type="button" data-dl="unknown">Companion unreachable</button>
+  <span class="pv-sep"></span>
+  <button type="button" id="pvPlay">Run a download (0 → 100 %)</button>
+  <span class="pv-sep"></span>
+  <button type="button" id="pvEdit">Edit entry (in place, flash)</button>
+  <button type="button" id="pvMerge">Merge screens 2 → 1</button>
+  <button type="button" id="pvAdd">Add entry</button>
+  <button type="button" id="pvRemove">Remove entry</button>
+  <span class="pv-sep"></span>
+  <button type="button" id="pvTheme">Theme: dark</button>
+  <span class="pv-out" id="pvOut"></span>
+</div>
+
+<main class="dock pv-dock" id="dockPanel" data-view="run" tabindex="-1" aria-label="Operator dock">
+  <section class="view is-active" id="viewRun" aria-label="Runner">
+    <div class="dock__head">
+      <div class="dock__runheadrow">
+        <div class="dock__runtitles">
+          <p class="serviceline" id="runService">Ibadah Minggu</p>
+          <p class="servicedate" id="runDate">3 Januari 2027 · Minggu</p>
+        </div>
+        <button type="button" class="iconbtn" id="findBtn" title="Go to a passage or song"
+                aria-label="Go to a passage or song" tabindex="-1">
+          <svg viewBox="0 0 20 20"><circle cx="8.7" cy="8.7" r="5.1"></circle><path d="M12.5 12.5 16.6 16.6"></path></svg>
+        </button>
+        <button type="button" class="iconbtn" id="switchBtn" title="Switch service"
+                aria-label="Switch service" tabindex="-1">
+          <svg viewBox="0 0 20 20"><path d="M6 4h10M6 10h10M6 16h10"></path><path d="M3 4h.01M3 10h.01M3 16h.01" stroke-width="2.4"></path></svg>
+        </button>
+        <button type="button" class="iconbtn" id="blankBtn" aria-pressed="false"
+                title="Hide words" aria-label="Hide words" tabindex="-1">
+          <svg class="glyph glyph--display" viewBox="0 0 20 20">
+            <path d="M3 3l14 14"></path>
+            <path d="M6.6 6.7C4.1 8.2 2.6 10 2.6 10s2.8 4.6 7.4 4.6c1.5 0 2.8-.4 3.9-1"></path>
+            <path d="M9 5.5c.3 0 .7-.1 1-.1 4.6 0 7.4 4.6 7.4 4.6s-.8 1.4-2.2 2.6"></path>
+          </svg>
+          <svg class="glyph glyph--onscreen" viewBox="0 0 20 20">
+            <path d="M2.6 10s2.8-4.6 7.4-4.6S17.4 10 17.4 10s-2.8 4.6-7.4 4.6S2.6 10 2.6 10z"></path>
+            <circle cx="10" cy="10" r="2.6"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="dock__body" id="runBody">
+      <ul id="entryList"></ul>
+      <p class="dock__note" id="runNote" hidden></p>
+    </div>
+  </section>
+
+  <div class="dock__transport">
+    <div class="bandswap" id="bandSwap">
+      <div class="bandswap__row transportrow" id="transportRow">
+        <button type="button" class="transchip mediafit" id="fitChip" hidden tabindex="-1"
+                aria-pressed="false" title="Fit: contain (T)" aria-label="Fit: contain"><span class="mediafit__icon" id="fitIcon"></span></button>
+        <button type="button" class="transchip" id="transChip" hidden tabindex="-1"
+                aria-pressed="false" title="Flip TB / SIM (T)">TB</button>
+        <div class="baits" id="baitStrip" hidden>
+          <span class="baitstrip" id="baitChips"></span>
+        </div>
+        <div class="baits" id="mediaPages" hidden>
+          <span class="baitstrip" id="mediaPageChips"></span>
+        </div>
+        <span id="mediaVideoCtl" hidden>
+          <button type="button" class="tbtn tbtn-primary" id="playPauseBtn" tabindex="-1"
+                  aria-pressed="false" title="Play" aria-label="Play"><span class="ic" id="ppIcon"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v11l9-5.5z"/></svg></span></button>
+          <button type="button" class="tbtn tbtn-danger" id="mediaStopBtn" tabindex="-1"
+                  title="Stop" aria-label="Stop"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
+        </span>
+        <span class="navpair">
+          <button type="button" class="navbtn" id="prevBtn" tabindex="-1"
+                  title="Previous screen" aria-label="Previous screen">
+            <svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"></path></svg>
+          </button>
+          <button type="button" class="navbtn" id="centreBtn" tabindex="-1"
+                  aria-pressed="true" title="Centre the live entry"
+                  aria-label="Centre the live entry">
+            <svg viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="5.2"></circle>
+              <path d="M10 2.6v2.6M10 14.8v2.6M2.6 10h2.6M14.8 10h2.6"></path>
+            </svg>
+          </button>
+          <button type="button" class="navbtn" id="nextBtn" tabindex="-1"
+                  title="Next screen" aria-label="Next screen">
+            <svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"></path></svg>
+          </button>
+        </span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- the dock's own kind marks (static/web/obs-dock.js ENTRY_KIND_MARKS) -------- */
+  var KIND_MARKS = {
+    passage: '<path d="M12 9.6c-1.6-1.3-3.8-1.9-6.9-1.7v10.4c3.1-.2 5.3.4 6.9 1.7 1.6-1.3 3.8-1.9 6.9-1.7V7.9c-3.1-.2-5.3.4-6.9 1.7z"/><path d="M12 9.6v10.4"/><path d="M12 2.6v4.6M10.1 4.5h3.8"/>',
+    song:    '<path d="M9 17.4V5.6l10.2-2v11.6"/><circle cx="6.7" cy="17.4" r="2.4"/><circle cx="16.9" cy="15.2" r="2.4"/>',
+    media:   '<rect x="3" y="4.5" width="18" height="15" rx="2.4"/><path d="M10 9v6l5-3z"/>',
+    text:    '<path d="M3 4.5h14M3 8h14M3 11.5h9"/>'
+  };
+
+  /* ---------- the download-state mark's glyphs (specimen) --------------------------------
+     available: a checked circle; online: a cloud; not available: a cloud struck through;
+     failed: a warning triangle; unknown: a question mark circle. The downloading state is
+     the ring span (see the proposed CSS). Every glyph is aria-hidden; the state's wording
+     rides the mark's title (see dlLabel). */
+  var DL_GLYPHS = {
+    available: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.1"/><path d="M5.2 8.3l1.9 1.9 3.7-3.9"/></svg>',
+    online:    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 11.6h6.9a2.4 2.4 0 0 0 .5-4.75 3.3 3.3 0 0 0-6.4-.7A2.7 2.7 0 0 0 4.6 11.6z"/></svg>',
+    missing:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 11.6h6.9a2.4 2.4 0 0 0 .5-4.75 3.3 3.3 0 0 0-6.4-.7A2.7 2.7 0 0 0 4.6 11.6z"/><path d="M2.6 2.6l10.8 10.8"/></svg>',
+    failed:    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l6 10.6H2z"/><path d="M8 6.4v3.2"/><circle cx="8" cy="11.2" r=".65" fill="currentColor" stroke="none"/></svg>',
+    unknown:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.1"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.75c-.6.3-.9.7-.9 1.3"/><circle cx="8" cy="11.2" r=".65" fill="currentColor" stroke="none"/></svg>'
+  };
+
+  function dlLabel(state, progress, error) {
+    if (state === 'available') return 'Available on this computer';
+    if (state === 'online') return 'Available online';
+    if (state === 'missing') return 'Not available on this computer or online';
+    if (state === 'failed') return 'Download failed' + (error ? ': ' + error : '');
+    if (state === 'unknown') return 'Local library unavailable';
+    if (state === 'downloading') {
+      if (progress === null || progress === undefined) return 'Downloading';
+      return 'Downloading ' + Math.round(progress * 100) + '%';
+    }
+    return '';
+  }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  /* ---------- the specimen entries ------------------------------------------------------- */
+  var entries = [
+    {key: 'e1', kind: 'text', label: '', lines: ['Doa Pembuka', 'Ya Tuhan, hadirlah di tengah kami']},
+    {key: 'e2', kind: 'song', label: 'NKB 43 — Kasih Allah', verses: 'Bait 1, 2, 3'},
+    {key: 'e3', kind: 'media', label: 'Sekolah Minggu.png', family: 'Image', dl: {state: 'available', progress: null}},
+    {key: 'e4', kind: 'media', label: 'Ibadah Minggu.mp4', family: 'Video', dl: {state: 'available', progress: null}},
+    {key: 'e5', kind: 'media', label: 'Liturgi - Tata Ibadah Minggu 3 Januari 2027 - Edisi Panjang.pdf', family: 'PDF', dl: {state: 'online', progress: null}},
+    {key: 'e6', kind: 'media', label: 'Rekaman Pujian.m4a', family: 'Audio', dl: {state: 'downloading', progress: 0.64}},
+    {key: 'e7', kind: 'text', label: 'Berkat', lines: []}
+  ];
+  var liveIndex = 1;   /* the song is live in the specimen unless changed */
+
+  function markFor(dl) {
+    var mark = el('span', 'entrydl');
+    mark.dataset.state = dl.state;
+    mark.setAttribute('aria-hidden', 'true');
+    mark.title = dlLabel(dl.state, dl.progress, dl.error);
+    if (dl.state === 'downloading') {
+      mark.classList.add('entrydl--downloading');
+      if (dl.progress === null || dl.progress === undefined) mark.classList.add('is-indeterminate');
+      else mark.style.setProperty('--progress', String(dl.progress));
+      mark.appendChild(el('span', 'entrydl__ring'));
+      mark.setAttribute('data-progress', dl.progress === null || dl.progress === undefined ? 'indeterminate'
+        : Math.round(dl.progress * 100) + '%');
+    } else {
+      if (dl.state === 'failed') mark.classList.add('entrydl--failed');
+      mark.innerHTML = DL_GLYPHS[dl.state] || '';
+    }
+    return mark;
+  }
+
+  function paintMark(row, dl) {
+    var old = row.querySelector('.entrydl');
+    if (old) old.replaceWith(markFor(dl));
+    else {
+      var icon = row.querySelector('.entryicon');
+      if (icon) icon.before(markFor(dl));
+    }
+  }
+
+  function rowButton(entry, index) {
+    var row = el('button', 'entryrow');
+    row.type = 'button';
+    row.tabIndex = -1;
+    row.dataset.index = String(index);
+    row.setAttribute('aria-current', 'false');
+    var isLive = index === liveIndex;
+    if (isLive) row.setAttribute('aria-current', 'true');
+    row.setAttribute('aria-expanded', isLive ? 'true' : 'false');
+    row.setAttribute('aria-controls', 'entryinner-' + index);
+
+    row.appendChild(el('span', 'entryrow__c', String(index + 1)));
+
+    if (entry.kind === 'song') {
+      var t = el('span', 'entryrow__t entryrow__t--song');
+      var head = el('span', 'entryrow__heading');
+      var parts = String(entry.label || '').split(/\s+[—–-]\s+/);
+      if (parts.length > 1) head.appendChild(el('span', 'entryrow__reference', parts[0]));
+      head.appendChild(el('span', 'entryrow__title', parts.length > 1 ? parts.slice(1).join(' — ') : entry.label));
+      t.appendChild(head);
+      if (entry.verses) t.appendChild(el('span', 'entryrow__verses', entry.verses));
+      row.appendChild(t);
+    } else if (entry.label) {
+      row.appendChild(el('span', 'entryrow__t', entry.label));
+    } else {
+      var wrap = el('span', 'entryrow__t entryrow__t--lines');
+      (entry.lines || ['Text']).slice(0, 2).forEach(function (line) {
+        wrap.appendChild(el('span', 'entryrow__line--quiet', line));
+      });
+      row.appendChild(wrap);
+    }
+
+    if (entry.kind === 'media') {
+      row.appendChild(markFor(entry.dl || {state: 'available', progress: null}));
+    }
+
+    var icon = el('span', 'entryicon');
+    icon.dataset.kind = entry.kind;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + KIND_MARKS[entry.kind] + '</svg>';
+    row.appendChild(icon);
+
+    var chev = el('span', 'entrychev');
+    chev.setAttribute('aria-hidden', 'true');
+    if (isLive) chev.hidden = true;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute('points', '7 4 13 10 7 16');
+    svg.appendChild(poly);
+    chev.appendChild(svg);
+    row.appendChild(chev);
+    return row;
+  }
+
+  function innerBlock(entry, index) {
+    var inner = el('div', 'entryinner' + (index === liveIndex ? ' is-open' : ''));
+    inner.id = 'entryinner-' + index;
+    inner.setAttribute('aria-hidden', index === liveIndex ? 'false' : 'true');
+    var clip = el('div', 'entryinner__clip');
+    var body = el('div', 'entryinner__body');
+    if (entry.kind === 'media') {
+      var srow = el('button', 'screenerow screenerow--media');
+      srow.type = 'button';
+      srow.tabIndex = -1;
+      srow.dataset.screen = String(index * 10);
+      srow.setAttribute('aria-current', 'false');
+      srow.appendChild(el('span', 'screenerow__media', entry.family || 'Media'));
+      body.appendChild(srow);
+    } else if (entry.kind === 'text') {
+      var lines = entry.lines && entry.lines.length ? entry.lines : ['Berkat'];
+      lines.forEach(function (line, n) {
+        var r = el('button', 'screenerow');
+        r.type = 'button';
+        r.tabIndex = -1;
+        r.dataset.screen = String(index * 10 + n);
+        r.setAttribute('aria-current', 'false');
+        r.appendChild(el('span', 'screenerow__line', line));
+        body.appendChild(r);
+      });
+    } else if (entry.kind === 'song') {
+      ['Bait 1 · Kasih Allah tetap setia', 'Bait 2 · Tiada berkesudahan'].forEach(function (line, n) {
+        var r = el('button', 'screenerow');
+        r.type = 'button';
+        r.tabIndex = -1;
+        r.dataset.screen = String(index * 10 + n);
+        r.setAttribute('aria-current', 'false');
+        r.appendChild(el('span', 'screenerow__line', line));
+        body.appendChild(r);
+      });
+    }
+    clip.appendChild(body);
+    inner.appendChild(clip);
+    return inner;
+  }
+
+  var list = document.getElementById('entryList');
+
+  function render() {
+    list.replaceChildren();
+    entries.forEach(function (entry, index) {
+      var li = el('li', 'entryli');
+      li.dataset.index = String(index);
+      li.dataset.entryKey = entry.key;
+      li.dataset.live = index === liveIndex ? 'true' : 'false';
+      li.appendChild(rowButton(entry, index));
+      li.appendChild(innerBlock(entry, index));
+      list.appendChild(li);
+    });
+    report('rendered ' + entries.length + ' entries');
+  }
+
+  var out = document.getElementById('pvOut');
+  function report(text) { if (out) out.textContent = text; }
+
+  /* Renumber the gutter after an add or a remove (the real dock's numbers are the index). */
+  function renumber() {
+    Array.prototype.slice.call(list.querySelectorAll('.entryli')).forEach(function (li, n) {
+      li.dataset.index = String(n);
+      var num = li.querySelector('.entryrow__c');
+      if (num) num.textContent = String(n + 1);
+    });
+  }
+
+  /* ---------- the top-bar state buttons: the "Sekolah Minggu.png" row (e3) --------------- */
+  var barButtons = Array.prototype.slice.call(document.querySelectorAll('.pvbar [data-dl]'));
+  barButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var state = btn.dataset.dl;
+      var raw = btn.dataset.progress;
+      var progress = raw === undefined ? null : (raw === 'indeterminate' ? null : Number(raw));
+      var entry = entries.filter(function (e) { return e.key === 'e3'; })[0];
+      entry.dl = {state: state, progress: progress};
+      var li = list.querySelector('.entryli[data-entry-key="e3"]');
+      var row = li.querySelector('.entryrow');
+      paintMark(row, entry.dl);
+      barButtons.forEach(function (b) { b.classList.remove('is-on'); });
+      btn.classList.add('is-on');
+      report('e3 mark: ' + dlLabel(state, progress));
+    });
+  });
+
+  /* ---------- the rolling download: 0 → 100 % on e3 in place ----------------------------- */
+  var running = null;
+  document.getElementById('pvPlay').addEventListener('click', function () {
+    if (running) { window.clearInterval(running); running = null; report('download stopped'); return; }
+    var entry = entries.filter(function (e) { return e.key === 'e3'; })[0];
+    var li = list.querySelector('.entryli[data-entry-key="e3"]');
+    var row = li.querySelector('.entryrow');
+    var pct = 0;
+    entry.dl = {state: 'downloading', progress: 0};
+    paintMark(row, entry.dl);
+    barButtons.forEach(function (b) { b.classList.remove('is-on'); });
+    report('downloading e3: 0%');
+    running = window.setInterval(function () {
+      pct = Math.min(100, pct + 4);
+      var nowRow = list.querySelector('.entryli[data-entry-key="e3"] .entryrow');
+      if (pct >= 100) {
+        window.clearInterval(running);
+        running = null;
+        entry.dl = {state: 'available', progress: null};
+        paintMark(nowRow, entry.dl);
+        report('e3 download complete → available (same row node: ' +
+          (nowRow === row ? 'yes' : 'no') + ')');
+        return;
+      }
+      entry.dl = {state: 'downloading', progress: pct / 100};
+      var ring = nowRow.querySelector('.entrydl .entrydl__ring');
+      if (ring) {
+        ring.parentElement.style.setProperty('--progress', String(pct / 100));
+        ring.parentElement.title = dlLabel('downloading', pct / 100);
+        ring.parentElement.setAttribute('data-progress', pct + '%');
+      }
+      report('downloading e3: ' + pct + '% — same row node: ' + (nowRow === row ? 'yes' : 'no'));
+    }, 120);
+  });
+
+  /* ---------- in-place edit: one row flashes, every other row keeps its node ------------- */
+  var edits = 0;
+  document.getElementById('pvEdit').addEventListener('click', function () {
+    if (running) { window.clearInterval(running); running = null; }
+    edits += 1;
+    var target = entries.filter(function (e) { return e.key === 'e1'; })[0];
+    target.lines = ['Doa Pembuka' + (edits > 1 ? ' (' + edits + ')' : ' — diubah')];
+    var before = Array.prototype.slice.call(list.querySelectorAll('.entryli'));
+    var li = list.querySelector('.entryli[data-entry-key="e1"]');
+    var row = li.querySelector('.entryrow');
+    var oldText = row.querySelector('.entryrow__t');
+    /* The changed row updates in place: only its text box's content changes, the row is
+       the same node and wears the shared soft flash. */
+    if (oldText) {
+      var box = el('span', 'entryrow__t entryrow__t--lines');
+      target.lines.forEach(function (line) { box.appendChild(el('span', 'entryrow__line--quiet', line)); });
+      oldText.replaceWith(box);
+    }
+    row.classList.remove('entryflash');
+    void row.offsetWidth;
+    row.classList.add('entryflash');
+    var after = Array.prototype.slice.call(list.querySelectorAll('.entryli'));
+    var same = before.filter(function (n) { return after.indexOf(n) !== -1; }).length;
+    report('edit e1: ' + after.length + ' rows, ' + same + ' kept their DOM node, 1 flashed');
+  });
+
+  /* ---------- add / remove: enter and leave at the ordered position ---------------------- */
+  var added = false;
+  document.getElementById('pvAdd').addEventListener('click', function () {
+    if (running) { window.clearInterval(running); running = null; }
+    if (added) { report('entry e8 already added'); return; }
+    added = true;
+    var at = 2;                                      /* between the song and the first media entry */
+    var entry = {key: 'e8', kind: 'text', label: 'Pengakuan Dosa', lines: []};
+    entries.splice(at, 0, entry);
+    var li = el('li', 'entryli is-entering');
+    li.dataset.index = String(at);
+    li.dataset.entryKey = entry.key;
+    li.dataset.live = 'false';
+    li.appendChild(rowButton(entry, at));
+    li.appendChild(innerBlock(entry, at));
+    list.insertBefore(li, list.children[at] || null);
+    renumber();
+    window.setTimeout(function () { li.classList.remove('is-entering'); }, 220);
+    report('added e8 at position ' + (at + 1) + ' — 7 rows kept their nodes');
+  });
+  document.getElementById('pvRemove').addEventListener('click', function () {
+    if (!added) { report('nothing added to remove'); return; }
+    added = false;
+    var li = list.querySelector('.entryli[data-entry-key="e8"]');
+    if (!li) return;
+    li.classList.add('is-leaving');
+    window.setTimeout(function () {
+      li.remove();
+      entries = entries.filter(function (e) { return e.key !== 'e8'; });
+      renumber();
+      report('removed e8 — neighbours slid up');
+    }, 160);
+  });
+
+  /* ---------- open / close blocks by clicking a header (as the dock does) -------------- */
+  function setBlockOpen(key, open) {
+    var li = list.querySelector('.entryli[data-entry-key="' + key + '"]');
+    if (!li) return null;
+    var row = li.querySelector('.entryrow');
+    var inner = li.querySelector('.entryinner');
+    if (inner) {
+      inner.classList.toggle('is-open', open);
+      inner.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+    if (row && row.hasAttribute('aria-controls')) row.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return inner;
+  }
+  list.addEventListener('click', function (event) {
+    var row = event.target.closest('.entryrow');
+    if (!row) return;
+    var li = row.closest('.entryli');
+    if (!li || li.dataset.live === 'true') return;      /* the live block stays open */
+    var inner = li.querySelector('.entryinner');
+    if (!inner) return;
+    setBlockOpen(li.dataset.entryKey, !inner.classList.contains('is-open'));
+  });
+
+  /* ---------- merge / split a text entry's screens in place: the stale row leaves -------- */
+  var merged = false;
+  document.getElementById('pvMerge').addEventListener('click', function () {
+    var body = list.querySelector('.entryli[data-entry-key="e1"] .entryinner__body');
+    if (!body) return;
+    /* Open e1's block first so the merged rows are visible even in a fresh preview. */
+    setBlockOpen('e1', true);
+    var rows = Array.prototype.slice.call(body.querySelectorAll('.screenerow'));
+    if (!merged) {
+      if (rows.length < 2) { report('e1 has one screen — nothing to merge'); return; }
+      var lines = [];
+      rows.forEach(function (r) {
+        Array.prototype.slice.call(r.querySelectorAll('.screenerow__line')).forEach(function (l) {
+          lines.push(l.textContent);
+        });
+      });
+      var first = rows[0];
+      first.replaceChildren();
+      lines.forEach(function (text) { first.appendChild(el('span', 'screenerow__line', text)); });
+      rows.slice(1).forEach(function (r) { r.remove(); });
+      merged = true;
+      report('e1 opened: two screens merged into one — the old screen 2 row is gone, row 1 keeps its node (' +
+        (body.querySelector('.screenerow') === first ? 'yes' : 'no') + ')');
+    } else {
+      var firstRow = body.querySelector('.screenerow');
+      var texts = Array.prototype.slice.call(firstRow.querySelectorAll('.screenerow__line'))
+        .map(function (l) { return l.textContent; });
+      firstRow.replaceChildren();
+      if (texts.length) firstRow.appendChild(el('span', 'screenerow__line', texts[0]));
+      texts.slice(1).forEach(function (text, n) {
+        var r = el('button', 'screenerow');
+        r.type = 'button';
+        r.tabIndex = -1;
+        r.dataset.screen = String(10 + n);
+        r.setAttribute('aria-current', 'false');
+        r.appendChild(el('span', 'screenerow__line', text));
+        body.appendChild(r);
+      });
+      merged = false;
+      report('e1: screen split back into two rows');
+    }
+  });
+
+  /* ---------- theme toggle --------------------------------------------------------------- */
+  var themeBtn = document.getElementById('pvTheme');
+  themeBtn.addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    themeBtn.textContent = 'Theme: ' + next;
+  });
+
+  /* ---------- measure the numbers the spec quotes (probed at load) ----------------------- */
+  render();
+  requestAnimationFrame(function () {
+    var row = list.querySelector('.entryli[data-entry-key="e3"] .entryrow');
+    var mark = row.querySelector('.entrydl');
+    var icon = row.querySelector('.entryicon');
+    var mr = mark.getBoundingClientRect();
+    var ir = icon.getBoundingClientRect();
+    var glyph = mark.querySelector('svg');
+    report('mark box ' + mr.width.toFixed(0) + '×' + mr.height.toFixed(0) +
+      ' · gap to kind mark ' + (ir.left - mr.right).toFixed(0) + 'px' +
+      ' · row height ' + row.getBoundingClientRect().height.toFixed(0) + 'px');
+  });
+})();
+</script>
+</body>
+</html>
