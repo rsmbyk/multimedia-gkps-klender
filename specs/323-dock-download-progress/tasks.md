@@ -140,7 +140,7 @@ projector from screen 2 lands on the merged screen; no surface keeps the removed
 
 ## Phase 6 — Polish
 
-- [ ] T041 Guard run (SC-005): `tests.e2e.test_dock_keys`, `test_dock_goto`,
+- [X] T041 Guard run (SC-005): `tests.e2e.test_dock_keys`, `test_dock_goto`,
   `test_dock_open_reset`, `test_dock_item_click_keeps_hidden`, `test_dock_stuck_corner`,
   `test_dock_top_pin`, `test_dock_entry_kind_icons`, `test_media_play_states`,
   `test_live_display_transitions`, `test_text_screen_breaks` — all OK.
@@ -158,7 +158,7 @@ projector from screen 2 lands on the merged screen; no surface keeps the removed
 - [ ] T045 Fold: `docs/spec/dock.md` — new `R23` (mark, auto-download, in-place reconcile,
   browsing re-read, sweep), `R21` modified (reconcile by entry key, text-layout landing);
   header `last folded` 2026-12-31 and prepend `323-dock-download-progress`.
-- [ ] T046 Delivery: cards ITEM-356/357/358 to `In review` with the PR number (anchor issues
+- [X] T046 Delivery: cards ITEM-356/357/358 to `In review` with the PR number (anchor issues
   BRD-10 created as they enter Ready); commit; `In review` commit; bump `patch` in `VERSION`
   1.54.1 → 1.54.2 with the `CHANGELOG.md` `[Unreleased]` lines; cards `Done`; board rows; then
   ask the owner before the push.

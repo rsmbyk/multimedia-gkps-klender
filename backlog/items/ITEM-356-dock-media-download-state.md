@@ -1,6 +1,6 @@
 ---
 id: ITEM-356
-status: in-review
+status: done
 title: 'The dock shows each media entry''s file availability and download progress'
 type: feat
 priority: P2
@@ -11,9 +11,9 @@ spec: specs/323-dock-download-progress
 branch: feat/323-dock-download-progress
 pr: 1037
 issue: 1034
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-31
+closed_reason: merged into develop via #1037
+bump: patch
 release_version:
 ---
 

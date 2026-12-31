@@ -49,6 +49,7 @@ module named, `inspection` rows by reading the diff, the `manual` row recorded b
 | G3 | deviation — recorded | The projector's write-back (FR-016) is skipped while a Go To detour is up: display-state R2 says `screen` SHALL NOT change while `goto` is not null. | Recorded: display-state's rule wins. |
 | G4 | note | The mark reads `Download failed: <error>` only when the SHA is not in the companion's `retrying` list (a pending auto-download reads `Downloading (retrying)`), by research D002's precedence. | No gap. |
 | G5 | note | The E2E fixtures' expectations were aligned to `decide`'s documented values (G1) after the first runs: the failures were the tests' expectations, not the code's behaviour. | Recorded. |
+| G6 | note (not this slice) | On the merged tree (origin/develop incl. spec 322) spec 322's `tests/e2e/test_projector_entry_position.py::ProjectorEntryPositionE2ETests::test_pdf_entry_reorder_and_title_edit_keep_remembered_page` fails, and it fails with origin/develop's own `projector.js` and `display-transitions.js` alone: a reorder lands on the entry the raw screen index now names, not the remembered one (`decide` reads `fallen.entry_key` from the fresh screens). Spec 323 leaves `decide`'s passage/song/title rules untouched (FR-014); the finding is carded as ITEM-359 (Backlog). `test_a_go_to_detour_survives_a_service_change` passes alone (SQLite in-memory lock flake under batch load). | Recorded, follow-up card ITEM-359; not a gap of this slice. |
 
 ### Outcome
 
