@@ -60,5 +60,5 @@ names match plan.md (`E1`, `E2`, `E3`, `R`, `U`).
 - [X] T034 [MANUAL] The two-client look on a real deployment (edit in one browser, watch the other, block the network for a poll) — recorded in `converge.md` (not executable in this environment).
 - [X] T035 Run the new modules and guards green; run the preview probe; write `converge.md` (pass 1).
 - [X] T036 Fold `docs/spec/reading.md`: rewrite `R72` (updates itself in place instead of invalidating), rewrite `R74` (the badge wording/Reload as the manual path), reconcile the badge mentions in `R96` and `R100`; Fold commit.
-- [ ] T037 Delivery on the owner's word: push, anchor issue for ITEM-360, draft PR with Refs, card In review.
-- [ ] T038 Delivery close: bump `patch` (`VERSION` 1.54.3 → 1.54.4) + CHANGELOG line, card Done, merge on the owner's word.
+- [X] T037 Delivery on the owner's word: push, anchor issue for ITEM-360, draft PR with Refs, card In review.
+- [X] T038 Delivery close: bump `patch` (`VERSION` 1.54.3 → 1.54.4) + CHANGELOG line, card Done, merge on the owner's word.

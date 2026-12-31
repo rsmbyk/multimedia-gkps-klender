@@ -1,6 +1,6 @@
 ---
 id: ITEM-360
-status: in-review
+status: done
 title: 'A page that changed elsewhere updates itself in place instead of going stale'
 type: feat
 priority: P2
@@ -11,9 +11,9 @@ spec: specs/324-freshness-in-place
 branch: feat/324-freshness-in-place
 pr: 1039
 issue: 1038
-closed_at:
-closed_reason:
-bump:
+closed_at: 2026-12-31
+closed_reason: merged into develop via #1039
+bump: patch
 release_version:
 ---
 
