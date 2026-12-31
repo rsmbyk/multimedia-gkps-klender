@@ -1,8 +1,8 @@
 # projector
 
 **capability**: `projector`
-**last folded**: 2026-12-29
-**slices**: `318-projector-selection`, `288-next-screen-cue`, `287-operator-note-entry`, `315-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
+**last folded**: 2026-12-31
+**slices**: `322-projector-entry-position-memory`, `318-projector-selection`, `288-next-screen-cue`, `287-operator-note-entry`, `315-projector-media-loading`, `270-softer-scrollbars`, `263-cue-search-button`, `hotfix-1.37.18`, `259-live-display-transitions`, `249-goto-fullscreen-fit`, `247-projector-fullscreen-fit`, `229-cue-verse-counter`, `228-goto-cue-back-reset`, `227-goto-cue-empty-service`, `219-projector-fit-cost`, `193-reading-project-button`, `187-keyboard-parity`, `185-dock-goto`, `160-shortcuts-audio-video-groups`, `165-media-entry-rest`, `158-projector-media-fit`, `155-audio-presentation-lock`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`, `156-audio-play-indicator`, `161-projector-empty-notice`, `157-projector-image-missing-glyph`, `136-remove-offline-library`
 
 The service projector page: what it shows the congregation, and how its operator's Go To finds and
 paints a passage or a song, and how a media screen is fitted to the stage. This file starts at spec 136 — the projector's earlier behaviour
@@ -726,3 +726,29 @@ corner cue and field focus SHALL NOT change. (spec 318)
 #### Scenario: the two search fields keep selecting
 - WHEN the operator drags within `#entry-list-search` or `#projectorFindInput`, or presses `Ctrl+A` in it
 - THEN the dragged span or the whole value is selected and copied, and typing replaces the selection
+
+### R24 — The projector remembers the last position inside each positioned entry while the page stays open
+
+While the projector page stays open, the projector SHALL remember, per service and per stable entry identity, the last content position shown in each PDF media entry and converted deck (its page), each multi-screen text entry (`split_total > 1`, its screen), each song entry (its non-blank verse/split screen) and each passage entry with more than one verse (its verse). The memory SHALL live only in the open page — no browser storage, cookie or server state — so every newly opened or reloaded projector page starts with no remembered position, even when the display state restores the same screen. A remembered position SHALL be written on each page/screen step and song bait jump, SHALL be restored with its cue, verse counter or bait mark on every in-window leave-and-return path (display off/on, Ctrl/Cmd+Arrow, Ctrl/Cmd+Home/End, cue controls, Service entries list, Go To then Back, Update/reflow, service switch), and SHALL be dropped or fall back to the entry's first position when content changes or the remembered page/screen/verse disappears as R17 requires; title-only edits and reorders keep it. Rest screens SHALL never be written to memory. Advancing normally onto an entry's trailing rest SHALL NOT complete the entry and SHALL keep its last position; advancing normally from that trailing rest into the next entry SHALL complete the entry and reset it to its first position for any later return; direct entry jumps never complete. First visits SHALL keep R6–R11 rules; fit, pan and passage translation SHALL NOT be remembered; Go To's own position, single-screen text, single-verse passages and other entry kinds SHALL stay unchanged (spec 322).
+
+#### Scenario: display off and on restores the page
+- WHEN a PDF or converted deck shows page 2 and the display is toggled off then on
+- THEN page 2 paints again with cue `2/3`
+
+#### Scenario: in-window paths restore positioned entries
+- WHEN the operator leaves a PDF/deck, multi-screen text, song or passage entry by Ctrl/Cmd+Arrow, entry list, cue controls, Go To then Back, Update or service switch and returns
+- THEN the remembered page, text screen, song verse/split screen or passage verse paints again with its cue, verse counter or bait mark
+
+#### Scenario: the trailing rest keeps the position; advancing past it completes
+- WHEN the operator advances normally onto an entry's trailing rest
+- THEN the entry is not complete and leaving from the rest returns to the last content position
+- WHEN the operator advances normally from that rest into the next entry
+- THEN the entry is complete and a later return starts at its first position
+
+#### Scenario: closing or reloading the window resets
+- WHEN the projector window is closed or reloaded, or closed while the display is off and later reopened and shown
+- THEN each positioned entry starts at its first position on the new page; a stored rest screen stays a rest screen and entering its entry starts first
+
+#### Scenario: first visits and changed content keep their existing rules
+- WHEN a PDF/deck is first visited from before it starts at page 1, or by stepping backward from after it starts at its final page; when content changes or the remembered position disappears the entry starts first; when only the title changes or the entry is reordered the remembered position is kept
+- THEN those first-visit and R17 outcomes hold with no position carried across the change where the content changed
