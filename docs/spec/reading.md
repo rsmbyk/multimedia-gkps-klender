@@ -1,8 +1,8 @@
 # reading
 
 **capability**: `reading`
-**last folded**: 2026-12-29
-**slices**: `320-consistent-target-cue`, `319-escape-minimizes-bible-sidebar`, `318-projector-selection`, `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
+**last folded**: 2026-12-31
+**slices**: `324-freshness-in-place`, `320-consistent-target-cue`, `319-escape-minimizes-bible-sidebar`, `318-projector-selection`, `317-mini-bible-tile-alignment`, `312-undo-legacy-row-delete`, `311-in-place-changed-row-flash`, `310-reading-stage-undo-redo`, `308-drag-cancel-escape-right-button`, `316-hymn-verse-lyric-editing`, `303-search-results-placeholder`, `296-mobile-reading-layout`, `291-confirmation-opener-disabled`, `293-in-place-list-updates`, `289-note-heading-icon-overlap`, `287-operator-note-entry`, `286-song-verse-picker-reset-and-save-gate`, `282-media-row-hover-preview`, `281-entry-modal-preview`, `280-edit-fill-in-prefill`, `279-chooser-preview-read-only`, `278-chooser-accent-curve`, `277-picker-menu-backdrop`, `273-reading-keyboard-navigation`, `274-discard-use-template-progress`, `272-open-book-filter-on-new-passage`, `270-softer-scrollbars`, `271-replace-media-entry-file`, `268-rail-tooltip-delay`, `267-daynight-theme`, `264-copy-as-template`, `262-pending-row-date-overlap`, `260-slot-entry-titles`, `258-live-reading-freshness`, `254-entity-versioning`, `256-enter-confirms-delete`, `255-use-template-progress-persist`, `257-modal-scroll-containment`, `253-use-template-progress`, `252-empty-date-group`, `246-media-library-bible-rail`, `245-rail-fetch-feedback`, `244-picker-menu-scrollbar-edge`, `243-navigation-loading-feedback`, `241-tatib-reorder-kept`, `240-entry-modal-title`, `238-passage-search-pickers`, `237-sidebar-mark-centering`, `235-empty-song-verse-summary`, `236-song-modal-scrollbar`, `234-open-created-template`, `233-song-sort-retained`, `232-verse-reference-notice`, `231-add-verse-in-header`, `230-song-verse-script-boot`, `226-verse-modal-header-rule`, `225-open-created-songbook-song`, `224-empty-song-add-verse-row`, `223-songrow-focus-ring-clip`, `221-empty-reading-stage`, `222-add-song-parent-closed`, `220-initial-search-focus`, `214-sidebar-entry-kind-marks`, `215-copy-template-dialog`, `213-slot-kind-badge`, `212-copy-confirm-layer`, `210-song-verse-picker`, `209-open-created-service`, `201-sidebar-date-focus`, `199-sidebar-activity`, `197-dock-bucket-head-pin`, `195-hotfix-batch`, `193-reading-project-button`, `190-sidebar-delete`, `189-song-verse-editing`, `188-legacy-bookmarks-to-services`, `164-dock-fluid-width`, `163-media-dialog-file-picker-cancel`, `159-preview-body-ring`, `162-song-verse-empty-state`, `151-rail-icons`, `154-audio-times-inline`, `153-preview-tabs-row`, `150-references-token-order`, `144-passage-song-icons`, `148-media-library-refresh-flicker`, `146-media-and-transfer-age-buckets`, `147-transfer-icon-column`, `145-media-size-precision`, `143-add-bar`, `142-entry-surface`, `140-stage-link-affordance`, `141-projector-window-reopen`, `139-home-search-center`, `138-sidebar-overlay-stack`, `137-reading-text-wrap`, `136-remove-offline-library`, `134-sidebar-save-freshness`, `126-songbook-short-header`, `127-site-name-tab`, `128-songbook-hymn-separator`, `129-sidebar-empty-states`, `130-empty-service-tiles`, `131-retire-break-entry`, `132-tatib-sidebar-date-buckets`, `133-text-modal-large-frame`, `135-tatib-sidebar-row-clamp`
 The public reading surfaces: the search-first shell, Alkitab, Kidung, and Tata Ibadah — what each page
 shows in its header, title, stage and sidebars. Every page is painted from its own server response; the
 saved-copy requirements this file carried until 2026-10-26 are retired.
@@ -2505,17 +2505,30 @@ with `<count>` from the distinct-service count, and SHALL disable Delete with th
 - THEN no note renders and Delete is enabled
 
 
-### R72 — An open page notices a stale version
+### R72 — An open page updates itself in place when its version moved ahead
 
-Service, template (`kind=template`, `data-page-kind="template"` while keeping `data-kind="tatib"`), and song pages SHALL poll `/freshness/page/` every 10 s while visible against the live connected `#read` element across in-page navigations, with `Cache-Control: no-store` on `/freshness/*` endpoints and `cache: 'no-store'` on shell fetches (`PrivateHtmlCacheMiddleware` HTML caching remains unchanged). In-flight `/freshness/page/` polls SHALL be fenced by a monotonic generation token, write/refresh gates, and live `(kind, id, baseline)` checks, and SHALL ignore non-2xx, failed, or non-numeric responses. Single-operator entry/verse reorders and cross-section same-tab song edits (`kind=song` over an open service or template) SHALL synchronize `#read`'s version baseline in place, and bfcache restores (`pageshow` with `event.persisted`) SHALL silently refresh versioned pages in place. When the server's verified finite positive version differs from the live baseline, the page SHALL close its dialogs and disable, in place, all add, edit, delete, reorder and Project controls on `#read`. A failed poll SHALL change nothing and a later poll SHALL recover.
+Service, template (`kind=template`, `data-page-kind="template"` while keeping `data-kind="tatib"`), and song pages SHALL poll `/freshness/page/` every 10 s while visible against the live connected `#read` element across in-page navigations, with `Cache-Control: no-store` on `/freshness/*` endpoints and `cache: 'no-store'` on shell fetches (`PrivateHtmlCacheMiddleware` HTML caching remains unchanged). In-flight `/freshness/page/` polls SHALL be fenced by a monotonic generation token, write/refresh gates, and live `(kind, id, baseline)` checks, and SHALL ignore non-2xx, failed, or non-numeric responses. Single-operator entry/verse reorders and cross-section same-tab song edits (`kind=song` over an open service or template) SHALL synchronize `#read`'s version baseline in place, and bfcache restores (`pageshow` with `event.persisted`) SHALL silently refresh versioned pages in place.
+
+When the server's verified finite positive version differs from the live baseline, the page SHALL start ONE in-place update at a time: the quiet in-place refresh of the page's own URL (`no-store`, no history entry, no pending bars, no browser reload; a failed fetch never falls back to a browser navigation). While the update is in flight the badge SHALL say the page was edited elsewhere and is being updated; the badge SHALL hide when the fresh content is in place. The update SHALL NOT mark the page stale, SHALL NOT disable any control on `#read` and SHALL NOT close an open dialog: an open dialog SHALL stay as it was with its typed text, and SHALL close at once only when the dialog's own entry was removed by the update. When the update cannot be fetched (offline, non-2xx, 404), today's invalidation SHALL apply meanwhile — `data-page-stale="true"`, open dialogs closed, enabled `#read` buttons disabled, the badge shown with its plain notice — and the next poll SHALL retry the update: a later successful update SHALL swap the content in place and clear the invalidation. A dialog opened before the change whose save is refused as a conflict (HTTP 409) SHALL keep the operator's typed text and re-open the entry with the fresh content (its new version), so one more Save applies it. A failed poll SHALL change nothing and a later poll SHALL recover.
 
 #### Scenario: a second client writes
 - WHEN the server version moves ahead while the page is open
-- THEN the page becomes stale within 10 s and no control remains actionable
+- THEN within 10 s the page shows the new content in place, the badge announcing the update and then hiding
+- AND no control was disabled, no open dialog was closed, and the document was not reloaded
+
+#### Scenario: a save from an older dialog
+- WHEN a dialog opened before the change saves and the server refuses it as a conflict
+- THEN the dialog keeps the typed text and shows the entry with the fresh content, and one more Save applies it
+
+#### Scenario: the update cannot be fetched
+- WHEN the update fetch fails or answers 404
+- THEN the page falls back to the stale state (badge, dialogs closed, controls disabled) and the next poll retries
+- AND Reload re-fetches the page in place and clears it
 
 #### Scenario: no change
 - WHEN the polled version still matches
 - THEN the page and its controls are untouched
+
 
 ### R73 — Sidebars follow external list changes
 
@@ -2533,16 +2546,18 @@ dated services are shown SHALL NOT appear in that list.
 - WHEN a song starting with G is added while the songs sidebar is sorted alphabetically
 - THEN the new row is inserted at its alphabetical position, not at the top
 
-### R74 — The stale badge reloads only the page
+### R74 — The freshness badge announces the update and reloads the page
 
-A stale page SHALL show a top-centre badge saying the page was edited elsewhere, with a Reload button
-that re-fetches the current URL (`no-store`) and swaps the page content in place without a browser reload,
-updating `#read`'s live version baseline. The badge SHALL stay until that reload completes or until an
-in-page stage-swapping navigation opens another page (`list`-only sidebar switches keep the badge intact).
+The top-centre freshness badge SHALL say the page was edited elsewhere. While an in-place update is in flight its notice SHALL say the page is being updated, and it SHALL hide when the fresh content is in place. In the failed-update fallback it SHALL show its plain notice with a Reload button that re-fetches the current URL (`no-store`) and swaps the page content in place without a browser reload, updating `#read`'s live version baseline. The badge SHALL stay until that reload completes or until an in-page stage-swapping navigation opens another page (`list`-only sidebar switches keep the badge intact). A Reload pressed while an update is already in flight SHALL apply no second update.
 
 #### Scenario: Reload
-- WHEN the operator presses Reload
+- WHEN the operator presses Reload on a stale page
 - THEN the page content is current, the badge is gone and the document was not reloaded
+
+#### Scenario: the update announces itself
+- WHEN a version difference starts an in-place update
+- THEN the badge reads that the page was edited elsewhere and is being updated, and hides when the fresh content lands
+
 
 ### R75 — The appearance control follows day/night and resets weekly
 
@@ -3256,8 +3271,8 @@ radius, glyph-plus-label buttons), morphing in from its centre over 220ms and ou
 over 180ms (120ms when the freshness badge forces it; no motion under reduced
 motion). It SHALL be hidden at rest, SHALL appear only while the page holds
 undoable or redoable edits (the unavailable direction disabled, each button's
-accessible name naming its edit), and SHALL hide while the freshness badge shows,
-returning unchanged when the badge clears without a page change. Undo SHALL replay
+accessible name naming its edit), and SHALL hide while the freshness badge shows (including while an in-place update
+announces itself, spec 324), returning unchanged when the badge clears without a page change. Undo SHALL replay
 the inverse write through the same editor endpoints with fresh version guards and
 refresh the stage in place; Redo SHALL reapply. A new save after an undo SHALL
 discard the redo branch. The history SHALL be discarded on any stage-changing

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="id" data-theme="dark" data-theme-mode="dark" data-section="tatib" data-nav="open" data-ch="closed" data-read="on" data-home="landing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec 324 preview — a page that changed elsewhere updates itself in place</title>
+<link rel="shortcut icon" type="image/png" href="../../../static/assets/gkps.png">
+<link rel="stylesheet" href="../../../static/styles/design/tokens.css">
+<link rel="stylesheet" href="../../../static/styles/design/components.css">
+<link rel="stylesheet" href="../../../static/styles/design/generate.css">
+<style id="proposed324">
+/* ---------- spec 324 specimen chrome only (not shipped CSS) ---------------- */
+html, body { margin: 0; }
+body.pv324 { display: block; min-height: 100vh; }
+body.pv324 { padding-bottom: 96px; }
+body.pv324 .stage { width: 100%; max-width: none; padding: 0 32px 48px; box-sizing: border-box; }
+.pv324-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  background: var(--surface, #17191d); color: var(--ink, #e9ecef);
+  border-top: 1px solid var(--line, #2a2e35);
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.pv324-bar strong { font-weight: 650; margin-right: 6px; }
+.pv324-bar button {
+  font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  color: inherit; background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+}
+.pv324-bar button[aria-pressed="true"] {
+  background: var(--accent, #58a6ff); color: #06111f; border-color: transparent;
+}
+.pv324-bar .pv324-readout {
+  flex-basis: 100%; font-size: 12px; color: var(--muted, #9aa3ad);
+  font-variant-numeric: tabular-nums;
+}
+.pv324-bar .pv324-readout b { color: inherit; font-weight: 600; }
+/* state that the operator stands on entry 2 (place marker, specimen only) */
+.tatib__item.is-standing { outline: 1px dashed color-mix(in srgb, var(--accent, #58a6ff) 55%, transparent);
+  outline-offset: 4px; border-radius: 6px; }
+.pv324-conflict {
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 8px;
+  background: color-mix(in srgb, #e0a030 16%, transparent);
+  color: var(--ink, #e9ecef); font-size: 13px;
+}
+</style>
+</head>
+<body class="pv324">
+
+<!-- preview chrome: not part of the product -->
+<div class="pv324-bar" role="group" aria-label="Spec 324 preview controls">
+  <strong>Spec 324 preview</strong>
+  <button type="button" id="pvModeToday" aria-pressed="false">Today — invalidate (spec 258)</button>
+  <button type="button" id="pvModeNew" aria-pressed="true">Spec 324 — update in place</button>
+  <button type="button" id="pvEdit">Another computer edits the service</button>
+  <button type="button" id="pvRemove">Another computer removes entry 1</button>
+  <button type="button" id="pvFail" aria-pressed="false">The update fetch fails</button>
+  <button type="button" id="pvPoll">Poll now</button>
+  <button type="button" id="pvDialog">Edit “Votum” (entry 1)</button>
+  <span class="pv324-readout" id="pvReadout">idle — page version 5 · server 5</span>
+</div>
+
+<!-- the real reading page wrapper: #read is what the freshness poll reads -->
+<main class="stage">
+<article class="read" id="read" tabindex="-1" data-kind="tatib" data-page-kind="service" data-page-id="12" data-page-version="5">
+  <header class="read__head">
+    <div class="read__head-top">
+      <p class="read__eyebrow" id="readEyebrow">Ibadah Minggu · 1 November 2026</p>
+      <div class="read__project">
+        <button type="button" class="read__project-btn" aria-label="Project">Project</button>
+        <button type="button" class="read__project-btn read__project-btn--icon" aria-label="Open projector window">⤢</button>
+      </div>
+    </div>
+  </header>
+  <div class="read__body">
+
+  <section class="tatib__item tatib__item--entry tatib__item--acts" id="ti-e1" data-entry-pk="101">
+    <h2 class="read__sec"><span id="pvTitle1">Votum</span></h2>
+    <p class="tatib__tx" id="pvText1">Pertolongan kita datang dari Tuhan.</p>
+    <span class="entry__acts">
+      <button type="button" class="entry__ctrl" data-entry-edit="101">Edit</button>
+      <button type="button" class="entry__ctrl entry__ctrl--danger" data-entry-delete="101">Delete</button>
+    </span>
+  </section>
+
+  <section class="tatib__item tatib__item--entry tatib__item--acts is-standing" id="ti-e2" data-entry-pk="102">
+    <h2 class="read__sec"><span>Doa Pembuka</span></h2>
+    <p class="tatib__tx">Ya Tuhan, hadirlah di tengah kami.</p>
+    <span class="entry__acts">
+      <button type="button" class="entry__ctrl" data-entry-edit="102">Edit</button>
+      <button type="button" class="entry__ctrl entry__ctrl--danger" data-entry-delete="102">Delete</button>
+    </span>
+  </section>
+
+  <div class="tatib__eos" id="ti-eos" data-anchor="eos"></div>
+  </div>
+</article>
+</main>
+
+<!-- the shipped stale badge markup (base.html); its text is swapped by the preview -->
+<div class="freshness-badge" id="freshnessBadge" role="status" hidden>
+  <span id="freshnessText">This page was edited elsewhere.</span>
+  <button type="button" class="utility-iconbtn" data-freshness-reload aria-label="Reload" title="Reload"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 8.3A6.5 6.5 0 1 0 16.4 12"/><path d="M16.4 3.7v4.6h-4.6"/></svg></button>
+</div>
+
+<!-- the editor dialog for entry 1 (Votum, pk 101) -->
+<dialog class="media-library__dialog" id="pvDialogEl" aria-label="Edit Votum" data-entry-pk="101">
+  <h2>Edit Votum</h2>
+  <p class="pv324-conflict" id="pvConflict" hidden></p>
+  <textarea id="pvDialogText" rows="4" style="width:100%">Pertolongan kita datang dari Tuhan.</textarea>
+  <div class="media-library__dialog-actions">
+    <button type="button" class="editor__save" id="pvDialogSave">Save</button>
+    <button type="button" id="pvDialogClose">Close</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var read = document.getElementById('read');
+  var badge = document.getElementById('freshnessBadge');
+  var badgeText = document.getElementById('freshnessText');
+  var dialog = document.getElementById('pvDialogEl');
+  var conflictLine = document.getElementById('pvConflict');
+  var dialogText = document.getElementById('pvDialogText');
+  var text1 = document.getElementById('pvText1');
+  var e1 = document.getElementById('ti-e1');
+  var readout = document.getElementById('pvReadout');
+  var modeToday = document.getElementById('pvModeToday');
+  var modeNew = document.getElementById('pvModeNew');
+  var failBtn = document.getElementById('pvFail');
+
+  var TEXT_STALE = 'This page was edited elsewhere.';
+  var TEXT_UPDATING = 'This page was edited elsewhere — updating…';
+  var CONFLICT = 'This record changed. Reopen it and try again.';
+  var OLD_TEXT = 'Pertolongan kita datang dari Tuhan.';
+  var NEW_TEXT = 'Pertolongan kita datang dari Tuhan, pencipta langit dan bumi.';
+  var FETCH_MS = 420;            // the simulated fetch of the page's own URL
+
+  var mode = 'new';              // 'new' = spec 324, 'today' = spec 258
+  var serverVersion = 5;
+  var failMode = false;          // the update fetch fails (offline / 5xx)
+  var updating = false;          // an in-place update fetch is in flight
+  var updates = 0, reloads = 0, conflicts = 0;
+  /* the simulated server: the service at serverVersion holds these */
+  function serverEntry() { return { version: serverVersion, text: serverVersion >= 6 ? NEW_TEXT : OLD_TEXT }; }
+  var removed = false;           // the other computer deleted entry 1 on the server
+  /* the dialog: opened for entry 1 at dialogVersion, its field untouched by updates */
+  var dialogVersion = null;      // the entry version the dialog was opened against
+  var dialogReopened = 0;
+
+  function stale() { return document.documentElement.dataset.pageStale === 'true'; }
+  function showBadge(text) { badgeText.textContent = text; badge.hidden = false; }
+  function hideBadge() { badge.hidden = true; badgeText.textContent = TEXT_STALE; }
+
+  function setReadout(extra) {
+    var state = 'page version ' + read.dataset.pageVersion + ' · server ' + serverVersion;
+    readout.innerHTML = (extra ? '<b>' + extra + '</b> — ' : 'idle — ') + state +
+      ' · updates <b>' + updates + '</b> · reloads ' + reloads +
+      ' · controls disabled: ' + (stale() ? 'yes' : 'no') +
+      ' · badge: ' + (badge.hidden ? 'hidden' : 'showing ("' + badgeText.textContent + '")') +
+      ' · dialog: ' + (dialog.open ? 'open for entry 1' : 'closed') +
+      (updating ? ' · update in flight' : '') +
+      (conflicts ? ' · conflict saves: ' + conflicts : '') +
+      (dialogReopened ? ' · re-opened with fresh content, typed text kept' : '');
+  }
+
+  /* paint what the server holds at serverVersion into the stage; the dialog is not touched */
+  function paintContent() {
+    var entry = serverEntry();
+    if (removed) {
+      if (e1) e1.remove();
+    } else {
+      text1.textContent = entry.text;
+    }
+    read.dataset.pageVersion = String(serverVersion);
+  }
+
+  /* today's invalidation (spec 258): the fallback while an update cannot be fetched */
+  function invalidate(text) {
+    document.documentElement.dataset.pageStale = 'true';
+    document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+    read.querySelectorAll('button').forEach(function (b) {
+      if (!b.disabled) { b.dataset.freshnessDisabled = '1'; b.disabled = true; }
+    });
+    showBadge(text || TEXT_STALE);
+  }
+
+  function clearStale() {
+    delete document.documentElement.dataset.pageStale;
+    read.querySelectorAll('button[data-freshness-disabled="1"]').forEach(function (b) {
+      delete b.dataset.freshnessDisabled; b.disabled = false;
+    });
+    hideBadge();
+  }
+
+  /* the in-place update: gkpsNavigate(url, {kind:'refresh', quiet:true, skipHistory:true})
+     swaps the fresh page content in place — the badge says "updating" while it fetches. */
+  function fetchAndSwap() {
+    updating = true;
+    showBadge(TEXT_UPDATING);
+    setReadout('fetching the page (no-store)…');
+    setTimeout(function () {
+      updating = false;
+      if (failMode) {
+        invalidate(TEXT_STALE);
+        setReadout('update fetch failed — today\'s invalidation meanwhile; next poll retries');
+        return;
+      }
+      var wasStale = stale();
+      paintContent();
+      updates += 1;
+      /* the dialog stays open with its typed text; only if its entry was removed
+         does it close at once (FR-005). */
+      if (removed && dialog.open) {
+        dialog.close();
+        setReadout('updated in place behind the dialog — entry 1 was removed: dialog closed');
+        if (wasStale) clearStale(); else hideBadge();
+        return;
+      }
+      if (wasStale) clearStale(); else hideBadge();
+      setReadout('updated in place — badge hid, no reload' +
+        (dialog.open ? '; dialog stayed open, text untouched' : '') +
+        (wasStale ? ', invalidation cleared' : ''));
+    }, FETCH_MS);
+  }
+
+  /* the poll: /freshness/page/?kind=service&id=12 answers serverVersion */
+  function poll() {
+    if (updating) { setReadout('poll: an update is already in flight'); return; }
+    if (serverVersion <= Number(read.dataset.pageVersion)) { setReadout('poll: same version'); return; }
+    if (mode === 'today') { invalidate(TEXT_STALE); setReadout('poll: newer version — invalidated (spec 258)'); return; }
+    fetchAndSwap();     /* updates behind an open dialog too (FR-005) */
+  }
+
+  function switchMode(next) {
+    mode = next;
+    modeToday.setAttribute('aria-pressed', next === 'today' ? 'true' : 'false');
+    modeNew.setAttribute('aria-pressed', next === 'new' ? 'true' : 'false');
+    setReadout('mode: ' + (next === 'today' ? 'Today (spec 258)' : 'Spec 324'));
+  }
+
+  modeToday.addEventListener('click', function () { switchMode('today'); });
+  modeNew.addEventListener('click', function () { switchMode('new'); });
+
+  document.getElementById('pvEdit').addEventListener('click', function () {
+    serverVersion = Math.max(serverVersion + 1, 6);
+    setReadout('another computer edited the service — server version ' + serverVersion);
+    setTimeout(poll, 300);
+  });
+  document.getElementById('pvRemove').addEventListener('click', function () {
+    removed = true;
+    serverVersion = Math.max(serverVersion + 1, 6);
+    setReadout('another computer removed entry 1 — server version ' + serverVersion);
+    setTimeout(poll, 300);
+  });
+  document.getElementById('pvPoll').addEventListener('click', function () { poll(); });
+  failBtn.addEventListener('click', function () {
+    failMode = !failMode;
+    failBtn.setAttribute('aria-pressed', failMode ? 'true' : 'false');
+    setReadout('the update fetch ' + (failMode ? 'will fail' : 'will succeed'));
+  });
+
+  document.getElementById('pvDialog').addEventListener('click', function () {
+    conflictLine.hidden = true;
+    dialogReopened = 0;
+    dialogText.value = (e1 && e1.isConnected) ? text1.textContent : '';
+    dialogVersion = serverEntry().version;     /* the entry version the dialog opens against */
+    dialog.showModal(); setReadout('dialog opened for entry 1 at version ' + dialogVersion);
+  });
+  document.getElementById('pvDialogClose').addEventListener('click', function () {
+    dialog.close(); setReadout('dialog closed');
+  });
+  document.getElementById('pvDialogSave').addEventListener('click', function () {
+    if (dialogVersion === null) return;
+    if (dialogVersion !== serverEntry().version) {
+      /* the version guard refuses the save (409) — keep the typed text and re-open the
+         entry with the fresh content so one more Save applies it (FR-012). */
+      conflicts += 1;
+      dialogVersion = serverEntry().version;
+      dialogReopened = 1;
+      dialogText.value = dialogText.value.replace(OLD_TEXT, NEW_TEXT);   /* fresh content, typed text kept */
+      conflictLine.textContent = CONFLICT + ' This dialog was re-opened with the fresh content — your typed text was kept; press Save again.';
+      conflictLine.hidden = false;
+      setReadout('save refused (409 conflict) — entry re-opened at version ' + dialogVersion + ', typed text kept');
+      return;
+    }
+    /* the save applies: the entry text becomes what the operator typed */
+    if (e1 && e1.isConnected) text1.textContent = dialogText.value;
+    serverVersion = serverEntry().version + 1;
+    read.dataset.pageVersion = String(serverVersion);
+    dialog.close();
+    setReadout('saved — entry 1 is now what the dialog held');
+  });
+  dialog.addEventListener('close', function () { dialogVersion = null; });
+
+  badge.querySelector('[data-freshness-reload]').addEventListener('click', function () {
+    reloads += 1;
+    if (updating) { setReadout('reload pressed — an update was already in flight'); return; }
+    fetchAndSwap();
+  });
+
+  // usable while a modal dialog swallows pointer events
+  window.__pv324 = {
+    edit: function () { serverVersion = Math.max(serverVersion + 1, 6); poll(); },
+    remove: function () { removed = true; serverVersion = Math.max(serverVersion + 1, 6); poll(); },
+    poll: poll,
+    save: function () { document.getElementById('pvDialogSave').click(); },
+    type: function (text) { dialogText.value = text; },
+    reload: function () { badge.querySelector('[data-freshness-reload]').click(); },
+    state: function () { return { mode: mode, serverVersion: serverVersion, updating: updating, dialogVersion: dialogVersion }; }
+  };
+
+  setReadout('ready');
+})();
+</script>
+</body>
+</html>
