@@ -1,6 +1,6 @@
 ---
 id: ITEM-355
-status: in-progress
+status: in-review
 title: 'The projector remembers where each PDF, deck, text, song, and passage entry was left'
 type: fix
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-30
 updated: 2026-12-31
 spec: specs/322-projector-entry-position-memory
 branch: fix/322-projector-entry-position-memory
-pr:
-issue:
+pr: 1033
+issue: 1032
 closed_at:
 closed_reason:
 bump: patch
@@ -33,7 +33,9 @@ Toggling the projector display off and then on while a PDF or PowerPoint deck en
 - Cause: `static/web/projector.js` holds `pdfPage` and the current screen only in page state, entry jumps call `moveTo(entry.start)`, and `renderPDFScreen()` treats `showing=false`, a Go To detour or a replaced stage as leaving the media host and calls `clearPDFScreen()`, which resets `pdfPage` to 1 and releases the document. `data-media-pdf` (PDF) and `data-media-slides` (deck) share that path; multi-screen text, song (`split`/`split_total` per verse, baits, rests between verses) and passage (one verse per screen, verse counter in the cue) entries lose their position on entry jumps.
 - Existing first-visit entry rules stay: entering a PDF/deck from before starts page 1, stepping backward from after starts the final page, and a first visit to a text/song entry starts its first screen and a passage its first verse (specs 117, 118).
 - Gate 1 accepted by the owner on 2026-12-31 on the corrected spec (trailing rest stays unfinished; reset only when advancing past the rest to the next entry).
-- Gate 2 accepted by the owner on 2026-12-31 (plan/research/data-model/contracts/quickstart/tasks/analysis); the owner chose to move the card Ready and implement. Card is In progress; spec/branch/bump patch filled.
+- Gate 2 accepted by the owner on 2026-12-31 (plan/research/data-model/contracts/quickstart/tasks/analysis); the owner chose to move the card Ready and implement. Card is In review; spec/branch/bump patch filled.
+
+- Push 2026-12-31: anchor issue #1032 created; PR #1033 opened as a draft on `develop` with `Refs #1032`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 
