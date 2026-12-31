@@ -1,6 +1,6 @@
 ---
 id: ITEM-355
-status: in-review
+status: done
 title: 'The projector remembers where each PDF, deck, text, song, and passage entry was left'
 type: fix
 priority: P2
@@ -11,10 +11,10 @@ spec: specs/322-projector-entry-position-memory
 branch: fix/322-projector-entry-position-memory
 pr: 1033
 issue: 1032
-closed_at:
-closed_reason:
+closed_at: 2026-12-31
+closed_reason: merged into develop via #1033
 bump: patch
-release_version:
+release_version: —
 ---
 
 # ITEM-355: The projector remembers where each PDF, deck, text, song, and passage entry was left
