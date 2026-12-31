@@ -1,4 +1,5 @@
 """Spec 258: stale-page invalidation and sidebar reconciliation in a real browser."""
+import re
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -84,18 +85,21 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
           read.dataset.pageVersion = String(Number(read.dataset.pageVersion) - 1);
         }""")
 
-    def test_stale_service_page_shows_badge_and_disables_controls(self):
+    def test_version_ahead_updates_the_service_page_in_place(self):
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         self._stale_baseline(page)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        page.wait_for_function(
+            "v => Number(document.getElementById('read').dataset.pageVersion) === v",
+            arg=5, timeout=5000)
         state = page.evaluate("""() => ({
-          text: document.getElementById('freshnessBadge').innerText.replace(/\\s+/g, ' ').trim(),
-          disabled: Array.from(document.querySelectorAll('#read button')).every(b => b.disabled),
-          invalid: document.documentElement.dataset.pageStale
+          stale: document.documentElement.dataset.pageStale || '',
+          badgeHidden: document.getElementById('freshnessBadge').hidden,
+          disabled: Array.from(document.querySelectorAll('#read button'))
+            .filter(b => b.disabled && !b.closest('#readingHistory')).length
         })""")
-        self.assertIn('This page was edited elsewhere.', state['text'])
-        self.assertTrue(state['disabled'])
-        self.assertEqual(state['invalid'], 'true')
+        self.assertEqual(state['stale'], '')
+        self.assertTrue(state['badgeHidden'])
+        self.assertEqual(state['disabled'], 0)
         page.close()
 
     def _bump(self, model, pk):
@@ -118,17 +122,18 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
             " && r.dataset.pageId === '%d'; }" % self.service.pk, timeout=5000)
 
     def test_inplace_navigation_tracks_the_service_now_on_stage(self):
-        # Owner's phone: opening a service in place raised "edited
-        # elsewhere" although nothing else had touched it. Freshness must
-        # poll the record now on stage, not the node it loaded with.
+        # Owner's phone (spec 258): freshness polls the record now on stage, not the
+        # node it loaded with. Spec 324: a difference updates the page in place.
         page = self._page(reverse('web-song', args=[self.song.pk]))
         self._navigate_to_service(page)
-        self._bump(songs.Song, self.song.pk)  # the record just left: no badge
+        self._bump(songs.Song, self.song.pk)  # the record just left: no update
         page.wait_for_timeout(700)
-        self.assertTrue(page.evaluate(
-            "() => document.getElementById('freshnessBadge').hidden"))
-        self._bump(tatib.TataIbadah, self.service.pk)  # the record on stage: badge
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        self.assertEqual(
+            int(page.locator('#read').get_attribute('data-page-version')), 5)
+        self._bump(tatib.TataIbadah, self.service.pk)  # the record on stage: updates
+        page.wait_for_function(
+            "v => Number(document.getElementById('read').dataset.pageVersion) === v",
+            arg=6, timeout=5000)
         page.close()
 
     def test_service_opened_from_the_list_page_is_tracked(self):
@@ -137,26 +142,39 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         page = self._page(reverse('web-tatib'))
         self._navigate_to_service(page)
         self._bump(tatib.TataIbadah, self.service.pk)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        page.wait_for_function(
+            "v => Number(document.getElementById('read').dataset.pageVersion) === v",
+            arg=6, timeout=5000)
         page.close()
 
-    def test_invalidation_closes_open_dialog(self):
+    def test_update_keeps_an_open_dialog(self):
+        # Spec 324 FR-005: the update applies behind the dialog; the dialog stays.
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
         page.eval_on_selector('[data-entry-edit]', 'el => el.click()')
         page.wait_for_selector('#editorModal[open]')
         self._stale_baseline(page)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
-        self.assertFalse(page.evaluate("document.getElementById('editorModal').open"))
+        page.wait_for_function(
+            "v => Number(document.getElementById('read').dataset.pageVersion) === v",
+            arg=5, timeout=5000)
+        self.assertTrue(page.evaluate("document.getElementById('editorModal').open"))
+        self.assertTrue(page.locator('#freshnessBadge').is_hidden())
         page.close()
 
     def test_reload_swaps_content_without_browser_navigation(self):
+        # Spec 324 FR-006/FR-007: the badge is the fallback of a failed update; its
+        # Reload button still swaps the page in place, without a browser navigation.
         page = self._page(reverse('web-tatib-service', args=[self.service.pk]))
+        pattern = re.compile(r'/tatib/%d/(\?.*)?$' % self.service.pk)
+        page.route(pattern, lambda route: route.fulfill(status=500, body='down'))
         self._stale_baseline(page)
         page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        self.assertEqual(page.evaluate("document.documentElement.dataset.pageStale"), 'true')
+        page.unroute(pattern)
         page.evaluate("window.__sameDocument = document")
         page.eval_on_selector('#freshnessBadge button', 'el => el.click()')
         page.wait_for_selector('#freshnessBadge[hidden]', state='attached', timeout=5000)
         self.assertTrue(page.evaluate("window.__sameDocument === document"))
+        self.assertIsNone(page.evaluate("document.documentElement.dataset.pageStale || null"))
         page.close()
 
     def test_sidebar_inserts_a_new_service_with_animation(self):
@@ -172,13 +190,18 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         self.assertIn('freshness-row-in', running)
         page.close()
 
+    def _mark_stale(self, page):
+        page.evaluate("""() => {
+          document.documentElement.dataset.pageStale = 'true';
+          document.getElementById('freshnessBadge').hidden = false;
+        }""")
+
     def test_home_navigation_to_service_reload_and_cross_section_resets_stale_state(self):
         page = self._page(reverse('web-index'))
         page.locator('.rail [data-panel="tatib"]').click()
         page.locator(f'#panelBody a[href="/tatib/{self.service.pk}/"]').click()
         page.wait_for_selector('#read[data-page-kind="service"]')
-        self._stale_baseline(page)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        self._mark_stale(page)
 
         page.locator('#panel .panel__mode').click()
         page.wait_for_timeout(150)
@@ -197,12 +220,13 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         page.locator('.rail [data-panel="tatib"]').click()
         page.locator(f'#panelBody a[href="/tatib/{self.service.pk}/"]').click()
         page.wait_for_selector('#read[data-page-kind="service"]')
-        self._stale_baseline(page)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        self._mark_stale(page)
+        self.assertFalse(page.locator('#freshnessBadge').is_hidden())
         page.eval_on_selector('#freshnessBadge [data-freshness-reload]', 'el => el.click()')
         page.wait_for_selector('#freshnessBadge[hidden]', state='attached', timeout=5000)
         page.wait_for_timeout(350)
         self.assertTrue(page.locator('#freshnessBadge').is_hidden())
+        self.assertIsNone(page.evaluate("document.documentElement.dataset.pageStale || null"))
         page.close()
 
     def test_template_page_polls_template_kind_without_404_and_detects_external_edit(self):
@@ -219,7 +243,10 @@ class LiveReadingFreshnessE2ETests(Fixtures, StaticLiveServerTestCase):
         self.assertEqual(resp_info.value.status, 200)
         self.assertFalse(any(status == 404 for _, status in statuses))
         self._stale_baseline(page)
-        page.wait_for_selector('#freshnessBadge:not([hidden])', timeout=5000)
+        page.wait_for_function(
+            "v => Number(document.getElementById('read').dataset.pageVersion) === v",
+            arg=5, timeout=5000)
+        self.assertTrue(page.locator('#freshnessBadge').is_hidden())
         page.close()
 
     def test_delayed_or_malformed_freshness_poll_never_falsely_invalidates(self):

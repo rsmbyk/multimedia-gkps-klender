@@ -1,0 +1,26 @@
+# Freshness Checklist: the page updates itself in place
+
+**Spec**: `specs/324-freshness-in-place/spec.md` · **Created**: 2026-12-31 · **Depth**: Standard
+
+- [ ] CHK001 Is "in place" defined by the mechanism the page already has (the in-place refresh path, `applyPage`, no browser reload) rather than as an adjective? [Clarity, Spec §FR-001]
+- [ ] CHK002 Are the three kinds that poll `/freshness/page/` (service, template, song) named as the in-scope pages? [Completeness, Spec §FR-001, §Assumptions]
+- [ ] CHK003 Does every scenario name an observable outcome (text on the stage, badge hidden, buttons enabled, no reload) rather than an internal call? [Measurability, Spec §US1]
+- [ ] CHK004 Is the normal-case behaviour spelled out as the things today's invalidate does *not* do — no `pageStale` flag, no disabled `#read` buttons, no dialog closed — while the badge is the being-updated notice, each testable? [Clarity, Spec §FR-001, §FR-002, §US1/AC2]
+- [ ] CHK005 Is the operator's place rule stated observably (same entry/screen, no target-cue flash, undo history kept) with the requirements it relies on named? [Clarity, Spec §FR-003, §US2/AC1]
+- [ ] CHK006 Is the open-dialog rule stated as the owner answered — the update applies behind the dialog, the dialog stays open with typed text untouched, a dialog whose entry was removed closes immediately? [Clarity, Spec §FR-005, §US2/AC2]
+- [ ] CHK007 Is the visible outcome the owner chose (a badge saying it was edited elsewhere and is being updated, hidden when the content lands) stated as a requirement the test can assert? [Clarity, Spec §FR-002, §US1/AC2, §Clarifications]
+- [ ] CHK008 Is the failed-fetch fallback bounded — today's invalidation applies meanwhile, the next poll retries, a later success or Reload clears it — and is page-gone (404) covered by the same rule? [Coverage, Spec §FR-006, §FR-007, §US3]
+- [ ] CHK009 Do the fences keep their names and meanings — generation token, `freshness:write`, `editor:saved`, `freshness:baseline`, live `(kind,id,version)` checks — so no requirement loosens them? [Consistency, Spec §FR-004]
+- [ ] CHK010 Is the malformed/error poll still a no-op with the next poll recovering? [Consistency, Spec §US1/AC5, §Edge Cases]
+- [ ] CHK011 Does the spec say what happens when the operator navigates away mid-update (the answer is discarded)? [Coverage, Spec §US2/AC4, §Edge Cases]
+- [ ] CHK012 Are the things deliberately left unchanged listed — endpoints, sidebar reconciliation (R73), in-page navigation, save refreshes, bfcache refresh path? [Clarity, Spec §FR-008, §FR-010]
+- [ ] CHK013 Are the spec sentences that name the stale badge outside R72/R74 (R96 undo pill, R100 target cue) named for reconciliation in the fold? [Consistency, Spec §FR-011]
+- [ ] CHK014 Does the success criteria table measure each behaviour with a stated method (forced 100 ms poll, probes over the update window)? [Measurability, Spec §Success Criteria]
+- [ ] CHK015 Is the cadence (10 s poll) reused rather than a new timer invented? [Consistency, Spec §Assumptions]
+- [ ] CHK016 Is the definition of "the contents of the current page" bounded to the stage content the in-place refresh swaps, not a field merge? [Clarity, Spec §Assumptions]
+- [ ] CHK017 Does the spec cover two tabs of the same page updating from their own polls? [Coverage, Spec §Edge Cases]
+- [ ] CHK018 Is the "version moved ahead again mid-update" race stated with the winner (newest content)? [Coverage, Spec §Edge Cases]
+- [ ] CHK019 Is the "version bump without a visible change" case stated harmless? [Coverage, Spec §Edge Cases]
+- [ ] CHK020 Is the reused badge wording stated (the being-updated notice) with the Reload button kept as the manual path? [Clarity, Spec §FR-002, §FR-007, §UI/UX]
+- [ ] CHK021 Is the conflict-refused save covered — keep the typed text, re-open the entry with the fresh content so one more Save applies it — with a scenario and a success criterion? [Coverage, Spec §FR-012, §US2/AC6, §SC-007]
+- [ ] CHK022 Is the skipped changed-entries question recorded as SKIPPED-assumed (plain badge only, no count/names/flash, R100 no-flash rule untouched)? [Ambiguity, Spec §Clarifications, §Assumptions]

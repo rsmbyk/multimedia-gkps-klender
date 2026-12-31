@@ -415,6 +415,74 @@
     return error;
   }
 
+  /* Spec 324 FR-012: a save refused as a conflict (409) keeps the operator's
+     typed text and re-opens the entry with the fresh content, so one more Save
+     applies it. The fresh form carries the entry's new expected_version. */
+  function captureTypedValues(form) {
+    var values = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      /* the dialog is busy during the save: its fields are disabled right now,
+         but their values are exactly what the operator typed */
+      if (!el.name) return;
+      if (el.name === 'expected_version' || el.name === 'expected_parent_version'
+          || el.name === 'csrfmiddlewaretoken') return;
+      if (el.type === 'hidden' || el.type === 'file' || el.type === 'submit'
+          || el.type === 'button') return;
+      if (el.type === 'checkbox' || el.type === 'radio') {
+        if (!values[el.name]) values[el.name] = [];
+        if (el.checked) values[el.name].push(el.value);
+        return;
+      }
+      values[el.name] = el.value;
+    });
+    return values;
+  }
+
+  function restoreTypedValues(scope, values) {
+    Object.keys(values).forEach(function (name) {
+      var wanted = values[name];
+      var fields = scope.querySelectorAll('[name="' + name + '"]');
+      Array.prototype.forEach.call(fields, function (el) {
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          el.checked = wanted.indexOf(el.value) !== -1;
+        } else if (el.type !== 'hidden') {
+          el.value = wanted;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+  }
+
+  function reopenAfterConflict(form, data, action) {
+    var message = (data && data.message) || 'This record changed. Reopen it and try again.';
+    var entryId = form.dataset && form.dataset.entryId ? String(form.dataset.entryId) : '';
+    var pattern = modal.dataset && modal.dataset.entryEditUrl;
+    if (!entryId || !pattern || form.dataset.entryMode === 'new') {
+      var conflict = new Error('conflict');
+      conflict.userMessage = message;
+      throw conflict;
+    }
+    var url = pattern.replace('/0/', '/' + entryId + '/');
+    var typed = captureTypedValues(form);
+    return fetch(url, {credentials: 'same-origin', cache: 'no-store',
+                       headers: {'X-Requested-With': 'fetch'}})
+      .then(function (response) {
+        if (!response.ok) throw new Error('request-failed');
+        return response.text();
+      })
+      .then(function (html) {
+        if (!html.trim()) throw new Error('unexpected');
+        document.dispatchEvent(new CustomEvent('date-picker:cleanup'));
+        content.innerHTML = html;
+        announce('');
+        document.dispatchEvent(new CustomEvent('date-picker:initialize'));
+        document.dispatchEvent(new CustomEvent('editor:rendered'));
+        restoreTypedValues(content, typed);
+        if (action) action.failure(message);
+      });
+  }
+
   function submit(form) {
     if (feedback && feedback.isDialogBusy(modal)) return;
     var body = new FormData(form);
@@ -449,6 +517,12 @@
       }
       if (response.status === 403) {
         return response.text().then(function (text) { throw forbiddenFrom(text); });
+      }
+      if (response.status === 409) {
+        return response.json().then(function (data) {
+          if (!data || data.error !== 'conflict') throw new Error('request-failed');
+          return reopenAfterConflict(form, data, action);
+        }, function () { throw new Error('request-failed'); });
       }
       if (!response.ok) {
         throw new Error('request-failed');
