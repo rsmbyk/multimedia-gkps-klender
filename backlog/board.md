@@ -14,9 +14,6 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ITEM-356](./items/ITEM-356-dock-media-download-state.md) | The dock shows each media entry's file availability and download progress | Every media entry's header row in the OBS dock runner carries a download-state mark — available, available online, not available, downloading with progress, failed; unknown with the companion unreachable — that moves in place as the companion's transfer advances | feat | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | 2026-12-31 |
-| [ITEM-357](./items/ITEM-357-dock-list-updates-in-place.md) | The dock's runner list updates in place when a service changes | A changed service re-read reconciles the OBS dock runner by entry key: unchanged rows keep their DOM nodes, the changed row flashes with the shared soft cue, added rows enter and removed rows leave, while the live row, open blocks, scroll and pinned strips stay | fix | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | 2026-12-31 |
-| [ITEM-358](./items/ITEM-358-screen-break-change-leaves-stale-screens.md) | A changed text-entry screen arrangement reaches every surface that shows its screens | Merging, splitting or re-moding a text entry's screens leaves the removed screen behind (screen 1 shows the merged text but screen 2 stays); the dock runner's screen rows, the projector's screens and cue and the overlay must follow the new screen set on the next re-read, and a browsing dock must apply re-reads too | fix | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | 2026-12-31 |
 
 ## In progress
 
@@ -32,6 +29,9 @@ Other columns stay in workflow order — the row that has waited longest first.
 
 | ID | Title | Summary | Type | Priority | Effort | Spec | PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ITEM-356](./items/ITEM-356-dock-media-download-state.md) | The dock shows each media entry's file availability and download progress | Every media entry's header row in the OBS dock runner carries a download-state mark — available, available online, not available, downloading with progress, failed; unknown with the companion unreachable — that moves in place as the companion's transfer advances | feat | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | [#1037](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1037) | 2026-12-31 |
+| [ITEM-357](./items/ITEM-357-dock-list-updates-in-place.md) | The dock's runner list updates in place when a service changes | A changed service re-read reconciles the OBS dock runner by entry key: unchanged rows keep their DOM nodes, the changed row flashes with the shared soft cue, added rows enter and removed rows leave, while the live row, open blocks, scroll and pinned strips stay | fix | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | [#1037](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1037) | 2026-12-31 |
+| [ITEM-358](./items/ITEM-358-screen-break-change-leaves-stale-screens.md) | A changed text-entry screen arrangement reaches every surface that shows its screens | Merging, splitting or re-moding a text entry's screens leaves the removed screen behind (screen 1 shows the merged text but screen 2 stays); the dock runner's screen rows, the projector's screens and cue and the overlay must follow the new screen set on the next re-read, and a browsing dock must apply re-reads too | fix | P2 | M | [323](../specs/323-dock-download-progress/spec.md) | [#1037](https://github.com/rsmbyk/multimedia-gkps-klender/pull/1037) | 2026-12-31 |
 
 ## Done
 

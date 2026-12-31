@@ -1,6 +1,6 @@
 ---
 id: ITEM-358
-status: speccing
+status: in-review
 title: 'A changed text-entry screen arrangement reaches every surface that shows its screens'
 type: fix
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-31
 updated: 2026-12-31
 spec: specs/323-dock-download-progress
 branch: feat/323-dock-download-progress
-pr:
-issue:
+pr: 1037
+issue: 1036
 closed_at:
 closed_reason:
 bump:
@@ -55,6 +55,8 @@ fixed across the dock.
   same-browser `update` message; a silent projector re-read corrects its place
   without writing it to the state. Plus the dock's browsing re-read drop. See
   specs/323-dock-download-progress/spec.md § Audit and FR-013–FR-016.
+
+- Push 2026-12-31: PR #1037 opened as a draft on `develop` with `Refs #1036`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 

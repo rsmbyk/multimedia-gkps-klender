@@ -1,6 +1,6 @@
 ---
 id: ITEM-357
-status: speccing
+status: in-review
 title: 'The dock''s runner list updates in place when a service changes'
 type: fix
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-31
 updated: 2026-12-31
 spec: specs/323-dock-download-progress
 branch: feat/323-dock-download-progress
-pr:
-issue:
+pr: 1037
+issue: 1035
 closed_at:
 closed_reason:
 bump:
@@ -42,6 +42,8 @@ flash the changed row with the reading shell's shared soft cue.
   identical payload only for its own quiet path.
 - The reading shell's in-place rule (reading/R85) and its shared flash cue
   (`targetFlash`, spec 320) are the precedent; the dock has no flash today.
+
+- Push 2026-12-31: PR #1037 opened as a draft on `develop` with `Refs #1035`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 

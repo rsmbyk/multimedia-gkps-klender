@@ -1,6 +1,6 @@
 ---
 id: ITEM-356
-status: speccing
+status: in-review
 title: 'The dock shows each media entry''s file availability and download progress'
 type: feat
 priority: P2
@@ -9,8 +9,8 @@ created: 2026-12-31
 updated: 2026-12-31
 spec: specs/323-dock-download-progress
 branch: feat/323-dock-download-progress
-pr:
-issue:
+pr: 1037
+issue: 1034
 closed_at:
 closed_reason:
 bump:
@@ -42,6 +42,8 @@ the companion's transfer advances.
   the disabled play button when bytes are not ready.
 - A media entry's block carries one `.screenerow--media` row with the family label
   only (`Image`/`Video`/`Audio`/`PDF`/`Slides`).
+
+- Push 2026-12-31: PR #1037 opened as a draft on `develop` with `Refs #1034`; the card moves to `In review` with the PR number (C-BOARD-GIT).
 
 ## Acceptance sketch
 
